@@ -14,6 +14,14 @@ import 'l10n/app_localizations.dart';
 class McApp extends StatelessWidget {
   const McApp({super.key});
 
+  // Flutter 3.50: Material lives in package:material_ui, whose widgets read
+  // its own MaterialLocalizations; the delegates gen-l10n emits come from
+  // flutter_localizations and do not satisfy them (crash on the phone in 4.2).
+  static const localizationsDelegates = [
+    AppLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -24,7 +32,7 @@ class McApp extends StatelessWidget {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const _Root(),
     );
