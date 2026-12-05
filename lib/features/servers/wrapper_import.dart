@@ -24,7 +24,8 @@ class WrapperImport {
   static final _log = Log('import');
 
   /// What the old app saved, newest first, minus addresses in [known].
-  static Future<List<WrapperServer>> read({Iterable<String> known = const []}) async {
+  /// Null when it could not be read (try again next start).
+  static Future<List<WrapperServer>?> read({Iterable<String> known = const []}) async {
     try {
       final raw = await _channel.invokeMapMethod<String, Object?>('read');
       final out = parse(raw ?? const {}, known: known);
@@ -34,7 +35,7 @@ class WrapperImport {
       return const [];
     } on PlatformException catch (e) {
       _log.i('read_failed', {'code': e.code});
-      return const [];
+      return null;
     }
   }
 

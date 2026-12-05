@@ -42,25 +42,54 @@ enum SendVerdict {
   revoked,
 }
 
-/// Classifies a failed send or resend (see SendRequest.client_id).
+/// v1 codes answered before the radio was given the packet: the id is free
+/// and nothing went out.
+const _notSentCodes = {
+  'scope_timeout',
+  'radio_changed',
+  'login_required',
+  'read_only',
+  'client_id_reused',
+  'not_connected',
+  'invalid_request',
+  'bad_request',
+  'validation_error',
+  'forbidden',
+  'not_found',
+  'not_resendable',
+  'firmware_too_old',
+  'unauthorized',
+};
+
+/// Classifies a failed send or resend (see SendRequest.client_id). When in
+/// doubt it never answers [SendVerdict.failed]: "failed" lets the user send
+/// again with a new id without a warning.
 SendVerdict classifySendError(Object e) {
   if (e is! DioException) return SendVerdict.repeat;
   final status = e.response?.statusCode;
   final code = errorCode(e);
   if (status == null) return SendVerdict.repeat; // no answer: lost on the way
+  // The server answered OK but the body did not decode: it was sent.
+  if (status < 400) return SendVerdict.unknown;
   if (code == null) {
-    // Not a v1 answer: a proxy or gateway in between. 401 there is the
-    // proxy's own login, not the token.
-    if (status >= 500 || status == 408 || status == 429) return SendVerdict.repeat;
-    return SendVerdict.failed;
+    // Not a v1 answer: a proxy or gateway in between, or a rewritten body.
+    // 401/403/404 there are the proxy's own (the request never got through).
+    if (status == 401 || status == 403 || status == 404 || status == 400) return SendVerdict.failed;
+    return SendVerdict.repeat;
   }
-  return switch (code) {
-    'send_in_progress' || 'starting' || 'radio_busy' => SendVerdict.repeat,
-    'radio_timeout' || 'radio_rejected' => SendVerdict.unknown,
-    'message_deleted' => SendVerdict.gone,
-    _ when status == 401 => SendVerdict.revoked,
-    _ => SendVerdict.failed,
-  };
+  switch (code) {
+    case 'send_in_progress' || 'starting' || 'radio_busy':
+      return SendVerdict.repeat;
+    case 'radio_timeout' || 'radio_rejected':
+      return SendVerdict.unknown;
+    case 'message_deleted':
+      return SendVerdict.gone;
+  }
+  if (status == 401) return SendVerdict.revoked;
+  if (_notSentCodes.contains(code)) return SendVerdict.failed;
+  // A code this client does not know: after the radio (5xx) it may be on
+  // air; a 4xx is a refusal of the request itself.
+  return status >= 500 ? SendVerdict.unknown : SendVerdict.failed;
 }
 
 class Outbox {
@@ -79,8 +108,8 @@ class Outbox {
     ],
     DateTime Function()? clock,
     String Function()? newId,
-  })  : _clock = clock ?? DateTime.now,
-        _newId = newId ?? (() => const Uuid().v4());
+  }) : _clock = clock ?? DateTime.now,
+       _newId = newId ?? (() => const Uuid().v4());
 
   final DataDb db;
   final WriteSource api;
@@ -110,7 +139,8 @@ class Outbox {
       error: null,
     );
     await db.putOutbox(row);
-    await _attempt(row.clientId, 0);
+    // The first attempt can take as long as the radio does; the row shows it.
+    unawaited(_attempt(row.clientId, 0));
   }
 
   /// Sends left in `sending` (app restart, network back) go on; those older
@@ -119,7 +149,8 @@ class Outbox {
     final now = _clock().millisecondsSinceEpoch;
     for (final r in await db.outboxRows()) {
       if (r.state != OutgoingState.sending.name || _inFlight.contains(r.clientId)) continue;
-      _timers.remove(r.clientId)?.cancel();
+      // A retry already waits for its backoff (or Retry-After): leave it.
+      if (_timers.containsKey(r.clientId)) continue;
       if (now - r.createdAt > staleAfter.inMilliseconds) {
         await db.setOutboxState(r.clientId, OutgoingState.stalled.name, error: r.error);
         continue;
@@ -141,10 +172,9 @@ class Outbox {
         await db.putOutbox(r.copyWith(clientId: id, error: const Value(null)));
       });
     }
-    await db.putOutbox((await db.outboxRow(id))!.copyWith(
-      state: OutgoingState.sending.name,
-      createdAt: _clock().millisecondsSinceEpoch,
-    ));
+    final row = await db.outboxRow(id);
+    if (row == null) return; // discarded meanwhile
+    await db.putOutbox(row.copyWith(state: OutgoingState.sending.name, createdAt: _clock().millisecondsSinceEpoch));
     _timers.remove(id)?.cancel();
     await _attempt(id, 0);
   }
@@ -157,39 +187,47 @@ class Outbox {
   Future<void> _attempt(String clientId, int n) async {
     if (_disposed || !_inFlight.add(clientId)) return;
     try {
-      final r = await db.outboxRow(clientId);
-      if (r == null || r.state != OutgoingState.sending.name) return;
-      try {
-        final m = await api.send(r.conversationId, r.body, clientId, radio);
-        await db.confirmSend(clientId, messageRow(m));
-        _log.i('sent', {'kind': r.conversationId.substring(0, 1), 'tries': n + 1});
-        return;
-      } catch (e) {
-        final verdict = classifySendError(e);
-        final reason = describeError(e);
-        _log.i('send_error', {'reason': reason, 'verdict': verdict.name, 'try': n + 1});
-        switch (verdict) {
-          case SendVerdict.repeat:
-            final age = _clock().millisecondsSinceEpoch - r.createdAt;
-            if (age > staleAfter.inMilliseconds) {
-              await db.setOutboxState(clientId, OutgoingState.stalled.name, error: reason);
-            } else {
-              await db.setOutboxState(clientId, OutgoingState.sending.name, error: reason);
-              _schedule(clientId, n + 1, _retryAfter(e) ?? backoff[min(n, backoff.length - 1)]);
-            }
-          case SendVerdict.unknown:
-            await db.setOutboxState(clientId, OutgoingState.unknown.name, error: reason);
-          case SendVerdict.failed:
-            await db.setOutboxState(clientId, OutgoingState.failed.name, error: reason);
-          case SendVerdict.gone:
-            await db.deleteOutbox(clientId);
-          case SendVerdict.revoked:
-            await db.setOutboxState(clientId, OutgoingState.stalled.name, error: reason);
-            onRevoked?.call();
-        }
-      }
+      await _attemptOnce(clientId, n);
+    } catch (e) {
+      // The database closed under us (radio switch, server removed): the row
+      // stays in that database and is resumed when it is opened again.
+      _log.i('attempt_aborted', {'err': e.runtimeType});
     } finally {
       _inFlight.remove(clientId);
+    }
+  }
+
+  Future<void> _attemptOnce(String clientId, int n) async {
+    final r = await db.outboxRow(clientId);
+    if (r == null || r.state != OutgoingState.sending.name) return;
+    try {
+      final m = await api.send(r.conversationId, r.body, clientId, radio);
+      await db.confirmSend(clientId, messageRow(m));
+      _log.i('sent', {'kind': r.conversationId.substring(0, 1), 'tries': n + 1});
+      return;
+    } catch (e) {
+      final verdict = classifySendError(e);
+      final reason = describeError(e);
+      _log.i('send_error', {'reason': reason, 'verdict': verdict.name, 'try': n + 1});
+      switch (verdict) {
+        case SendVerdict.repeat:
+          final age = _clock().millisecondsSinceEpoch - r.createdAt;
+          if (age > staleAfter.inMilliseconds) {
+            await db.setOutboxState(clientId, OutgoingState.stalled.name, error: reason);
+          } else {
+            await db.setOutboxState(clientId, OutgoingState.sending.name, error: reason);
+            _schedule(clientId, n + 1, _retryAfter(e) ?? backoff[min(n, backoff.length - 1)]);
+          }
+        case SendVerdict.unknown:
+          await db.setOutboxState(clientId, OutgoingState.unknown.name, error: reason);
+        case SendVerdict.failed:
+          await db.setOutboxState(clientId, OutgoingState.failed.name, error: reason);
+        case SendVerdict.gone:
+          await db.deleteOutbox(clientId);
+        case SendVerdict.revoked:
+          await db.setOutboxState(clientId, OutgoingState.stalled.name, error: reason);
+          onRevoked?.call();
+      }
     }
   }
 
@@ -239,17 +277,14 @@ class Outbox {
 }
 
 OutgoingMessage outgoingOf(OutboxRow r) => OutgoingMessage(
-      clientId: r.clientId,
-      conversationId: r.conversationId,
-      text: r.body,
-      createdAt: r.createdAt,
-      state: OutgoingState.values.asNameMap()[r.state] ?? OutgoingState.failed,
-      error: r.error,
-    );
+  clientId: r.clientId,
+  conversationId: r.conversationId,
+  text: r.body,
+  createdAt: r.createdAt,
+  state: OutgoingState.values.asNameMap()[r.state] ?? OutgoingState.failed,
+  error: r.error,
+);
 
 /// The limits part of GET /device.
-SendLimits limitsOf(RadioLimits l) => SendLimits(
-      channelMax: l.channelTextMax,
-      dmMax: l.dmTextMax,
-      hardMax: l.textMaxBytes,
-    );
+SendLimits limitsOf(RadioLimits l) =>
+    SendLimits(channelMax: l.channelTextMax, dmMax: l.dmTextMax, hardMax: l.textMaxBytes);

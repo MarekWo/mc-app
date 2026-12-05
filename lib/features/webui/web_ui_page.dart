@@ -42,16 +42,22 @@ class _WebUiPageState extends State<WebUiPage> {
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
-        onProgress: (p) => setState(() => _progress = p),
-        onPageStarted: (_) => setState(() => _error = null),
+        onProgress: (p) {
+          if (mounted) setState(() => _progress = p);
+        },
+        onPageStarted: (_) {
+          if (mounted) setState(() => _error = null);
+        },
         onWebResourceError: (e) {
-          if (e.isForMainFrame ?? true) {
+          if (mounted && (e.isForMainFrame ?? true)) {
             _log.i('load_error', {'type': e.errorType?.name});
             setState(() => _error = e.description);
           }
         },
         onHttpAuthRequest: _onAuth,
         onNavigationRequest: (r) {
+          // Frames inside a page load as they are; only the page itself leaves.
+          if (!r.isMainFrame) return NavigationDecision.navigate;
           final uri = Uri.tryParse(r.url);
           if (uri == null) return NavigationDecision.prevent;
           // The server's own pages stay here; anything else (links in

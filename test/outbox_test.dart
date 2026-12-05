@@ -62,6 +62,12 @@ class FakeWrites implements WriteSource {
   Future<RadioLimits> limits() => throw UnimplementedError();
 }
 
+Future<void> settle() async {
+  for (var i = 0; i < 20; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -72,6 +78,13 @@ void main() {
       expect(classifySendError(_err(504)), SendVerdict.repeat);
       expect(classifySendError(_err(409, 'send_in_progress')), SendVerdict.repeat);
       expect(classifySendError(_err(503, 'starting')), SendVerdict.repeat);
+      expect(classifySendError(_err(409)), SendVerdict.repeat); // proxy-rewritten body
+    });
+
+    test('an answer that is OK but undecodable, or an unknown code after the radio, may be on air', () {
+      expect(classifySendError(_err(201)), SendVerdict.unknown);
+      expect(classifySendError(_err(500, 'internal_error')), SendVerdict.unknown);
+      expect(classifySendError(_err(409, 'some_new_code')), SendVerdict.failed);
     });
 
     test('the radio not answering or refusing may be on air', () {
@@ -127,7 +140,13 @@ void main() {
       await db.close();
     });
 
-    Future<List<OutboxRow>> rows() => db.outboxRows();
+    Future<List<OutboxRow>> rows() async {
+      // send() returns once the row is stored; let its first attempt finish.
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      return db.outboxRows();
+    }
 
     test('a confirmed send replaces its outbox row with the stored message', () async {
       api.answers.add(msgJson('dm:5', 'd:bb22', 'hi', own: true, delivery: {
@@ -135,6 +154,7 @@ void main() {
         'hash_size': 1, 'snr': null, 'route': null,
       }));
       await outbox.send('d:bb22', 'hi');
+      await settle();
       expect(api.calls.single, ('d:bb22', 'hi', 'id1', 'aa11'));
       expect(await rows(), isEmpty);
       final m = await db.watchMessageRows('d:bb22').first;
@@ -154,7 +174,7 @@ void main() {
         expect(api.calls.length, 3);
         expect(api.calls.map((c) => c.$3).toSet(), {'id1'});
         late List<OutboxRow> left;
-        rows().then((r) => left = r);
+        db.outboxRows().then((r) => left = r);
         fa.flushMicrotasks();
         expect(left, isEmpty);
       });
@@ -167,7 +187,7 @@ void main() {
         now = now.add(const Duration(minutes: 3));
         fa.elapse(const Duration(seconds: 2));
         late List<OutboxRow> r;
-        rows().then((x) => r = x);
+        db.outboxRows().then((x) => r = x);
         fa.flushMicrotasks();
         expect(r.single.state, OutgoingState.stalled.name);
         final before = api.calls.length;
@@ -178,7 +198,7 @@ void main() {
         outbox.retry('id1');
         fa.flushMicrotasks();
         expect(api.calls.last.$3, 'id1');
-        rows().then((x) => r = x);
+        db.outboxRows().then((x) => r = x);
         fa.flushMicrotasks();
         expect(r, isEmpty);
       });
@@ -187,6 +207,7 @@ void main() {
     test('radio_timeout waits for the user; sending again uses a new id', () async {
       api.answers.add(_err(504, 'radio_timeout'));
       await outbox.send('c:pub', 'x');
+      await settle();
       var r = await rows();
       expect(r.single.state, OutgoingState.unknown.name);
       expect(r.single.error, 'radio_timeout');
@@ -201,6 +222,7 @@ void main() {
     test('surely not sent: failed with the reason, no repeat', () async {
       api.answers.add(_err(409, 'radio_changed'));
       await outbox.send('c:pub', 'x');
+      await settle();
       final r = await rows();
       expect(r.single.state, OutgoingState.failed.name);
       expect(r.single.error, 'radio_changed');
@@ -209,6 +231,7 @@ void main() {
     test('410: the message was sent and is gone; the row goes', () async {
       api.answers.add(_err(410, 'message_deleted'));
       await outbox.send('c:pub', 'x');
+      await settle();
       expect(await rows(), isEmpty);
     });
 
@@ -217,6 +240,7 @@ void main() {
       final o = Outbox(db: db, api: api, radio: null, onRevoked: () => revoked++, newId: () => 'r1');
       api.answers.add(_err(401, 'unauthorized'));
       await o.send('c:pub', 'x');
+      await settle();
       expect(revoked, 1);
       expect((await rows()).single.state, OutgoingState.stalled.name);
       o.dispose();

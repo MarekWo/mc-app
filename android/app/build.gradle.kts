@@ -18,7 +18,11 @@ val signing = Properties().apply {
     if (f.isFile) f.inputStream().use { load(it) }
 }
 val storePasswordEnv: String? = System.getenv("MC_APP_STORE_PASSWORD")
-val hasReleaseSigning = signing.getProperty("storeFile") != null && storePasswordEnv != null
+val hasReleaseSigning = signing.getProperty("storeFile") != null && !storePasswordEnv.isNullOrEmpty()
+if (signing.getProperty("storeFile") != null && !hasReleaseSigning) {
+    logger.warn("mc-app: signing file found but MC_APP_STORE_PASSWORD is not set: " +
+        "release builds are signed with the DEBUG key. Use tool/build_release.ps1.")
+}
 
 android {
     namespace = "it.wojtaszek.mcapp"

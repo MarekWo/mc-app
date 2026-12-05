@@ -70,6 +70,17 @@ class NotificationUi {
     final v = serverId == null ? null : notificationPayload(serverId, conversation);
     if (v == _visible) return;
     _visible = v;
-    FlutterForegroundTask.sendDataToTask({ServiceMsg.visible: v ?? ''});
+    resendVisible();
+  }
+
+  /// Clears the visible conversation only if it is still this one (a page
+  /// being disposed after another took over must not clear the other).
+  void clearVisible(String serverId, String conversation) {
+    if (_visible == notificationPayload(serverId, conversation)) setVisible(null);
+  }
+
+  /// Tells the service again (it started or restarted and lost it).
+  void resendVisible() {
+    FlutterForegroundTask.sendDataToTask({ServiceMsg.visible: _visible ?? ''});
   }
 }

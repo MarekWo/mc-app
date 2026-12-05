@@ -34,8 +34,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
   final _scroll = ScrollController();
   late final AppLifecycleListener _life;
   bool _onTop = true;
-  bool _resumed = true;
+  bool _resumed = WidgetsBinding.instance.lifecycleState == null ||
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   bool _loadingOlder = false;
+  bool _olderFailed = false;
   bool _hasOlder = true;
   bool _sending = false;
   Timer? _readTimer;
@@ -80,7 +82,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     routeObserver.unsubscribe(this);
     _life.dispose();
     _readTimer?.cancel();
-    NotificationUi.instance.setVisible(null);
+    NotificationUi.instance.clearVisible(widget.serverId, widget.conversationId);
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -94,7 +96,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       NotificationUi.instance.cancelConversation(widget.serverId, widget.conversationId);
       _scheduleRead();
     } else {
-      NotificationUi.instance.setVisible(null);
+      NotificationUi.instance.clearVisible(widget.serverId, widget.conversationId);
     }
   }
 
@@ -114,7 +116,8 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
 
   void _onScroll() {
     // reverse: true, so the oldest messages are at the end of the extent.
-    if (_scroll.position.extentAfter < 400) _loadOlder();
+    // After a failure only the button tries again (no snackbar per scroll).
+    if (_scroll.position.extentAfter < 400 && !_olderFailed) _loadOlder();
   }
 
   Future<void> _loadOlder() async {
@@ -123,8 +126,14 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     try {
       final backend = await ref.read(backendProvider(widget.serverId).future);
       final more = await backend.loadOlder(widget.conversationId);
-      if (mounted) setState(() => _hasOlder = more);
+      if (mounted) {
+        setState(() {
+          _hasOlder = more;
+          _olderFailed = false;
+        });
+      }
     } catch (e) {
+      _olderFailed = true;
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.olderFailed(describeError(e)))));
@@ -141,9 +150,16 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     setState(() => _sending = true);
     try {
       final backend = await ref.read(backendProvider(widget.serverId).future);
-      _text.clear();
+      // Stored in the outbox first; only then is the text taken away.
       await backend.send(widget.conversationId, text);
+      if (_text.text.trim() == text) _text.clear();
       if (_scroll.hasClients) _scroll.jumpTo(0);
+    } catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.outgoingFailed(describeError(e)))));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

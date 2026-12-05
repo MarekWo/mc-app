@@ -24,6 +24,7 @@ function Read-Secret([string]$prompt) {
 }
 
 $env:MC_APP_STORE_PASSWORD = Read-Secret 'Keystore password'
+if (-not $env:MC_APP_STORE_PASSWORD) { throw 'No keystore password: nothing built (it would be signed with the debug key).' }
 $key = Read-Secret 'Key password (Enter = same as keystore)'
 if ($key) { $env:MC_APP_KEY_PASSWORD = $key } else { Remove-Item Env:MC_APP_KEY_PASSWORD -ErrorAction SilentlyContinue }
 $key = $null

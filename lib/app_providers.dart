@@ -216,6 +216,7 @@ final wrapperOffersProvider = FutureProvider<List<WrapperServer>>((ref) async {
   final cfg = await ref.watch(configProvider.future);
   if (cfg.wrapperImportDone) return const [];
   final offers = await WrapperImport.read(known: cfg.servers.map((s) => s.baseUrl));
+  if (offers == null) return const [];
   if (offers.isEmpty) {
     // Nothing (left) to offer: never look again.
     unawaited(ref.read(configProvider.notifier).finishWrapperImport());

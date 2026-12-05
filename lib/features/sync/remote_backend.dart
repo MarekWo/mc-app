@@ -80,6 +80,9 @@ class RemoteBackend implements MeshBackend {
     _hasOlder.clear();
     _readUpTo.clear();
     _dbs.add(_db);
+    // Sends left from before (restart): go on, or stall when too old, also
+    // while the server is not reachable yet.
+    unawaited(_outbox!.resume());
     _emit(_current.copyWith(radio: radio));
     old?.close();
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
+import 'notification_ui.dart';
 import 'service_handler.dart';
 
 /// Messages from the service isolate, for the UI isolate.
@@ -39,6 +40,9 @@ class ServiceBridge {
     if (revoked is String) _revoked.add(revoked);
     final links = data[ServiceMsg.links];
     if (links is Map) {
+      // The service reports links after it (re)starts and on changes: tell
+      // it again what is on screen (a restarted service has lost it).
+      NotificationUi.instance.resendVisible();
       lastLinks = links.map((k, v) => MapEntry('$k', '$v'));
       _links.add(lastLinks);
     }
