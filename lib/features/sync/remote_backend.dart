@@ -312,8 +312,11 @@ class RemoteBackend implements MeshBackend {
   Future<void> dispose() async {
     _disposed = true;
     _outbox?.dispose();
-    await _dbs.close();
-    await _status.close();
+    // Not awaited: close() of a broadcast controller completes only when every
+    // listener got "done", and Riverpod 3 pauses the providers of screens
+    // that are not shown, so that can be never (re-pair hang, stage 4.3).
+    unawaited(_dbs.close());
+    unawaited(_status.close());
     await _db?.close();
   }
 }

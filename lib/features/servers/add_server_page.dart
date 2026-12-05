@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../app_providers.dart';
+import '../../core/log.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import 'legacy_server_page.dart';
@@ -36,6 +37,7 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
   final _pass = TextEditingController();
   final _code = TextEditingController();
   final _device = TextEditingController(text: 'mc-app (${Platform.operatingSystem})');
+  final _log = Log('pair');
   bool _showProxy = false;
   bool _busy = false;
   String? _error;
@@ -140,6 +142,7 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
             case PairFailed(:final reason):
               setState(() => _error = l10n.errPairFailed(reason));
             case PairOk(:final issued):
+              _log.i('paired', {'role': issued.role.value, 'replace': widget.replace != null});
               final old = widget.replace;
               final server = ServerConfig(
                 id: old?.id ?? const Uuid().v4(),
@@ -152,10 +155,12 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
                 lastRadio: old?.lastRadio,
               );
               await ref.read(sessionsProvider).close(server.id);
+              _log.i('old_session_closed');
               await ref.read(configProvider.notifier).putServer(
                     server,
                     ServerSecrets(token: issued.token, proxyPassword: endpoint.proxyPassword),
                   );
+              _log.i('saved');
               _code.clear();
               if (mounted) Navigator.of(context).pop(server.id);
           }

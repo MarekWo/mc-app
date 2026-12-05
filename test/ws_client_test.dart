@@ -13,6 +13,9 @@ class FakeConn implements WsConnection {
   int? _code;
   bool closed = false;
 
+  /// close() never completes (the peer never answers the close frame).
+  bool hangOnClose = false;
+
   @override
   Stream<dynamic> get stream => _in.stream;
 
@@ -23,6 +26,7 @@ class FakeConn implements WsConnection {
   Future<void> close([int? code, String? reason]) async {
     closed = true;
     _code ??= code;
+    if (hangOnClose) return Completer<void>().future;
     await _in.close();
   }
 
@@ -114,6 +118,19 @@ void main() {
     c.frame({'type': 'caught_up', 'cursor': cursor});
     fa.flushMicrotasks();
   }
+
+  test('stop() finishes even when the peer never answers the close (re-pair hang, 4.3)', () {
+    fakeAsync((fa) {
+      final ws = build(fa)..start();
+      fa.flushMicrotasks();
+      goLive(fa, conns.single);
+      conns.single.hangOnClose = true;
+      var done = false;
+      ws.stop().then((_) => done = true);
+      fa.elapse(const Duration(seconds: 3));
+      expect(done, isTrue);
+    });
+  });
 
   test('handshake: token header, auth frame, resume with the cursor, live', () {
     fakeAsync((fa) {

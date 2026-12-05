@@ -316,7 +316,9 @@ class WsClient {
     _gen++;
     _cleanup();
     try {
-      await conn?.close(code, reason);
+      // dart:io waits for the peer's close frame with no limit; a server that
+      // already dropped us (4001) or a dead route never sends one.
+      await conn?.close(code, reason).timeout(const Duration(seconds: 2));
     } catch (_) {}
   }
 

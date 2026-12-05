@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'core/backend/mesh_backend.dart';
+import 'core/log.dart';
 import 'core/net/http.dart';
 import 'core/storage/config_store.dart';
 import 'core/storage/secret_store.dart';
@@ -159,7 +160,13 @@ class SessionRegistry {
 
   Future<void> close(String serverId) async {
     final s = _sessions.remove(serverId);
-    if (s != null) await (await s).dispose();
+    if (s == null) return;
+    try {
+      // Never let a stuck socket or database block pairing or removal.
+      await (await s).dispose().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      Log('sessions').i('close_failed', {'err': e.runtimeType});
+    }
   }
 
   Future<void> closeAll() async {
