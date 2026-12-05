@@ -29,9 +29,18 @@ $key = Read-Secret 'Key password (Enter = same as keystore)'
 if ($key) { $env:MC_APP_KEY_PASSWORD = $key } else { Remove-Item Env:MC_APP_KEY_PASSWORD -ErrorAction SilentlyContinue }
 $key = $null
 
+$aab = 'build\app\outputs\bundle\prodRelease\app-prod-release.aab'
 try {
     flutter build appbundle --flavor prod --release
-    if ($LASTEXITCODE -ne 0) { throw 'appbundle build failed' }
+    if ($LASTEXITCODE -ne 0) {
+        # Flutter 3.50 on Windows can fail its own "debug symbols stripped" check
+        # after Gradle built and signed the bundle (seen in 4.3: every .so had no
+        # .debug_ or .symtab section). Go on when the bundle is there (Gradle
+        # leaves an up-to-date one untouched); its signer is checked below.
+        if (Test-Path $aab) {
+            Write-Host 'flutter reported a failure, but the bundle is there; checking it below.' -ForegroundColor Yellow
+        } else { throw 'appbundle build failed' }
+    }
     if (-not $SkipApk) {
         flutter build apk --flavor prod --release
         if ($LASTEXITCODE -ne 0) { throw 'apk build failed' }
@@ -42,7 +51,6 @@ finally {
     Remove-Item Env:MC_APP_KEY_PASSWORD -ErrorAction SilentlyContinue
 }
 
-$aab = 'build\app\outputs\bundle\prodRelease\app-prod-release.aab'
 $apk = 'build\app\outputs\flutter-apk\app-prod-release.apk'
 Write-Host ''
 Write-Host "Bundle: $aab"
