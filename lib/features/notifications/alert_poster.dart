@@ -65,7 +65,7 @@ class LocalAlertPoster implements AlertPoster {
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_notification'),
       ),
     );
     final android = plugin.resolvePlatformSpecificImplementation<

@@ -117,6 +117,7 @@ class NotifyInbox {
           _log.i('backlog_resync', {'reason': page.resyncReason});
           break;
         }
+        _log.i('backlog_page', {'items': page.notifications.length});
         for (final n in page.notifications) {
           await handle(n, live: false);
         }
@@ -138,8 +139,10 @@ class NotifyInbox {
     final first = await store.markSeen(serverId, frame.message, _clock().millisecondsSinceEpoch);
     if (!first) {
       duplicates++;
+      _log.i('duplicate', {'live': live});
       return false;
     }
+    _log.i('shown', {'live': live});
     if (live) {
       shownLive++;
     } else {

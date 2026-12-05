@@ -55,6 +55,7 @@ class ServiceControl {
         serviceTypes: [ForegroundServiceTypes.remoteMessaging],
         notificationTitle: l10n.appTitle,
         notificationText: l10n.serviceStarting,
+        notificationIcon: const NotificationIcon(metaDataName: 'it.wojtaszek.mcapp.SERVICE_ICON'),
         callback: serviceEntryPoint,
       );
       _log.i('start', {'result': r.runtimeType});

@@ -47,6 +47,10 @@ class ServerLink extends WsListener {
   @override
   void onEvent(Map<String, dynamic> event, String cursor, {required bool replay}) {
     inbox.onCursor(cursor);
+    final type = event['type'];
+    if (type == 'message.added' || type == 'read_marker.moved') {
+      _log.i('event', {'type': type, 'replay': replay});
+    }
     final conv = event['conversation'];
     if (event['type'] == 'read_marker.moved' && conv is String) {
       onRead?.call(serverId, conv);
@@ -76,6 +80,7 @@ class ServerLink extends WsListener {
       _log.i('notify_undecodable');
       return;
     }
+    _log.i('notify', {'reason': frame.reason.value});
     inbox.handle(frame, live: true);
   }
 

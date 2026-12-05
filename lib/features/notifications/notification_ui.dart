@@ -33,7 +33,7 @@ class NotificationUi {
     try {
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('ic_notification'),
         ),
         onDidReceiveNotificationResponse: (r) {
           final t = parseNotificationPayload(r.payload);
