@@ -3,16 +3,28 @@
 Native client for **mc-server** (the server of [mc-webui](https://github.com/MarekWo/mc-webui), version 3), a self-hosted
 companion for MeshCore radios. Android first; Windows and Linux later.
 
-Status: **development skeleton (stage 4.2)**. It pairs with a server, syncs conversations and messages into a local
-database, shows them read-only, and delivers notifications through a background connection. Sending and the rest of
-the 1.0 scope come next. This is not the official MeshCore app.
+Status: **first test release (stage 4.3, 1.0.0-beta)**. It pairs with a server, syncs conversations and messages into a
+local database, sends to channels and contacts, and delivers notifications through a background connection. Contacts,
+map, rooms, radio settings and the rest of the 1.0 scope come next; until then the server's own web UI opens inside
+the app. This is not the official MeshCore app.
 
 ## What works
 
 - Servers: several servers, pairing by QR code or typed code, optional reverse-proxy HTTP Basic login per server.
   The device token and the proxy password live in Android's secure storage and are never logged.
-- `GET /api/v1/server` check: 2.x servers get an "update your server" screen; servers that need setup or a newer app
-  say so.
+- `GET /api/v1/server` check: 2.x servers get an "update your server" screen and can be kept in the list to open their
+  web UI; servers that need setup or a newer app say so.
+- Sending to channels and contacts: every send has a random `client_id` and is kept in a local outbox until the
+  server confirms it, so a lost answer is repeated without a double send. When the radio itself did not answer (it may
+  be on air), the user decides whether to send again. `X-MC-Radio` goes with every write. Byte counter from the radio's
+  limits (`GET /device`), delivery state of direct messages, "repeat on air" for own channel messages.
+- Read markers move only while a conversation is on screen; older messages load on scroll (`before`).
+- Notifications: one per conversation with its newest messages (Android MessagingStyle), removed when the
+  conversation is read on any device; a tap opens the conversation, also from a cold start.
+- "Full web UI": the server's web UI in a WebView (with its own login and the proxy login), from the server menu.
+- On the first start after replacing the old WebView app (same application id), its saved server addresses and proxy
+  logins are offered for pairing.
+- Optional diagnostic log (Settings) in `Android/data/<application id>/files/logs`, without message texts or secrets.
 - Local database (drift/SQLite), one per server and radio, filled from `/api/v1/sync` with cursors and
   `resync_required`. A cold start without network shows the last synced data.
 - Background notifications: a foreground service (`remoteMessaging`) holds one WebSocket per server, shows alerts,
@@ -30,10 +42,11 @@ lib/
   core/            app-wide pieces: MeshBackend interface (ADR-002), HTTP setup, storage, logging
   features/
     servers/       server list, probe, pairing (QR and code)
-    sync/          drift database, sync engine, RemoteBackend, per-server session
+    sync/          drift database, sync engine, outbox (sending), RemoteBackend, per-server session
     realtime/      WebSocket client (ping, liveness, backoff, reconnect on network return)
     notifications/ background service, alert de-duplication and catch-up, battery exemption
-    conversations/ conversation list and message view
+    conversations/ conversation list, message view and composer
+    webui/         the server's web UI in a WebView
     settings/
   l10n/            ARB files (en, pl) and generated localizations
 packages/mc_api/   API client generated from api/openapi-v1.json (do not edit)
@@ -57,10 +70,27 @@ Requirements: Flutter 3.50.1 (Dart 3.14), JDK 17, Android SDK (compileSdk 37, ND
 ```sh
 flutter pub get
 flutter test
-flutter build apk --debug
+flutter build apk --debug --flavor dev
 ```
 
-The development application id is `it.wojtaszek.mcapp.dev`, so it installs next to the published wrapper app.
+Two flavours:
+
+| Flavour | Application id | Use |
+|---|---|---|
+| `dev` | `it.wojtaszek.mcapp.dev` | development; installs next to the published app |
+| `prod` | `it.wojtaszek.mc.wrapper` | releases: the id of the published mc-webui WebView app, which mc-app replaces on Google Play (ADR-005) |
+
+Release builds use R8. The version (`pubspec.yaml`, `version: <name>+<code>`) must stay above versionCode 6 (the last
+WebView app). Do not install a `--split-per-abi` build on a phone: Flutter adds 1000 per ABI to the version code and the
+Play build could no longer update it.
+
+### Signed release
+
+Signing is read from a properties file outside the repository (`$MC_APP_SIGNING`, else
+`~/.mc-app/signing.properties`) with `storeFile`, `keyAlias` and optionally `storeType`. Passwords are never stored:
+`tool/build_release.ps1` asks for them and passes them to Gradle through the environment of that one build. It builds
+the app bundle for Play and one universal APK, and prints the signer's certificate. Without the file or passwords a
+release build is signed with the debug key (fine for testing, refused by Play).
 
 Generated code is committed: the drift tables (`*.g.dart`), the localizations (`lib/l10n/app_localizations*.dart`) and
 `packages/mc_api`. After changing tables or ARB files run `dart run build_runner build` and `flutter gen-l10n`; CI fails
@@ -76,7 +106,7 @@ generated package.
 
 Only MIT, BSD and Apache-2.0 libraries, no Google Play services, Firebase or ML Kit (the QR scanner is `flutter_zxing`,
 zxing-cpp based). Main ones: flutter_riverpod, drift, dio, flutter_secure_storage, flutter_foreground_task,
-flutter_local_notifications, connectivity_plus, flutter_zxing.
+flutter_local_notifications, connectivity_plus, flutter_zxing, webview_flutter, url_launcher.
 
 ## Privacy rules for this repository
 

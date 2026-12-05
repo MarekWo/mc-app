@@ -230,6 +230,8 @@ MessagesCompanion? messageRow(Message m) {
     sender: Value(senderOf(m)),
     deliveryStatus: Value(m.delivery?.status),
     hops: Value(m.hops),
+    canResend: Value(m.canResend),
+    echoes: Value(m.echoes),
   );
 }
 

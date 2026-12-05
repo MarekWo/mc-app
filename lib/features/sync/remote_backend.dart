@@ -1,5 +1,6 @@
 // MeshBackend for one paired mc-server (remote mode).
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -8,6 +9,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import '../../core/net/http.dart';
 import 'db/data_db.dart';
+import 'outbox.dart';
 import 'sync_engine.dart';
 import 'sync_source.dart';
 
@@ -22,6 +24,7 @@ class RemoteBackend implements MeshBackend {
     required this.serverId,
     required this.dataDir,
     required this.source,
+    required this.writes,
     required this.sink,
     String? lastRadio,
     DataDb Function(Directory dir, String serverId, String? radio)? openDb,
@@ -31,6 +34,7 @@ class RemoteBackend implements MeshBackend {
   final String serverId;
   final Directory dataDir;
   final SyncSource source;
+  final WriteSource writes;
   final ServerStateSink sink;
   final DataDb Function(Directory, String, String?) _openDb;
   final _log = Log('backend');
@@ -38,7 +42,10 @@ class RemoteBackend implements MeshBackend {
   String? _radio;
   DataDb? _db;
   SyncEngine? _engine;
+  Outbox? _outbox;
   bool _knowsRadio = false;
+  final _hasOlder = <String, bool>{};
+  final _readUpTo = <String, String>{};
   final _dbs = StreamController<DataDb?>.broadcast();
   final _status = StreamController<BackendStatus>.broadcast();
   BackendStatus _current = const BackendStatus(link: LinkState.offline);
@@ -63,6 +70,15 @@ class RemoteBackend implements MeshBackend {
     _knowsRadio = true;
     _db = _openDb(dataDir, serverId, radio);
     _engine = SyncEngine(db: _db!, api: source, radio: radio);
+    _outbox?.dispose();
+    _outbox = Outbox(
+      db: _db!,
+      api: writes,
+      radio: radio,
+      onRevoked: () => _revoked(),
+    );
+    _hasOlder.clear();
+    _readUpTo.clear();
     _dbs.add(_db);
     _emit(_current.copyWith(radio: radio));
     old?.close();
@@ -94,16 +110,23 @@ class RemoteBackend implements MeshBackend {
         break;
       }
       _emit(_current.copyWith(syncing: false, clearError: true));
+      // The server answers: sends left over (restart, network back) go on.
+      unawaited(_outbox?.resume());
     } catch (e) {
       final reason = describeError(e);
       _log.i('sync_failed', {'reason': reason});
       if (e is DioException && e.response?.statusCode == 401 && errorCode(e) != null) {
-        await sink.authRevoked(serverId);
-        _emit(_current.copyWith(syncing: false, link: LinkState.authRevoked, lastSyncError: reason));
+        await _revoked(reason);
+        _emit(_current.copyWith(syncing: false));
         return;
       }
       _emit(_current.copyWith(syncing: false, lastSyncError: reason));
     }
+  }
+
+  Future<void> _revoked([String reason = 'unauthorized']) async {
+    await sink.authRevoked(serverId);
+    _emit(_current.copyWith(link: LinkState.authRevoked, lastSyncError: reason));
   }
 
   Future<void> _switchTo(String? radio) async {
@@ -121,6 +144,86 @@ class RemoteBackend implements MeshBackend {
       await e.loadLatest(conversationId);
     } catch (err) {
       _log.i('load_failed', {'reason': describeError(err)});
+    }
+  }
+
+  @override
+  Future<bool> loadOlder(String conversationId) async {
+    final db = _db;
+    if (db == null) return false;
+    final oldest = await db.oldestMessage(conversationId);
+    if (oldest == null) {
+      await loadConversation(conversationId);
+      return _hasOlder[conversationId] ?? true;
+    }
+    try {
+      final page = await writes.olderMessages(conversationId, oldest.id);
+      if (!identical(db, _db)) return false;
+      await db.upsertMessages(page.messages.map(messageRow).nonNulls.toList());
+      return _hasOlder[conversationId] = page.hasOlder || page.hasMore;
+    } catch (e) {
+      _log.i('older_failed', {'reason': describeError(e)});
+      rethrow;
+    }
+  }
+
+  @override
+  Stream<List<OutgoingMessage>> watchOutgoing(String conversationId) => _perDb(
+        (db) => db.watchOutbox(conversationId).map((rows) => rows.map(outgoingOf).toList()),
+        const <OutgoingMessage>[],
+      );
+
+  @override
+  Future<void> send(String conversationId, String text) async {
+    final o = _outbox;
+    if (o == null) throw StateError('no_data');
+    await o.send(conversationId, text);
+  }
+
+  @override
+  Future<void> retryOutgoing(String clientId) async => _outbox?.retry(clientId);
+
+  @override
+  Future<void> discardOutgoing(String clientId) async => _outbox?.discard(clientId);
+
+  @override
+  Future<String?> resend(String messageId) async =>
+      (await _outbox?.resend(messageId)) ?? (_outbox == null ? 'no_data' : null);
+
+  @override
+  Future<void> markRead(String conversationId, String messageId) async {
+    final db = _db;
+    if (db == null || _readUpTo[conversationId] == messageId) return;
+    _readUpTo[conversationId] = messageId;
+    try {
+      final c = await writes.markRead(conversationId, messageId, _radio);
+      if (identical(db, _db)) await db.upsertConversation(conversationRow(c));
+    } catch (e) {
+      _readUpTo.remove(conversationId);
+      _log.i('read_failed', {'reason': describeError(e)});
+    }
+  }
+
+  @override
+  Future<SendLimits?> sendLimits() async {
+    final db = _db;
+    if (db == null) return null;
+    final cached = await db.getState('limits');
+    SendLimits? fromCache;
+    if (cached != null) {
+      try {
+        fromCache = SendLimits.fromJson((jsonDecode(cached) as Map).cast<String, Object?>());
+      } on FormatException {
+        fromCache = null;
+      }
+    }
+    try {
+      final l = limitsOf(await writes.limits());
+      if (identical(db, _db)) await db.setState('limits', jsonEncode(l.toJson()));
+      return l;
+    } catch (e) {
+      _log.i('limits_failed', {'reason': describeError(e)});
+      return fromCache;
     }
   }
 
@@ -198,11 +301,14 @@ class RemoteBackend implements MeshBackend {
         sender: r.sender,
         deliveryStatus: r.deliveryStatus,
         hops: r.hops,
+        canResend: r.canResend,
+        echoes: r.echoes,
       );
 
   @override
   Future<void> dispose() async {
     _disposed = true;
+    _outbox?.dispose();
     await _dbs.close();
     await _status.close();
     await _db?.close();

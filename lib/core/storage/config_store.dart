@@ -8,7 +8,12 @@ import '../../features/servers/server_config.dart';
 /// Non-secret app configuration, shared by the UI and the background
 /// service isolate. Only the UI writes it; the service re-reads it when told.
 class AppConfig {
-  const AppConfig({this.servers = const [], this.notificationsEnabled = false});
+  const AppConfig({
+    this.servers = const [],
+    this.notificationsEnabled = false,
+    this.diagnosticLog = false,
+    this.wrapperImportDone = false,
+  });
 
   final List<ServerConfig> servers;
 
@@ -16,10 +21,25 @@ class AppConfig {
   /// persistent notification) runs only while this is on.
   final bool notificationsEnabled;
 
-  AppConfig copyWith({List<ServerConfig>? servers, bool? notificationsEnabled}) =>
+  /// Write the app's log to files (Settings; for measurements and bug
+  /// reports). Off by default.
+  final bool diagnosticLog;
+
+  /// The addresses saved by the old WebView app were offered (or there were
+  /// none): do not look again.
+  final bool wrapperImportDone;
+
+  AppConfig copyWith({
+    List<ServerConfig>? servers,
+    bool? notificationsEnabled,
+    bool? diagnosticLog,
+    bool? wrapperImportDone,
+  }) =>
       AppConfig(
         servers: servers ?? this.servers,
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+        diagnosticLog: diagnosticLog ?? this.diagnosticLog,
+        wrapperImportDone: wrapperImportDone ?? this.wrapperImportDone,
       );
 
   ServerConfig? server(String id) {
@@ -33,6 +53,8 @@ class AppConfig {
         'version': 1,
         'servers': [for (final s in servers) s.toJson()],
         'notificationsEnabled': notificationsEnabled,
+        'diagnosticLog': diagnosticLog,
+        'wrapperImportDone': wrapperImportDone,
       };
 
   factory AppConfig.fromJson(Map<String, Object?> j) => AppConfig(
@@ -41,6 +63,8 @@ class AppConfig {
             ServerConfig.fromJson((s as Map).cast<String, Object?>()),
         ],
         notificationsEnabled: (j['notificationsEnabled'] as bool?) ?? false,
+        diagnosticLog: (j['diagnosticLog'] as bool?) ?? false,
+        wrapperImportDone: (j['wrapperImportDone'] as bool?) ?? false,
       );
 }
 

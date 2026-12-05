@@ -45,6 +45,8 @@ class ChatMessage {
     this.sender,
     this.deliveryStatus,
     this.hops,
+    this.canResend = false,
+    this.echoes,
   });
 
   /// `cm:<n>` or `dm:<n>`.
@@ -62,6 +64,82 @@ class ChatMessage {
   /// pending, delivered or failed (own direct messages).
   final String? deliveryStatus;
   final int? hops;
+
+  /// An own channel message the server can send again (same packet).
+  final bool canResend;
+
+  /// Copies heard of a channel message.
+  final int? echoes;
+}
+
+/// Where an own message is that the server has not confirmed yet.
+enum OutgoingState {
+  /// Being sent; repeats use the same client_id, so it never goes out twice.
+  sending,
+
+  /// No answer for a while (no network, server unreachable): "Retry" repeats
+  /// with the same id, still safe.
+  stalled,
+
+  /// The radio did not answer or refused: it may be on air. Sending again
+  /// is a new message (the user decides).
+  unknown,
+
+  /// Surely not sent ([OutgoingMessage.error] says why).
+  failed,
+}
+
+class OutgoingMessage {
+  const OutgoingMessage({
+    required this.clientId,
+    required this.conversationId,
+    required this.text,
+    required this.createdAt,
+    required this.state,
+    this.error,
+  });
+
+  final String clientId;
+  final String conversationId;
+  final String text;
+
+  /// Unix milliseconds of the first attempt.
+  final int createdAt;
+  final OutgoingState state;
+
+  /// v1 error code (or a transport reason) of the last attempt.
+  final String? error;
+}
+
+/// Text limits of the radio, in UTF-8 bytes (GET /device `limits`). Null
+/// fields are not known.
+class SendLimits {
+  const SendLimits({this.channelMax, this.dmMax, this.hardMax});
+
+  /// What reaches the others in a channel (the radio cuts the rest off).
+  final int? channelMax;
+
+  /// What a direct message (or room post) may have.
+  final int? dmMax;
+
+  /// What the server accepts at all.
+  final int? hardMax;
+
+  /// The limit for a conversation of [kind]; null: not known.
+  int? forKind(ConversationKind kind) {
+    final k = kind == ConversationKind.channel ? channelMax : dmMax;
+    if (k == null) return hardMax;
+    if (hardMax == null) return k;
+    return k < hardMax! ? k : hardMax;
+  }
+
+  Map<String, Object?> toJson() => {'channel': channelMax, 'dm': dmMax, 'hard': hardMax};
+
+  factory SendLimits.fromJson(Map<String, Object?> j) => SendLimits(
+        channelMax: j['channel'] as int?,
+        dmMax: j['dm'] as int?,
+        hardMax: j['hard'] as int?,
+      );
 }
 
 enum LinkState {
@@ -124,6 +202,32 @@ abstract interface class MeshBackend {
 
   /// Make sure the newest messages of a conversation are stored locally.
   Future<void> loadConversation(String conversationId);
+
+  /// Stores the page of messages older than the oldest stored one. Returns
+  /// whether still older ones exist on the server.
+  Future<bool> loadOlder(String conversationId);
+
+  /// Own messages of a conversation not confirmed by the server yet.
+  Stream<List<OutgoingMessage>> watchOutgoing(String conversationId);
+
+  /// Sends a message (kept and repeated safely until the server answers).
+  Future<void> send(String conversationId, String text);
+
+  /// Tries an outgoing message again: the same id when it is stalled, a new
+  /// one when it failed or may have gone out (the user said so).
+  Future<void> retryOutgoing(String clientId);
+
+  Future<void> discardOutgoing(String clientId);
+
+  /// Sends an own channel message's packet again. Returns null on success,
+  /// else the error code.
+  Future<String?> resend(String messageId);
+
+  /// Marks a conversation read up to [messageId] (the newest message shown).
+  Future<void> markRead(String conversationId, String messageId);
+
+  /// Text limits of the current radio; cached for offline use.
+  Future<SendLimits?> sendLimits();
 
   Future<void> dispose();
 }

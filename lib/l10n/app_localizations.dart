@@ -302,12 +302,6 @@ abstract class AppLocalizations {
   /// **'No messages stored yet.'**
   String get messagesEmpty;
 
-  /// No description provided for @readOnlyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Read-only in this version: sending comes later.'**
-  String get readOnlyNote;
-
   /// No description provided for @you.
   ///
   /// In en, this message translates to:
@@ -517,6 +511,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'unknown'**
   String get unknownSender;
+
+  /// No description provided for @composerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get composerHint;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @byteCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{used}/{max} bytes'**
+  String byteCounter(int used, int max);
+
+  /// No description provided for @byteCounterNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} bytes'**
+  String byteCounterNoLimit(int used);
+
+  /// No description provided for @textTooLongChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long: the radio cuts a channel message after {max} bytes (its name comes first).'**
+  String textTooLongChannel(int max);
+
+  /// No description provided for @textTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long: at most {max} bytes.'**
+  String textTooLong(int max);
+
+  /// No description provided for @outgoingSending.
+  ///
+  /// In en, this message translates to:
+  /// **'sending…'**
+  String get outgoingSending;
+
+  /// No description provided for @outgoingStalled.
+  ///
+  /// In en, this message translates to:
+  /// **'not confirmed yet, tap to retry'**
+  String get outgoingStalled;
+
+  /// No description provided for @outgoingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'may not have been sent ({reason}), tap'**
+  String outgoingUnknown(String reason);
+
+  /// No description provided for @outgoingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'not sent ({reason}), tap'**
+  String outgoingFailed(String reason);
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @sendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get sendAgain;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @sendAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again?'**
+  String get sendAgainTitle;
+
+  /// No description provided for @sendAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio did not confirm this message. It may have gone out already; sending again can deliver it twice.'**
+  String get sendAgainBody;
+
+  /// No description provided for @resend.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat on air'**
+  String get resend;
+
+  /// No description provided for @resendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The same packet again, for repeaters that missed it.'**
+  String get resendHint;
+
+  /// No description provided for @resendDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated.'**
+  String get resendDone;
+
+  /// No description provided for @resendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not repeated ({reason}).'**
+  String resendFailed(String reason);
+
+  /// No description provided for @copyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get copyText;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied.'**
+  String get copied;
+
+  /// No description provided for @olderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load older messages ({reason}).'**
+  String olderFailed(String reason);
+
+  /// No description provided for @noOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Beginning of the conversation.'**
+  String get noOlder;
+
+  /// No description provided for @unknownContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown contact {prefix}'**
+  String unknownContact(String prefix);
+
+  /// No description provided for @echoes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{heard 1×} other{heard {count}×}}'**
+  String echoes(int count);
+
+  /// No description provided for @openWebUi.
+  ///
+  /// In en, this message translates to:
+  /// **'Full web UI'**
+  String get openWebUi;
+
+  /// No description provided for @webUiOpenInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get webUiOpenInBrowser;
+
+  /// No description provided for @webUiLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The page did not load ({reason}).'**
+  String webUiLoadFailed(String reason);
+
+  /// No description provided for @legacyOpenWebUi.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the web UI'**
+  String get legacyOpenWebUi;
+
+  /// No description provided for @legacySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this server in the list (web UI only)'**
+  String get legacySave;
+
+  /// No description provided for @legacyServerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'web UI only (server {version})'**
+  String legacyServerSubtitle(String version);
+
+  /// No description provided for @wrapperImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers from the previous app'**
+  String get wrapperImportTitle;
+
+  /// No description provided for @wrapperImportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'mc-webui (the earlier version of this app) had these addresses saved. Tap one to pair this phone with it; you need a pairing code from the server\'s web UI (Devices).'**
+  String get wrapperImportBody;
+
+  /// No description provided for @wrapperImportDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get wrapperImportDismiss;
+
+  /// No description provided for @wrapperImportProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'proxy login saved'**
+  String get wrapperImportProxy;
+
+  /// No description provided for @diagnosticLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic log'**
+  String get diagnosticLog;
+
+  /// No description provided for @diagnosticLogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes connection events (no message texts, no passwords) to {path}'**
+  String diagnosticLogSubtitle(String path);
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String version(String version);
 }
 
 class _AppLocalizationsDelegate

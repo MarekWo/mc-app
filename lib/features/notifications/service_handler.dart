@@ -8,8 +8,10 @@ import 'dart:ui';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:mc_api/mc_api.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/diag_log.dart';
 import '../../core/log.dart';
 import '../../core/net/http.dart';
 import '../../core/storage/config_store.dart';
@@ -49,6 +51,10 @@ abstract final class ServiceMsg {
 
   /// UI -> service: send the link states now (the UI just attached).
   static const queryLinks = 'query_links';
+
+  /// UI -> service: {'visible': 'serverId|conversation'} on screen now,
+  /// '' when none. No alert is shown for it.
+  static const visible = 'visible';
 }
 
 class McTaskHandler extends TaskHandler {
@@ -63,15 +69,17 @@ class McTaskHandler extends TaskHandler {
   StreamSubscription<List<ConnectivityResult>>? _net;
   bool _networkUp = true;
   bool _freshStart = false;
+  String _visible = '';
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
-    _log.i('start', {'starter': starter.name});
     final dir = await getApplicationSupportDirectory();
     _config = ConfigStore(dir);
+    await applyDiagnosticLog((await _config.load()).diagnosticLog, 'svc');
+    _log.i('start', {'starter': starter.name});
     _db = NotifyDb.open(dir);
     _l10n = lookupAppLocalizations(_deviceLocale());
-    _poster = await LocalAlertPoster.create(_l10n);
+    _poster = await LocalAlertPoster.create(_l10n, _db);
     _networkUp = _isUp(await Connectivity().checkConnectivity());
     _net = Connectivity().onConnectivityChanged.listen((r) {
       final up = _isUp(r);
@@ -103,14 +111,16 @@ class McTaskHandler extends TaskHandler {
 
   Future<void> _reload() async {
     final cfg = await _config.load();
+    await applyDiagnosticLog(cfg.diagnosticLog, 'svc');
     final wanted = {
       for (final s in cfg.servers)
-        if (!s.authRevoked) s.id: s,
+        if (s.active) s.id: s,
     };
     for (final id in _links.keys.toList()) {
       if (!wanted.containsKey(id)) {
         await _links.remove(id)!.stop();
         _linkKeys.remove(id);
+        await _poster.clearServer(id);
       }
     }
     for (final s in wanted.values) {
@@ -138,7 +148,13 @@ class McTaskHandler extends TaskHandler {
                 .getNotificationsApi()
                 .listMissedNotifications(since: since, limit: 50))
             .data!,
-        post: (frame, {required live}) => _poster.show(s.id, s.name, frame, live: live),
+        post: (frame, {required live}) async {
+          if (_visible.isNotEmpty && _visible == notificationPayload(s.id, frame.conversation)) {
+            _log.i('alert_skipped_visible');
+            return;
+          }
+          await _poster.show(s.id, s.name, frame, live: live);
+        },
       );
       await inbox.init(owesNothing: _freshStart);
       final link = ServerLink(
@@ -154,12 +170,27 @@ class McTaskHandler extends TaskHandler {
         onSyncHint: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.hint: id}),
         onAuthRevoked: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.revoked: id}),
         onStateChanged: _updateNotice,
+        onRead: (id, conv) => _poster.clear(id, conv),
+        onLogRestart: (id) => _reconcileRead(id, api),
       );
       link.client.setNetworkAvailable(_networkUp);
       _links[s.id] = link;
       link.start();
     }
     _updateNotice();
+  }
+
+  /// After a resync the read markers may have moved without events: drop
+  /// the alerts of conversations with nothing unread.
+  Future<void> _reconcileRead(String serverId, McApi api) async {
+    try {
+      final convs = (await api.getConversationsApi().listConversations()).data!.conversations;
+      for (final c in convs) {
+        if (c.unreadCount == 0) await _poster.clear(serverId, c.id);
+      }
+    } catch (e) {
+      _log.i('reconcile_failed', {'err': e.runtimeType});
+    }
   }
 
   @override
@@ -174,6 +205,12 @@ class McTaskHandler extends TaskHandler {
 
   @override
   void onReceiveData(Object data) {
+    if (data is Map && data[ServiceMsg.visible] is String) {
+      _visible = data[ServiceMsg.visible] as String;
+      final p = parseNotificationPayload(_visible);
+      if (p != null && p.$2 != null) _poster.clear(p.$1, p.$2!);
+      return;
+    }
     if (data == ServiceMsg.reload) {
       _reload();
     } else if (data == ServiceMsg.queryLinks) {

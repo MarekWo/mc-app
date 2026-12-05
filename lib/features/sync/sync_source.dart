@@ -36,3 +36,62 @@ class RemoteSyncSource implements SyncSource {
               .listConversationMessages(conversationId: conversationId, limit: limit))
           .data!;
 }
+
+/// The writes and extra reads of a conversation view. Behind an interface so
+/// tests can script the server. [radio]: the X-MC-Radio header (the radio
+/// the local data belongs to); the server answers 409 radio_changed when it
+/// now drives another one.
+abstract interface class WriteSource {
+  Future<Message> send(String conversationId, String text, String clientId, String? radio);
+  Future<Message> resend(String messageId, String clientId, String? radio);
+  Future<Conversation> markRead(String conversationId, String messageId, String? radio);
+  Future<MessagePage> olderMessages(String conversationId, String before, {int limit = 50});
+  Future<RadioLimits> limits();
+}
+
+class RemoteWriteSource implements WriteSource {
+  RemoteWriteSource(this.api);
+  final McApi api;
+
+  @override
+  Future<Message> send(String conversationId, String text, String clientId, String? radio) async =>
+      (await api.getConversationsApi().sendMessage(
+        conversationId: conversationId,
+        sendRequest: SendRequest(text: text, clientId: clientId),
+        xMCRadio: radio,
+      ))
+          .data!
+          .message;
+
+  @override
+  Future<Message> resend(String messageId, String clientId, String? radio) async =>
+      (await api.getConversationsApi().resendMessage(
+        messageId: messageId,
+        resendRequest: ResendRequest(clientId: clientId),
+        xMCRadio: radio,
+      ))
+          .data!
+          .message;
+
+  @override
+  Future<Conversation> markRead(String conversationId, String messageId, String? radio) async =>
+      (await api.getConversationsApi().markConversationRead(
+        conversationId: conversationId,
+        readRequest: ReadRequest(messageId: messageId),
+        xMCRadio: radio,
+      ))
+          .data!
+          .conversation;
+
+  @override
+  Future<MessagePage> olderMessages(String conversationId, String before, {int limit = 50}) async =>
+      (await api.getConversationsApi().listConversationMessages(
+        conversationId: conversationId,
+        before: before,
+        limit: limit,
+      ))
+          .data!;
+
+  @override
+  Future<RadioLimits> limits() async => (await api.getDeviceApi().getDevice()).data!.device.limits;
+}

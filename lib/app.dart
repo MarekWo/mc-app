@@ -4,12 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_providers.dart';
+import 'core/diag_log.dart';
 import 'core/storage/config_store.dart';
+import 'features/conversations/conversations_page.dart';
+import 'features/conversations/messages_page.dart';
 import 'features/notifications/battery_banner.dart';
+import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_bridge.dart';
 import 'features/notifications/service_control.dart';
 import 'features/servers/servers_page.dart';
 import 'l10n/app_localizations.dart';
+
+final navigatorKey = GlobalKey<NavigatorState>();
 
 class McApp extends StatelessWidget {
   const McApp({super.key});
@@ -34,6 +40,8 @@ class McApp extends StatelessWidget {
       ),
       localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      navigatorKey: navigatorKey,
+      navigatorObservers: [routeObserver],
       home: const _Root(),
     );
   }
@@ -51,6 +59,7 @@ class _Root extends ConsumerStatefulWidget {
 class _RootState extends ConsumerState<_Root> {
   late final AppLifecycleListener _life;
   StreamSubscription<String>? _revoked;
+  StreamSubscription<(String, String?)>? _taps;
 
   @override
   void initState() {
@@ -64,17 +73,40 @@ class _RootState extends ConsumerState<_Root> {
     );
     _revoked = ServiceBridge.instance.revoked
         .listen((id) => ref.read(configProvider.notifier).authRevoked(id));
+    _taps = NotificationUi.instance.taps.listen(_open);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final t = NotificationUi.instance.takeLaunchTap();
+      if (t != null) _open(t);
+    });
+  }
+
+  /// A tapped notification: its conversation, over the server's list.
+  Future<void> _open((String, String?) tap) async {
+    final (serverId, conv) = tap;
+    final cfg = await ref.read(configProvider.future);
+    final nav = navigatorKey.currentState;
+    if (nav == null || cfg.server(serverId) == null) return;
+    nav.popUntil((r) => r.isFirst);
+    unawaited(nav.push(MaterialPageRoute<void>(
+      builder: (_) => ConversationsPage(serverId: serverId),
+    )));
+    if (conv != null) {
+      unawaited(nav.push(MaterialPageRoute<void>(
+        builder: (_) => MessagesPage(serverId: serverId, conversationId: conv),
+      )));
+    }
   }
 
   @override
   void dispose() {
     _life.dispose();
     _revoked?.cancel();
+    _taps?.cancel();
     super.dispose();
   }
 
   void _applyService(AppConfig cfg, {bool userSwitchedOn = false}) {
-    final wanted = cfg.notificationsEnabled && cfg.servers.any((s) => !s.authRevoked);
+    final wanted = cfg.notificationsEnabled && cfg.servers.any((s) => s.active);
     ServiceControl.apply(
       wanted: wanted,
       l10n: AppLocalizations.of(context),
@@ -91,9 +123,13 @@ class _RootState extends ConsumerState<_Root> {
       if (cfg == null) return;
       final before = prev?.value;
       // Not on every change (lastRadio moves often): only what the service uses.
+      if (before?.diagnosticLog != cfg.diagnosticLog) {
+        applyDiagnosticLog(cfg.diagnosticLog, 'ui');
+      }
       String sig(AppConfig c) => [
             c.notificationsEnabled,
-            for (final s in c.servers) '${s.id}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}',
+            c.diagnosticLog,
+            for (final s in c.servers) '${s.id}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}/${s.webOnly}',
           ].join('|');
       if (before == null || sig(before) != sig(cfg)) {
         _applyService(cfg,

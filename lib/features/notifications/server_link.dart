@@ -13,6 +13,8 @@ class ServerLink extends WsListener {
     this.onSyncHint,
     this.onAuthRevoked,
     this.onStateChanged,
+    this.onRead,
+    this.onLogRestart,
   }) {
     client = buildClient(this);
   }
@@ -25,6 +27,12 @@ class ServerLink extends WsListener {
   final void Function(String serverId)? onSyncHint;
   final void Function(String serverId)? onAuthRevoked;
   final void Function()? onStateChanged;
+
+  /// A conversation was read (here or on another device): its alerts go.
+  final void Function(String serverId, String conversation)? onRead;
+
+  /// The server's log restarted: read state may have changed unseen.
+  final void Function(String serverId)? onLogRestart;
   final _log = Log('link');
 
   WsState get state => client.state;
@@ -39,6 +47,10 @@ class ServerLink extends WsListener {
   @override
   void onEvent(Map<String, dynamic> event, String cursor, {required bool replay}) {
     inbox.onCursor(cursor);
+    final conv = event['conversation'];
+    if (event['type'] == 'read_marker.moved' && conv is String) {
+      onRead?.call(serverId, conv);
+    }
     if (!replay) onSyncHint?.call(serverId);
   }
 
@@ -46,6 +58,7 @@ class ServerLink extends WsListener {
   void onResync(String cursor, String? reason, String? radio) {
     inbox.onCursor(cursor);
     onSyncHint?.call(serverId);
+    onLogRestart?.call(serverId);
   }
 
   @override

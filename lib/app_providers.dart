@@ -12,6 +12,7 @@ import 'core/storage/config_store.dart';
 import 'core/storage/secret_store.dart';
 import 'features/notifications/service_control.dart';
 import 'features/servers/server_config.dart';
+import 'features/servers/wrapper_import.dart';
 import 'features/sync/db/data_db.dart';
 import 'features/sync/remote_backend.dart';
 import 'features/sync/server_session.dart';
@@ -69,7 +70,15 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   /// sending) alerts to this device.
   Future<void> setNotifications(bool on) async {
     final cfg = await _update((c) => c.copyWith(notificationsEnabled: on));
-    await ref.read(sessionsProvider).setServiceMode(on && cfg.servers.isNotEmpty);
+    await ref.read(sessionsProvider).setServiceMode(on && cfg.servers.any((s) => s.active));
+  }
+
+  Future<void> setDiagnosticLog(bool on) => _update((c) => c.copyWith(diagnosticLog: on));
+
+  /// The offer of the old app's addresses is done (used up or dismissed).
+  Future<void> finishWrapperImport() async {
+    await _update((c) => c.copyWith(wrapperImportDone: true));
+    await WrapperImport.clearSecrets();
   }
 
   @override
@@ -118,10 +127,12 @@ class SessionRegistry {
       proxyUser: server.proxyUser,
       proxyPassword: secrets.proxyPassword,
     );
+    final api = buildApi(endpoint);
     final backend = RemoteBackend(
       serverId: serverId,
       dataDir: dir,
-      source: RemoteSyncSource(buildApi(endpoint)),
+      source: RemoteSyncSource(api),
+      writes: RemoteWriteSource(api),
       sink: _ref.read(configProvider.notifier),
       lastRadio: server.lastRadio,
       openDb: DataDb.open,
@@ -176,4 +187,38 @@ final messagesProvider = StreamProvider.family<List<ChatMessage>, (String, Strin
 final statusProvider = StreamProvider.family<BackendStatus, String>((ref, serverId) async* {
   final backend = await ref.watch(backendProvider(serverId).future);
   yield* backend.watchStatus();
+});
+
+final outgoingProvider = StreamProvider.family<List<OutgoingMessage>, (String, String)>(
+    (ref, key) async* {
+  final backend = await ref.watch(backendProvider(key.$1).future);
+  yield* backend.watchOutgoing(key.$2);
+});
+
+/// One conversation of a server, from the local list (null: not known yet).
+final conversationProvider = Provider.family<ConversationSummary?, (String, String)>((ref, key) {
+  final list = ref.watch(conversationsProvider(key.$1)).value;
+  if (list == null) return null;
+  for (final c in list) {
+    if (c.id == key.$2) return c;
+  }
+  return null;
+});
+
+final limitsProvider = FutureProvider.family<SendLimits?, String>((ref, serverId) async {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  return backend.sendLimits();
+});
+
+/// Addresses the old WebView app saved that are not paired yet; empty once
+/// the offer is done.
+final wrapperOffersProvider = FutureProvider<List<WrapperServer>>((ref) async {
+  final cfg = await ref.watch(configProvider.future);
+  if (cfg.wrapperImportDone) return const [];
+  final offers = await WrapperImport.read(known: cfg.servers.map((s) => s.baseUrl));
+  if (offers.isEmpty) {
+    // Nothing (left) to offer: never look again.
+    unawaited(ref.read(configProvider.notifier).finishWrapperImport());
+  }
+  return offers;
 });

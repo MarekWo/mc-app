@@ -65,7 +65,6 @@
     }
   },
   "messagesEmpty": "No messages stored yet.",
-  "readOnlyNote": "Read-only in this version: sending comes later.",
   "you": "You",
   "deliveryPending": "sending",
   "deliveryDelivered": "delivered",
@@ -131,5 +130,144 @@
   "scanTitle": "Scan pairing code",
   "scanHint": "Point the camera at the QR code on the server's Devices screen.",
   "refresh": "Refresh",
-  "unknownSender": "unknown"
+  "unknownSender": "unknown",
+  "composerHint": "Message",
+  "send": "Send",
+  "byteCounter": "{used}/{max} bytes",
+  "@byteCounter": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "byteCounterNoLimit": "{used} bytes",
+  "@byteCounterNoLimit": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "textTooLongChannel": "Too long: the radio cuts a channel message after {max} bytes (its name comes first).",
+  "@textTooLongChannel": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "textTooLong": "Too long: at most {max} bytes.",
+  "@textTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "outgoingSending": "sending…",
+  "outgoingStalled": "not confirmed yet, tap to retry",
+  "outgoingUnknown": "may not have been sent ({reason}), tap",
+  "@outgoingUnknown": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "outgoingFailed": "not sent ({reason}), tap",
+  "@outgoingFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "retry": "Retry",
+  "sendAgain": "Send again",
+  "discard": "Discard",
+  "sendAgainTitle": "Send again?",
+  "sendAgainBody": "The radio did not confirm this message. It may have gone out already; sending again can deliver it twice.",
+  "resend": "Repeat on air",
+  "resendHint": "The same packet again, for repeaters that missed it.",
+  "resendDone": "Repeated.",
+  "resendFailed": "Not repeated ({reason}).",
+  "@resendFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "copyText": "Copy text",
+  "copied": "Copied.",
+  "olderFailed": "Could not load older messages ({reason}).",
+  "@olderFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "noOlder": "Beginning of the conversation.",
+  "unknownContact": "Unknown contact {prefix}",
+  "@unknownContact": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      }
+    }
+  },
+  "echoes": "{count, plural, =1{heard 1×} other{heard {count}×}}",
+  "@echoes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openWebUi": "Full web UI",
+  "webUiOpenInBrowser": "Open in browser",
+  "webUiLoadFailed": "The page did not load ({reason}).",
+  "@webUiLoadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "legacyOpenWebUi": "Open the web UI",
+  "legacySave": "Keep this server in the list (web UI only)",
+  "legacyServerSubtitle": "web UI only (server {version})",
+  "@legacyServerSubtitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "wrapperImportTitle": "Servers from the previous app",
+  "wrapperImportBody": "mc-webui (the earlier version of this app) had these addresses saved. Tap one to pair this phone with it; you need a pairing code from the server's web UI (Devices).",
+  "wrapperImportDismiss": "Not now",
+  "wrapperImportProxy": "proxy login saved",
+  "diagnosticLog": "Diagnostic log",
+  "diagnosticLogSubtitle": "Writes connection events (no message texts, no passwords) to {path}",
+  "@diagnosticLogSubtitle": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "version": "Version {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

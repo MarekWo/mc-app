@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
+import '../../core/app_info.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/battery_banner.dart';
@@ -23,7 +24,7 @@ class SettingsPage extends ConsumerWidget {
     // The app root starts or stops the service from the config.
     final cfg = await ref.read(configProvider.future);
     final secrets = ref.read(secretStoreProvider);
-    for (final s in cfg.servers.where((s) => !s.authRevoked)) {
+    for (final s in cfg.servers.where((s) => s.active)) {
       final sec = await secrets.read(s.id);
       await setServerNotifications(
         Endpoint(
@@ -80,18 +81,34 @@ class SettingsPage extends ConsumerWidget {
             ref.invalidate(batteryExemptProvider);
           },
         ),
+        SwitchListTile(
+          title: Text(l10n.diagnosticLog),
+          subtitle: Text(l10n.diagnosticLogSubtitle('Android/data/<app>/files/logs')),
+          value: cfg?.diagnosticLog ?? false,
+          onChanged: cfg == null
+              ? null
+              : (v) => ref.read(configProvider.notifier).setDiagnosticLog(v),
+        ),
         const Divider(),
         for (final s in cfg?.servers ?? const <ServerConfig>[])
           ListTile(
             leading: const Icon(Icons.dns),
             title: Text(s.name),
-            subtitle: Text(Uri.parse(s.baseUrl).host),
+            subtitle: Text([
+              Uri.parse(s.baseUrl).host,
+              if (s.webOnly) l10n.legacyServerSubtitle(s.legacyVersion ?? '2.x'),
+            ].join(' · ')),
             trailing: IconButton(
               tooltip: l10n.removeServer,
               icon: const Icon(Icons.delete_outline),
               onPressed: () => _remove(context, ref, s),
             ),
           ),
+        const Divider(),
+        ListTile(
+          dense: true,
+          title: Text(l10n.version(appVersion)),
+        ),
       ]),
     );
   }

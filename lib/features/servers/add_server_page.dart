@@ -13,14 +13,18 @@ import 'pairing.dart';
 import 'pairing_uri.dart';
 import 'server_config.dart';
 import 'server_probe.dart';
+import 'wrapper_import.dart';
 
 /// Pair this phone with a server: by QR code or by a typed code, with
 /// optional reverse-proxy Basic credentials.
 class AddServerPage extends ConsumerStatefulWidget {
-  const AddServerPage({super.key, this.replace});
+  const AddServerPage({super.key, this.replace, this.prefill});
 
   /// Re-pair an existing server (keeps its id and local data).
   final ServerConfig? replace;
+
+  /// An address the old WebView app saved (with its proxy login).
+  final WrapperServer? prefill;
 
   @override
   ConsumerState<AddServerPage> createState() => _AddServerPageState();
@@ -39,6 +43,15 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
   @override
   void initState() {
     super.initState();
+    final f = widget.prefill;
+    if (f != null) {
+      _url.text = f.baseUrl;
+      if (f.proxyUser != null) {
+        _user.text = f.proxyUser!;
+        _pass.text = f.proxyPassword ?? '';
+        _showProxy = true;
+      }
+    }
     final r = widget.replace;
     if (r != null) {
       _url.text = r.baseUrl;
@@ -76,7 +89,6 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
     final l10n = AppLocalizations.of(context);
     final base = normalizeBaseUrl(_url.text);
     if (base == null) return setState(() => _error = l10n.errInvalidAddress);
-    if (_code.text.trim().isEmpty) return setState(() => _error = l10n.errEnterCode);
     final user = _user.text.trim();
     final endpoint = Endpoint(
       baseUrl: base,
@@ -97,9 +109,10 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
             _error = hadCredentials ? l10n.errProxyAuthWrong : l10n.errProxyAuth;
           });
         case ProbeLegacy(:final version):
-          await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => LegacyServerPage(address: base, version: version),
+          final saved = await Navigator.of(context).push<String>(MaterialPageRoute(
+            builder: (_) => LegacyServerPage(endpoint: endpoint, version: version, replace: widget.replace),
           ));
+          if (saved != null && mounted) Navigator.of(context).pop();
         case ProbeNotReady(:final reason):
           setState(() => _error = switch (reason) {
                 'setup_required' => l10n.errSetupRequired,
@@ -109,6 +122,10 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
         case ProbeFailed(:final reason):
           setState(() => _error = l10n.errUnreachable(reason));
         case ProbeOk():
+          if (_code.text.trim().isEmpty) {
+            setState(() => _error = l10n.errEnterCode);
+            return;
+          }
           if (!probe.canPairWithCode) {
             setState(() => _error = l10n.errPairingNotOffered);
             return;

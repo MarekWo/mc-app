@@ -46,8 +46,39 @@ class Messages extends Table {
   TextColumn get deliveryStatus => text().nullable()();
   IntColumn get hops => integer().nullable()();
 
+  /// Own channel message whose packet the server can send again (schema 2).
+  BoolColumn get canResend => boolean().withDefault(const Constant(false))();
+
+  /// Copies heard of a channel message (schema 2).
+  IntColumn get echoes => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Own messages not yet confirmed by the server (schema 2). A row leaves when
+/// the server answers with the stored message (which then is in [Messages]).
+@DataClassName('OutboxRow')
+class OutboxItems extends Table {
+  @override
+  String get tableName => 'outbox';
+
+  /// The send's client_id (a random UUID): repeating it never transmits twice.
+  TextColumn get clientId => text()();
+  TextColumn get conversationId => text()();
+  TextColumn get body => text()();
+
+  /// Unix milliseconds of the first attempt.
+  IntColumn get createdAt => integer()();
+
+  /// sending: being tried with this id (safe to repeat); unknown: the radio
+  /// did not answer or refused, it may be on air (only the user decides to
+  /// send again, with a new id); failed: surely not sent ([error] says why).
+  TextColumn get state => text()();
+  TextColumn get error => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {clientId};
 }
 
 /// Key/value state of the sync: `cursor`, `radio`.
@@ -59,7 +90,7 @@ class SyncState extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Conversations, Messages, SyncState])
+@DriftDatabase(tables: [Conversations, Messages, SyncState, OutboxItems])
 class DataDb extends _$DataDb {
   DataDb(super.e);
 
@@ -82,7 +113,18 @@ class DataDb extends _$DataDb {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(messages, messages.canResend);
+            await m.addColumn(messages, messages.echoes);
+            await m.createTable(outboxItems);
+          }
+        },
+      );
 
   Future<String?> getState(String key) async {
     final row = await (select(syncState)..where((t) => t.key.equals(key)))
@@ -117,6 +159,9 @@ class DataDb extends _$DataDb {
     });
   }
 
+  Future<void> upsertConversation(ConversationsCompanion row) =>
+      into(conversations).insertOnConflictUpdate(row);
+
   Future<void> upsertMessages(List<MessagesCompanion> rows) async {
     if (rows.isEmpty) return;
     await batch((b) => b.insertAllOnConflictUpdate(messages, rows));
@@ -131,6 +176,42 @@ class DataDb extends _$DataDb {
       b.deleteAll(messages);
     });
   }
+
+  Stream<List<OutboxRow>> watchOutbox(String conversationId) => (select(outboxItems)
+        ..where((t) => t.conversationId.equals(conversationId))
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+      .watch();
+
+  Future<List<OutboxRow>> outboxRows() => select(outboxItems).get();
+
+  Future<OutboxRow?> outboxRow(String clientId) =>
+      (select(outboxItems)..where((t) => t.clientId.equals(clientId))).getSingleOrNull();
+
+  Future<void> putOutbox(OutboxRow row) => into(outboxItems).insertOnConflictUpdate(row);
+
+  Future<void> setOutboxState(String clientId, String state, {String? error}) =>
+      (update(outboxItems)..where((t) => t.clientId.equals(clientId)))
+          .write(OutboxItemsCompanion(state: Value(state), error: Value(error)));
+
+  Future<void> deleteOutbox(String clientId) =>
+      (delete(outboxItems)..where((t) => t.clientId.equals(clientId))).go();
+
+  /// The server stored the send: the message replaces its outbox row.
+  Future<void> confirmSend(String clientId, MessagesCompanion? message) =>
+      transaction(() async {
+        if (message != null) await upsertMessages([message]);
+        await deleteOutbox(clientId);
+      });
+
+  /// The oldest stored message of a conversation (for paging back).
+  Future<MessageRow?> oldestMessage(String conversationId) => (select(messages)
+        ..where((t) => t.conversationId.equals(conversationId))
+        ..orderBy([
+          (t) => OrderingTerm(expression: t.ts),
+          (t) => OrderingTerm(expression: t.seq),
+        ])
+        ..limit(1))
+      .getSingleOrNull();
 
   Future<int> messageCount(String conversationId) async {
     final c = messages.id.count();

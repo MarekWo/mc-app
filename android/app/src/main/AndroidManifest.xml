@@ -15,10 +15,13 @@
     <!-- Added by the camera plugin (video, gallery); the QR scanner needs neither. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <!-- Added by a plugin (old-Android image saving); the diagnostic log goes to
+         the app's own external folder, which needs no permission. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <!-- Not declared on purpose: REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. The app
          opens the system list of exemptions instead (see ServiceControl). -->
     <application
-        android:label="mc-app"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="false"

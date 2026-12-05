@@ -1,0 +1,56 @@
+# Builds the signed test release of mc-app (prod flavour, application id
+# it.wojtaszek.mc.wrapper): an app bundle for Play and one universal APK for a
+# phone (same versionCode as the bundle; no per-ABI split, see build.gradle.kts).
+#
+# Signing: a properties file outside the repository with storeFile, keyAlias
+# and storeType (path: $env:MC_APP_SIGNING, else ~\.mc-app\signing.properties).
+# The passwords are asked for here, live only in this process's environment
+# for the Gradle run, and are cleared at the end.
+#
+# Run from the repository root in PowerShell:  .\tool\build_release.ps1
+param(
+    [switch]$SkipApk
+)
+$ErrorActionPreference = 'Stop'
+
+$props = if ($env:MC_APP_SIGNING) { $env:MC_APP_SIGNING } else { Join-Path $HOME '.mc-app\signing.properties' }
+if (-not (Test-Path $props)) { throw "No signing properties at $props" }
+
+function Read-Secret([string]$prompt) {
+    $s = Read-Host -AsSecureString $prompt
+    $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
+    try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
+}
+
+$env:MC_APP_STORE_PASSWORD = Read-Secret 'Keystore password'
+$key = Read-Secret 'Key password (Enter = same as keystore)'
+if ($key) { $env:MC_APP_KEY_PASSWORD = $key } else { Remove-Item Env:MC_APP_KEY_PASSWORD -ErrorAction SilentlyContinue }
+$key = $null
+
+try {
+    flutter build appbundle --flavor prod --release
+    if ($LASTEXITCODE -ne 0) { throw 'appbundle build failed' }
+    if (-not $SkipApk) {
+        flutter build apk --flavor prod --release
+        if ($LASTEXITCODE -ne 0) { throw 'apk build failed' }
+    }
+}
+finally {
+    Remove-Item Env:MC_APP_STORE_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:MC_APP_KEY_PASSWORD -ErrorAction SilentlyContinue
+}
+
+$aab = 'build\app\outputs\bundle\prodRelease\app-prod-release.aab'
+$apk = 'build\app\outputs\flutter-apk\app-prod-release.apk'
+Write-Host ''
+Write-Host "Bundle: $aab"
+if (-not $SkipApk) { Write-Host "APK:    $apk" }
+# Certificate of the key the published WebView app was signed with (public;
+# an update must carry the same one).
+$expected = '425857B3600C1B892F8D3B2A5C468BFE17C0D21F6C122433A4E11B51BE9BD230'
+$line = (keytool -printcert -jarfile $aab | Select-String 'SHA256:' | Select-Object -First 1).ToString()
+$got = ($line -replace '.*SHA256:\s*', '' -replace ':', '').Trim().ToUpper()
+Write-Host "Signer SHA-256: $got"
+if ($got -eq $expected) { Write-Host 'Matches the published app.' -ForegroundColor Green }
+else { Write-Host 'DOES NOT match the published app: Play will refuse this bundle.' -ForegroundColor Red; exit 1 }

@@ -10,6 +10,8 @@ class ServerConfig {
     this.instance,
     this.lastRadio,
     this.authRevoked = false,
+    this.webOnly = false,
+    this.legacyVersion,
   });
 
   /// Local id (UUID), also the key of the secrets and of the database files.
@@ -36,6 +38,16 @@ class ServerConfig {
   /// The server refused the token (WebSocket 4001 or HTTP 401): pair again.
   final bool authRevoked;
 
+  /// A 2.x server (no /api/v1), kept only to open its web UI: no token, no
+  /// sync, no notifications.
+  final bool webOnly;
+
+  /// Version of a [webOnly] server, as it said.
+  final String? legacyVersion;
+
+  /// Paired over /api/v1 and not revoked: sync and notifications run.
+  bool get active => !webOnly && !authRevoked;
+
   ServerConfig copyWith({
     String? name,
     String? baseUrl,
@@ -46,6 +58,7 @@ class ServerConfig {
     String? instance,
     String? lastRadio,
     bool? authRevoked,
+    bool? webOnly,
   }) =>
       ServerConfig(
         id: id,
@@ -57,6 +70,8 @@ class ServerConfig {
         instance: instance ?? this.instance,
         lastRadio: lastRadio ?? this.lastRadio,
         authRevoked: authRevoked ?? this.authRevoked,
+        webOnly: webOnly ?? this.webOnly,
+        legacyVersion: legacyVersion,
       );
 
   Map<String, Object?> toJson() => {
@@ -69,6 +84,8 @@ class ServerConfig {
         'instance': instance,
         'lastRadio': lastRadio,
         'authRevoked': authRevoked,
+        if (webOnly) 'webOnly': true,
+        if (legacyVersion != null) 'legacyVersion': legacyVersion,
       };
 
   factory ServerConfig.fromJson(Map<String, Object?> j) => ServerConfig(
@@ -81,6 +98,8 @@ class ServerConfig {
         instance: j['instance'] as String?,
         lastRadio: j['lastRadio'] as String?,
         authRevoked: (j['authRevoked'] as bool?) ?? false,
+        webOnly: (j['webOnly'] as bool?) ?? false,
+        legacyVersion: j['legacyVersion'] as String?,
       );
 }
 

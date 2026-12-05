@@ -7,6 +7,8 @@ import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/battery_banner.dart';
 import '../servers/servers_page.dart';
+import '../webui/open_web_ui.dart';
+import 'conversation_title.dart';
 import 'messages_page.dart';
 
 /// Channels and direct conversations of one server, with unread counts.
@@ -22,7 +24,27 @@ class ConversationsPage extends ConsumerWidget {
     final convs = ref.watch(conversationsProvider(serverId));
     final status = ref.watch(statusProvider(serverId)).value;
     return Scaffold(
-      appBar: AppBar(title: Text(server?.name ?? '')),
+      appBar: AppBar(
+        title: Text(server?.name ?? ''),
+        actions: [
+          if (server != null)
+            PopupMenuButton<String>(
+              onSelected: (v) {
+                if (v == 'web') openWebUi(context, ref, server);
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'web',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.public),
+                    title: Text(l10n.openWebUi),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
       body: Column(children: [
         if (status != null) _StatusBar(status: status, serverId: serverId),
         const BatteryBanner(),
@@ -126,7 +148,8 @@ class _ConversationTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
       leading: Icon(icon, color: c.muted ? scheme.outline : null),
-      title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(conversationTitle(AppLocalizations.of(context), c),
+          maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -142,7 +165,7 @@ class _ConversationTile extends StatelessWidget {
         ],
       ),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => MessagesPage(serverId: serverId, conversation: c),
+        builder: (_) => MessagesPage(serverId: serverId, conversationId: c.id),
       )),
     );
   }

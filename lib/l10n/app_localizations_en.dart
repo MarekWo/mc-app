@@ -131,9 +131,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesEmpty => 'No messages stored yet.';
 
   @override
-  String get readOnlyNote => 'Read-only in this version: sending comes later.';
-
-  @override
   String get you => 'You';
 
   @override
@@ -266,4 +263,155 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unknownSender => 'unknown';
+
+  @override
+  String get composerHint => 'Message';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String byteCounter(int used, int max) {
+    return '$used/$max bytes';
+  }
+
+  @override
+  String byteCounterNoLimit(int used) {
+    return '$used bytes';
+  }
+
+  @override
+  String textTooLongChannel(int max) {
+    return 'Too long: the radio cuts a channel message after $max bytes (its name comes first).';
+  }
+
+  @override
+  String textTooLong(int max) {
+    return 'Too long: at most $max bytes.';
+  }
+
+  @override
+  String get outgoingSending => 'sending…';
+
+  @override
+  String get outgoingStalled => 'not confirmed yet, tap to retry';
+
+  @override
+  String outgoingUnknown(String reason) {
+    return 'may not have been sent ($reason), tap';
+  }
+
+  @override
+  String outgoingFailed(String reason) {
+    return 'not sent ($reason), tap';
+  }
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get sendAgain => 'Send again';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get sendAgainTitle => 'Send again?';
+
+  @override
+  String get sendAgainBody =>
+      'The radio did not confirm this message. It may have gone out already; sending again can deliver it twice.';
+
+  @override
+  String get resend => 'Repeat on air';
+
+  @override
+  String get resendHint =>
+      'The same packet again, for repeaters that missed it.';
+
+  @override
+  String get resendDone => 'Repeated.';
+
+  @override
+  String resendFailed(String reason) {
+    return 'Not repeated ($reason).';
+  }
+
+  @override
+  String get copyText => 'Copy text';
+
+  @override
+  String get copied => 'Copied.';
+
+  @override
+  String olderFailed(String reason) {
+    return 'Could not load older messages ($reason).';
+  }
+
+  @override
+  String get noOlder => 'Beginning of the conversation.';
+
+  @override
+  String unknownContact(String prefix) {
+    return 'Unknown contact $prefix';
+  }
+
+  @override
+  String echoes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'heard $count×',
+      one: 'heard 1×',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openWebUi => 'Full web UI';
+
+  @override
+  String get webUiOpenInBrowser => 'Open in browser';
+
+  @override
+  String webUiLoadFailed(String reason) {
+    return 'The page did not load ($reason).';
+  }
+
+  @override
+  String get legacyOpenWebUi => 'Open the web UI';
+
+  @override
+  String get legacySave => 'Keep this server in the list (web UI only)';
+
+  @override
+  String legacyServerSubtitle(String version) {
+    return 'web UI only (server $version)';
+  }
+
+  @override
+  String get wrapperImportTitle => 'Servers from the previous app';
+
+  @override
+  String get wrapperImportBody =>
+      'mc-webui (the earlier version of this app) had these addresses saved. Tap one to pair this phone with it; you need a pairing code from the server\'s web UI (Devices).';
+
+  @override
+  String get wrapperImportDismiss => 'Not now';
+
+  @override
+  String get wrapperImportProxy => 'proxy login saved';
+
+  @override
+  String get diagnosticLog => 'Diagnostic log';
+
+  @override
+  String diagnosticLogSubtitle(String path) {
+    return 'Writes connection events (no message texts, no passwords) to $path';
+  }
+
+  @override
+  String version(String version) {
+    return 'Version $version';
+  }
 }

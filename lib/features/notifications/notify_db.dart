@@ -35,7 +35,25 @@ class LinkStates extends Table {
   Set<Column> get primaryKey => {serverId};
 }
 
-@DriftDatabase(tables: [SeenNotifications, LinkStates])
+/// The newest alerts of each conversation, shown together in its one
+/// notification (Android MessagingStyle). Cleared when the conversation is
+/// read anywhere (schema 2).
+@DataClassName('RecentAlertRow')
+class RecentAlerts extends Table {
+  TextColumn get serverId => text()();
+  TextColumn get conversation => text()();
+  TextColumn get messageId => text()();
+  TextColumn get sender => text()();
+  TextColumn get body => text()();
+
+  /// Unix milliseconds.
+  IntColumn get ts => integer()();
+
+  @override
+  Set<Column> get primaryKey => {serverId, messageId};
+}
+
+@DriftDatabase(tables: [SeenNotifications, LinkStates, RecentAlerts])
 class NotifyDb extends _$NotifyDb {
   NotifyDb(super.e);
 
@@ -45,7 +63,43 @@ class NotifyDb extends _$NotifyDb {
       NotifyDb(NativeDatabase(File(p.join(dir.path, 'notify.sqlite'))));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(recentAlerts);
+        },
+      );
+
+  /// Adds an alert and returns the newest [keep] of its conversation, oldest
+  /// first (older ones are deleted).
+  Future<List<RecentAlertRow>> addRecent(RecentAlertRow row, {int keep = 7}) =>
+      transaction(() async {
+        await into(recentAlerts).insertOnConflictUpdate(row);
+        final all = await (select(recentAlerts)
+              ..where((t) => t.serverId.equals(row.serverId) & t.conversation.equals(row.conversation))
+              ..orderBy([(t) => OrderingTerm(expression: t.ts, mode: OrderingMode.desc)]))
+            .get();
+        for (final old in all.skip(keep)) {
+          await (delete(recentAlerts)
+                ..where((t) => t.serverId.equals(old.serverId) & t.messageId.equals(old.messageId)))
+              .go();
+        }
+        return all.take(keep).toList().reversed.toList();
+      });
+
+  /// Forgets the alerts of a conversation (it was read). Returns whether
+  /// there were any.
+  Future<bool> clearRecent(String serverId, String conversation) async {
+    final n = await (delete(recentAlerts)
+          ..where((t) => t.serverId.equals(serverId) & t.conversation.equals(conversation)))
+        .go();
+    return n > 0;
+  }
+
+  Future<void> clearRecentOfServer(String serverId) =>
+      (delete(recentAlerts)..where((t) => t.serverId.equals(serverId))).go();
 }
 
 /// What [NotifyInbox] needs from storage.

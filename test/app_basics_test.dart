@@ -11,7 +11,7 @@ import 'package:mc_app/features/servers/server_config.dart';
 void main() {
   test('appVersion matches pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final v = RegExp(r'^version:\s*([0-9.]+)', multiLine: true).firstMatch(pubspec)![1];
+    final v = RegExp(r'^version:\s*([^+\s]+)', multiLine: true).firstMatch(pubspec)![1];
     expect(appVersion, v);
   });
 

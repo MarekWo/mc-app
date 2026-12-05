@@ -130,10 +130,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get messagesEmpty => 'Nie ma jeszcze zapisanych wiadomości.';
 
   @override
-  String get readOnlyNote =>
-      'W tej wersji tylko do odczytu: wysyłanie pojawi się później.';
-
-  @override
   String get you => 'Ty';
 
   @override
@@ -268,4 +264,157 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get unknownSender => 'nieznany';
+
+  @override
+  String get composerHint => 'Wiadomość';
+
+  @override
+  String get send => 'Wyślij';
+
+  @override
+  String byteCounter(int used, int max) {
+    return '$used/$max bajtów';
+  }
+
+  @override
+  String byteCounterNoLimit(int used) {
+    return '$used bajtów';
+  }
+
+  @override
+  String textTooLongChannel(int max) {
+    return 'Za długa: radio obcina wiadomość na kanale po $max bajtach (najpierw idzie jego nazwa).';
+  }
+
+  @override
+  String textTooLong(int max) {
+    return 'Za długa: najwyżej $max bajtów.';
+  }
+
+  @override
+  String get outgoingSending => 'wysyłanie…';
+
+  @override
+  String get outgoingStalled => 'jeszcze niepotwierdzona, dotknij, aby ponowić';
+
+  @override
+  String outgoingUnknown(String reason) {
+    return 'mogła nie wyjść ($reason), dotknij';
+  }
+
+  @override
+  String outgoingFailed(String reason) {
+    return 'nie wysłano ($reason), dotknij';
+  }
+
+  @override
+  String get retry => 'Ponów';
+
+  @override
+  String get sendAgain => 'Wyślij ponownie';
+
+  @override
+  String get discard => 'Odrzuć';
+
+  @override
+  String get sendAgainTitle => 'Wysłać ponownie?';
+
+  @override
+  String get sendAgainBody =>
+      'Radio nie potwierdziło tej wiadomości. Mogła już wyjść; ponowne wysłanie może dostarczyć ją dwa razy.';
+
+  @override
+  String get resend => 'Powtórz w eterze';
+
+  @override
+  String get resendHint =>
+      'Ten sam pakiet jeszcze raz, dla przemienników, które go nie usłyszały.';
+
+  @override
+  String get resendDone => 'Powtórzono.';
+
+  @override
+  String resendFailed(String reason) {
+    return 'Nie powtórzono ($reason).';
+  }
+
+  @override
+  String get copyText => 'Kopiuj tekst';
+
+  @override
+  String get copied => 'Skopiowano.';
+
+  @override
+  String olderFailed(String reason) {
+    return 'Nie udało się wczytać starszych wiadomości ($reason).';
+  }
+
+  @override
+  String get noOlder => 'Początek rozmowy.';
+
+  @override
+  String unknownContact(String prefix) {
+    return 'Nieznany kontakt $prefix';
+  }
+
+  @override
+  String echoes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'słyszana $count×',
+      few: 'słyszana $count×',
+      one: 'słyszana 1×',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openWebUi => 'Pełny interfejs WWW';
+
+  @override
+  String get webUiOpenInBrowser => 'Otwórz w przeglądarce';
+
+  @override
+  String webUiLoadFailed(String reason) {
+    return 'Strona się nie wczytała ($reason).';
+  }
+
+  @override
+  String get legacyOpenWebUi => 'Otwórz interfejs WWW';
+
+  @override
+  String get legacySave =>
+      'Zachowaj ten serwer na liście (tylko interfejs WWW)';
+
+  @override
+  String legacyServerSubtitle(String version) {
+    return 'tylko interfejs WWW (serwer $version)';
+  }
+
+  @override
+  String get wrapperImportTitle => 'Serwery z poprzedniej aplikacji';
+
+  @override
+  String get wrapperImportBody =>
+      'mc-webui (wcześniejsza wersja tej aplikacji) miała zapisane te adresy. Dotknij adresu, aby sparować z nim ten telefon; kod parowania pokaże interfejs WWW serwera (Urządzenia).';
+
+  @override
+  String get wrapperImportDismiss => 'Nie teraz';
+
+  @override
+  String get wrapperImportProxy => 'zapisane logowanie do proxy';
+
+  @override
+  String get diagnosticLog => 'Dziennik diagnostyczny';
+
+  @override
+  String diagnosticLogSubtitle(String path) {
+    return 'Zapisuje zdarzenia połączenia (bez treści wiadomości i haseł) w $path';
+  }
+
+  @override
+  String version(String version) {
+    return 'Wersja $version';
+  }
 }

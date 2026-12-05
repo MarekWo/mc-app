@@ -770,6 +770,30 @@ class $MessagesTable extends Messages
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _canResendMeta = const VerificationMeta(
+    'canResend',
+  );
+  @override
+  late final GeneratedColumn<bool> canResend = GeneratedColumn<bool>(
+    'can_resend',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("can_resend" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _echoesMeta = const VerificationMeta('echoes');
+  @override
+  late final GeneratedColumn<int> echoes = GeneratedColumn<int>(
+    'echoes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -781,6 +805,8 @@ class $MessagesTable extends Messages
     sender,
     deliveryStatus,
     hops,
+    canResend,
+    echoes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -858,6 +884,18 @@ class $MessagesTable extends Messages
         hops.isAcceptableOrUnknown(data['hops']!, _hopsMeta),
       );
     }
+    if (data.containsKey('can_resend')) {
+      context.handle(
+        _canResendMeta,
+        canResend.isAcceptableOrUnknown(data['can_resend']!, _canResendMeta),
+      );
+    }
+    if (data.containsKey('echoes')) {
+      context.handle(
+        _echoesMeta,
+        echoes.isAcceptableOrUnknown(data['echoes']!, _echoesMeta),
+      );
+    }
     return context;
   }
 
@@ -903,6 +941,14 @@ class $MessagesTable extends Messages
         DriftSqlType.int,
         data['${effectivePrefix}hops'],
       ),
+      canResend: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}can_resend'],
+      )!,
+      echoes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}echoes'],
+      ),
     );
   }
 
@@ -925,6 +971,12 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
   final String? sender;
   final String? deliveryStatus;
   final int? hops;
+
+  /// Own channel message whose packet the server can send again (schema 2).
+  final bool canResend;
+
+  /// Copies heard of a channel message (schema 2).
+  final int? echoes;
   const MessageRow({
     required this.id,
     required this.conversationId,
@@ -935,6 +987,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     this.sender,
     this.deliveryStatus,
     this.hops,
+    required this.canResend,
+    this.echoes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -954,6 +1008,10 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     if (!nullToAbsent || hops != null) {
       map['hops'] = Variable<int>(hops);
     }
+    map['can_resend'] = Variable<bool>(canResend);
+    if (!nullToAbsent || echoes != null) {
+      map['echoes'] = Variable<int>(echoes);
+    }
     return map;
   }
 
@@ -972,6 +1030,10 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           ? const Value.absent()
           : Value(deliveryStatus),
       hops: hops == null && nullToAbsent ? const Value.absent() : Value(hops),
+      canResend: Value(canResend),
+      echoes: echoes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(echoes),
     );
   }
 
@@ -990,6 +1052,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       sender: serializer.fromJson<String?>(json['sender']),
       deliveryStatus: serializer.fromJson<String?>(json['deliveryStatus']),
       hops: serializer.fromJson<int?>(json['hops']),
+      canResend: serializer.fromJson<bool>(json['canResend']),
+      echoes: serializer.fromJson<int?>(json['echoes']),
     );
   }
   @override
@@ -1005,6 +1069,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       'sender': serializer.toJson<String?>(sender),
       'deliveryStatus': serializer.toJson<String?>(deliveryStatus),
       'hops': serializer.toJson<int?>(hops),
+      'canResend': serializer.toJson<bool>(canResend),
+      'echoes': serializer.toJson<int?>(echoes),
     };
   }
 
@@ -1018,6 +1084,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     Value<String?> sender = const Value.absent(),
     Value<String?> deliveryStatus = const Value.absent(),
     Value<int?> hops = const Value.absent(),
+    bool? canResend,
+    Value<int?> echoes = const Value.absent(),
   }) => MessageRow(
     id: id ?? this.id,
     conversationId: conversationId ?? this.conversationId,
@@ -1030,6 +1098,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
         ? deliveryStatus.value
         : this.deliveryStatus,
     hops: hops.present ? hops.value : this.hops,
+    canResend: canResend ?? this.canResend,
+    echoes: echoes.present ? echoes.value : this.echoes,
   );
   MessageRow copyWithCompanion(MessagesCompanion data) {
     return MessageRow(
@@ -1046,6 +1116,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           ? data.deliveryStatus.value
           : this.deliveryStatus,
       hops: data.hops.present ? data.hops.value : this.hops,
+      canResend: data.canResend.present ? data.canResend.value : this.canResend,
+      echoes: data.echoes.present ? data.echoes.value : this.echoes,
     );
   }
 
@@ -1060,7 +1132,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           ..write('own: $own, ')
           ..write('sender: $sender, ')
           ..write('deliveryStatus: $deliveryStatus, ')
-          ..write('hops: $hops')
+          ..write('hops: $hops, ')
+          ..write('canResend: $canResend, ')
+          ..write('echoes: $echoes')
           ..write(')'))
         .toString();
   }
@@ -1076,6 +1150,8 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     sender,
     deliveryStatus,
     hops,
+    canResend,
+    echoes,
   );
   @override
   bool operator ==(Object other) =>
@@ -1089,7 +1165,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           other.own == this.own &&
           other.sender == this.sender &&
           other.deliveryStatus == this.deliveryStatus &&
-          other.hops == this.hops);
+          other.hops == this.hops &&
+          other.canResend == this.canResend &&
+          other.echoes == this.echoes);
 }
 
 class MessagesCompanion extends UpdateCompanion<MessageRow> {
@@ -1102,6 +1180,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
   final Value<String?> sender;
   final Value<String?> deliveryStatus;
   final Value<int?> hops;
+  final Value<bool> canResend;
+  final Value<int?> echoes;
   final Value<int> rowid;
   const MessagesCompanion({
     this.id = const Value.absent(),
@@ -1113,6 +1193,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     this.sender = const Value.absent(),
     this.deliveryStatus = const Value.absent(),
     this.hops = const Value.absent(),
+    this.canResend = const Value.absent(),
+    this.echoes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MessagesCompanion.insert({
@@ -1125,6 +1207,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     this.sender = const Value.absent(),
     this.deliveryStatus = const Value.absent(),
     this.hops = const Value.absent(),
+    this.canResend = const Value.absent(),
+    this.echoes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        conversationId = Value(conversationId),
@@ -1141,6 +1225,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Expression<String>? sender,
     Expression<String>? deliveryStatus,
     Expression<int>? hops,
+    Expression<bool>? canResend,
+    Expression<int>? echoes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1153,6 +1239,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
       if (sender != null) 'sender': sender,
       if (deliveryStatus != null) 'delivery_status': deliveryStatus,
       if (hops != null) 'hops': hops,
+      if (canResend != null) 'can_resend': canResend,
+      if (echoes != null) 'echoes': echoes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1167,6 +1255,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Value<String?>? sender,
     Value<String?>? deliveryStatus,
     Value<int?>? hops,
+    Value<bool>? canResend,
+    Value<int?>? echoes,
     Value<int>? rowid,
   }) {
     return MessagesCompanion(
@@ -1179,6 +1269,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
       sender: sender ?? this.sender,
       deliveryStatus: deliveryStatus ?? this.deliveryStatus,
       hops: hops ?? this.hops,
+      canResend: canResend ?? this.canResend,
+      echoes: echoes ?? this.echoes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1213,6 +1305,12 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     if (hops.present) {
       map['hops'] = Variable<int>(hops.value);
     }
+    if (canResend.present) {
+      map['can_resend'] = Variable<bool>(canResend.value);
+    }
+    if (echoes.present) {
+      map['echoes'] = Variable<int>(echoes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1231,6 +1329,8 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
           ..write('sender: $sender, ')
           ..write('deliveryStatus: $deliveryStatus, ')
           ..write('hops: $hops, ')
+          ..write('canResend: $canResend, ')
+          ..write('echoes: $echoes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1454,12 +1554,435 @@ class SyncStateCompanion extends UpdateCompanion<SyncStateData> {
   }
 }
 
+class $OutboxItemsTable extends OutboxItems
+    with TableInfo<$OutboxItemsTable, OutboxRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _clientIdMeta = const VerificationMeta(
+    'clientId',
+  );
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+    'client_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<String> conversationId = GeneratedColumn<String>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _errorMeta = const VerificationMeta('error');
+  @override
+  late final GeneratedColumn<String> error = GeneratedColumn<String>(
+    'error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    clientId,
+    conversationId,
+    body,
+    createdAt,
+    state,
+    error,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('client_id')) {
+      context.handle(
+        _clientIdMeta,
+        clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('error')) {
+      context.handle(
+        _errorMeta,
+        error.isAcceptableOrUnknown(data['error']!, _errorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clientId};
+  @override
+  OutboxRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxRow(
+      clientId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_id'],
+      )!,
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      error: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error'],
+      ),
+    );
+  }
+
+  @override
+  $OutboxItemsTable createAlias(String alias) {
+    return $OutboxItemsTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxRow extends DataClass implements Insertable<OutboxRow> {
+  /// The send's client_id (a random UUID): repeating it never transmits twice.
+  final String clientId;
+  final String conversationId;
+  final String body;
+
+  /// Unix milliseconds of the first attempt.
+  final int createdAt;
+
+  /// sending: being tried with this id (safe to repeat); unknown: the radio
+  /// did not answer or refused, it may be on air (only the user decides to
+  /// send again, with a new id); failed: surely not sent ([error] says why).
+  final String state;
+  final String? error;
+  const OutboxRow({
+    required this.clientId,
+    required this.conversationId,
+    required this.body,
+    required this.createdAt,
+    required this.state,
+    this.error,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['client_id'] = Variable<String>(clientId);
+    map['conversation_id'] = Variable<String>(conversationId);
+    map['body'] = Variable<String>(body);
+    map['created_at'] = Variable<int>(createdAt);
+    map['state'] = Variable<String>(state);
+    if (!nullToAbsent || error != null) {
+      map['error'] = Variable<String>(error);
+    }
+    return map;
+  }
+
+  OutboxItemsCompanion toCompanion(bool nullToAbsent) {
+    return OutboxItemsCompanion(
+      clientId: Value(clientId),
+      conversationId: Value(conversationId),
+      body: Value(body),
+      createdAt: Value(createdAt),
+      state: Value(state),
+      error: error == null && nullToAbsent
+          ? const Value.absent()
+          : Value(error),
+    );
+  }
+
+  factory OutboxRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxRow(
+      clientId: serializer.fromJson<String>(json['clientId']),
+      conversationId: serializer.fromJson<String>(json['conversationId']),
+      body: serializer.fromJson<String>(json['body']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      state: serializer.fromJson<String>(json['state']),
+      error: serializer.fromJson<String?>(json['error']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clientId': serializer.toJson<String>(clientId),
+      'conversationId': serializer.toJson<String>(conversationId),
+      'body': serializer.toJson<String>(body),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'state': serializer.toJson<String>(state),
+      'error': serializer.toJson<String?>(error),
+    };
+  }
+
+  OutboxRow copyWith({
+    String? clientId,
+    String? conversationId,
+    String? body,
+    int? createdAt,
+    String? state,
+    Value<String?> error = const Value.absent(),
+  }) => OutboxRow(
+    clientId: clientId ?? this.clientId,
+    conversationId: conversationId ?? this.conversationId,
+    body: body ?? this.body,
+    createdAt: createdAt ?? this.createdAt,
+    state: state ?? this.state,
+    error: error.present ? error.value : this.error,
+  );
+  OutboxRow copyWithCompanion(OutboxItemsCompanion data) {
+    return OutboxRow(
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      body: data.body.present ? data.body.value : this.body,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      state: data.state.present ? data.state.value : this.state,
+      error: data.error.present ? data.error.value : this.error,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxRow(')
+          ..write('clientId: $clientId, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('state: $state, ')
+          ..write('error: $error')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(clientId, conversationId, body, createdAt, state, error);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxRow &&
+          other.clientId == this.clientId &&
+          other.conversationId == this.conversationId &&
+          other.body == this.body &&
+          other.createdAt == this.createdAt &&
+          other.state == this.state &&
+          other.error == this.error);
+}
+
+class OutboxItemsCompanion extends UpdateCompanion<OutboxRow> {
+  final Value<String> clientId;
+  final Value<String> conversationId;
+  final Value<String> body;
+  final Value<int> createdAt;
+  final Value<String> state;
+  final Value<String?> error;
+  final Value<int> rowid;
+  const OutboxItemsCompanion({
+    this.clientId = const Value.absent(),
+    this.conversationId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.state = const Value.absent(),
+    this.error = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OutboxItemsCompanion.insert({
+    required String clientId,
+    required String conversationId,
+    required String body,
+    required int createdAt,
+    required String state,
+    this.error = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : clientId = Value(clientId),
+       conversationId = Value(conversationId),
+       body = Value(body),
+       createdAt = Value(createdAt),
+       state = Value(state);
+  static Insertable<OutboxRow> custom({
+    Expression<String>? clientId,
+    Expression<String>? conversationId,
+    Expression<String>? body,
+    Expression<int>? createdAt,
+    Expression<String>? state,
+    Expression<String>? error,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clientId != null) 'client_id': clientId,
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (body != null) 'body': body,
+      if (createdAt != null) 'created_at': createdAt,
+      if (state != null) 'state': state,
+      if (error != null) 'error': error,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OutboxItemsCompanion copyWith({
+    Value<String>? clientId,
+    Value<String>? conversationId,
+    Value<String>? body,
+    Value<int>? createdAt,
+    Value<String>? state,
+    Value<String?>? error,
+    Value<int>? rowid,
+  }) {
+    return OutboxItemsCompanion(
+      clientId: clientId ?? this.clientId,
+      conversationId: conversationId ?? this.conversationId,
+      body: body ?? this.body,
+      createdAt: createdAt ?? this.createdAt,
+      state: state ?? this.state,
+      error: error ?? this.error,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<String>(conversationId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (error.present) {
+      map['error'] = Variable<String>(error.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxItemsCompanion(')
+          ..write('clientId: $clientId, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('state: $state, ')
+          ..write('error: $error, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$DataDb extends GeneratedDatabase {
   _$DataDb(QueryExecutor e) : super(e);
   $DataDbManager get managers => $DataDbManager(this);
   late final $ConversationsTable conversations = $ConversationsTable(this);
   late final $MessagesTable messages = $MessagesTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
+  late final $OutboxItemsTable outboxItems = $OutboxItemsTable(this);
   late final Index messagesByConversation = Index(
     'messages_by_conversation',
     'CREATE INDEX messages_by_conversation ON messages (conversation_id, ts, seq)',
@@ -1472,6 +1995,7 @@ abstract class _$DataDb extends GeneratedDatabase {
     conversations,
     messages,
     syncState,
+    outboxItems,
     messagesByConversation,
   ];
 }
@@ -1817,6 +2341,8 @@ typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
   Value<String?> sender,
   Value<String?> deliveryStatus,
   Value<int?> hops,
+  Value<bool> canResend,
+  Value<int?> echoes,
   Value<int> rowid,
 });
 typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
@@ -1829,6 +2355,8 @@ typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
   Value<String?> sender,
   Value<String?> deliveryStatus,
   Value<int?> hops,
+  Value<bool> canResend,
+  Value<int?> echoes,
   Value<int> rowid,
 });
 
@@ -1882,6 +2410,16 @@ class $$MessagesTableFilterComposer extends Composer<_$DataDb, $MessagesTable> {
 
   ColumnFilters<int> get hops => $composableBuilder(
     column: $table.hops,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get canResend => $composableBuilder(
+    column: $table.canResend,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get echoes => $composableBuilder(
+    column: $table.echoes,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1939,6 +2477,16 @@ class $$MessagesTableOrderingComposer
     column: $table.hops,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get canResend => $composableBuilder(
+    column: $table.canResend,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get echoes => $composableBuilder(
+    column: $table.echoes,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MessagesTableAnnotationComposer
@@ -1980,6 +2528,12 @@ class $$MessagesTableAnnotationComposer
 
   GeneratedColumn<int> get hops =>
       $composableBuilder(column: $table.hops, builder: (column) => column);
+
+  GeneratedColumn<bool> get canResend =>
+      $composableBuilder(column: $table.canResend, builder: (column) => column);
+
+  GeneratedColumn<int> get echoes =>
+      $composableBuilder(column: $table.echoes, builder: (column) => column);
 }
 
 class $$MessagesTableTableManager
@@ -2019,6 +2573,8 @@ class $$MessagesTableTableManager
                 Value<String?> sender = const Value.absent(),
                 Value<String?> deliveryStatus = const Value.absent(),
                 Value<int?> hops = const Value.absent(),
+                Value<bool> canResend = const Value.absent(),
+                Value<int?> echoes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion(
                 id: id,
@@ -2030,6 +2586,8 @@ class $$MessagesTableTableManager
                 sender: sender,
                 deliveryStatus: deliveryStatus,
                 hops: hops,
+                canResend: canResend,
+                echoes: echoes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2043,6 +2601,8 @@ class $$MessagesTableTableManager
                 Value<String?> sender = const Value.absent(),
                 Value<String?> deliveryStatus = const Value.absent(),
                 Value<int?> hops = const Value.absent(),
+                Value<bool> canResend = const Value.absent(),
+                Value<int?> echoes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion.insert(
                 id: id,
@@ -2054,6 +2614,8 @@ class $$MessagesTableTableManager
                 sender: sender,
                 deliveryStatus: deliveryStatus,
                 hops: hops,
+                canResend: canResend,
+                echoes: echoes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2224,6 +2786,230 @@ typedef $$SyncStateTableProcessedTableManager =
       SyncStateData,
       PrefetchHooks Function()
     >;
+typedef $$OutboxItemsTableCreateCompanionBuilder =
+    OutboxItemsCompanion Function({
+      required String clientId,
+      required String conversationId,
+      required String body,
+      required int createdAt,
+      required String state,
+      Value<String?> error,
+      Value<int> rowid,
+    });
+typedef $$OutboxItemsTableUpdateCompanionBuilder =
+    OutboxItemsCompanion Function({
+      Value<String> clientId,
+      Value<String> conversationId,
+      Value<String> body,
+      Value<int> createdAt,
+      Value<String> state,
+      Value<String?> error,
+      Value<int> rowid,
+    });
+
+class $$OutboxItemsTableFilterComposer
+    extends Composer<_$DataDb, $OutboxItemsTable> {
+  $$OutboxItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OutboxItemsTableOrderingComposer
+    extends Composer<_$DataDb, $OutboxItemsTable> {
+  $$OutboxItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OutboxItemsTableAnnotationComposer
+    extends Composer<_$DataDb, $OutboxItemsTable> {
+  $$OutboxItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => column);
+
+  GeneratedColumn<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get error =>
+      $composableBuilder(column: $table.error, builder: (column) => column);
+}
+
+class $$OutboxItemsTableTableManager
+    extends
+        RootTableManager<
+          _$DataDb,
+          $OutboxItemsTable,
+          OutboxRow,
+          $$OutboxItemsTableFilterComposer,
+          $$OutboxItemsTableOrderingComposer,
+          $$OutboxItemsTableAnnotationComposer,
+          $$OutboxItemsTableCreateCompanionBuilder,
+          $$OutboxItemsTableUpdateCompanionBuilder,
+          (OutboxRow, BaseReferences<_$DataDb, $OutboxItemsTable, OutboxRow>),
+          OutboxRow,
+          PrefetchHooks Function()
+        > {
+  $$OutboxItemsTableTableManager(_$DataDb db, $OutboxItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> clientId = const Value.absent(),
+                Value<String> conversationId = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxItemsCompanion(
+                clientId: clientId,
+                conversationId: conversationId,
+                body: body,
+                createdAt: createdAt,
+                state: state,
+                error: error,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String clientId,
+                required String conversationId,
+                required String body,
+                required int createdAt,
+                required String state,
+                Value<String?> error = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxItemsCompanion.insert(
+                clientId: clientId,
+                conversationId: conversationId,
+                body: body,
+                createdAt: createdAt,
+                state: state,
+                error: error,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutboxItemsTable, OutboxRow>(table),
+                  BaseReferences<_$DataDb, $OutboxItemsTable, OutboxRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OutboxItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$DataDb,
+      $OutboxItemsTable,
+      OutboxRow,
+      $$OutboxItemsTableFilterComposer,
+      $$OutboxItemsTableOrderingComposer,
+      $$OutboxItemsTableAnnotationComposer,
+      $$OutboxItemsTableCreateCompanionBuilder,
+      $$OutboxItemsTableUpdateCompanionBuilder,
+      (OutboxRow, BaseReferences<_$DataDb, $OutboxItemsTable, OutboxRow>),
+      OutboxRow,
+      PrefetchHooks Function()
+    >;
 
 class $DataDbManager {
   final _$DataDb _db;
@@ -2234,4 +3020,6 @@ class $DataDbManager {
       $$MessagesTableTableManager(_db, _db.messages);
   $$SyncStateTableTableManager get syncState =>
       $$SyncStateTableTableManager(_db, _db.syncState);
+  $$OutboxItemsTableTableManager get outboxItems =>
+      $$OutboxItemsTableTableManager(_db, _db.outboxItems);
 }
