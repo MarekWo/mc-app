@@ -55,11 +55,13 @@ class NotifyInbox {
   String? get pendingSince => _pending;
 
   /// Loads the stored state. Whatever happened after the last live cursor
-  /// (the service was not running) is owed.
-  Future<void> init() async {
+  /// (the service was not running) is owed, unless [owesNothing]: the user
+  /// switched notifications back on, and the time they were off is not
+  /// caught up (no burst of old alerts).
+  Future<void> init({bool owesNothing = false}) async {
     final s = await store.load(serverId);
     _liveCursor = s.liveCursor;
-    _pending = s.pendingSince ?? s.liveCursor;
+    _pending = owesNothing ? null : (s.pendingSince ?? s.liveCursor);
     await _save();
   }
 

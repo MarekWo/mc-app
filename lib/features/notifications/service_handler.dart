@@ -42,6 +42,13 @@ abstract final class ServiceMsg {
 
   /// service -> UI: {'links': {serverId: state name}}.
   static const links = 'links';
+
+  /// Stored by the UI right before it starts the service because the user
+  /// switched notifications on (see NotifyInbox.init owesNothing).
+  static const freshStartKey = 'fresh_start';
+
+  /// UI -> service: send the link states now (the UI just attached).
+  static const queryLinks = 'query_links';
 }
 
 class McTaskHandler extends TaskHandler {
@@ -55,6 +62,7 @@ class McTaskHandler extends TaskHandler {
   late AppLocalizations _l10n;
   StreamSubscription<List<ConnectivityResult>>? _net;
   bool _networkUp = true;
+  bool _freshStart = false;
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
@@ -75,7 +83,11 @@ class McTaskHandler extends TaskHandler {
       }
       _updateNotice();
     });
+    _freshStart = (await FlutterForegroundTask.getData<bool>(key: ServiceMsg.freshStartKey)) ?? false;
+    await FlutterForegroundTask.removeData(key: ServiceMsg.freshStartKey);
+    _log.i('start_state', {'fresh': _freshStart});
     await _reload();
+    _freshStart = false;
   }
 
   static bool _isUp(List<ConnectivityResult> r) =>
@@ -128,7 +140,7 @@ class McTaskHandler extends TaskHandler {
             .data!,
         post: (frame, {required live}) => _poster.show(s.id, s.name, frame, live: live),
       );
-      await inbox.init();
+      await inbox.init(owesNothing: _freshStart);
       final link = ServerLink(
         serverId: s.id,
         inbox: inbox,
@@ -164,6 +176,8 @@ class McTaskHandler extends TaskHandler {
   void onReceiveData(Object data) {
     if (data == ServiceMsg.reload) {
       _reload();
+    } else if (data == ServiceMsg.queryLinks) {
+      _sendLinks();
     } else if (data == ServiceMsg.reconnect) {
       for (final l in _links.values) {
         l.client.reconnectNow();
@@ -184,6 +198,10 @@ class McTaskHandler extends TaskHandler {
 
   String? _lastNotice;
 
+  void _sendLinks() => FlutterForegroundTask.sendDataToMain({
+        ServiceMsg.links: {for (final e in _links.entries) e.key: e.value.state.name},
+      });
+
   void _updateNotice() {
     final total = _links.length;
     final live = _links.values.where((l) => l.state == WsState.live).length;
@@ -197,9 +215,7 @@ class McTaskHandler extends TaskHandler {
     } else {
       text = _l10n.serviceConnecting(live, total);
     }
-    FlutterForegroundTask.sendDataToMain({
-      ServiceMsg.links: {for (final e in _links.entries) e.key: e.value.state.name},
-    });
+    _sendLinks();
     if (text == _lastNotice) return;
     _lastNotice = text;
     FlutterForegroundTask.updateService(

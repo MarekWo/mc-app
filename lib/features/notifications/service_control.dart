@@ -37,10 +37,19 @@ class ServiceControl {
   static Future<bool> get isRunning => FlutterForegroundTask.isRunningService;
 
   /// Starts or stops the service to match [wanted].
-  static Future<void> apply({required bool wanted, required AppLocalizations l10n}) async {
+  /// [userSwitchedOn]: the user just turned notifications on; the time they
+  /// were off is not caught up.
+  static Future<void> apply({
+    required bool wanted,
+    required AppLocalizations l10n,
+    bool userSwitchedOn = false,
+  }) async {
     final running = await isRunning;
     if (wanted && !running) {
       _init(l10n);
+      if (userSwitchedOn) {
+        await FlutterForegroundTask.saveData(key: ServiceMsg.freshStartKey, value: true);
+      }
       final r = await FlutterForegroundTask.startService(
         serviceId: 4201,
         serviceTypes: [ForegroundServiceTypes.remoteMessaging],

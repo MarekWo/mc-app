@@ -138,6 +138,19 @@ void main() {
     expect(posted, ['dm:9 backlog']);
   });
 
+  test('switched back on by the user: the off period is not caught up', () async {
+    final a = inbox();
+    await a.init();
+    await a.onLive('r.1');
+    await a.dispose();
+    final b = inbox();
+    await b.init(owesNothing: true);
+    expect(b.pendingSince, isNull);
+    expect(b.resumeCursor, 'r.1');
+    await b.onLive('r.9');
+    expect(fetches, isEmpty);
+  });
+
   test('seen ids survive a restart', () async {
     final a = inbox();
     await a.init();

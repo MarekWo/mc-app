@@ -73,9 +73,13 @@ class _RootState extends ConsumerState<_Root> {
     super.dispose();
   }
 
-  void _applyService(AppConfig cfg) {
+  void _applyService(AppConfig cfg, {bool userSwitchedOn = false}) {
     final wanted = cfg.notificationsEnabled && cfg.servers.any((s) => !s.authRevoked);
-    ServiceControl.apply(wanted: wanted, l10n: AppLocalizations.of(context)).then((_) {
+    ServiceControl.apply(
+      wanted: wanted,
+      l10n: AppLocalizations.of(context),
+      userSwitchedOn: userSwitchedOn,
+    ).then((_) {
       ref.read(sessionsProvider).setServiceMode(wanted);
     });
   }
@@ -91,7 +95,12 @@ class _RootState extends ConsumerState<_Root> {
             c.notificationsEnabled,
             for (final s in c.servers) '${s.id}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}',
           ].join('|');
-      if (before == null || sig(before) != sig(cfg)) _applyService(cfg);
+      if (before == null || sig(before) != sig(cfg)) {
+        _applyService(cfg,
+            userSwitchedOn: before != null &&
+                !before.notificationsEnabled &&
+                cfg.notificationsEnabled);
+      }
     });
     return const ServersPage();
   }

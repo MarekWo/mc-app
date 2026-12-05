@@ -81,17 +81,23 @@ class ServerSession extends WsListener {
     } else if (!wantOwn && _ws != null) {
       unawaited(_ws!.stop());
       _ws = null;
-      if (_serviceMode) _onServiceLinks(ServiceBridge.instance.lastLinks);
+    }
+    if (_serviceMode) {
+      // Show what the service knows now, and ask it for a fresh report (it
+      // only reports on changes, so a UI that attaches later would otherwise
+      // show "offline" while the service is live).
+      _onServiceLinks(ServiceBridge.instance.lastLinks);
+      ServiceBridge.instance.queryLinks();
     }
   }
 
   void _onServiceLinks(Map<String, String> links) {
     if (!_serviceMode) return;
     final s = links[serverId];
+    if (s == null) return; // not reported yet: keep what is shown
     backend.setLink(switch (s) {
       'live' => LinkState.live,
       'authRevoked' => LinkState.authRevoked,
-      null => LinkState.offline,
       _ => LinkState.connecting,
     });
   }

@@ -26,6 +26,11 @@ class ServiceBridge {
     FlutterForegroundTask.addTaskDataCallback(_onData);
   }
 
+  /// Asks a running service to report its link states.
+  void queryLinks() {
+    if (_attached) FlutterForegroundTask.sendDataToTask(ServiceMsg.queryLinks);
+  }
+
   void _onData(Object data) {
     if (data is! Map) return;
     final hint = data[ServiceMsg.hint];
