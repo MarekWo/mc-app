@@ -1,0 +1,147 @@
+// A scripted mc-server for sync tests. Data shapes follow the OpenAPI
+// schemas; every answer goes through the generated fromJson, so decoding is
+// tested too.
+import 'package:mc_api/mc_api.dart';
+import 'package:mc_app/features/sync/sync_source.dart';
+
+Map<String, dynamic> msgJson(
+  String id,
+  String conversation,
+  String text, {
+  int ts = 1000,
+  bool own = false,
+  String? sender = 'alice',
+  Map<String, dynamic>? delivery,
+}) =>
+    {
+      'id': id,
+      'kind': id.startsWith('cm:') ? 'channel' : 'direct',
+      'conversation': conversation,
+      'text': text,
+      'ts': ts,
+      'own': own,
+      'sender': id.startsWith('cm:') ? sender : null,
+      'author': null,
+      'can_resend': false,
+      'delivery': delivery,
+      'echoes': null,
+      'hash_size': null,
+      'hops': 1,
+      'packet_hash': null,
+      'path_len': 1,
+      'region': null,
+      'sender_ts': ts,
+      'snr': null,
+      'txt_type': 0,
+    };
+
+Map<String, dynamic> convJson(
+  String id,
+  String name, {
+  int unread = 0,
+  Map<String, dynamic>? last,
+  String kind = 'channel',
+}) =>
+    {
+      'id': id,
+      'kind': kind,
+      'name': name,
+      'unread_count': unread,
+      'attention_count': unread,
+      'muted': false,
+      'favorite': false,
+      'channel': id.startsWith('c:') ? id.substring(2) : null,
+      'contact': id.startsWith('d:') ? id.substring(2) : null,
+      'last_message': last,
+      'notify_profile': null,
+      'read_ts': 0,
+      'room': null,
+    };
+
+Map<String, dynamic> eventJson(String type, String kind, String id, String cursor,
+        {String? conversation, Map<String, dynamic>? data}) =>
+    {
+      'type': type,
+      'kind': kind,
+      'id': id,
+      'cursor': cursor,
+      'conversation': conversation,
+      'ts': 1,
+      'data': data,
+    };
+
+Map<String, dynamic> pageJson({
+  required String cursor,
+  List<Map<String, dynamic>> events = const [],
+  bool more = false,
+  String? radio = 'aa11',
+  bool resync = false,
+  String? reason,
+}) =>
+    {
+      'cursor': cursor,
+      'events': events,
+      'more': more,
+      'radio': radio,
+      'resync_required': resync,
+      'resync_reason': reason,
+    };
+
+class FakeSyncSource implements SyncSource {
+  /// Pages by the `since` they answer (null key: no cursor).
+  final Map<String?, Map<String, dynamic>> pages = {};
+  final Map<String, Map<String, dynamic>> messages = {};
+  List<Map<String, dynamic>> convs = [];
+
+  final List<String?> syncCalls = [];
+  final List<List<String>> idCalls = [];
+  int conversationCalls = 0;
+  int latestCalls = 0;
+
+  /// Throw once on the next messagesByIds call.
+  bool failNextIds = false;
+
+  @override
+  Future<SyncPage> sync(String? since, {int limit = 500}) async {
+    syncCalls.add(since);
+    final p = pages[since];
+    if (p == null) {
+      // Nothing new: the same cursor back.
+      return SyncPage.fromJson(pageJson(cursor: since ?? 'head'));
+    }
+    return SyncPage.fromJson(p);
+  }
+
+  @override
+  Future<List<Conversation>> conversations() async {
+    conversationCalls++;
+    return convs.map(Conversation.fromJson).toList();
+  }
+
+  @override
+  Future<List<Message>> messagesByIds(List<String> ids) async {
+    idCalls.add(ids);
+    if (failNextIds) {
+      failNextIds = false;
+      throw StateError('network');
+    }
+    return [
+      for (final id in ids)
+        if (messages[id] != null) Message.fromJson(messages[id]!),
+    ];
+  }
+
+  @override
+  Future<MessagePage> latestMessages(String conversationId, {int limit = 50}) async {
+    latestCalls++;
+    final list = messages.values
+        .where((m) => m['conversation'] == conversationId)
+        .toList()
+      ..sort((a, b) => (a['ts'] as int).compareTo(b['ts'] as int));
+    return MessagePage.fromJson({
+      'messages': list.length > limit ? list.sublist(list.length - limit) : list,
+      'has_more': false,
+      'has_older': false,
+    });
+  }
+}

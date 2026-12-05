@@ -1,0 +1,169 @@
+// Alerts of one server: live notify frames plus the /notifications catch-up
+// after every reconnect, each message shown at most once.
+//
+// Fixes over the 4.1 spike: the owed cursor is cleared only after the
+// catch-up succeeded (the spike cleared it first, so a failed fetch lost the
+// catch-up); state and seen ids are in a database, not a JSON file; a first
+// start with no cursor owes nothing (no flood of old alerts).
+import 'dart:async';
+
+import 'package:mc_api/mc_api.dart';
+
+import '../../core/log.dart';
+import 'notify_db.dart';
+
+typedef MissedFetcher = Future<NotificationPage> Function(String since);
+
+/// Shows one alert. [live]: from the socket; false: from the catch-up.
+typedef AlertSink = Future<void> Function(NotifyFrame frame, {required bool live});
+
+class NotifyInbox {
+  NotifyInbox({
+    required this.serverId,
+    required this.store,
+    required this.fetch,
+    required this.post,
+    this.keepSeen = 2000,
+    this.maxPages = 20,
+    this.saveDelay = const Duration(seconds: 5),
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  final String serverId;
+  final NotifyStore store;
+  final MissedFetcher fetch;
+  final AlertSink post;
+  final int keepSeen;
+  final int maxPages;
+  final Duration saveDelay;
+  final DateTime Function() _clock;
+  final _log = Log('inbox');
+
+  String? _liveCursor;
+  String? _pending;
+  bool _live = false;
+  Future<void>? _catchingUp;
+  String? _lostDuringCatchUp;
+  Timer? _saveTimer;
+  int _shownSincePrune = 0;
+
+  int shownLive = 0;
+  int shownFromBacklog = 0;
+  int duplicates = 0;
+
+  String? get liveCursor => _liveCursor;
+  String? get pendingSince => _pending;
+
+  /// Loads the stored state. Whatever happened after the last live cursor
+  /// (the service was not running) is owed.
+  Future<void> init() async {
+    final s = await store.load(serverId);
+    _liveCursor = s.liveCursor;
+    _pending = s.pendingSince ?? s.liveCursor;
+    await _save();
+  }
+
+  /// The cursor to resume the socket from.
+  String? get resumeCursor => _liveCursor;
+
+  /// A cursor received on the socket (event, caught_up, resync_required).
+  void onCursor(String cursor) {
+    _liveCursor = cursor;
+    _saveSoon();
+  }
+
+  /// The socket is live again (caught_up): fetch what was missed.
+  Future<void> onLive(String cursor) {
+    _live = true;
+    _liveCursor = cursor;
+    _saveSoon();
+    return catchUp();
+  }
+
+  /// The socket was lost: alerts until the next live moment are owed.
+  Future<void> onLinkLost() async {
+    if (!_live) return;
+    _live = false;
+    if (_catchingUp != null) {
+      // The running catch-up covers up to its own pages; what follows the
+      // live cursor of now is owed on top of it.
+      _lostDuringCatchUp = _liveCursor;
+    }
+    _pending ??= _liveCursor;
+    await _save();
+  }
+
+  /// Pages /notifications from the owed cursor. Safe to call repeatedly.
+  Future<void> catchUp() {
+    final running = _catchingUp;
+    if (running != null) return running;
+    final f = _catchUp().whenComplete(() => _catchingUp = null);
+    _catchingUp = f;
+    return f;
+  }
+
+  Future<void> _catchUp() async {
+    var since = _pending;
+    if (since == null) return;
+    var pages = 0;
+    try {
+      while (pages < maxPages) {
+        pages++;
+        final page = await fetch(since!);
+        if (page.resyncRequired) {
+          // The gap is longer than the server keeps: nothing to page.
+          _log.i('backlog_resync', {'reason': page.resyncReason});
+          break;
+        }
+        for (final n in page.notifications) {
+          await handle(n, live: false);
+        }
+        since = page.cursor;
+        if (!page.more) break;
+      }
+      _pending = _lostDuringCatchUp;
+      _lostDuringCatchUp = null;
+      await _save();
+      _log.i('backlog_done', {'pages': pages});
+    } catch (e) {
+      // Keep _pending: the next live moment (or a retry) fetches again.
+      _log.i('backlog_failed', {'err': e.runtimeType});
+    }
+  }
+
+  /// Shows [frame] unless it was shown before. Returns whether it was shown.
+  Future<bool> handle(NotifyFrame frame, {required bool live}) async {
+    final first = await store.markSeen(serverId, frame.message, _clock().millisecondsSinceEpoch);
+    if (!first) {
+      duplicates++;
+      return false;
+    }
+    if (live) {
+      shownLive++;
+    } else {
+      shownFromBacklog++;
+    }
+    if (++_shownSincePrune >= 100) {
+      _shownSincePrune = 0;
+      await store.prune(serverId, keepSeen);
+    }
+    await post(frame, live: live);
+    return true;
+  }
+
+  void _saveSoon() {
+    _saveTimer ??= Timer(saveDelay, () {
+      _saveTimer = null;
+      _save();
+    });
+  }
+
+  Future<void> _save() =>
+      store.save(serverId, liveCursor: _liveCursor, pendingSince: _pending);
+
+  Future<void> dispose() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    await _save();
+  }
+}

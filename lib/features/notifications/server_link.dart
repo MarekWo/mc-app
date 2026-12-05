@@ -1,0 +1,83 @@
+import 'package:mc_api/mc_api.dart';
+
+import '../../core/log.dart';
+import '../realtime/ws_client.dart';
+import 'notify_inbox.dart';
+
+/// The service's connection to one server: the socket feeds the inbox.
+class ServerLink extends WsListener {
+  ServerLink({
+    required this.serverId,
+    required this.inbox,
+    required WsClient Function(ServerLink listener) buildClient,
+    this.onSyncHint,
+    this.onAuthRevoked,
+    this.onStateChanged,
+  }) {
+    client = buildClient(this);
+  }
+
+  final String serverId;
+  final NotifyInbox inbox;
+  late final WsClient client;
+
+  /// Something changed on the server: the UI (if open) should pull /sync.
+  final void Function(String serverId)? onSyncHint;
+  final void Function(String serverId)? onAuthRevoked;
+  final void Function()? onStateChanged;
+  final _log = Log('link');
+
+  WsState get state => client.state;
+
+  @override
+  void onState(WsState state) {
+    _log.i('state', {'server': serverId.substring(0, 8), 'state': state.name});
+    if (state == WsState.authRevoked) onAuthRevoked?.call(serverId);
+    onStateChanged?.call();
+  }
+
+  @override
+  void onEvent(Map<String, dynamic> event, String cursor, {required bool replay}) {
+    inbox.onCursor(cursor);
+    if (!replay) onSyncHint?.call(serverId);
+  }
+
+  @override
+  void onResync(String cursor, String? reason, String? radio) {
+    inbox.onCursor(cursor);
+    onSyncHint?.call(serverId);
+  }
+
+  @override
+  void onCaughtUp(String cursor) {
+    inbox.onLive(cursor);
+    onSyncHint?.call(serverId);
+  }
+
+  @override
+  void onNotify(Map<String, dynamic> notify) {
+    final NotifyFrame frame;
+    try {
+      frame = NotifyFrame.fromJson(notify);
+    } catch (_) {
+      _log.i('notify_undecodable');
+      return;
+    }
+    inbox.handle(frame, live: true);
+  }
+
+  @override
+  void onLinkLost({required int? code}) {
+    inbox.onLinkLost();
+  }
+
+  @override
+  void onCatchUpNeeded(int code) => onSyncHint?.call(serverId);
+
+  void start() => client.start();
+
+  Future<void> stop() async {
+    await client.stop();
+    await inbox.dispose();
+  }
+}

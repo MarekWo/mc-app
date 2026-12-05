@@ -1,0 +1,105 @@
+# mc_api.api.SyncApi
+
+## Load the API package
+```dart
+import 'package:mc_api/api.dart';
+```
+
+All URIs are relative to *http://localhost*
+
+Method | HTTP request | Description
+------------- | ------------- | -------------
+[**getSync**](SyncApi.md#getsync) | **GET** /api/v1/sync | Events after a cursor
+[**openEventStream**](SyncApi.md#openeventstream) | **GET** /api/v1/ws | Live events over a WebSocket
+
+
+# **getSync**
+> SyncPage getSync(since, limit)
+
+Events after a cursor
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getSyncApi();
+final String since = since_example; // String | Cursor from the previous page (at most 256 characters); without it, or with one this server cannot continue: resync_required
+final int limit = 56; // int | Events per page
+
+try {
+    final response = api.getSync(since, limit);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling SyncApi->getSync: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **since** | **String**| Cursor from the previous page (at most 256 characters); without it, or with one this server cannot continue: resync_required | [optional] 
+ **limit** | **int**| Events per page | [optional] [default to 500]
+
+### Return type
+
+[**SyncPage**](SyncPage.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **openEventStream**
+> Error openEventStream()
+
+Live events over a WebSocket
+
+A WebSocket (JSON text frames). Not callable as plain HTTP (400).  1. Connect to ws(s)://<server>/api/v1/ws. Past a connection limit it closes    1013 (retry later): sockets before their auth frame 8 in all and 4 per    address, 8 per address in all, and the long-lived limit of the server,    of which viewers get half. For a handshake that carries a valid X-MC-Token    (recommended for apps) or session cookie only the last one applies; the    auth frame is needed all the same. A browser page of another origin is closed 1008. 2. With auth on, send within 3 s {\"type\": \"auth\", \"token\": \"<device token>\"}    (apps) or {\"type\": \"auth\", \"csrf\": \"<CSRF value>\"} (a browser page; the    session cookie travels with the handshake). Anything else, a bad    credential or nothing in time: close 4001. With auth off nothing is    needed (an auth frame is ignored). The server answers    {\"type\": \"ready\", \"role\": \"owner|viewer\", \"auth\": \"on|off\", \"ping_interval\": 25,    \"radio\": \"<public key>|null\"}. 3. Within 10 s (else 1008) send {\"type\": \"resume\", \"cursor\": \"<cursor>\"} with the cursor of /sync or    of the last event received. The server replays the events after it as    {\"type\": \"event\", \"event\": <SyncEvent>} and then sends    {\"type\": \"caught_up\", \"cursor\": \"<cursor>\"}. Without a usable cursor it    sends {\"type\": \"resync_required\", \"cursor\": \"<head>\", \"reason\", \"radio\"} first    (as in /sync): keep that cursor, re-read the resources. Nothing is lost or repeated between the    replay and the live events. A replay longer than 20 pages of /sync is    cut with 4008: catch up with /sync, then resume. 4. Live frames: event (as above; viewers do not get owner-only types, see    /sync), and for owners {\"type\": \"operation\", \"event\":    \"operation.started|operation.progress|operation.finished\", \"operation\":    <Operation>} (<OperationProgress> in operation.progress: with info); the client that started an operation also gets    {\"type\": \"operation.result\", \"operation\": <OperationWithResult>} (never for    sensitive kinds: read those with GET /operations/{id});    {\"type\": \"device_status\", \"status\": {\"connected\": <bool>}};    {\"type\": \"notify\", \"notify\": <NotifyFrame>} for an incoming message that    calls for attention (R17: decided on the server from the channel's mute    and notification profile; every DM; room posts unless the room is muted    or the post is part of the backlog a room re-sends after a login). Live only: not in /sync, no cursor,    nothing replayed after a reconnect (GET /notifications?since=). Viewers get only    what they may read; a paired device with notifications off gets none.    {\"type\": \"ping\"} is answered {\"type\": \"pong\"}; unexpected frames get    {\"type\": \"error\", \"code\", \"message\"}. The server pings at protocol level    every 25 s and closes 1008 without a pong. Client frames are at most 4096    bytes (1009); one that keeps sending without reading is closed 1008.  Close codes: 1001 server shutting down; 1008 origin or missing pong; 1009 frame too big; 1011 internal error; 1013 busy; 4001 authentication failed or the credential was revoked (do not retry with it); 4008 lagging (the client did not keep up or stopped reading for 10 s: catch up with /sync from the last cursor and resume); 4009 the event log changed (radio swapped or restored: resync).
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+
+final api = McApi().getSyncApi();
+
+try {
+    final response = api.openEventStream();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling SyncApi->openEventStream: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**Error**](Error.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+

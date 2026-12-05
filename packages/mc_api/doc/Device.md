@@ -1,0 +1,24 @@
+# mc_api.model.Device
+
+## Load the model package
+```dart
+import 'package:mc_api/api.dart';
+```
+
+## Properties
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**createdAt** | **int** | Unix seconds | 
+**id** | **int** |  | 
+**lastSeenAt** | **int** |  | 
+**lastSeenIp** | **String** |  | 
+**name** | **String** |  | 
+**notifyEnabled** | **bool** | Notifications for this device (R17) | 
+**notifySound** | **bool** | Play a sound with them | 
+**pairedVia** | **String** |  | 
+**role** | **String** |  | 
+**userAgent** | **String** |  | 
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+

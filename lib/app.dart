@@ -1,0 +1,91 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_providers.dart';
+import 'core/storage/config_store.dart';
+import 'features/notifications/battery_banner.dart';
+import 'features/notifications/service_bridge.dart';
+import 'features/notifications/service_control.dart';
+import 'features/servers/servers_page.dart';
+import 'l10n/app_localizations.dart';
+
+class McApp extends StatelessWidget {
+  const McApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
+      theme: ThemeData(colorSchemeSeed: const Color(0xFF2E7D6B), useMaterial3: true),
+      darkTheme: ThemeData(
+        colorSchemeSeed: const Color(0xFF2E7D6B),
+        brightness: Brightness.dark,
+        useMaterial3: true,
+      ),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const _Root(),
+    );
+  }
+}
+
+/// Keeps the background service in line with the config and forwards app
+/// lifecycle and service messages to the sessions.
+class _Root extends ConsumerStatefulWidget {
+  const _Root();
+
+  @override
+  ConsumerState<_Root> createState() => _RootState();
+}
+
+class _RootState extends ConsumerState<_Root> {
+  late final AppLifecycleListener _life;
+  StreamSubscription<String>? _revoked;
+
+  @override
+  void initState() {
+    super.initState();
+    _life = AppLifecycleListener(
+      onResume: () {
+        ref.read(sessionsProvider).setForeground(true);
+        ref.invalidate(batteryExemptProvider);
+      },
+      onPause: () => ref.read(sessionsProvider).setForeground(false),
+    );
+    _revoked = ServiceBridge.instance.revoked
+        .listen((id) => ref.read(configProvider.notifier).authRevoked(id));
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    _revoked?.cancel();
+    super.dispose();
+  }
+
+  void _applyService(AppConfig cfg) {
+    final wanted = cfg.notificationsEnabled && cfg.servers.any((s) => !s.authRevoked);
+    ServiceControl.apply(wanted: wanted, l10n: AppLocalizations.of(context)).then((_) {
+      ref.read(sessionsProvider).setServiceMode(wanted);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(configProvider, (prev, next) {
+      final cfg = next.value;
+      if (cfg == null) return;
+      final before = prev?.value;
+      if (before == null ||
+          before.notificationsEnabled != cfg.notificationsEnabled ||
+          before.servers.length != cfg.servers.length ||
+          before.servers.where((s) => s.authRevoked).length !=
+              cfg.servers.where((s) => s.authRevoked).length) {
+        _applyService(cfg);
+      }
+    });
+    return const ServersPage();
+  }
+}

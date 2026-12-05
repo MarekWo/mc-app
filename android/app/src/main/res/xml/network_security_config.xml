@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS is the default for remote servers. Plain HTTP stays possible for a
+     server on the user's own network (ADR-003, transport rules); the app warns
+     when an http:// address is entered. Only system certificate authorities. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

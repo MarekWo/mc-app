@@ -1,0 +1,671 @@
+# mc_api.api.AuthApi
+
+## Load the API package
+```dart
+import 'package:mc_api/api.dart';
+```
+
+All URIs are relative to *http://localhost*
+
+Method | HTTP request | Description
+------------- | ------------- | -------------
+[**cancelPairing**](AuthApi.md#cancelpairing) | **DELETE** /api/v1/auth/pairing-codes/current | Cancel open codes
+[**changePassword**](AuthApi.md#changepassword) | **PUT** /api/v1/auth/password | Change the owner password
+[**createPairingCode**](AuthApi.md#createpairingcode) | **POST** /api/v1/auth/pairing-codes | Issue a pairing code and its QR
+[**getAuthSettings**](AuthApi.md#getauthsettings) | **GET** /api/v1/auth/settings | Auth settings
+[**getMe**](AuthApi.md#getme) | **GET** /api/v1/auth/me | Who the caller is
+[**getPairingStatus**](AuthApi.md#getpairingstatus) | **GET** /api/v1/auth/pairing-codes/current | State of the latest code
+[**issueToken**](AuthApi.md#issuetoken) | **POST** /api/v1/auth/token | Exchange the owner password for a token
+[**listDevices**](AuthApi.md#listdevices) | **GET** /api/v1/auth/devices | Paired app tokens
+[**logoutOtherSessions**](AuthApi.md#logoutothersessions) | **POST** /api/v1/auth/sessions/logout-others | End every other browser session
+[**pairWithCode**](AuthApi.md#pairwithcode) | **POST** /api/v1/auth/pair | Exchange a one-time pairing code for a token
+[**putAuthSettings**](AuthApi.md#putauthsettings) | **PUT** /api/v1/auth/settings | Change auth settings
+[**revokeAllDevices**](AuthApi.md#revokealldevices) | **POST** /api/v1/auth/devices/revoke-all | Revoke every device token
+[**revokeDevice**](AuthApi.md#revokedevice) | **DELETE** /api/v1/auth/devices/{device_id} | Revoke one device token
+[**updateDevice**](AuthApi.md#updatedevice) | **PATCH** /api/v1/auth/devices/{device_id} | Rename a device, change its role or its notification switches
+
+
+# **cancelPairing**
+> Cancelled cancelPairing()
+
+Cancel open codes
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.cancelPairing();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->cancelPairing: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**Cancelled**](Cancelled.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **changePassword**
+> PasswordChanged changePassword(passwordChange)
+
+Change the owner password
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+final PasswordChange passwordChange = ; // PasswordChange | 
+
+try {
+    final response = api.changePassword(passwordChange);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->changePassword: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **passwordChange** | [**PasswordChange**](PasswordChange.md)|  | 
+
+### Return type
+
+[**PasswordChanged**](PasswordChanged.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **createPairingCode**
+> PairingCodeIssued createPairingCode(pairingCodeRequest)
+
+Issue a pairing code and its QR
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+final PairingCodeRequest pairingCodeRequest = ; // PairingCodeRequest | 
+
+try {
+    final response = api.createPairingCode(pairingCodeRequest);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->createPairingCode: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **pairingCodeRequest** | [**PairingCodeRequest**](PairingCodeRequest.md)|  | 
+
+### Return type
+
+[**PairingCodeIssued**](PairingCodeIssued.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getAuthSettings**
+> AuthSettings getAuthSettings()
+
+Auth settings
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.getAuthSettings();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->getAuthSettings: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**AuthSettings**](AuthSettings.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getMe**
+> Me getMe()
+
+Who the caller is
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.getMe();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->getMe: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**Me**](Me.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getPairingStatus**
+> PairingStatus getPairingStatus()
+
+State of the latest code
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.getPairingStatus();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->getPairingStatus: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**PairingStatus**](PairingStatus.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **issueToken**
+> TokenIssued issueToken(tokenRequest)
+
+Exchange the owner password for a token
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+
+final api = McApi().getAuthApi();
+final TokenRequest tokenRequest = ; // TokenRequest | 
+
+try {
+    final response = api.issueToken(tokenRequest);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->issueToken: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **tokenRequest** | [**TokenRequest**](TokenRequest.md)|  | 
+
+### Return type
+
+[**TokenIssued**](TokenIssued.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listDevices**
+> DeviceList listDevices()
+
+Paired app tokens
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.listDevices();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->listDevices: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**DeviceList**](DeviceList.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **logoutOtherSessions**
+> Ended logoutOtherSessions()
+
+End every other browser session
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.logoutOtherSessions();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->logoutOtherSessions: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**Ended**](Ended.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **pairWithCode**
+> TokenIssued pairWithCode(pairRequest)
+
+Exchange a one-time pairing code for a token
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+
+final api = McApi().getAuthApi();
+final PairRequest pairRequest = ; // PairRequest | 
+
+try {
+    final response = api.pairWithCode(pairRequest);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->pairWithCode: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **pairRequest** | [**PairRequest**](PairRequest.md)|  | 
+
+### Return type
+
+[**TokenIssued**](TokenIssued.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **putAuthSettings**
+> AuthSettings putAuthSettings(authSettingsUpdate)
+
+Change auth settings
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+final AuthSettingsUpdate authSettingsUpdate = ; // AuthSettingsUpdate | 
+
+try {
+    final response = api.putAuthSettings(authSettingsUpdate);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->putAuthSettings: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **authSettingsUpdate** | [**AuthSettingsUpdate**](AuthSettingsUpdate.md)|  | 
+
+### Return type
+
+[**AuthSettings**](AuthSettings.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **revokeAllDevices**
+> Revoked revokeAllDevices()
+
+Revoke every device token
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.revokeAllDevices();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->revokeAllDevices: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**Revoked**](Revoked.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **revokeDevice**
+> Revoked revokeDevice(deviceId)
+
+Revoke one device token
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+final int deviceId = 56; // int | 
+
+try {
+    final response = api.revokeDevice(deviceId);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->revokeDevice: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **deviceId** | **int**|  | 
+
+### Return type
+
+[**Revoked**](Revoked.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updateDevice**
+> DeviceEnvelope updateDevice(deviceId, deviceUpdate)
+
+Rename a device, change its role or its notification switches
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+final int deviceId = 56; // int | 
+final DeviceUpdate deviceUpdate = ; // DeviceUpdate | 
+
+try {
+    final response = api.updateDevice(deviceId, deviceUpdate);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->updateDevice: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **deviceId** | **int**|  | 
+ **deviceUpdate** | [**DeviceUpdate**](DeviceUpdate.md)|  | 
+
+### Return type
+
+[**DeviceEnvelope**](DeviceEnvelope.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+

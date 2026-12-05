@@ -1,0 +1,179 @@
+// App-wide state (Riverpod). Screens read these; data flows from the
+// MeshBackend of each server session.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'core/backend/mesh_backend.dart';
+import 'core/net/http.dart';
+import 'core/storage/config_store.dart';
+import 'core/storage/secret_store.dart';
+import 'features/notifications/service_control.dart';
+import 'features/servers/server_config.dart';
+import 'features/sync/db/data_db.dart';
+import 'features/sync/remote_backend.dart';
+import 'features/sync/server_session.dart';
+import 'features/sync/sync_source.dart';
+
+final appDirProvider = FutureProvider<Directory>((ref) => getApplicationSupportDirectory());
+
+final secretStoreProvider = Provider<SecretStore>((ref) => SecureSecretStore());
+
+final configProvider = AsyncNotifierProvider<ConfigNotifier, AppConfig>(ConfigNotifier.new);
+
+class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink {
+  late ConfigStore _store;
+
+  @override
+  Future<AppConfig> build() async {
+    _store = ConfigStore(await ref.watch(appDirProvider.future));
+    return _store.load();
+  }
+
+  Future<AppConfig> _update(AppConfig Function(AppConfig) f) async {
+    final current = state.value ?? await future;
+    final next = f(current);
+    await _store.save(next);
+    state = AsyncData(next);
+    return next;
+  }
+
+  /// Adds a paired server or replaces one with the same id.
+  Future<void> putServer(ServerConfig server, ServerSecrets secrets) async {
+    await ref.read(secretStoreProvider).write(server.id, secrets);
+    await _update((c) => c.copyWith(servers: [
+          for (final s in c.servers)
+            if (s.id != server.id) s,
+          server,
+        ]));
+  }
+
+  Future<void> removeServer(String id) async {
+    await ref.read(sessionsProvider).close(id);
+    await ref.read(secretStoreProvider).delete(id);
+    await _update((c) => c.copyWith(servers: [
+          for (final s in c.servers)
+            if (s.id != id) s,
+        ]));
+    final dir = await ref.read(appDirProvider.future);
+    await for (final f in dir.list()) {
+      if (f is File && f.uri.pathSegments.last.startsWith('data_${id}_')) {
+        await f.delete();
+      }
+    }
+  }
+
+  /// The in-app notifications switch. Also asks the server to send (or stop
+  /// sending) alerts to this device.
+  Future<void> setNotifications(bool on) async {
+    final cfg = await _update((c) => c.copyWith(notificationsEnabled: on));
+    await ref.read(sessionsProvider).setServiceMode(on && cfg.servers.isNotEmpty);
+  }
+
+  @override
+  Future<void> radioChanged(String serverId, String? radio) async {
+    final s = (state.value ?? await future).server(serverId);
+    if (s == null) return;
+    await _update((c) => c.copyWith(servers: [
+          for (final x in c.servers) x.id == serverId ? x.copyWith(lastRadio: radio) : x,
+        ]));
+  }
+
+  @override
+  Future<void> authRevoked(String serverId) async {
+    final s = (state.value ?? await future).server(serverId);
+    if (s == null || s.authRevoked) return;
+    await _update((c) => c.copyWith(servers: [
+          for (final x in c.servers) x.id == serverId ? x.copyWith(authRevoked: true) : x,
+        ]));
+  }
+}
+
+/// Open server sessions, one per paired server, created on first use.
+final sessionsProvider = Provider<SessionRegistry>((ref) {
+  final r = SessionRegistry(ref);
+  ref.onDispose(r.closeAll);
+  return r;
+});
+
+class SessionRegistry {
+  SessionRegistry(this._ref);
+  final Ref _ref;
+  final _sessions = <String, Future<ServerSession>>{};
+  bool _foreground = true;
+
+  Future<ServerSession> get(String serverId) =>
+      _sessions.putIfAbsent(serverId, () => _open(serverId));
+
+  Future<ServerSession> _open(String serverId) async {
+    final cfg = await _ref.read(configProvider.future);
+    final server = cfg.server(serverId)!;
+    final secrets = await _ref.read(secretStoreProvider).read(serverId);
+    final dir = await _ref.read(appDirProvider.future);
+    final endpoint = Endpoint(
+      baseUrl: server.baseUrl,
+      token: secrets.token,
+      proxyUser: server.proxyUser,
+      proxyPassword: secrets.proxyPassword,
+    );
+    final backend = RemoteBackend(
+      serverId: serverId,
+      dataDir: dir,
+      source: RemoteSyncSource(buildApi(endpoint)),
+      sink: _ref.read(configProvider.notifier),
+      lastRadio: server.lastRadio,
+      openDb: DataDb.open,
+    );
+    final session = ServerSession(serverId: serverId, backend: backend, endpoint: endpoint);
+    final serviceMode = cfg.notificationsEnabled && await ServiceControl.isRunning;
+    await session.start(serviceMode: serviceMode);
+    session.setForeground(_foreground);
+    return session;
+  }
+
+  Future<void> setServiceMode(bool on) async {
+    for (final s in _sessions.values) {
+      (await s).setServiceMode(on);
+    }
+  }
+
+  Future<void> setForeground(bool fg) async {
+    _foreground = fg;
+    for (final s in _sessions.values) {
+      (await s).setForeground(fg);
+    }
+  }
+
+  Future<void> close(String serverId) async {
+    final s = _sessions.remove(serverId);
+    if (s != null) await (await s).dispose();
+  }
+
+  Future<void> closeAll() async {
+    for (final id in _sessions.keys.toList()) {
+      await close(id);
+    }
+  }
+}
+
+final backendProvider = FutureProvider.family<MeshBackend, String>(
+    (ref, serverId) async => (await ref.read(sessionsProvider).get(serverId)).mesh);
+
+final conversationsProvider =
+    StreamProvider.family<List<ConversationSummary>, String>((ref, serverId) async* {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  yield* backend.watchConversations();
+});
+
+final messagesProvider = StreamProvider.family<List<ChatMessage>, (String, String)>(
+    (ref, key) async* {
+  final backend = await ref.watch(backendProvider(key.$1).future);
+  yield* backend.watchMessages(key.$2);
+});
+
+final statusProvider = StreamProvider.family<BackendStatus, String>((ref, serverId) async* {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  yield* backend.watchStatus();
+});

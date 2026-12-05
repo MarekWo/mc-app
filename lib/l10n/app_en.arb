@@ -1,0 +1,135 @@
+{
+  "@@locale": "en",
+  "appTitle": "mc-app",
+  "serversTitle": "Servers",
+  "addServer": "Add server",
+  "noServersYet": "No server yet. Pair this phone with your mc-server: in its web UI open Devices and show a pairing code.",
+  "serverAddress": "Server address",
+  "proxySection": "Reverse proxy login (HTTP Basic)",
+  "proxySectionHint": "Only if a proxy in front of the server asks for a user and password.",
+  "proxyUser": "Proxy user",
+  "proxyPassword": "Proxy password",
+  "pairingCode": "Pairing code",
+  "deviceName": "Device name",
+  "scanQr": "Scan QR code",
+  "pairButton": "Pair",
+  "errInvalidAddress": "Enter an http or https address, without a user name.",
+  "errEnterCode": "Enter the pairing code.",
+  "errProxyAuth": "The proxy in front of the server asks for a login. Enter the proxy user and password.",
+  "errProxyAuthWrong": "The proxy refused this user or password.",
+  "errSetupRequired": "The server has no owner password yet. Finish its setup in the web UI first.",
+  "errAppTooOld": "This server needs a newer mc-app. Update the app.",
+  "errApiUnsupported": "This server speaks an API version this app does not know.",
+  "errPairingNotOffered": "This server does not offer pairing codes.",
+  "errPairFailed": "Pairing failed ({reason}).",
+  "@errPairFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnreachable": "Cannot reach the server ({reason}).",
+  "@errUnreachable": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errQrNotPairing": "This QR code is not an mc-server pairing code.",
+  "plainHttpWarning": "Plain HTTP: the token travels unencrypted. Use it only on your own network.",
+  "legacyTitle": "Server update needed",
+  "legacyBody": "The server at {address} runs mc-webui {version}, which has no API for this app. Update the server to 3.0 (the one-click updater in its web UI), or keep using its web UI in a browser.",
+  "@legacyBody": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "noConversations": "No conversations yet.",
+  "statusOffline": "Offline: showing saved data",
+  "statusConnecting": "Connecting…",
+  "statusLive": "Live",
+  "statusRevoked": "This device was removed on the server. Pair it again.",
+  "syncFailed": "Last sync failed ({reason}).",
+  "@syncFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesEmpty": "No messages stored yet.",
+  "readOnlyNote": "Read-only in this version: sending comes later.",
+  "you": "You",
+  "deliveryPending": "sending",
+  "deliveryDelivered": "delivered",
+  "deliveryFailed": "failed",
+  "hops": "{count, plural, =0{direct} =1{1 hop} other{{count} hops}}",
+  "@hops": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "notificationsSwitch": "Notifications",
+  "notificationsSwitchSubtitle": "Keeps a connection to your servers in the background. Android shows a permanent notification while it runs.",
+  "notificationPermissionDenied": "Android does not allow mc-app to show notifications. Allow them in the system settings.",
+  "batteryTitle": "Battery optimisation",
+  "batteryExempt": "mc-app is not battery-optimised: alerts arrive at once.",
+  "batteryNotExempt": "mc-app is battery-optimised: on some phones (Samsung) alerts then arrive late, sometimes by an hour.",
+  "batteryExplain": "To get alerts at once, Android must let mc-app keep its connection while the phone sleeps. On the next screen show all apps, find mc-app and choose \"Don't optimise\" (Samsung: Apps, mc-app, Battery, Unrestricted).",
+  "batteryOpenSettings": "Open battery settings",
+  "batteryWarningBanner": "Alerts may come late: battery optimisation is on for mc-app.",
+  "fix": "Fix",
+  "removeServer": "Remove server",
+  "removeServerConfirm": "Remove {name} from this phone? Its saved messages are deleted here. The device stays on the server's list until you revoke it there.",
+  "@removeServerConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "remove": "Remove",
+  "roleViewer": "viewer",
+  "roleOwner": "owner",
+  "serviceStarting": "Starting…",
+  "serviceConnected": "{count, plural, =1{Connected to the server} other{Connected to {count} servers}}",
+  "@serviceConnected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceConnecting": "Connected to {live} of {total}, reconnecting…",
+  "@serviceConnecting": {
+    "placeholders": {
+      "live": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceNoNetwork": "Waiting for network",
+  "serviceNoServers": "No paired server",
+  "channelMessages": "Messages",
+  "channelMessagesSilent": "Messages (silent)",
+  "channelConnection": "Connection",
+  "channelConnectionDescription": "Permanent notice while mc-app keeps a connection to your servers",
+  "scanTitle": "Scan pairing code",
+  "scanHint": "Point the camera at the QR code on the server's Devices screen.",
+  "refresh": "Refresh",
+  "unknownSender": "unknown"
+}
