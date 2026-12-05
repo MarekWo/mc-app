@@ -78,13 +78,12 @@ class _RootState extends ConsumerState<_Root> {
       final cfg = next.value;
       if (cfg == null) return;
       final before = prev?.value;
-      if (before == null ||
-          before.notificationsEnabled != cfg.notificationsEnabled ||
-          before.servers.length != cfg.servers.length ||
-          before.servers.where((s) => s.authRevoked).length !=
-              cfg.servers.where((s) => s.authRevoked).length) {
-        _applyService(cfg);
-      }
+      // Not on every change (lastRadio moves often): only what the service uses.
+      String sig(AppConfig c) => [
+            c.notificationsEnabled,
+            for (final s in c.servers) '${s.id}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}',
+          ].join('|');
+      if (before == null || sig(before) != sig(cfg)) _applyService(cfg);
     });
     return const ServersPage();
   }

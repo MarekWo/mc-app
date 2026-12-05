@@ -89,7 +89,6 @@ void main() {
     rec = Recorder();
     failConnect = false;
     cursor = 'r.5';
-    var mono = 0;
     return WsClient(
       uri: Uri.parse('wss://example.test/api/v1/ws'),
       headers: {'X-MC-Token': 'tok'},
@@ -98,7 +97,7 @@ void main() {
       listener: rec,
       random: _Mid(),
       wallClock: () => DateTime.fromMillisecondsSinceEpoch(0).add(fa.elapsed),
-      monoMs: () => mono = fa.elapsed.inMilliseconds,
+      monoMs: () => fa.elapsed.inMilliseconds,
       connector: (uri, headers) async {
         handshakes.add(headers);
         if (failConnect) throw StateError('refused');

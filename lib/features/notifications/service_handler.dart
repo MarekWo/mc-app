@@ -47,6 +47,7 @@ abstract final class ServiceMsg {
 class McTaskHandler extends TaskHandler {
   final _log = Log('svc');
   final _links = <String, ServerLink>{};
+  final _linkKeys = <String, int>{};
   final _secrets = SecureSecretStore();
   late ConfigStore _config;
   late NotifyDb _db;
@@ -95,13 +96,22 @@ class McTaskHandler extends TaskHandler {
         if (!s.authRevoked) s.id: s,
     };
     for (final id in _links.keys.toList()) {
-      if (!wanted.containsKey(id)) await _links.remove(id)!.stop();
+      if (!wanted.containsKey(id)) {
+        await _links.remove(id)!.stop();
+        _linkKeys.remove(id);
+      }
     }
     for (final s in wanted.values) {
-      if (_links.containsKey(s.id)) continue;
       final secrets = await _secrets.read(s.id);
       final token = secrets.token;
+      // A re-paired server (new token, address or proxy login) gets a new link.
+      final key = Object.hash(token, s.baseUrl, s.proxyUser, secrets.proxyPassword);
+      if (_links.containsKey(s.id)) {
+        if (_linkKeys[s.id] == key) continue;
+        await _links.remove(s.id)!.stop();
+      }
       if (token == null) continue;
+      _linkKeys[s.id] = key;
       final endpoint = Endpoint(
         baseUrl: s.baseUrl,
         token: token,
