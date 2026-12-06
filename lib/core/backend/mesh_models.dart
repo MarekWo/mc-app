@@ -254,6 +254,9 @@ class ContactInvite {
     }
     if (u.scheme.toLowerCase() != 'meshcore') return null;
     if (u.host.toLowerCase() == 'contact' && u.path == '/add') {
+      // A repeated parameter could show one contact here and add another
+      // (the server takes the first value, Dart the last): refuse it.
+      if (u.queryParametersAll.values.any((v) => v.length > 1)) return null;
       final key = (u.queryParameters['public_key'] ?? '').toLowerCase();
       if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(key)) return null;
       final type = NodeType.of(int.tryParse(u.queryParameters['type'] ?? '1'));

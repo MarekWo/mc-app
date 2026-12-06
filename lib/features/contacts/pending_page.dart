@@ -235,7 +235,8 @@ class _AutoAddCardState extends ConsumerState<_AutoAddCard> {
                   items: [
                     DropdownMenuItem(value: -1, child: Text(l10n.hopLimitNone)),
                     DropdownMenuItem(value: 0, child: Text(l10n.hopLimitDirect)),
-                    for (final h in const [1, 2, 3, 4, 5, 8]) DropdownMenuItem(value: h, child: Text(l10n.hopLimitN(h))),
+                    for (final h in {1, 2, 3, 4, 5, 8, ?p.hopLimit}.where((h) => h > 0).toList()..sort())
+                      DropdownMenuItem(value: h, child: Text(l10n.hopLimitN(h))),
                   ],
                   onChanged: _busy ? null : (v) => _set(setHops: true, hops: v == -1 ? null : v),
                 ),

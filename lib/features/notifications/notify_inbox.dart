@@ -97,7 +97,8 @@ class NotifyInbox {
       return;
     }
     await _save();
-    return catchUp();
+    // Not awaited: live alerts go on while the old debt is paged.
+    unawaited(catchUp());
   }
 
   /// The socket was lost: alerts until the next live moment are owed.
@@ -152,8 +153,27 @@ class NotifyInbox {
     }
   }
 
+  String? _radio;
+
+  /// Message ids are unique per radio only: when alerts start coming from
+  /// another radio, the ids seen before are forgotten (else a new message
+  /// with an old id would be taken for a duplicate). The radio is kept as a
+  /// marker among the seen ids (newest, so pruning keeps it).
+  Future<void> _checkRadio(String? radio) async {
+    if (radio == null || radio.isEmpty || radio == _radio) return;
+    _radio = radio;
+    final marker = 'radio:${radio.toLowerCase()}';
+    // Far in the future: always among the newest, never pruned.
+    final isNew = await store.markSeen(serverId, marker, 1 << 52);
+    if (isNew) {
+      _log.i('radio_changed_seen_cleared');
+      await store.forgetSeen(serverId, except: marker);
+    }
+  }
+
   /// Shows [frame] unless it was shown before. Returns whether it was shown.
   Future<bool> handle(NotifyFrame frame, {required bool live}) async {
+    await _checkRadio(frame.radio);
     final first = await store.markSeen(serverId, frame.message, _clock().millisecondsSinceEpoch);
     if (!first) {
       duplicates++;

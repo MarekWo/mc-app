@@ -63,6 +63,22 @@ class SyncEngine {
   Future<SyncOutcome>? _running;
   bool _again = false;
 
+  /// Sync runs and full contact loads, one at a time: a contact snapshot
+  /// written after events newer than it would undo them.
+  Future<void> _queue = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() f) {
+    final next = _queue.then((_) => f());
+    _queue = next.then<void>((_) {}, onError: (_) {});
+    return next;
+  }
+
+  /// Reads every contact and replaces the stored ones, between sync runs.
+  Future<void> reloadContacts() => _serial(() async {
+        final rows = await loadAllContacts(api);
+        await db.replaceContacts(rows);
+      });
+
   /// Runs the sync until the server says there is no more. Concurrent calls
   /// coalesce: a call during a run makes the run go once more.
   Future<SyncOutcome> syncOnce() {
@@ -80,7 +96,7 @@ class SyncEngine {
     SyncOutcome out;
     do {
       _again = false;
-      out = await _run();
+      out = await _serial(_run);
     } while (_again && out is SyncDone);
     return out;
   }
@@ -114,6 +130,9 @@ class SyncEngine {
 
   /// Keep the cursor, drop local state, re-read the resources.
   Future<void> _resync(String cursor) async {
+    // Contacts loaded before are read again with the rest (else the list and
+    // the map would stay empty until the next manual refresh).
+    final contacts = await db.contactsLoaded() ? await loadAllContacts(api) : null;
     final convs = await api.conversations();
     final rows = convs.map(conversationRow).toList();
     // Newest messages of the most recent conversations, for offline reading.
@@ -127,6 +146,7 @@ class SyncEngine {
     }
     await db.transaction(() async {
       await db.clearData();
+      if (contacts != null) await db.replaceContacts(contacts);
       await db.replaceConversations(rows);
       await db.upsertMessages(msgRows);
       await db.setState('cursor', cursor);
@@ -142,13 +162,16 @@ class SyncEngine {
     var conversationsDirty = false;
     for (final e in page.events) {
       switch (e.type) {
-        case 'contact.changed' || 'contact.deleted':
+        case 'contact.changed' || 'contact.deleted' || 'contact.pending_changed':
           if (e.id == '*') {
             allContacts = true;
+            conversationsDirty = true;
           } else {
             contactKeys.add(e.id.toLowerCase());
+            // A DM's name follows its contact; decided below once the
+            // contact is read (unknown when contacts are not loaded).
+            if (e.type == 'contact.deleted') conversationsDirty = true;
           }
-          conversationsDirty = true;
         case 'contacts.changed':
           allContacts = true;
           conversationsDirty = true;
@@ -182,25 +205,37 @@ class SyncEngine {
       final p = await api.latestMessages(c);
       refill.addAll(p.messages.map(messageRow).nonNulls);
     }
-    final convs = conversationsDirty ? await api.conversations() : null;
     // Contacts only once they were loaded (the contacts screen or the map).
     List<ContactsCompanion>? allContactRows;
     final changedContacts = <ContactsCompanion>[];
     final goneContacts = <String>[];
-    if ((allContacts || contactKeys.isNotEmpty) && await db.contactsLoaded()) {
+    final loaded = await db.contactsLoaded();
+    if ((allContacts || contactKeys.isNotEmpty) && loaded) {
       if (allContacts || contactKeys.length > maxContactReads) {
         allContactRows = await loadAllContacts(api);
+        conversationsDirty = true;
       } else {
-        for (final k in contactKeys) {
-          final c = await api.contact(k);
-          if (c == null) {
-            goneContacts.add(k);
-          } else {
-            changedContacts.add(contactRow(c));
+        final keys = contactKeys.toList();
+        for (var i = 0; i < keys.length; i += 10) {
+          final chunk = keys.sublist(i, i + 10 > keys.length ? keys.length : i + 10);
+          final got = await Future.wait(chunk.map(api.contact));
+          for (var j = 0; j < chunk.length; j++) {
+            final c = got[j];
+            if (c == null) {
+              goneContacts.add(chunk[j]);
+              conversationsDirty = true;
+            } else {
+              final old = await db.contactRow(chunk[j]);
+              if (old == null || old.name != c.name) conversationsDirty = true;
+              changedContacts.add(contactRow(c));
+            }
           }
         }
       }
+    } else if (contactKeys.isNotEmpty) {
+      conversationsDirty = true;
     }
+    final convs = conversationsDirty ? await api.conversations() : null;
     await db.transaction(() async {
       if (allContactRows != null) {
         await db.replaceContacts(allContactRows);

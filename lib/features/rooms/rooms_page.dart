@@ -5,6 +5,7 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import '../contacts/add_contact.dart' show disposeLater;
 import '../conversations/messages_page.dart';
 
 /// Room servers on the radio: their session, login and logout. Posts are a
@@ -59,11 +60,12 @@ class RoomsPage extends ConsumerWidget {
 
   Future<void> _logout(BuildContext context, WidgetRef ref, RoomInfo r) async {
     final l10n = AppLocalizations.of(context);
+    final container = ProviderScope.containerOf(context);
     if (!await confirm(context, l10n.logoutTitle(r.name), l10n.logoutBody, l10n.logout)) return;
     final b = await ref.read(backendProvider(serverId).future);
     if (!context.mounted) return;
     await runAction(context, () => b.logoutRoom(r.publicKey), done: l10n.loggedOut);
-    ref.invalidate(roomsProvider(serverId));
+    container.invalidate(roomsProvider(serverId));
   }
 }
 
@@ -136,8 +138,10 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
     ),
   );
   final password = useSaved ? null : pass.text;
-  pass.dispose();
+  disposeLater(pass);
   if (go != true || !context.mounted) return;
+  // The login can take a minute: the page may be gone by then.
+  final container = ProviderScope.containerOf(context);
   final b = await ref.read(backendProvider(serverId).future);
   if (!context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
@@ -151,5 +155,5 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
     final text = e is ActionFailed && e.code == 'RadioTimeout' ? l10n.loginTimeout : actionErrorText(l10n, e);
     messenger.showSnackBar(SnackBar(content: Text(text)));
   }
-  ref.invalidate(roomsProvider(serverId));
+  container.invalidate(roomsProvider(serverId));
 }

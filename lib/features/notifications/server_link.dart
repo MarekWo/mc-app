@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mc_api/mc_api.dart';
 
 import '../../core/log.dart';
@@ -40,6 +42,18 @@ class ServerLink extends WsListener {
   final void Function(String serverId)? onLiveAgain;
   final _log = Log('link');
 
+  /// Frames are handled one after another (an alert is stored before the
+  /// cursor moves past it, and before caught_up), in arrival order.
+  Future<void> _chain = Future.value();
+  void _inOrder(Future<void> Function() f) {
+    _chain = _chain.then((_) => f()).catchError((Object e) {
+      _log.i('frame_failed', {'err': e.runtimeType});
+    });
+  }
+
+  /// Done when every frame so far is handled (tests).
+  Future<void> get idle => _chain;
+
   WsState get state => client.state;
 
   @override
@@ -78,16 +92,17 @@ class ServerLink extends WsListener {
       'ping': client.effectivePingInterval,
     });
     if (client.notifyActive) {
-      inbox.onLiveNotify(cursor, client.resumedFrom);
+      final from = client.resumedFrom;
+      _inOrder(() => inbox.onLiveNotify(cursor, from));
       onLiveAgain?.call(serverId);
     } else {
-      inbox.onLive(cursor);
+      _inOrder(() async => unawaited(inbox.onLive(cursor)));
     }
     onSyncHint?.call(serverId);
   }
 
   @override
-  void onNotifyCursor(String cursor) => inbox.onCursor(cursor);
+  void onNotifyCursor(String cursor) => _inOrder(() async => inbox.onCursor(cursor));
 
   @override
   void onNotify(Map<String, dynamic> notify, {required bool replay}) {
@@ -100,8 +115,12 @@ class ServerLink extends WsListener {
     }
     _log.i('notify', {'reason': frame.reason.value, 'replay': replay});
     final c = frame.cursor;
-    if (c != null) inbox.onCursor(c);
-    inbox.handle(frame, live: !replay);
+    // The cursor moves past the alert only once it was handled: a kill in
+    // between resumes before it (shown once thanks to the seen ids).
+    _inOrder(() async {
+      await inbox.handle(frame, live: !replay);
+      if (c != null) inbox.onCursor(c);
+    });
     // Notify mode sends no events: an alert is the one sign that data changed.
     if (!replay) onSyncHint?.call(serverId);
   }
@@ -109,7 +128,7 @@ class ServerLink extends WsListener {
   @override
   void onLinkLost({required int? code}) {
     _log.i('lost', {'server': serverId.substring(0, 8), 'code': code});
-    inbox.onLinkLost();
+    _inOrder(inbox.onLinkLost);
   }
 
   @override

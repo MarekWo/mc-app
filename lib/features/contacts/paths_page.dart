@@ -5,6 +5,7 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import 'add_contact.dart' show disposeLater;
 
 /// The path of a contact on the radio and its saved paths (DM retries
 /// rotate through them; the primary one is restored afterwards).
@@ -100,8 +101,8 @@ class _PathsPageState extends ConsumerState<PathsPage> {
         );
       }),
     ).whenComplete(() {
-      path.dispose();
-      label.dispose();
+      disposeLater(path);
+      disposeLater(label);
     });
   }
 

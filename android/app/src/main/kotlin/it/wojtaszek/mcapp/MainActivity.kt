@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
@@ -60,6 +61,9 @@ class MainActivity : FlutterActivity() {
 
     private fun meshcoreLink(i: Intent?): String? {
         if (i?.action != Intent.ACTION_VIEW) return null
+        // Reopened from Recents after the process died: the same intent comes
+        // again; the link was handled then.
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         val data = i.dataString ?: return null
         return if (data.startsWith("meshcore:", ignoreCase = true)) data else null
     }
@@ -126,9 +130,11 @@ class MainActivity : FlutterActivity() {
         }
         var done = false
         val handler = Handler(Looper.getMainLooper())
+        var listener: LocationListener? = null
         fun finish(loc: Location?) {
             if (done) return
             done = true
+            listener?.let { runCatching { lm.removeUpdates(it) } }
             if (loc == null) {
                 result.success(mapOf("error" to "unavailable"))
             } else {
@@ -144,7 +150,17 @@ class MainActivity : FlutterActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             lm.getCurrentLocation(provider, cancel, mainExecutor) { finish(it) }
         } else {
-            lm.requestSingleUpdate(provider, { finish(it) }, Looper.getMainLooper())
+            // Every method overridden: before API 30 the other three are
+            // abstract, and a lambda would crash when the provider toggles.
+            val l = object : LocationListener {
+                override fun onLocationChanged(location: Location) = finish(location)
+                override fun onProviderEnabled(p: String) {}
+                override fun onProviderDisabled(p: String) {}
+                @Deprecated("API < 29")
+                override fun onStatusChanged(p: String?, status: Int, extras: android.os.Bundle?) {}
+            }
+            listener = l
+            lm.requestSingleUpdate(provider, l, Looper.getMainLooper())
         }
     }
 

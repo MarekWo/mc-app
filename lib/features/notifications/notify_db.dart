@@ -112,6 +112,9 @@ abstract interface class NotifyStore {
 
   /// Keeps the newest [keep] ids of a server.
   Future<void> prune(String serverId, int keep);
+
+  /// Forgets every seen id of a server except [except].
+  Future<void> forgetSeen(String serverId, {required String except});
 }
 
 class DbNotifyStore implements NotifyStore {
@@ -144,6 +147,12 @@ class DbNotifyStore implements NotifyStore {
             serverId: serverId, messageId: messageId, seenAt: nowMs));
         return true;
       });
+
+  @override
+  Future<void> forgetSeen(String serverId, {required String except}) => db.customStatement(
+        'DELETE FROM seen_notifications WHERE server_id = ? AND message_id != ?',
+        [serverId, except],
+      );
 
   @override
   Future<void> prune(String serverId, int keep) => db.customStatement(

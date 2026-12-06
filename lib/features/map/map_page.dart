@@ -83,6 +83,7 @@ class _MapPageState extends ConsumerState<MapPage> {
 
   @override
   void dispose() {
+    _map.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -245,7 +246,9 @@ class _MapPageState extends ConsumerState<MapPage> {
               options: MapOptions(
                 initialCenter: const LatLng(52.0, 19.0),
                 initialZoom: 6,
-                onPositionChanged: (camera, _) {
+                onPositionChanged: (camera, gesture) {
+                  // The user moved the map: never re-centre it on them.
+                  if (gesture) _fitted = true;
                   if (camera.zoom.floor() != _zoom.floor()) setState(() => _zoom = camera.zoom);
                 },
                 onMapReady: () {

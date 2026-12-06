@@ -4,7 +4,8 @@ import 'package:mc_api/mc_api.dart';
 import 'package:mc_app/features/notifications/notify_db.dart';
 import 'package:mc_app/features/notifications/notify_inbox.dart';
 
-Map<String, dynamic> frame(String id, {String conv = 'd:bb'}) => {
+Map<String, dynamic> frame(String id, {String conv = 'd:bb', String? radio}) => {
+      'radio': ?radio,
       'conversation': conv,
       'message': id,
       'preview': 'p',
@@ -231,6 +232,7 @@ void main() {
       failFetch = false;
       pages['r.1'] = page(['dm:3'], cursor: 'r.5');
       await i.onLiveNotify('n.6', 'r.5');
+      await i.catchUp();
       expect(fetches.last, 'r.1');
       expect(posted, ['dm:3 backlog']);
       expect(i.pendingSince, isNull);
@@ -246,6 +248,24 @@ void main() {
       expect(b.resumeCursor, isNull);
       expect(b.pendingSince, isNull);
     });
+  });
+
+  test('alerts from another radio: ids seen before are forgotten (ids are per radio)', () async {
+    final i = inbox();
+    await i.init();
+    await i.onLive('r.1');
+    expect(await i.handle(NotifyFrame.fromJson(frame('dm:5', radio: 'aa')), live: true), isTrue);
+    expect(await i.handle(NotifyFrame.fromJson(frame('dm:5', radio: 'aa')), live: true), isFalse);
+    // a null radio (full-mode live frame) does not count as a change
+    expect(await i.handle(NotifyFrame.fromJson(frame('dm:5')), live: true), isFalse);
+    expect(await i.handle(NotifyFrame.fromJson(frame('dm:5', radio: 'bb')), live: true), isTrue);
+    // back to the first radio, after a restart of the service
+    final j = inbox();
+    await j.init();
+    expect(await j.handle(NotifyFrame.fromJson(frame('dm:5', radio: 'aa')), live: true), isTrue);
+    expect(await j.handle(NotifyFrame.fromJson(frame('dm:6', radio: 'aa')), live: true), isTrue);
+    await store.prune('s1', 1);
+    expect(await j.handle(NotifyFrame.fromJson(frame('dm:7', radio: 'aa')), live: true), isTrue);
   });
 
   test('prune keeps the newest ids', () async {

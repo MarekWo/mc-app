@@ -116,6 +116,10 @@ class RemoteBackend implements MeshBackend {
         }
         break;
       }
+      final db = _db;
+      if (_contactsWanted && db != null && !await db.contactsLoaded()) {
+        await _engine!.reloadContacts();
+      }
       _emit(_current.copyWith(syncing: false, clearError: true));
       // The server answers: sends left over (restart, network back) go on.
       unawaited(_outbox?.resume());
@@ -350,17 +354,20 @@ class RemoteBackend implements MeshBackend {
         null,
       );
 
+  /// Contacts were shown in this run: keep them loaded after a resync or a
+  /// radio swap (a new database).
+  bool _contactsWanted = false;
+
   @override
   Future<void> refreshContacts() async {
-    final db = _db;
-    if (db == null) {
+    _contactsWanted = true;
+    final engine = _engine;
+    if (engine == null) {
       await refresh();
-      if (_db == null) return;
-      return refreshContacts();
+      return;
     }
     try {
-      final rows = await loadAllContacts(source);
-      if (identical(db, _db)) await db.replaceContacts(rows);
+      await engine.reloadContacts();
     } catch (e) {
       _log.i('contacts_failed', {'reason': describeError(e)});
       throw actionFailedOf(e);
@@ -443,11 +450,14 @@ class RemoteBackend implements MeshBackend {
 
   @override
   Future<Contact> addContact(ContactInvite invite, {bool toCache = false}) => _write(() async {
+        // A contact/add link is sent as the fields the user confirmed; only a
+        // signed advert (no fields) goes as its URI (the server checks it).
+        final asUri = invite.publicKey == null;
         final body = v1.ContactCreate(
-          uri: invite.uri,
-          publicKey: invite.uri == null ? invite.publicKey : null,
-          name: invite.uri == null ? invite.name : null,
-          type: invite.uri == null ? _createType(invite.type) : null,
+          uri: asUri ? invite.uri : null,
+          publicKey: asUri ? null : invite.publicKey,
+          name: asUri ? null : invite.name,
+          type: asUri ? null : _createType(invite.type),
           target: toCache ? v1.ContactCreateTargetEnum.cache : v1.ContactCreateTargetEnum.device,
         );
         final c = await _m.addContact(body, _radio);

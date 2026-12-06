@@ -22,8 +22,16 @@ Future<void> scanAndAddContact(BuildContext context, WidgetRef ref, String serve
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
     return;
   }
+  if (invite.uri == null || (invite.name ?? '').isEmpty && invite.publicKey != null) {
+    // A bare key (or a link without a name): name and type are needed.
+    return openManualAdd(context, serverId, key: invite.publicKey);
+  }
   await confirmAddContact(context, ref, serverId, invite);
 }
+
+/// Disposes [c] once a closing dialog no longer builds with it.
+void disposeLater(TextEditingController c) =>
+    Future<void>.delayed(const Duration(milliseconds: 500), c.dispose);
 
 Future<void> pasteAndAddContact(BuildContext context, WidgetRef ref, String serverId) async {
   final l10n = AppLocalizations.of(context);
@@ -46,14 +54,14 @@ Future<void> pasteAndAddContact(BuildContext context, WidgetRef ref, String serv
       ],
     ),
   );
-  ctl.dispose();
+  disposeLater(ctl);
   if (text == null || !context.mounted) return;
   final invite = ContactInvite.parse(text);
   if (invite == null) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
     return;
   }
-  if (invite.uri == null) {
+  if (invite.uri == null || (invite.name ?? '').isEmpty && invite.publicKey != null) {
     // A bare key: name and type are needed.
     return openManualAdd(context, serverId, key: invite.publicKey);
   }

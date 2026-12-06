@@ -103,12 +103,52 @@ void main() {
       expect((await db.watchContactRows().first).length, 3);
     });
 
-    test('a resync forgets the contacts (read again when needed)', () async {
+    test('a resync reads loaded contacts again (list and map do not go empty)', () async {
       await db.replaceContacts([contactRow(_c(contactJson(k1)))]);
+      server.contactsByKey[k2] = contactJson(k2, name: 'Fresh');
       server.pages['r.1'] = pageJson(cursor: 'r.9', radio: 'aa11', resync: true, reason: 'expired');
       await engine.syncOnce();
+      expect(await db.contactsLoaded(), isTrue);
+      expect((await db.watchContactRows().first).map((r) => r.name), ['Fresh']);
+    });
+
+    test('a resync before contacts were ever loaded does not read them', () async {
+      server.contactsByKey[k2] = contactJson(k2);
+      server.pages['r.1'] = pageJson(cursor: 'r.9', radio: 'aa11', resync: true, reason: 'expired');
+      await engine.syncOnce();
+      expect(server.contactListCalls, 0);
       expect(await db.contactsLoaded(), isFalse);
-      expect(await db.watchContactRows().first, isEmpty);
+    });
+
+    test('a contact change without a rename does not re-read the conversations', () async {
+      await db.replaceContacts([contactRow(_c(contactJson(k1, name: 'Same')))]);
+      server.contactsByKey[k1] = contactJson(k1, name: 'Same', flags: 1);
+      server.pages['r.1'] = pageJson(cursor: 'r.2', radio: 'aa11', events: [
+        eventJson('contact.changed', 'contact', k1, 'r.2'),
+      ]);
+      await engine.syncOnce();
+      expect(server.conversationCalls, 0);
+      server.contactsByKey[k1] = contactJson(k1, name: 'Renamed');
+      server.pages['r.2'] = pageJson(cursor: 'r.3', radio: 'aa11', events: [
+        eventJson('contact.changed', 'contact', k1, 'r.3'),
+      ]);
+      await engine.syncOnce();
+      expect(server.conversationCalls, 1);
+    });
+
+    test('a full contact load waits for a running sync (no stale snapshot over newer events)', () async {
+      await db.replaceContacts([contactRow(_c(contactJson(k1, name: 'Old')))]);
+      server.contactsByKey[k1] = contactJson(k1, name: 'New');
+      server.pages['r.1'] = pageJson(cursor: 'r.2', radio: 'aa11', events: [
+        eventJson('contact.changed', 'contact', k1, 'r.2'),
+      ]);
+      final sync = engine.syncOnce();
+      final load = engine.reloadContacts();
+      await Future.wait([sync, load]);
+      // The load ran after the sync: one GET per contact, then the list.
+      expect(server.contactGets, [k1]);
+      expect(server.contactListCalls, 1);
+      expect((await db.watchContactRows().first).single.name, 'New');
     });
 
     test('loadAllContacts pages in key order', () async {
@@ -163,6 +203,8 @@ void main() {
       expect(ContactInvite.parse('meshcore://${'ab' * 60}')!.uri, isNotNull);
       expect(ContactInvite.parse('https://evil.example/?public_key=$k1'), isNull);
       expect(ContactInvite.parse('meshcore://contact/add?name=x&public_key=12'), isNull);
+      // A repeated parameter could show one key and add another: refused.
+      expect(ContactInvite.parse('meshcore://contact/add?public_key=$k2&name=Bob&public_key=$k1'), isNull);
       final link = ContactInvite.linkFor(k1, 'Ala K', NodeType.chat);
       final back = ContactInvite.parse(link)!;
       expect((back.publicKey, back.name, back.type), (k1, 'Ala K', NodeType.chat));
