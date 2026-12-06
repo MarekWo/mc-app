@@ -247,11 +247,15 @@ void main() {
     const a = Contact(publicKey: k1, name: 'A', type: NodeType.chat, lat: 52, lon: 21, onDevice: true);
     const b = Contact(publicKey: k2, name: 'B', type: NodeType.repeater, lat: 0, lon: 0);
     const c = Contact(publicKey: k3, name: 'C', type: NodeType.repeater, lat: 50, lon: 19, flags: 1);
-    expect(mappable([a, b, c]).map((x) => x.name), ['A', 'C']);
-    expect(mappable([a, b, c], type: NodeType.repeater).single.name, 'C');
-    expect(mappable([a, b, c], favouritesOnly: true).single.name, 'C');
-    expect(mappable([a, b, c], radioOnly: true).single.name, 'A');
-    expect(mappable([a, b, c], query: 'c').single.name, 'C');
+    const f = ContactFilter();
+    expect(mappable([a, b, c], f).map((x) => x.name), ['A', 'C']);
+    expect(mappable([a, b, c], f.copyWith(type: NodeType.repeater)).single.name, 'C');
+    expect(mappable([a, b, c], f.copyWith(favouritesOnly: true)).single.name, 'C');
+    expect(mappable([a, b, c], f.copyWith(place: ContactPlace.radio)).single.name, 'A');
+    expect(mappable([a, b, c], f.copyWith(query: 'c')).single.name, 'C');
+    expect(f.active, isFalse);
+    expect(f.copyWith(query: 'x').active, isFalse);
+    expect(f.copyWith(place: ContactPlace.cache).active, isTrue);
     expect(tileUserAgent(), startsWith('mc-app/'));
   });
 

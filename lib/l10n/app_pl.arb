@@ -289,5 +289,9 @@
   "typeSensor": "Czujnik",
   "typeUnknown": "Nieznany",
   "unfavourite": "Usuń z ulubionych",
-  "useSavedPassword": "Użyj hasła zapisanego na serwerze"
+  "useSavedPassword": "Użyj hasła zapisanego na serwerze",
+  "filterTitle": "Filtr",
+  "filterClear": "Wyczyść",
+  "filterAllTypes": "Wszystkie",
+  "filterAllPlaces": "Wszędzie"
 }

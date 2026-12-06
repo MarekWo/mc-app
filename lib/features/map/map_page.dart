@@ -21,6 +21,8 @@ import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/contact_details_page.dart';
+import '../contacts/contact_filter_sheet.dart';
+import '../contacts/contacts_page.dart' show ContactFilter;
 import 'clusters.dart';
 import 'phone_location.dart';
 
@@ -30,19 +32,8 @@ const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 String tileUserAgent() => 'mc-app/$appVersion (+https://github.com/MarekWo/mc-app)';
 
 /// Contacts that can be drawn: a valid position (web UI rule) and the filter.
-List<Contact> mappable(List<Contact> all, {NodeType? type, bool favouritesOnly = false, bool radioOnly = false, String query = ''}) {
-  final q = query.trim().toLowerCase();
-  return [
-    for (final c in all)
-      if (c.hasPosition &&
-          !c.pending &&
-          (type == null || c.type == type) &&
-          (!favouritesOnly || c.favourite) &&
-          (!radioOnly || c.onDevice) &&
-          (q.isEmpty || c.name.toLowerCase().contains(q)))
-        c,
-  ];
-}
+List<Contact> mappable(List<Contact> all, ContactFilter filter) =>
+    [for (final c in all) if (c.hasPosition && filter.matches(c)) c];
 
 class MapPage extends ConsumerStatefulWidget {
   const MapPage({super.key, required this.serverId, this.focus});
@@ -58,9 +49,7 @@ class MapPage extends ConsumerStatefulWidget {
 class _MapPageState extends ConsumerState<MapPage> {
   final _map = MapController();
   final _search = TextEditingController();
-  NodeType? _type;
-  bool _fav = false;
-  bool _radioOnly = false;
+  ContactFilter _filter = const ContactFilter();
   bool _fitted = false;
   bool _ready = false;
   double _zoom = 6;
@@ -199,18 +188,8 @@ class _MapPageState extends ConsumerState<MapPage> {
     final scheme = Theme.of(context).colorScheme;
     final all = ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
     final own = ref.watch(ownRadioProvider(widget.serverId)).value;
-    final list = mappable(all, type: _type, favouritesOnly: _fav, radioOnly: _radioOnly, query: _search.text);
+    final list = mappable(all, _filter.copyWith(query: _search.text));
     if (!_fitted) WidgetsBinding.instance.addPostFrameCallback((_) => _fit(list, own));
-    Widget chip(String label, bool on, VoidCallback tap, {IconData? icon}) => Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: FilterChip(
-            label: Text(label),
-            avatar: icon == null ? null : Icon(icon, size: 18),
-            selected: on,
-            showCheckmark: false,
-            onSelected: (_) => setState(tap),
-          ),
-        );
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -224,21 +203,9 @@ class _MapPageState extends ConsumerState<MapPage> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _searchGo(list),
         ),
+        actions: [ContactFilterButton(filter: _filter, onChanged: (f) => setState(() => _filter = f))],
       ),
       body: Column(children: [
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            children: [
-              chip(l10n.filterFavourites, _fav, () => _fav = !_fav, icon: Icons.star),
-              for (final t in const [NodeType.chat, NodeType.repeater, NodeType.room, NodeType.sensor])
-                chip(nodeTypeLabel(l10n, t), _type == t, () => _type = _type == t ? null : t, icon: nodeIcon(t)),
-              chip(l10n.filterOnRadio, _radioOnly, () => _radioOnly = !_radioOnly),
-            ],
-          ),
-        ),
         Expanded(
           child: Stack(children: [
             FlutterMap(

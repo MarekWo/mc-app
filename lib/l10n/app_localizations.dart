@@ -1837,6 +1837,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use the password saved on the server'**
   String get useSavedPassword;
+
+  /// No description provided for @filterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filterTitle;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get filterClear;
+
+  /// No description provided for @filterAllTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAllTypes;
+
+  /// No description provided for @filterAllPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere'**
+  String get filterAllPlaces;
 }
 
 class _AppLocalizationsDelegate

@@ -605,5 +605,9 @@
   "typeSensor": "Sensor",
   "typeUnknown": "Unknown",
   "unfavourite": "Remove from favourites",
-  "useSavedPassword": "Use the password saved on the server"
+  "useSavedPassword": "Use the password saved on the server",
+  "filterTitle": "Filter",
+  "filterClear": "Clear",
+  "filterAllTypes": "All",
+  "filterAllPlaces": "Anywhere"
 }

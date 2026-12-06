@@ -1012,4 +1012,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get useSavedPassword => 'Use the password saved on the server';
+
+  @override
+  String get filterTitle => 'Filter';
+
+  @override
+  String get filterClear => 'Clear';
+
+  @override
+  String get filterAllTypes => 'All';
+
+  @override
+  String get filterAllPlaces => 'Anywhere';
 }

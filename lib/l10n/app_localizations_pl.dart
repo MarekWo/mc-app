@@ -1016,4 +1016,16 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get useSavedPassword => 'Użyj hasła zapisanego na serwerze';
+
+  @override
+  String get filterTitle => 'Filtr';
+
+  @override
+  String get filterClear => 'Wyczyść';
+
+  @override
+  String get filterAllTypes => 'Wszystkie';
+
+  @override
+  String get filterAllPlaces => 'Wszędzie';
 }

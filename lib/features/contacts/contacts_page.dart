@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import 'add_contact.dart';
 import 'contact_details_page.dart';
+import 'contact_filter_sheet.dart';
 import 'pending_page.dart';
 
 /// Where a contact lives: on the radio, only in the server's cache, or both.
@@ -27,6 +28,9 @@ class ContactFilter {
   final NodeType? type;
   final bool favouritesOnly;
   final ContactPlace place;
+
+  /// Anything but the search narrows the list.
+  bool get active => type != null || favouritesOnly || place != ContactPlace.all;
 
   bool matches(Contact c) {
     if (c.pending) return false;
@@ -129,6 +133,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               }
             }),
           ),
+          ContactFilterButton(filter: _filter, onChanged: (f) => setState(() => _filter = f)),
           if (owner)
             IconButton(
               tooltip: l10n.pendingTitle,
@@ -161,7 +166,6 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         ],
       ),
       body: Column(children: [
-        _FilterBar(filter: _filter, onChanged: (f) => setState(() => _filter = f)),
         if (_loading) const LinearProgressIndicator(minHeight: 2),
         if (_error != null)
           MaterialBanner(
@@ -207,49 +211,6 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         value: v,
         child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(text)),
       );
-}
-
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({required this.filter, required this.onChanged});
-  final ContactFilter filter;
-  final ValueChanged<ContactFilter> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    Widget chip(String label, bool on, VoidCallback tap, {IconData? icon}) => Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: FilterChip(
-            label: Text(label),
-            avatar: icon == null ? null : Icon(icon, size: 18),
-            selected: on,
-            showCheckmark: false,
-            onSelected: (_) => tap(),
-          ),
-        );
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        children: [
-          chip(l10n.filterFavourites, filter.favouritesOnly,
-              () => onChanged(filter.copyWith(favouritesOnly: !filter.favouritesOnly)),
-              icon: Icons.star),
-          for (final t in const [NodeType.chat, NodeType.repeater, NodeType.room, NodeType.sensor])
-            chip(nodeTypeLabel(l10n, t), filter.type == t,
-                () => onChanged(filter.type == t ? filter.copyWith(clearType: true) : filter.copyWith(type: t)),
-                icon: nodeIcon(t)),
-          chip(l10n.filterOnRadio, filter.place == ContactPlace.radio,
-              () => onChanged(filter.copyWith(
-                  place: filter.place == ContactPlace.radio ? ContactPlace.all : ContactPlace.radio))),
-          chip(l10n.filterCache, filter.place == ContactPlace.cache,
-              () => onChanged(filter.copyWith(
-                  place: filter.place == ContactPlace.cache ? ContactPlace.all : ContactPlace.cache))),
-        ],
-      ),
-    );
-  }
 }
 
 class ContactTile extends StatelessWidget {
