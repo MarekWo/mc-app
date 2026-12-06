@@ -180,6 +180,20 @@ class McTaskHandler extends TaskHandler {
             _log.i('alert_skipped_visible');
             return;
           }
+          // Lines of this conversation read elsewhere since its last alert
+          // go first (notify mode sends no read markers).
+          final conv = frame.conversation;
+          if (conv != null && (await _poster.shownConversations(s.id)).contains(conv)) {
+            try {
+              final c = (await api.getConversationsApi().getConversation(conversationId: conv)
+                      .timeout(const Duration(seconds: 5)))
+                  .data!
+                  .conversation;
+              if (c.readTs > 0) await _poster.dropRead(s.id, conv, c.readTs);
+            } catch (e) {
+              _log.i('read_ts_failed', {'err': e.runtimeType});
+            }
+          }
           await _poster.show(s.id, s.name, frame, live: live);
           // Awake anyway: drop the alerts of conversations read elsewhere
           // (notify mode does not send read markers).

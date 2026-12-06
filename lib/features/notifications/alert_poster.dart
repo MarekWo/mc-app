@@ -23,6 +23,10 @@ abstract interface class AlertPoster {
 
   /// Conversations of [serverId] with a notification shown.
   Future<List<String>> shownConversations(String serverId);
+
+  /// Drops the lines of [conversation] read elsewhere (up to [readTs], unix
+  /// seconds) before a new alert joins them.
+  Future<void> dropRead(String serverId, String conversation, int readTs);
 }
 
 /// Notification id of a conversation on a server. Deterministic across
@@ -152,6 +156,15 @@ class LocalAlertPoster implements AlertPoster {
       await _plugin.cancel(id: notificationIdFor(serverId, conversation));
     } catch (e) {
       _log.i('clear_failed', {'err': e.runtimeType});
+    }
+  }
+
+  @override
+  Future<void> dropRead(String serverId, String conversation, int readTs) async {
+    try {
+      await _db.dropReadRecent(serverId, conversation, readTs * 1000);
+    } catch (e) {
+      _log.i('drop_read_failed', {'err': e.runtimeType});
     }
   }
 

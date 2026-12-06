@@ -89,6 +89,20 @@ class NotifyDb extends _$NotifyDb {
         return all.take(keep).toList().reversed.toList();
       });
 
+  /// Forgets the alerts of a conversation up to [tsMs] (read up to there).
+  /// Returns how many are left.
+  Future<int> dropReadRecent(String serverId, String conversation, int tsMs) async {
+    await (delete(recentAlerts)
+          ..where((t) =>
+              t.serverId.equals(serverId) & t.conversation.equals(conversation) & t.ts.isSmallerOrEqualValue(tsMs)))
+        .go();
+    final c = recentAlerts.messageId.count();
+    final q = selectOnly(recentAlerts)
+      ..addColumns([c])
+      ..where(recentAlerts.serverId.equals(serverId) & recentAlerts.conversation.equals(conversation));
+    return (await q.getSingle()).read(c) ?? 0;
+  }
+
   /// Forgets the alerts of a conversation (it was read). Returns whether
   /// there were any.
   Future<bool> clearRecent(String serverId, String conversation) async {

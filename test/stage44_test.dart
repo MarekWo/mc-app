@@ -6,6 +6,7 @@ import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/storage/config_store.dart';
 import 'package:mc_app/features/contacts/contacts_page.dart';
 import 'package:mc_app/features/map/map_page.dart';
+import 'package:mc_app/features/notifications/notify_db.dart';
 import 'package:mc_app/features/sync/db/data_db.dart';
 import 'package:mc_app/features/sync/remote_backend.dart';
 import 'package:mc_app/features/sync/sync_engine.dart';
@@ -165,6 +166,19 @@ void main() {
     await db.setState('radio', 'aa');
     await db.setState('radio', null);
     expect(await db.getState('radio'), isNull);
+    await db.close();
+  });
+
+  test('alert lines read elsewhere (up to read_ts) are dropped before a new alert', () async {
+    final db = NotifyDb.memory();
+    RecentAlertRow row(String id, int sec) =>
+        RecentAlertRow(serverId: 's', conversation: 'd:bb', messageId: id, sender: 'T', body: id, ts: sec * 1000);
+    await db.addRecent(row('dm:1', 100));
+    await db.addRecent(row('dm:2', 200));
+    await db.addRecent(row('dm:3', 300));
+    expect(await db.dropReadRecent('s', 'd:bb', 200 * 1000), 1);
+    final left = await db.addRecent(row('dm:4', 400));
+    expect(left.map((r) => r.messageId), ['dm:3', 'dm:4']);
     await db.close();
   });
 
