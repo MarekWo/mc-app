@@ -89,6 +89,24 @@ class SettingsPage extends ConsumerWidget {
               ? null
               : (v) => ref.read(configProvider.notifier).setDiagnosticLog(v),
         ),
+        ListTile(
+          leading: const Icon(Icons.brightness_6),
+          title: Text(l10n.themeTitle),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'system', label: Text(l10n.themeSystem)),
+                ButtonSegment(value: 'light', label: Text(l10n.themeLight)),
+                ButtonSegment(value: 'dark', label: Text(l10n.themeDark)),
+              ],
+              selected: {cfg?.theme ?? 'system'},
+              onSelectionChanged: cfg == null
+                  ? null
+                  : (v) => ref.read(configProvider.notifier).setTheme(v.first),
+            ),
+          ),
+        ),
         const Divider(),
         for (final s in cfg?.servers ?? const <ServerConfig>[])
           ListTile(

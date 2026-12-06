@@ -269,5 +269,341 @@
         "type": "String"
       }
     }
-  }
+  },
+  "actionFailed": "Failed: {reason}",
+  "@actionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "add": "Add",
+  "addByKey": "Add by key",
+  "addByLink": "Add from a link",
+  "addByQr": "Scan a QR code",
+  "addContactTitle": "Add this contact?",
+  "addSavedPath": "Save a path",
+  "addToCacheOnly": "Only in the server's cache",
+  "addToCacheOnlyHint": "Known to the server, not put on the radio",
+  "advertAgo": "advert {when}",
+  "@advertAgo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "advertSent": "Advert sent to neighbours",
+  "agoDays": "{n} d ago",
+  "@agoDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "agoHours": "{n} h ago",
+  "@agoHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "agoMinutes": "{n} min ago",
+  "@agoMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "agoNow": "just now",
+  "applyPath": "Use on the radio",
+  "approveN": "Approve ({n})",
+  "@approveN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "approveProblems": "Not added: {reasons}",
+  "@approveProblems": {
+    "placeholders": {
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "approvedCount": "{n} added to the radio.",
+  "@approvedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoAddAuto": "New contacts are added automatically",
+  "autoAddManual": "New contacts wait for approval",
+  "autoAddTap": "Tap to read from the radio",
+  "autoAddTitle": "Adding new contacts",
+  "autoAddTypes": "Types added automatically",
+  "autoAddUnsupported": "The radio's firmware has no per-type rules.",
+  "autoIgnore": "Ignore adverts of unknown nodes",
+  "autoIgnoreHint": "Nothing waits for approval; new nodes are marked ignored",
+  "blockContact": "Block",
+  "blockContactHint": "Its messages are hidden",
+  "contactAdded": "Contact added",
+  "contactDeleted": "Contact removed",
+  "contactGone": "This contact is not known (any more).",
+  "contactName": "Name",
+  "contactType": "Type",
+  "contactsCount": "{shown} shown · {onRadio} on the radio",
+  "@contactsCount": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "onRadio": {
+        "type": "int"
+      }
+    }
+  },
+  "copyLink": "Copy link",
+  "currentPath": "Path on the radio",
+  "delete": "Delete",
+  "deleteContact": "Remove…",
+  "deleteContactTitle": "Remove {name}?",
+  "@deleteContactTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEverywhere": "Forget it everywhere",
+  "deleteFromRadio": "Off the radio (keep in the cache)",
+  "distance": "Distance from the radio",
+  "distanceKm": "{km} km",
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "errBadKey": "64 hex characters",
+  "errBadPath": "Not a path of this hash size",
+  "errContactExists": "Already known",
+  "errContactHidden": "It is ignored or blocked",
+  "errContactsFull": "The radio has no room for more contacts",
+  "errForbidden": "Only the owner can do this",
+  "errNameTooLong": "At most 31 bytes",
+  "errNotAContact": "This is not a MeshCore contact.",
+  "errNotConnected": "The server has no radio connected",
+  "errNotOnDevice": "It is not on the radio",
+  "errOffline": "The server cannot be reached",
+  "errOwnKey": "That is the radio itself",
+  "errOwnUnknown": "The radio's key is not known yet",
+  "errProtected": "It is protected",
+  "errRadioBusy": "The radio is busy, try again",
+  "errRadioChanged": "The server now drives another radio",
+  "errRadioTimeout": "The radio did not answer",
+  "favourite": "Favourite",
+  "filterCache": "Cache only",
+  "filterFavourites": "Favourites",
+  "filterOnRadio": "On the radio",
+  "firstSeen": "First seen",
+  "hashSize": "Path hash size",
+  "hashSizeBytes": "{n} B",
+  "@hashSizeBytes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hopLimit": "Hop limit",
+  "hopLimitDirect": "Direct only",
+  "hopLimitN": "Up to {n}",
+  "@hopLimitN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hopLimitNone": "No limit",
+  "ignoreContact": "Ignore",
+  "ignoreContactHint": "Never waits for approval again",
+  "keepPathHint": "DM retries keep this path (no flood)",
+  "lastAdvert": "Last advert",
+  "lastHeard": "Last heard",
+  "linkHint": "meshcore://contact/add?… or a public key",
+  "loading": "Loading…",
+  "locationDenied": "No permission for the location",
+  "locationUnavailable": "The position is not available (is location on?)",
+  "loggedIn": "Logged in",
+  "loggedOut": "Logged out",
+  "loggingIn": "Logging in… (the room answers over the air)",
+  "login": "Log in",
+  "loginTimeout": "No answer: wrong password, or the room is out of reach",
+  "loginTitle": "Log in to {name}",
+  "@loginTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logout": "Log out",
+  "logoutBody": "The radio stops logging in again; the room may still send posts.",
+  "logoutTitle": "Log out of {name}?",
+  "@logoutTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "makePrimary": "Make primary",
+  "manualApproval": "Approve new contacts by hand",
+  "manualApprovalHint": "New nodes wait in this list",
+  "mapEmpty": "No contacts with a position (for these filters).",
+  "maybeDone": "It may have been done anyway.",
+  "moveToCache": "Take off the radio",
+  "movedToCache": "Taken off the radio (kept in the cache)",
+  "myContact": "My contact (QR)",
+  "myLocation": "My position",
+  "neverHeard": "never",
+  "next": "Next",
+  "noContacts": "No contacts.",
+  "noPending": "Nobody is waiting.",
+  "noPosition": "unknown",
+  "noRooms": "No room servers on the radio.",
+  "noSavedPaths": "No saved paths.",
+  "openChat": "Message",
+  "overwriteOldest": "Replace the oldest when full",
+  "overwriteOldestHint": "Favourites are kept",
+  "ownRadio": "Own radio",
+  "path": "Path",
+  "pathDirect": "direct",
+  "pathFlood": "flood",
+  "pathHops": "{n} hops: {path}",
+  "@pathHops": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "pathHops2": "Hops (hex, e.g. a1,b2)",
+  "pathInputHint": "Empty: direct",
+  "pathLabel": "Label",
+  "pathNotOnRadio": "not on the radio",
+  "pathReset": "Back to flood",
+  "pathSaved": "Path saved",
+  "pathSet": "Path set on the radio",
+  "paths": "Paths",
+  "pathsOf": "Paths: {name}",
+  "@pathsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingTitle": "Waiting for approval",
+  "pickServer": "Add on which server?",
+  "position": "Position",
+  "primaryPath": "Primary (restored after retries)",
+  "protectContact": "Protect",
+  "protectContactHint": "Never removed, ignored or blocked",
+  "publicKey": "Public key",
+  "publicKeyHint": "64 hex characters",
+  "pushToRadio": "Put on the radio",
+  "pushedToRadio": "Put on the radio",
+  "qrCode": "QR code",
+  "rejectN": "Reject ({n})",
+  "@rejectN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rejectedCount": "{n} rejected",
+  "@rejectedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resetPath": "Reset to flood",
+  "roleAdmin": "admin",
+  "roleGuest": "guest (cannot post)",
+  "roleReadOnly": "read only",
+  "roleReadWrite": "read and write",
+  "roomHeard": "heard {when}",
+  "@roomHeard": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "roomLoggedIn": "Logged in: {role}",
+  "@roomLoggedIn": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "roomLoginToPost": "Log in to this room to post.",
+  "roomNotLoggedIn": "Not logged in",
+  "roomPassword": "Room password",
+  "roomPasswordHint": "Sent to your server only, never stored on the phone",
+  "roomStale": "the radio reconnected: log in again",
+  "save": "Save",
+  "saveCurrentPath": "Save this path",
+  "savePasswordOnServer": "Save the password on the server (auto re-login)",
+  "savedFromCurrent": "saved from the radio",
+  "savedPaths": "Saved paths",
+  "savedPathsHint": "DM retries rotate through them",
+  "scanContactHint": "Point at a MeshCore contact QR code",
+  "searchContacts": "Search contacts",
+  "searchMap": "Search on the map",
+  "selectAll": "All",
+  "selectNone": "None",
+  "setPath": "Set path",
+  "share": "Share",
+  "shareAdvert": "Send its advert to neighbours",
+  "showOnMap": "Map",
+  "signedAdvert": "Signed advert",
+  "signedAdvertHint": "The server checks its signature",
+  "storedInCache": "only in the server's cache",
+  "storedOnRadio": "on the radio",
+  "storedWhere": "Stored",
+  "tabChats": "Chats",
+  "tabContacts": "Contacts",
+  "tabMap": "Map",
+  "tabRooms": "Rooms",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeSystem": "System",
+  "themeTitle": "Theme",
+  "typeChat": "Chat",
+  "typeRepeater": "Repeater",
+  "typeRoom": "Room",
+  "typeSensor": "Sensor",
+  "typeUnknown": "Unknown",
+  "unfavourite": "Remove from favourites",
+  "useSavedPassword": "Use the password saved on the server"
 }

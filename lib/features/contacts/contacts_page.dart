@@ -1,0 +1,284 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
+import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
+import 'add_contact.dart';
+import 'contact_details_page.dart';
+import 'pending_page.dart';
+
+/// Where a contact lives: on the radio, only in the server's cache, or both.
+enum ContactPlace { all, radio, cache }
+
+/// What the contacts list shows (search, type, favourites, place).
+class ContactFilter {
+  const ContactFilter({
+    this.query = '',
+    this.type,
+    this.favouritesOnly = false,
+    this.place = ContactPlace.all,
+  });
+
+  final String query;
+  final NodeType? type;
+  final bool favouritesOnly;
+  final ContactPlace place;
+
+  bool matches(Contact c) {
+    if (c.pending) return false;
+    if (type != null && c.type != type) return false;
+    if (favouritesOnly && !c.favourite) return false;
+    if (place == ContactPlace.radio && !c.onDevice) return false;
+    if (place == ContactPlace.cache && c.onDevice) return false;
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return c.name.toLowerCase().contains(q) || c.publicKey.startsWith(q);
+  }
+
+  /// Favourites first, then the most recently heard.
+  List<Contact> apply(List<Contact> all) {
+    final out = all.where(matches).toList()
+      ..sort((a, b) {
+        if (a.favourite != b.favourite) return a.favourite ? -1 : 1;
+        return (b.heardAt ?? 0).compareTo(a.heardAt ?? 0);
+      });
+    return out;
+  }
+
+  ContactFilter copyWith({String? query, NodeType? type, bool clearType = false, bool? favouritesOnly, ContactPlace? place}) =>
+      ContactFilter(
+        query: query ?? this.query,
+        type: clearType ? null : (type ?? this.type),
+        favouritesOnly: favouritesOnly ?? this.favouritesOnly,
+        place: place ?? this.place,
+      );
+}
+
+class ContactsPage extends ConsumerStatefulWidget {
+  const ContactsPage({super.key, required this.serverId});
+  final String serverId;
+
+  @override
+  ConsumerState<ContactsPage> createState() => _ContactsPageState();
+}
+
+class _ContactsPageState extends ConsumerState<ContactsPage> {
+  ContactFilter _filter = const ContactFilter();
+  bool _searching = false;
+  bool _loading = false;
+  String? _error;
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refresh());
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final b = await ref.read(backendProvider(widget.serverId).future);
+      await b.refreshContacts();
+      ref.invalidate(pendingProvider(widget.serverId));
+    } catch (e) {
+      if (mounted) setState(() => _error = actionErrorText(AppLocalizations.of(context), e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final contacts = ref.watch(contactsProvider(widget.serverId));
+    final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
+    final pending = owner ? ref.watch(pendingProvider(widget.serverId)).value : null;
+    return Scaffold(
+      appBar: AppBar(
+        title: _searching
+            ? TextField(
+                controller: _search,
+                autofocus: true,
+                decoration: InputDecoration(hintText: l10n.searchContacts, border: InputBorder.none),
+                onChanged: (v) => setState(() => _filter = _filter.copyWith(query: v)),
+              )
+            : Text(l10n.tabContacts),
+        actions: [
+          IconButton(
+            tooltip: l10n.searchContacts,
+            icon: Icon(_searching ? Icons.close : Icons.search),
+            onPressed: () => setState(() {
+              _searching = !_searching;
+              if (!_searching) {
+                _search.clear();
+                _filter = _filter.copyWith(query: '');
+              }
+            }),
+          ),
+          if (owner)
+            IconButton(
+              tooltip: l10n.pendingTitle,
+              icon: Badge(
+                isLabelVisible: (pending?.length ?? 0) > 0,
+                label: Text('${pending?.length ?? 0}'),
+                child: const Icon(Icons.person_add_alt),
+              ),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PendingPage(serverId: widget.serverId),
+              )),
+            ),
+          PopupMenuButton<String>(
+            onSelected: (v) => switch (v) {
+              'scan' => scanAndAddContact(context, ref, widget.serverId),
+              'paste' => pasteAndAddContact(context, ref, widget.serverId),
+              'key' => openManualAdd(context, widget.serverId),
+              'mine' => shareOwnContact(context, ref, widget.serverId),
+              _ => null,
+            },
+            itemBuilder: (_) => [
+              if (owner) ...[
+                _item('scan', Icons.qr_code_scanner, l10n.addByQr),
+                _item('paste', Icons.link, l10n.addByLink),
+                _item('key', Icons.keyboard, l10n.addByKey),
+              ],
+              _item('mine', Icons.qr_code, l10n.myContact),
+            ],
+          ),
+        ],
+      ),
+      body: Column(children: [
+        _FilterBar(filter: _filter, onChanged: (f) => setState(() => _filter = f)),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        if (_error != null)
+          MaterialBanner(
+            content: Text(_error!),
+            actions: [TextButton(onPressed: _refresh, child: Text(l10n.retry))],
+          ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: contacts.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => ListView(children: [ListTile(title: Text('$e'))]),
+              data: (all) {
+                final list = _filter.apply(all);
+                if (list.isEmpty) {
+                  return ListView(children: [
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(all.isEmpty && _loading ? l10n.loading : l10n.noContacts,
+                          textAlign: TextAlign.center),
+                    ),
+                  ]);
+                }
+                return ListView.builder(
+                  itemCount: list.length + 1,
+                  itemBuilder: (_, i) => i == 0
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                          child: Text(l10n.contactsCount(list.length, all.where((c) => c.onDevice).length),
+                              style: Theme.of(context).textTheme.bodySmall),
+                        )
+                      : ContactTile(serverId: widget.serverId, c: list[i - 1]),
+                );
+              },
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  static PopupMenuItem<String> _item(String v, IconData icon, String text) => PopupMenuItem(
+        value: v,
+        child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(text)),
+      );
+}
+
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({required this.filter, required this.onChanged});
+  final ContactFilter filter;
+  final ValueChanged<ContactFilter> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget chip(String label, bool on, VoidCallback tap, {IconData? icon}) => Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: FilterChip(
+            label: Text(label),
+            avatar: icon == null ? null : Icon(icon, size: 18),
+            selected: on,
+            showCheckmark: false,
+            onSelected: (_) => tap(),
+          ),
+        );
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        children: [
+          chip(l10n.filterFavourites, filter.favouritesOnly,
+              () => onChanged(filter.copyWith(favouritesOnly: !filter.favouritesOnly)),
+              icon: Icons.star),
+          for (final t in const [NodeType.chat, NodeType.repeater, NodeType.room, NodeType.sensor])
+            chip(nodeTypeLabel(l10n, t), filter.type == t,
+                () => onChanged(filter.type == t ? filter.copyWith(clearType: true) : filter.copyWith(type: t)),
+                icon: nodeIcon(t)),
+          chip(l10n.filterOnRadio, filter.place == ContactPlace.radio,
+              () => onChanged(filter.copyWith(
+                  place: filter.place == ContactPlace.radio ? ContactPlace.all : ContactPlace.radio))),
+          chip(l10n.filterCache, filter.place == ContactPlace.cache,
+              () => onChanged(filter.copyWith(
+                  place: filter.place == ContactPlace.cache ? ContactPlace.all : ContactPlace.cache))),
+        ],
+      ),
+    );
+  }
+}
+
+class ContactTile extends StatelessWidget {
+  const ContactTile({super.key, required this.serverId, required this.c});
+  final String serverId;
+  final Contact c;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: Stack(clipBehavior: Clip.none, children: [
+        CircleAvatar(
+          backgroundColor: c.onDevice ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+          child: Icon(nodeIcon(c.type), color: c.onDevice ? scheme.onPrimaryContainer : scheme.outline),
+        ),
+        if (c.favourite)
+          const Positioned(right: -4, top: -4, child: Icon(Icons.star, size: 16, color: Colors.amber)),
+      ]),
+      title: Text(c.name.isEmpty ? c.publicKey.substring(0, 12) : c.name,
+          maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: c.blocked ? TextStyle(color: scheme.outline, decoration: TextDecoration.lineThrough) : null),
+      subtitle: Text('${agoText(l10n, c.heardAt)} · ${pathText(l10n, c)}',
+          maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: c.onDevice ? null : Tooltip(message: l10n.filterCache, child: Icon(Icons.cloud_outlined, color: scheme.outline)),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ContactDetailsPage(serverId: serverId, publicKey: c.publicKey),
+      )),
+    );
+  }
+}

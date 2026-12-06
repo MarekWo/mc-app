@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
 import '../../l10n/app_localizations.dart';
-import '../conversations/conversations_page.dart';
+import '../home/server_home_page.dart';
 import '../settings/settings_page.dart';
 import '../webui/open_web_ui.dart';
 import 'add_server_page.dart';
@@ -20,7 +20,7 @@ class ServersPage extends ConsumerWidget {
     );
     if (id != null && context.mounted) {
       await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ConversationsPage(serverId: id),
+        builder: (_) => ServerHomePage(serverId: id),
       ));
     }
   }
@@ -78,7 +78,7 @@ class ServersPage extends ConsumerWidget {
                   addServer(context, replace: s);
                 } else {
                   Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => ConversationsPage(serverId: s.id),
+                    builder: (_) => ServerHomePage(serverId: s.id),
                   ));
                 }
               },

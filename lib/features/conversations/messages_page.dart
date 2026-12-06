@@ -10,6 +10,7 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import '../rooms/rooms_page.dart';
 import '../notifications/notification_ui.dart';
 import 'conversation_title.dart';
 
@@ -309,6 +310,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
             },
           ),
         ),
+        if (kind == ConversationKind.room) _RoomBanner(serverId: widget.serverId, conversationId: widget.conversationId),
         _Composer(
           controller: _text,
           max: max,
@@ -317,6 +319,36 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
           onSend: () => _send(max),
         ),
       ]),
+    );
+  }
+}
+
+/// A room whose posts cannot be sent now (not logged in, stale session,
+/// guest): says so, with a login for owners.
+class _RoomBanner extends ConsumerWidget {
+  const _RoomBanner({required this.serverId, required this.conversationId});
+  final String serverId;
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final rooms = ref.watch(roomsProvider(serverId)).value;
+    RoomInfo? room;
+    for (final r in rooms ?? const <RoomInfo>[]) {
+      if (r.conversationId == conversationId) room = r;
+    }
+    if (room == null || (room.canPost && !room.stale)) return const SizedBox.shrink();
+    final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    final r = room;
+    return MaterialBanner(
+      content: Text(r.loggedIn && !r.stale ? roomStateText(l10n, r) : l10n.roomLoginToPost),
+      actions: [
+        if (owner)
+          TextButton(onPressed: () => roomLogin(context, ref, serverId, r), child: Text(l10n.login))
+        else
+          const SizedBox.shrink(),
+      ],
     );
   }
 }

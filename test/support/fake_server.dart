@@ -97,6 +97,9 @@ class FakeSyncSource implements SyncSource {
   final List<List<String>> idCalls = [];
   int conversationCalls = 0;
   int latestCalls = 0;
+  final Map<String, Map<String, dynamic>> contactsByKey = {};
+  int contactListCalls = 0;
+  final List<String> contactGets = [];
 
   /// Throw once on the next messagesByIds call.
   bool failNextIds = false;
@@ -144,4 +147,49 @@ class FakeSyncSource implements SyncSource {
       'has_older': false,
     });
   }
+
+  @override
+  Future<ContactList> contacts({String? after, int limit = 1000}) async {
+    contactListCalls++;
+    final keys = contactsByKey.keys.toList()..sort();
+    final from = after == null ? keys : keys.where((k) => k.compareTo(after) > 0).toList();
+    final page = from.take(limit).toList();
+    return ContactList.fromJson({
+      'contacts': [for (final k in page) contactsByKey[k]],
+      'has_more': from.length > page.length,
+    });
+  }
+
+  @override
+  Future<Contact?> contact(String publicKey) async {
+    contactGets.add(publicKey);
+    final j = contactsByKey[publicKey];
+    return j == null ? null : Contact.fromJson(j);
+  }
 }
+
+/// A contact as GET /contacts returns it.
+Map<String, dynamic> contactJson(String key,
+        {String name = 'Node', int type = 1, int flags = 0, double? lat, double? lon, bool onDevice = true, String? path}) =>
+    {
+      'public_key': key,
+      'name': name,
+      'type': type,
+      'flags': flags,
+      'blocked': false,
+      'ignored': false,
+      'pending': false,
+      'protected': false,
+      'no_auto_flood': false,
+      'on_device': onDevice,
+      'conversation': 'd:$key',
+      'first_seen': 1,
+      'last_seen': 100,
+      'last_advert': 90,
+      'lat': lat,
+      'lon': lon,
+      'hash_size': 1,
+      'out_path_len': path == null ? null : path.length ~/ 2,
+      'path': path,
+      'source': 'device',
+    };

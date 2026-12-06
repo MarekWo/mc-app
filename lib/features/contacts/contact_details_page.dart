@@ -1,0 +1,189 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
+import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
+import '../conversations/messages_page.dart';
+import '../map/map_page.dart';
+import 'add_contact.dart';
+import 'paths_page.dart';
+
+class ContactDetailsPage extends ConsumerWidget {
+  const ContactDetailsPage({super.key, required this.serverId, required this.publicKey});
+  final String serverId;
+  final String publicKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final c = ref.watch(contactProvider((serverId, publicKey))).value;
+    final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    final own = ref.watch(ownRadioProvider(serverId)).value;
+    if (c == null) {
+      return Scaffold(appBar: AppBar(), body: Center(child: Text(l10n.contactGone)));
+    }
+    Future<MeshBackend> backend() => ref.read(backendProvider(serverId).future);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String when(int? ts) => ts == null || ts <= 0
+        ? l10n.neverHeard
+        : '${DateFormat.yMd(locale).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(ts * 1000))} (${agoText(l10n, ts)})';
+    final distance = c.hasPosition && own != null && own.hasPosition
+        ? distanceKm(own.lat!, own.lon!, c.lat!, c.lon!)
+        : null;
+    final canDm = c.conversationId != null && (c.type == NodeType.chat || c.type == NodeType.room);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(c.name.isEmpty ? l10n.typeUnknown : c.name),
+        actions: [
+          if (owner && c.onDevice)
+            IconButton(
+              tooltip: c.favourite ? l10n.unfavourite : l10n.favourite,
+              icon: Icon(c.favourite ? Icons.star : Icons.star_border, color: c.favourite ? Colors.amber : null),
+              onPressed: () => runAction(context, () async => (await backend()).setFavourite(publicKey, !c.favourite)),
+            ),
+          PopupMenuButton<String>(
+            onSelected: (v) => _menu(context, ref, c, v),
+            itemBuilder: (_) => [
+              if (owner && c.onDevice) PopupMenuItem(value: 'advert', child: Text(l10n.shareAdvert)),
+              if (owner && c.onDevice) PopupMenuItem(value: 'cache', child: Text(l10n.moveToCache)),
+              if (owner && !c.onDevice) PopupMenuItem(value: 'push', child: Text(l10n.pushToRadio)),
+              if (owner) PopupMenuItem(value: 'delete', child: Text(l10n.deleteContact)),
+            ],
+          ),
+        ],
+      ),
+      body: ListView(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            if (canDm)
+              FilledButton.icon(
+                icon: const Icon(Icons.chat),
+                label: Text(l10n.openChat),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => MessagesPage(serverId: serverId, conversationId: c.conversationId!),
+                )),
+              ),
+            if (c.hasPosition)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.map),
+                label: Text(l10n.showOnMap),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => MapPage(serverId: serverId, focus: c.publicKey),
+                )),
+              ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.qr_code),
+              label: Text(l10n.share),
+              onPressed: () async {
+                final b = await backend();
+                if (!context.mounted) return;
+                ContactLink? link;
+                final ok = await runAction(context, () async => link = await b.contactLink(publicKey));
+                if (ok && link != null && context.mounted) await showContactShare(context, c.name, link!);
+              },
+            ),
+            if (c.onDevice)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.alt_route),
+                label: Text(l10n.paths),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => PathsPage(serverId: serverId, publicKey: publicKey),
+                )),
+              ),
+          ]),
+        ),
+        const Divider(),
+        _Row(l10n.contactType, nodeTypeLabel(l10n, c.type), icon: nodeIcon(c.type)),
+        _Row(l10n.publicKey, c.publicKey, mono: true, onTap: () => copyText(context, c.publicKey)),
+        _Row(l10n.lastHeard, when(c.lastSeen)),
+        _Row(l10n.lastAdvert, when(c.lastAdvert)),
+        if (c.firstSeen != null) _Row(l10n.firstSeen, when(c.firstSeen)),
+        _Row(l10n.position,
+            c.hasPosition ? '${c.lat!.toStringAsFixed(5)}, ${c.lon!.toStringAsFixed(5)}' : l10n.noPosition,
+            onTap: c.hasPosition ? () => copyText(context, '${c.lat}, ${c.lon}') : null),
+        if (distance != null) _Row(l10n.distance, l10n.distanceKm(distance.toStringAsFixed(distance < 10 ? 1 : 0))),
+        _Row(l10n.path, pathText(l10n, c)),
+        if (c.hashSize != null) _Row(l10n.hashSize, l10n.hashSizeBytes(c.hashSize!)),
+        _Row(l10n.storedWhere, c.onDevice ? l10n.storedOnRadio : l10n.storedInCache),
+        if (owner) ...[
+          const Divider(),
+          SwitchListTile(
+            title: Text(l10n.protectContact),
+            subtitle: Text(l10n.protectContactHint),
+            value: c.protected,
+            onChanged: (v) => runAction(context, () async => (await backend()).setContactState(publicKey, protected: v)),
+          ),
+          SwitchListTile(
+            title: Text(l10n.ignoreContact),
+            subtitle: Text(l10n.ignoreContactHint),
+            value: c.ignored,
+            onChanged: c.protected ? null : (v) => runAction(context, () async => (await backend()).setContactState(publicKey, ignored: v)),
+          ),
+          SwitchListTile(
+            title: Text(l10n.blockContact),
+            subtitle: Text(l10n.blockContactHint),
+            value: c.blocked,
+            onChanged: c.protected ? null : (v) => runAction(context, () async => (await backend()).setContactState(publicKey, blocked: v)),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Future<void> _menu(BuildContext context, WidgetRef ref, Contact c, String v) async {
+    final l10n = AppLocalizations.of(context);
+    final b = await ref.read(backendProvider(serverId).future);
+    if (!context.mounted) return;
+    switch (v) {
+      case 'advert':
+        await runAction(context, () => b.shareAdvert(publicKey), done: l10n.advertSent);
+      case 'cache':
+        await runAction(context, () => b.moveToCache(publicKey), done: l10n.movedToCache);
+      case 'push':
+        await runAction(context, () => b.pushToRadio(publicKey), done: l10n.pushedToRadio);
+      case 'delete':
+        final scope = await showDialog<String>(
+          context: context,
+          builder: (d) => SimpleDialog(
+            title: Text(l10n.deleteContactTitle(c.name)),
+            children: [
+              if (c.onDevice)
+                SimpleDialogOption(onPressed: () => Navigator.pop(d, 'device'), child: Text(l10n.deleteFromRadio)),
+              SimpleDialogOption(
+                  onPressed: () => Navigator.pop(d, c.onDevice ? 'all' : 'cache'), child: Text(l10n.deleteEverywhere)),
+              SimpleDialogOption(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),
+            ],
+          ),
+        );
+        if (scope == null || !context.mounted) return;
+        final ok = await runAction(context, () => b.deleteContact(publicKey, scope), done: l10n.contactDeleted);
+        if (ok && scope != 'device' && context.mounted) Navigator.of(context).pop();
+    }
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.value, {this.icon, this.mono = false, this.onTap});
+  final String label;
+  final String value;
+  final IconData? icon;
+  final bool mono;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        dense: true,
+        leading: icon == null ? null : Icon(icon),
+        title: Text(label, style: Theme.of(context).textTheme.bodySmall),
+        subtitle: Text(value,
+            style: mono
+                ? const TextStyle(fontFamily: 'monospace', fontSize: 13)
+                : Theme.of(context).textTheme.bodyLarge),
+        trailing: onTap == null ? null : const Icon(Icons.copy, size: 18),
+        onTap: onTap,
+      );
+}

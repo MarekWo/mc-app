@@ -1976,6 +1976,1112 @@ class OutboxItemsCompanion extends UpdateCompanion<OutboxRow> {
   }
 }
 
+class $ContactsTable extends Contacts
+    with TableInfo<$ContactsTable, ContactRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContactsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _publicKeyMeta = const VerificationMeta(
+    'publicKey',
+  );
+  @override
+  late final GeneratedColumn<String> publicKey = GeneratedColumn<String>(
+    'public_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<int> type = GeneratedColumn<int>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _flagsMeta = const VerificationMeta('flags');
+  @override
+  late final GeneratedColumn<int> flags = GeneratedColumn<int>(
+    'flags',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastSeenMeta = const VerificationMeta(
+    'lastSeen',
+  );
+  @override
+  late final GeneratedColumn<int> lastSeen = GeneratedColumn<int>(
+    'last_seen',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastAdvertMeta = const VerificationMeta(
+    'lastAdvert',
+  );
+  @override
+  late final GeneratedColumn<int> lastAdvert = GeneratedColumn<int>(
+    'last_advert',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _firstSeenMeta = const VerificationMeta(
+    'firstSeen',
+  );
+  @override
+  late final GeneratedColumn<int> firstSeen = GeneratedColumn<int>(
+    'first_seen',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _latMeta = const VerificationMeta('lat');
+  @override
+  late final GeneratedColumn<double> lat = GeneratedColumn<double>(
+    'lat',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lonMeta = const VerificationMeta('lon');
+  @override
+  late final GeneratedColumn<double> lon = GeneratedColumn<double>(
+    'lon',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _outPathLenMeta = const VerificationMeta(
+    'outPathLen',
+  );
+  @override
+  late final GeneratedColumn<int> outPathLen = GeneratedColumn<int>(
+    'out_path_len',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hashSizeMeta = const VerificationMeta(
+    'hashSize',
+  );
+  @override
+  late final GeneratedColumn<int> hashSize = GeneratedColumn<int>(
+    'hash_size',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _onDeviceMeta = const VerificationMeta(
+    'onDevice',
+  );
+  @override
+  late final GeneratedColumn<bool> onDevice = GeneratedColumn<bool>(
+    'on_device',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("on_device" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _pendingMeta = const VerificationMeta(
+    'pending',
+  );
+  @override
+  late final GeneratedColumn<bool> pending = GeneratedColumn<bool>(
+    'pending',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _blockedMeta = const VerificationMeta(
+    'blocked',
+  );
+  @override
+  late final GeneratedColumn<bool> blocked = GeneratedColumn<bool>(
+    'blocked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("blocked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _ignoredMeta = const VerificationMeta(
+    'ignored',
+  );
+  @override
+  late final GeneratedColumn<bool> ignored = GeneratedColumn<bool>(
+    'ignored',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ignored" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isProtectedMeta = const VerificationMeta(
+    'isProtected',
+  );
+  @override
+  late final GeneratedColumn<bool> isProtected = GeneratedColumn<bool>(
+    'protected',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("protected" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _noAutoFloodMeta = const VerificationMeta(
+    'noAutoFlood',
+  );
+  @override
+  late final GeneratedColumn<bool> noAutoFlood = GeneratedColumn<bool>(
+    'no_auto_flood',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("no_auto_flood" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _conversationMeta = const VerificationMeta(
+    'conversation',
+  );
+  @override
+  late final GeneratedColumn<String> conversation = GeneratedColumn<String>(
+    'conversation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    publicKey,
+    name,
+    type,
+    flags,
+    lastSeen,
+    lastAdvert,
+    firstSeen,
+    lat,
+    lon,
+    path,
+    outPathLen,
+    hashSize,
+    onDevice,
+    pending,
+    blocked,
+    ignored,
+    isProtected,
+    noAutoFlood,
+    source,
+    conversation,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contacts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContactRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('public_key')) {
+      context.handle(
+        _publicKeyMeta,
+        publicKey.isAcceptableOrUnknown(data['public_key']!, _publicKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_publicKeyMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('flags')) {
+      context.handle(
+        _flagsMeta,
+        flags.isAcceptableOrUnknown(data['flags']!, _flagsMeta),
+      );
+    }
+    if (data.containsKey('last_seen')) {
+      context.handle(
+        _lastSeenMeta,
+        lastSeen.isAcceptableOrUnknown(data['last_seen']!, _lastSeenMeta),
+      );
+    }
+    if (data.containsKey('last_advert')) {
+      context.handle(
+        _lastAdvertMeta,
+        lastAdvert.isAcceptableOrUnknown(data['last_advert']!, _lastAdvertMeta),
+      );
+    }
+    if (data.containsKey('first_seen')) {
+      context.handle(
+        _firstSeenMeta,
+        firstSeen.isAcceptableOrUnknown(data['first_seen']!, _firstSeenMeta),
+      );
+    }
+    if (data.containsKey('lat')) {
+      context.handle(
+        _latMeta,
+        lat.isAcceptableOrUnknown(data['lat']!, _latMeta),
+      );
+    }
+    if (data.containsKey('lon')) {
+      context.handle(
+        _lonMeta,
+        lon.isAcceptableOrUnknown(data['lon']!, _lonMeta),
+      );
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    }
+    if (data.containsKey('out_path_len')) {
+      context.handle(
+        _outPathLenMeta,
+        outPathLen.isAcceptableOrUnknown(
+          data['out_path_len']!,
+          _outPathLenMeta,
+        ),
+      );
+    }
+    if (data.containsKey('hash_size')) {
+      context.handle(
+        _hashSizeMeta,
+        hashSize.isAcceptableOrUnknown(data['hash_size']!, _hashSizeMeta),
+      );
+    }
+    if (data.containsKey('on_device')) {
+      context.handle(
+        _onDeviceMeta,
+        onDevice.isAcceptableOrUnknown(data['on_device']!, _onDeviceMeta),
+      );
+    }
+    if (data.containsKey('pending')) {
+      context.handle(
+        _pendingMeta,
+        pending.isAcceptableOrUnknown(data['pending']!, _pendingMeta),
+      );
+    }
+    if (data.containsKey('blocked')) {
+      context.handle(
+        _blockedMeta,
+        blocked.isAcceptableOrUnknown(data['blocked']!, _blockedMeta),
+      );
+    }
+    if (data.containsKey('ignored')) {
+      context.handle(
+        _ignoredMeta,
+        ignored.isAcceptableOrUnknown(data['ignored']!, _ignoredMeta),
+      );
+    }
+    if (data.containsKey('protected')) {
+      context.handle(
+        _isProtectedMeta,
+        isProtected.isAcceptableOrUnknown(data['protected']!, _isProtectedMeta),
+      );
+    }
+    if (data.containsKey('no_auto_flood')) {
+      context.handle(
+        _noAutoFloodMeta,
+        noAutoFlood.isAcceptableOrUnknown(
+          data['no_auto_flood']!,
+          _noAutoFloodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('conversation')) {
+      context.handle(
+        _conversationMeta,
+        conversation.isAcceptableOrUnknown(
+          data['conversation']!,
+          _conversationMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {publicKey};
+  @override
+  ContactRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContactRow(
+      publicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}type'],
+      )!,
+      flags: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}flags'],
+      )!,
+      lastSeen: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_seen'],
+      ),
+      lastAdvert: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_advert'],
+      ),
+      firstSeen: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}first_seen'],
+      ),
+      lat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lat'],
+      ),
+      lon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lon'],
+      ),
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      ),
+      outPathLen: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}out_path_len'],
+      ),
+      hashSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hash_size'],
+      ),
+      onDevice: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}on_device'],
+      )!,
+      pending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending'],
+      )!,
+      blocked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}blocked'],
+      )!,
+      ignored: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ignored'],
+      )!,
+      isProtected: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}protected'],
+      )!,
+      noAutoFlood: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}no_auto_flood'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      ),
+      conversation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conversation'],
+      ),
+    );
+  }
+
+  @override
+  $ContactsTable createAlias(String alias) {
+    return $ContactsTable(attachedDatabase, alias);
+  }
+}
+
+class ContactRow extends DataClass implements Insertable<ContactRow> {
+  final String publicKey;
+  final String name;
+  final int type;
+  final int flags;
+  final int? lastSeen;
+  final int? lastAdvert;
+  final int? firstSeen;
+  final double? lat;
+  final double? lon;
+  final String? path;
+  final int? outPathLen;
+  final int? hashSize;
+  final bool onDevice;
+  final bool pending;
+  final bool blocked;
+  final bool ignored;
+  final bool isProtected;
+  final bool noAutoFlood;
+  final String? source;
+  final String? conversation;
+  const ContactRow({
+    required this.publicKey,
+    required this.name,
+    required this.type,
+    required this.flags,
+    this.lastSeen,
+    this.lastAdvert,
+    this.firstSeen,
+    this.lat,
+    this.lon,
+    this.path,
+    this.outPathLen,
+    this.hashSize,
+    required this.onDevice,
+    required this.pending,
+    required this.blocked,
+    required this.ignored,
+    required this.isProtected,
+    required this.noAutoFlood,
+    this.source,
+    this.conversation,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['public_key'] = Variable<String>(publicKey);
+    map['name'] = Variable<String>(name);
+    map['type'] = Variable<int>(type);
+    map['flags'] = Variable<int>(flags);
+    if (!nullToAbsent || lastSeen != null) {
+      map['last_seen'] = Variable<int>(lastSeen);
+    }
+    if (!nullToAbsent || lastAdvert != null) {
+      map['last_advert'] = Variable<int>(lastAdvert);
+    }
+    if (!nullToAbsent || firstSeen != null) {
+      map['first_seen'] = Variable<int>(firstSeen);
+    }
+    if (!nullToAbsent || lat != null) {
+      map['lat'] = Variable<double>(lat);
+    }
+    if (!nullToAbsent || lon != null) {
+      map['lon'] = Variable<double>(lon);
+    }
+    if (!nullToAbsent || path != null) {
+      map['path'] = Variable<String>(path);
+    }
+    if (!nullToAbsent || outPathLen != null) {
+      map['out_path_len'] = Variable<int>(outPathLen);
+    }
+    if (!nullToAbsent || hashSize != null) {
+      map['hash_size'] = Variable<int>(hashSize);
+    }
+    map['on_device'] = Variable<bool>(onDevice);
+    map['pending'] = Variable<bool>(pending);
+    map['blocked'] = Variable<bool>(blocked);
+    map['ignored'] = Variable<bool>(ignored);
+    map['protected'] = Variable<bool>(isProtected);
+    map['no_auto_flood'] = Variable<bool>(noAutoFlood);
+    if (!nullToAbsent || source != null) {
+      map['source'] = Variable<String>(source);
+    }
+    if (!nullToAbsent || conversation != null) {
+      map['conversation'] = Variable<String>(conversation);
+    }
+    return map;
+  }
+
+  ContactsCompanion toCompanion(bool nullToAbsent) {
+    return ContactsCompanion(
+      publicKey: Value(publicKey),
+      name: Value(name),
+      type: Value(type),
+      flags: Value(flags),
+      lastSeen: lastSeen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSeen),
+      lastAdvert: lastAdvert == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAdvert),
+      firstSeen: firstSeen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstSeen),
+      lat: lat == null && nullToAbsent ? const Value.absent() : Value(lat),
+      lon: lon == null && nullToAbsent ? const Value.absent() : Value(lon),
+      path: path == null && nullToAbsent ? const Value.absent() : Value(path),
+      outPathLen: outPathLen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outPathLen),
+      hashSize: hashSize == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hashSize),
+      onDevice: Value(onDevice),
+      pending: Value(pending),
+      blocked: Value(blocked),
+      ignored: Value(ignored),
+      isProtected: Value(isProtected),
+      noAutoFlood: Value(noAutoFlood),
+      source: source == null && nullToAbsent
+          ? const Value.absent()
+          : Value(source),
+      conversation: conversation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(conversation),
+    );
+  }
+
+  factory ContactRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContactRow(
+      publicKey: serializer.fromJson<String>(json['publicKey']),
+      name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<int>(json['type']),
+      flags: serializer.fromJson<int>(json['flags']),
+      lastSeen: serializer.fromJson<int?>(json['lastSeen']),
+      lastAdvert: serializer.fromJson<int?>(json['lastAdvert']),
+      firstSeen: serializer.fromJson<int?>(json['firstSeen']),
+      lat: serializer.fromJson<double?>(json['lat']),
+      lon: serializer.fromJson<double?>(json['lon']),
+      path: serializer.fromJson<String?>(json['path']),
+      outPathLen: serializer.fromJson<int?>(json['outPathLen']),
+      hashSize: serializer.fromJson<int?>(json['hashSize']),
+      onDevice: serializer.fromJson<bool>(json['onDevice']),
+      pending: serializer.fromJson<bool>(json['pending']),
+      blocked: serializer.fromJson<bool>(json['blocked']),
+      ignored: serializer.fromJson<bool>(json['ignored']),
+      isProtected: serializer.fromJson<bool>(json['isProtected']),
+      noAutoFlood: serializer.fromJson<bool>(json['noAutoFlood']),
+      source: serializer.fromJson<String?>(json['source']),
+      conversation: serializer.fromJson<String?>(json['conversation']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'publicKey': serializer.toJson<String>(publicKey),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<int>(type),
+      'flags': serializer.toJson<int>(flags),
+      'lastSeen': serializer.toJson<int?>(lastSeen),
+      'lastAdvert': serializer.toJson<int?>(lastAdvert),
+      'firstSeen': serializer.toJson<int?>(firstSeen),
+      'lat': serializer.toJson<double?>(lat),
+      'lon': serializer.toJson<double?>(lon),
+      'path': serializer.toJson<String?>(path),
+      'outPathLen': serializer.toJson<int?>(outPathLen),
+      'hashSize': serializer.toJson<int?>(hashSize),
+      'onDevice': serializer.toJson<bool>(onDevice),
+      'pending': serializer.toJson<bool>(pending),
+      'blocked': serializer.toJson<bool>(blocked),
+      'ignored': serializer.toJson<bool>(ignored),
+      'isProtected': serializer.toJson<bool>(isProtected),
+      'noAutoFlood': serializer.toJson<bool>(noAutoFlood),
+      'source': serializer.toJson<String?>(source),
+      'conversation': serializer.toJson<String?>(conversation),
+    };
+  }
+
+  ContactRow copyWith({
+    String? publicKey,
+    String? name,
+    int? type,
+    int? flags,
+    Value<int?> lastSeen = const Value.absent(),
+    Value<int?> lastAdvert = const Value.absent(),
+    Value<int?> firstSeen = const Value.absent(),
+    Value<double?> lat = const Value.absent(),
+    Value<double?> lon = const Value.absent(),
+    Value<String?> path = const Value.absent(),
+    Value<int?> outPathLen = const Value.absent(),
+    Value<int?> hashSize = const Value.absent(),
+    bool? onDevice,
+    bool? pending,
+    bool? blocked,
+    bool? ignored,
+    bool? isProtected,
+    bool? noAutoFlood,
+    Value<String?> source = const Value.absent(),
+    Value<String?> conversation = const Value.absent(),
+  }) => ContactRow(
+    publicKey: publicKey ?? this.publicKey,
+    name: name ?? this.name,
+    type: type ?? this.type,
+    flags: flags ?? this.flags,
+    lastSeen: lastSeen.present ? lastSeen.value : this.lastSeen,
+    lastAdvert: lastAdvert.present ? lastAdvert.value : this.lastAdvert,
+    firstSeen: firstSeen.present ? firstSeen.value : this.firstSeen,
+    lat: lat.present ? lat.value : this.lat,
+    lon: lon.present ? lon.value : this.lon,
+    path: path.present ? path.value : this.path,
+    outPathLen: outPathLen.present ? outPathLen.value : this.outPathLen,
+    hashSize: hashSize.present ? hashSize.value : this.hashSize,
+    onDevice: onDevice ?? this.onDevice,
+    pending: pending ?? this.pending,
+    blocked: blocked ?? this.blocked,
+    ignored: ignored ?? this.ignored,
+    isProtected: isProtected ?? this.isProtected,
+    noAutoFlood: noAutoFlood ?? this.noAutoFlood,
+    source: source.present ? source.value : this.source,
+    conversation: conversation.present ? conversation.value : this.conversation,
+  );
+  ContactRow copyWithCompanion(ContactsCompanion data) {
+    return ContactRow(
+      publicKey: data.publicKey.present ? data.publicKey.value : this.publicKey,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      flags: data.flags.present ? data.flags.value : this.flags,
+      lastSeen: data.lastSeen.present ? data.lastSeen.value : this.lastSeen,
+      lastAdvert: data.lastAdvert.present
+          ? data.lastAdvert.value
+          : this.lastAdvert,
+      firstSeen: data.firstSeen.present ? data.firstSeen.value : this.firstSeen,
+      lat: data.lat.present ? data.lat.value : this.lat,
+      lon: data.lon.present ? data.lon.value : this.lon,
+      path: data.path.present ? data.path.value : this.path,
+      outPathLen: data.outPathLen.present
+          ? data.outPathLen.value
+          : this.outPathLen,
+      hashSize: data.hashSize.present ? data.hashSize.value : this.hashSize,
+      onDevice: data.onDevice.present ? data.onDevice.value : this.onDevice,
+      pending: data.pending.present ? data.pending.value : this.pending,
+      blocked: data.blocked.present ? data.blocked.value : this.blocked,
+      ignored: data.ignored.present ? data.ignored.value : this.ignored,
+      isProtected: data.isProtected.present
+          ? data.isProtected.value
+          : this.isProtected,
+      noAutoFlood: data.noAutoFlood.present
+          ? data.noAutoFlood.value
+          : this.noAutoFlood,
+      source: data.source.present ? data.source.value : this.source,
+      conversation: data.conversation.present
+          ? data.conversation.value
+          : this.conversation,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContactRow(')
+          ..write('publicKey: $publicKey, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('flags: $flags, ')
+          ..write('lastSeen: $lastSeen, ')
+          ..write('lastAdvert: $lastAdvert, ')
+          ..write('firstSeen: $firstSeen, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('path: $path, ')
+          ..write('outPathLen: $outPathLen, ')
+          ..write('hashSize: $hashSize, ')
+          ..write('onDevice: $onDevice, ')
+          ..write('pending: $pending, ')
+          ..write('blocked: $blocked, ')
+          ..write('ignored: $ignored, ')
+          ..write('isProtected: $isProtected, ')
+          ..write('noAutoFlood: $noAutoFlood, ')
+          ..write('source: $source, ')
+          ..write('conversation: $conversation')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    publicKey,
+    name,
+    type,
+    flags,
+    lastSeen,
+    lastAdvert,
+    firstSeen,
+    lat,
+    lon,
+    path,
+    outPathLen,
+    hashSize,
+    onDevice,
+    pending,
+    blocked,
+    ignored,
+    isProtected,
+    noAutoFlood,
+    source,
+    conversation,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContactRow &&
+          other.publicKey == this.publicKey &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.flags == this.flags &&
+          other.lastSeen == this.lastSeen &&
+          other.lastAdvert == this.lastAdvert &&
+          other.firstSeen == this.firstSeen &&
+          other.lat == this.lat &&
+          other.lon == this.lon &&
+          other.path == this.path &&
+          other.outPathLen == this.outPathLen &&
+          other.hashSize == this.hashSize &&
+          other.onDevice == this.onDevice &&
+          other.pending == this.pending &&
+          other.blocked == this.blocked &&
+          other.ignored == this.ignored &&
+          other.isProtected == this.isProtected &&
+          other.noAutoFlood == this.noAutoFlood &&
+          other.source == this.source &&
+          other.conversation == this.conversation);
+}
+
+class ContactsCompanion extends UpdateCompanion<ContactRow> {
+  final Value<String> publicKey;
+  final Value<String> name;
+  final Value<int> type;
+  final Value<int> flags;
+  final Value<int?> lastSeen;
+  final Value<int?> lastAdvert;
+  final Value<int?> firstSeen;
+  final Value<double?> lat;
+  final Value<double?> lon;
+  final Value<String?> path;
+  final Value<int?> outPathLen;
+  final Value<int?> hashSize;
+  final Value<bool> onDevice;
+  final Value<bool> pending;
+  final Value<bool> blocked;
+  final Value<bool> ignored;
+  final Value<bool> isProtected;
+  final Value<bool> noAutoFlood;
+  final Value<String?> source;
+  final Value<String?> conversation;
+  final Value<int> rowid;
+  const ContactsCompanion({
+    this.publicKey = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.flags = const Value.absent(),
+    this.lastSeen = const Value.absent(),
+    this.lastAdvert = const Value.absent(),
+    this.firstSeen = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lon = const Value.absent(),
+    this.path = const Value.absent(),
+    this.outPathLen = const Value.absent(),
+    this.hashSize = const Value.absent(),
+    this.onDevice = const Value.absent(),
+    this.pending = const Value.absent(),
+    this.blocked = const Value.absent(),
+    this.ignored = const Value.absent(),
+    this.isProtected = const Value.absent(),
+    this.noAutoFlood = const Value.absent(),
+    this.source = const Value.absent(),
+    this.conversation = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContactsCompanion.insert({
+    required String publicKey,
+    required String name,
+    required int type,
+    this.flags = const Value.absent(),
+    this.lastSeen = const Value.absent(),
+    this.lastAdvert = const Value.absent(),
+    this.firstSeen = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lon = const Value.absent(),
+    this.path = const Value.absent(),
+    this.outPathLen = const Value.absent(),
+    this.hashSize = const Value.absent(),
+    this.onDevice = const Value.absent(),
+    this.pending = const Value.absent(),
+    this.blocked = const Value.absent(),
+    this.ignored = const Value.absent(),
+    this.isProtected = const Value.absent(),
+    this.noAutoFlood = const Value.absent(),
+    this.source = const Value.absent(),
+    this.conversation = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : publicKey = Value(publicKey),
+       name = Value(name),
+       type = Value(type);
+  static Insertable<ContactRow> custom({
+    Expression<String>? publicKey,
+    Expression<String>? name,
+    Expression<int>? type,
+    Expression<int>? flags,
+    Expression<int>? lastSeen,
+    Expression<int>? lastAdvert,
+    Expression<int>? firstSeen,
+    Expression<double>? lat,
+    Expression<double>? lon,
+    Expression<String>? path,
+    Expression<int>? outPathLen,
+    Expression<int>? hashSize,
+    Expression<bool>? onDevice,
+    Expression<bool>? pending,
+    Expression<bool>? blocked,
+    Expression<bool>? ignored,
+    Expression<bool>? isProtected,
+    Expression<bool>? noAutoFlood,
+    Expression<String>? source,
+    Expression<String>? conversation,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (publicKey != null) 'public_key': publicKey,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (flags != null) 'flags': flags,
+      if (lastSeen != null) 'last_seen': lastSeen,
+      if (lastAdvert != null) 'last_advert': lastAdvert,
+      if (firstSeen != null) 'first_seen': firstSeen,
+      if (lat != null) 'lat': lat,
+      if (lon != null) 'lon': lon,
+      if (path != null) 'path': path,
+      if (outPathLen != null) 'out_path_len': outPathLen,
+      if (hashSize != null) 'hash_size': hashSize,
+      if (onDevice != null) 'on_device': onDevice,
+      if (pending != null) 'pending': pending,
+      if (blocked != null) 'blocked': blocked,
+      if (ignored != null) 'ignored': ignored,
+      if (isProtected != null) 'protected': isProtected,
+      if (noAutoFlood != null) 'no_auto_flood': noAutoFlood,
+      if (source != null) 'source': source,
+      if (conversation != null) 'conversation': conversation,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContactsCompanion copyWith({
+    Value<String>? publicKey,
+    Value<String>? name,
+    Value<int>? type,
+    Value<int>? flags,
+    Value<int?>? lastSeen,
+    Value<int?>? lastAdvert,
+    Value<int?>? firstSeen,
+    Value<double?>? lat,
+    Value<double?>? lon,
+    Value<String?>? path,
+    Value<int?>? outPathLen,
+    Value<int?>? hashSize,
+    Value<bool>? onDevice,
+    Value<bool>? pending,
+    Value<bool>? blocked,
+    Value<bool>? ignored,
+    Value<bool>? isProtected,
+    Value<bool>? noAutoFlood,
+    Value<String?>? source,
+    Value<String?>? conversation,
+    Value<int>? rowid,
+  }) {
+    return ContactsCompanion(
+      publicKey: publicKey ?? this.publicKey,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      flags: flags ?? this.flags,
+      lastSeen: lastSeen ?? this.lastSeen,
+      lastAdvert: lastAdvert ?? this.lastAdvert,
+      firstSeen: firstSeen ?? this.firstSeen,
+      lat: lat ?? this.lat,
+      lon: lon ?? this.lon,
+      path: path ?? this.path,
+      outPathLen: outPathLen ?? this.outPathLen,
+      hashSize: hashSize ?? this.hashSize,
+      onDevice: onDevice ?? this.onDevice,
+      pending: pending ?? this.pending,
+      blocked: blocked ?? this.blocked,
+      ignored: ignored ?? this.ignored,
+      isProtected: isProtected ?? this.isProtected,
+      noAutoFlood: noAutoFlood ?? this.noAutoFlood,
+      source: source ?? this.source,
+      conversation: conversation ?? this.conversation,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (publicKey.present) {
+      map['public_key'] = Variable<String>(publicKey.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<int>(type.value);
+    }
+    if (flags.present) {
+      map['flags'] = Variable<int>(flags.value);
+    }
+    if (lastSeen.present) {
+      map['last_seen'] = Variable<int>(lastSeen.value);
+    }
+    if (lastAdvert.present) {
+      map['last_advert'] = Variable<int>(lastAdvert.value);
+    }
+    if (firstSeen.present) {
+      map['first_seen'] = Variable<int>(firstSeen.value);
+    }
+    if (lat.present) {
+      map['lat'] = Variable<double>(lat.value);
+    }
+    if (lon.present) {
+      map['lon'] = Variable<double>(lon.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (outPathLen.present) {
+      map['out_path_len'] = Variable<int>(outPathLen.value);
+    }
+    if (hashSize.present) {
+      map['hash_size'] = Variable<int>(hashSize.value);
+    }
+    if (onDevice.present) {
+      map['on_device'] = Variable<bool>(onDevice.value);
+    }
+    if (pending.present) {
+      map['pending'] = Variable<bool>(pending.value);
+    }
+    if (blocked.present) {
+      map['blocked'] = Variable<bool>(blocked.value);
+    }
+    if (ignored.present) {
+      map['ignored'] = Variable<bool>(ignored.value);
+    }
+    if (isProtected.present) {
+      map['protected'] = Variable<bool>(isProtected.value);
+    }
+    if (noAutoFlood.present) {
+      map['no_auto_flood'] = Variable<bool>(noAutoFlood.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (conversation.present) {
+      map['conversation'] = Variable<String>(conversation.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContactsCompanion(')
+          ..write('publicKey: $publicKey, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('flags: $flags, ')
+          ..write('lastSeen: $lastSeen, ')
+          ..write('lastAdvert: $lastAdvert, ')
+          ..write('firstSeen: $firstSeen, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('path: $path, ')
+          ..write('outPathLen: $outPathLen, ')
+          ..write('hashSize: $hashSize, ')
+          ..write('onDevice: $onDevice, ')
+          ..write('pending: $pending, ')
+          ..write('blocked: $blocked, ')
+          ..write('ignored: $ignored, ')
+          ..write('isProtected: $isProtected, ')
+          ..write('noAutoFlood: $noAutoFlood, ')
+          ..write('source: $source, ')
+          ..write('conversation: $conversation, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$DataDb extends GeneratedDatabase {
   _$DataDb(QueryExecutor e) : super(e);
   $DataDbManager get managers => $DataDbManager(this);
@@ -1983,6 +3089,7 @@ abstract class _$DataDb extends GeneratedDatabase {
   late final $MessagesTable messages = $MessagesTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
   late final $OutboxItemsTable outboxItems = $OutboxItemsTable(this);
+  late final $ContactsTable contacts = $ContactsTable(this);
   late final Index messagesByConversation = Index(
     'messages_by_conversation',
     'CREATE INDEX messages_by_conversation ON messages (conversation_id, ts, seq)',
@@ -1996,6 +3103,7 @@ abstract class _$DataDb extends GeneratedDatabase {
     messages,
     syncState,
     outboxItems,
+    contacts,
     messagesByConversation,
   ];
 }
@@ -3010,6 +4118,501 @@ typedef $$OutboxItemsTableProcessedTableManager =
       OutboxRow,
       PrefetchHooks Function()
     >;
+typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
+  required String publicKey,
+  required String name,
+  required int type,
+  Value<int> flags,
+  Value<int?> lastSeen,
+  Value<int?> lastAdvert,
+  Value<int?> firstSeen,
+  Value<double?> lat,
+  Value<double?> lon,
+  Value<String?> path,
+  Value<int?> outPathLen,
+  Value<int?> hashSize,
+  Value<bool> onDevice,
+  Value<bool> pending,
+  Value<bool> blocked,
+  Value<bool> ignored,
+  Value<bool> isProtected,
+  Value<bool> noAutoFlood,
+  Value<String?> source,
+  Value<String?> conversation,
+  Value<int> rowid,
+});
+typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
+  Value<String> publicKey,
+  Value<String> name,
+  Value<int> type,
+  Value<int> flags,
+  Value<int?> lastSeen,
+  Value<int?> lastAdvert,
+  Value<int?> firstSeen,
+  Value<double?> lat,
+  Value<double?> lon,
+  Value<String?> path,
+  Value<int?> outPathLen,
+  Value<int?> hashSize,
+  Value<bool> onDevice,
+  Value<bool> pending,
+  Value<bool> blocked,
+  Value<bool> ignored,
+  Value<bool> isProtected,
+  Value<bool> noAutoFlood,
+  Value<String?> source,
+  Value<String?> conversation,
+  Value<int> rowid,
+});
+
+class $$ContactsTableFilterComposer extends Composer<_$DataDb, $ContactsTable> {
+  $$ContactsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get flags => $composableBuilder(
+    column: $table.flags,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSeen => $composableBuilder(
+    column: $table.lastSeen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastAdvert => $composableBuilder(
+    column: $table.lastAdvert,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get firstSeen => $composableBuilder(
+    column: $table.firstSeen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get outPathLen => $composableBuilder(
+    column: $table.outPathLen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hashSize => $composableBuilder(
+    column: $table.hashSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get onDevice => $composableBuilder(
+    column: $table.onDevice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get blocked => $composableBuilder(
+    column: $table.blocked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ignored => $composableBuilder(
+    column: $table.ignored,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isProtected => $composableBuilder(
+    column: $table.isProtected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get noAutoFlood => $composableBuilder(
+    column: $table.noAutoFlood,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get conversation => $composableBuilder(
+    column: $table.conversation,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ContactsTableOrderingComposer
+    extends Composer<_$DataDb, $ContactsTable> {
+  $$ContactsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get flags => $composableBuilder(
+    column: $table.flags,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSeen => $composableBuilder(
+    column: $table.lastSeen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastAdvert => $composableBuilder(
+    column: $table.lastAdvert,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get firstSeen => $composableBuilder(
+    column: $table.firstSeen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get outPathLen => $composableBuilder(
+    column: $table.outPathLen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hashSize => $composableBuilder(
+    column: $table.hashSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get onDevice => $composableBuilder(
+    column: $table.onDevice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get blocked => $composableBuilder(
+    column: $table.blocked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ignored => $composableBuilder(
+    column: $table.ignored,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isProtected => $composableBuilder(
+    column: $table.isProtected,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get noAutoFlood => $composableBuilder(
+    column: $table.noAutoFlood,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get conversation => $composableBuilder(
+    column: $table.conversation,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ContactsTableAnnotationComposer
+    extends Composer<_$DataDb, $ContactsTable> {
+  $$ContactsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get publicKey =>
+      $composableBuilder(column: $table.publicKey, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get flags =>
+      $composableBuilder(column: $table.flags, builder: (column) => column);
+
+  GeneratedColumn<int> get lastSeen =>
+      $composableBuilder(column: $table.lastSeen, builder: (column) => column);
+
+  GeneratedColumn<int> get lastAdvert => $composableBuilder(
+    column: $table.lastAdvert,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get firstSeen =>
+      $composableBuilder(column: $table.firstSeen, builder: (column) => column);
+
+  GeneratedColumn<double> get lat =>
+      $composableBuilder(column: $table.lat, builder: (column) => column);
+
+  GeneratedColumn<double> get lon =>
+      $composableBuilder(column: $table.lon, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<int> get outPathLen => $composableBuilder(
+    column: $table.outPathLen,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get hashSize =>
+      $composableBuilder(column: $table.hashSize, builder: (column) => column);
+
+  GeneratedColumn<bool> get onDevice =>
+      $composableBuilder(column: $table.onDevice, builder: (column) => column);
+
+  GeneratedColumn<bool> get pending =>
+      $composableBuilder(column: $table.pending, builder: (column) => column);
+
+  GeneratedColumn<bool> get blocked =>
+      $composableBuilder(column: $table.blocked, builder: (column) => column);
+
+  GeneratedColumn<bool> get ignored =>
+      $composableBuilder(column: $table.ignored, builder: (column) => column);
+
+  GeneratedColumn<bool> get isProtected => $composableBuilder(
+    column: $table.isProtected,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get noAutoFlood => $composableBuilder(
+    column: $table.noAutoFlood,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get conversation => $composableBuilder(
+    column: $table.conversation,
+    builder: (column) => column,
+  );
+}
+
+class $$ContactsTableTableManager
+    extends
+        RootTableManager<
+          _$DataDb,
+          $ContactsTable,
+          ContactRow,
+          $$ContactsTableFilterComposer,
+          $$ContactsTableOrderingComposer,
+          $$ContactsTableAnnotationComposer,
+          $$ContactsTableCreateCompanionBuilder,
+          $$ContactsTableUpdateCompanionBuilder,
+          (ContactRow, BaseReferences<_$DataDb, $ContactsTable, ContactRow>),
+          ContactRow,
+          PrefetchHooks Function()
+        > {
+  $$ContactsTableTableManager(_$DataDb db, $ContactsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContactsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContactsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContactsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> publicKey = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> type = const Value.absent(),
+                Value<int> flags = const Value.absent(),
+                Value<int?> lastSeen = const Value.absent(),
+                Value<int?> lastAdvert = const Value.absent(),
+                Value<int?> firstSeen = const Value.absent(),
+                Value<double?> lat = const Value.absent(),
+                Value<double?> lon = const Value.absent(),
+                Value<String?> path = const Value.absent(),
+                Value<int?> outPathLen = const Value.absent(),
+                Value<int?> hashSize = const Value.absent(),
+                Value<bool> onDevice = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
+                Value<bool> blocked = const Value.absent(),
+                Value<bool> ignored = const Value.absent(),
+                Value<bool> isProtected = const Value.absent(),
+                Value<bool> noAutoFlood = const Value.absent(),
+                Value<String?> source = const Value.absent(),
+                Value<String?> conversation = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContactsCompanion(
+                publicKey: publicKey,
+                name: name,
+                type: type,
+                flags: flags,
+                lastSeen: lastSeen,
+                lastAdvert: lastAdvert,
+                firstSeen: firstSeen,
+                lat: lat,
+                lon: lon,
+                path: path,
+                outPathLen: outPathLen,
+                hashSize: hashSize,
+                onDevice: onDevice,
+                pending: pending,
+                blocked: blocked,
+                ignored: ignored,
+                isProtected: isProtected,
+                noAutoFlood: noAutoFlood,
+                source: source,
+                conversation: conversation,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String publicKey,
+                required String name,
+                required int type,
+                Value<int> flags = const Value.absent(),
+                Value<int?> lastSeen = const Value.absent(),
+                Value<int?> lastAdvert = const Value.absent(),
+                Value<int?> firstSeen = const Value.absent(),
+                Value<double?> lat = const Value.absent(),
+                Value<double?> lon = const Value.absent(),
+                Value<String?> path = const Value.absent(),
+                Value<int?> outPathLen = const Value.absent(),
+                Value<int?> hashSize = const Value.absent(),
+                Value<bool> onDevice = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
+                Value<bool> blocked = const Value.absent(),
+                Value<bool> ignored = const Value.absent(),
+                Value<bool> isProtected = const Value.absent(),
+                Value<bool> noAutoFlood = const Value.absent(),
+                Value<String?> source = const Value.absent(),
+                Value<String?> conversation = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContactsCompanion.insert(
+                publicKey: publicKey,
+                name: name,
+                type: type,
+                flags: flags,
+                lastSeen: lastSeen,
+                lastAdvert: lastAdvert,
+                firstSeen: firstSeen,
+                lat: lat,
+                lon: lon,
+                path: path,
+                outPathLen: outPathLen,
+                hashSize: hashSize,
+                onDevice: onDevice,
+                pending: pending,
+                blocked: blocked,
+                ignored: ignored,
+                isProtected: isProtected,
+                noAutoFlood: noAutoFlood,
+                source: source,
+                conversation: conversation,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ContactsTable, ContactRow>(table),
+                  BaseReferences<_$DataDb, $ContactsTable, ContactRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ContactsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$DataDb,
+      $ContactsTable,
+      ContactRow,
+      $$ContactsTableFilterComposer,
+      $$ContactsTableOrderingComposer,
+      $$ContactsTableAnnotationComposer,
+      $$ContactsTableCreateCompanionBuilder,
+      $$ContactsTableUpdateCompanionBuilder,
+      (ContactRow, BaseReferences<_$DataDb, $ContactsTable, ContactRow>),
+      ContactRow,
+      PrefetchHooks Function()
+    >;
 
 class $DataDbManager {
   final _$DataDb _db;
@@ -3022,4 +4625,6 @@ class $DataDbManager {
       $$SyncStateTableTableManager(_db, _db.syncState);
   $$OutboxItemsTableTableManager get outboxItems =>
       $$OutboxItemsTableTableManager(_db, _db.outboxItems);
+  $$ContactsTableTableManager get contacts =>
+      $$ContactsTableTableManager(_db, _db.contacts);
 }

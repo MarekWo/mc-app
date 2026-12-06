@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:mc_api/mc_api.dart';
 
 /// The part of /api/v1 the sync engine uses. Behind an interface so tests
@@ -9,6 +10,12 @@ abstract interface class SyncSource {
   /// At most 200 ids per call; unknown ids are left out.
   Future<List<Message>> messagesByIds(List<String> ids);
   Future<MessagePage> latestMessages(String conversationId, {int limit = 50});
+
+  /// Every contact (paged in key order by the caller).
+  Future<ContactList> contacts({String? after, int limit = 1000});
+
+  /// One contact; null when the server does not know it (404).
+  Future<Contact?> contact(String publicKey);
 }
 
 class RemoteSyncSource implements SyncSource {
@@ -35,6 +42,20 @@ class RemoteSyncSource implements SyncSource {
               .getConversationsApi()
               .listConversationMessages(conversationId: conversationId, limit: limit))
           .data!;
+
+  @override
+  Future<ContactList> contacts({String? after, int limit = 1000}) async =>
+      (await api.getContactsApi().listContacts(after: after, limit: limit)).data!;
+
+  @override
+  Future<Contact?> contact(String publicKey) async {
+    try {
+      return (await api.getContactsApi().getContact(publicKey: publicKey)).data!.contact;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404 && e.response?.data is Map) return null;
+      rethrow;
+    }
+  }
 }
 
 /// The writes and extra reads of a conversation view. Behind an interface so

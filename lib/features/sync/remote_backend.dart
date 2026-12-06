@@ -4,11 +4,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:mc_api/mc_api.dart' as v1;
 
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import '../../core/net/http.dart';
 import 'db/data_db.dart';
+import 'manage_source.dart';
 import 'outbox.dart';
 import 'sync_engine.dart';
 import 'sync_source.dart';
@@ -26,6 +28,7 @@ class RemoteBackend implements MeshBackend {
     required this.source,
     required this.writes,
     required this.sink,
+    this.manage,
     String? lastRadio,
     DataDb Function(Directory dir, String serverId, String? radio)? openDb,
   })  : _radio = lastRadio,
@@ -36,6 +39,7 @@ class RemoteBackend implements MeshBackend {
   final SyncSource source;
   final WriteSource writes;
   final ServerStateSink sink;
+  final ManageSource? manage;
   final DataDb Function(Directory, String, String?) _openDb;
   final _log = Log('backend');
 
@@ -308,6 +312,345 @@ class RemoteBackend implements MeshBackend {
         echoes: r.echoes,
       );
 
+  // ---------------------------------------------------------------- contacts
+
+  ManageSource get _m => manage ?? (throw const ActionFailed('no_server'));
+  DeviceRole? _role;
+
+  /// Runs a write; maps failures to [ActionFailed]. A radio swap or a
+  /// revoked token is acted on.
+  Future<T> _write<T>(Future<T> Function() f) async {
+    try {
+      return await f();
+    } catch (e) {
+      final a = actionFailedOf(e);
+      _log.i('write_failed', {'reason': a.code});
+      if (a.code == 'radio_changed') unawaited(refresh());
+      if (e is DioException && e.response?.statusCode == 401 && errorCode(e) != null) {
+        await _revoked(a.code);
+      }
+      throw a;
+    }
+  }
+
+  Future<void> _storeContact(v1.Contact c) async {
+    final db = _db;
+    if (db != null) await db.upsertContacts([contactRow(c)]);
+  }
+
+  @override
+  Stream<List<Contact>> watchContacts() => _perDb(
+        (db) => db.watchContactRows().map((rows) => rows.map(contactOf).toList()),
+        const <Contact>[],
+      );
+
+  @override
+  Stream<Contact?> watchContact(String publicKey) => _perDb(
+        (db) => db.watchContactRow(publicKey.toLowerCase()).map((r) => r == null ? null : contactOf(r)),
+        null,
+      );
+
+  @override
+  Future<void> refreshContacts() async {
+    final db = _db;
+    if (db == null) {
+      await refresh();
+      if (_db == null) return;
+      return refreshContacts();
+    }
+    try {
+      final rows = await loadAllContacts(source);
+      if (identical(db, _db)) await db.replaceContacts(rows);
+    } catch (e) {
+      _log.i('contacts_failed', {'reason': describeError(e)});
+      throw actionFailedOf(e);
+    }
+  }
+
+  @override
+  Future<DeviceRole> role() async {
+    if (_role != null) return _role!;
+    final db = _db;
+    try {
+      final me = await _m.me();
+      _role = me.role == v1.MeRoleEnum.owner ? DeviceRole.owner : DeviceRole.viewer;
+      await db?.setState('role', _role!.name);
+      return _role!;
+    } catch (e) {
+      final cached = await db?.getState('role');
+      return DeviceRole.values.firstWhere((r) => r.name == cached, orElse: () => DeviceRole.unknown);
+    }
+  }
+
+  @override
+  Future<OwnRadio?> ownRadio() async {
+    final db = _db;
+    OwnRadio? cached;
+    final s = await db?.getState('own_radio');
+    if (s != null) {
+      try {
+        final j = (jsonDecode(s) as Map).cast<String, Object?>();
+        cached = OwnRadio(
+          publicKey: j['key'] as String?,
+          name: j['name'] as String?,
+          lat: (j['lat'] as num?)?.toDouble(),
+          lon: (j['lon'] as num?)?.toDouble(),
+        );
+      } on FormatException {
+        cached = null;
+      }
+    }
+    try {
+      final r = await _m.radio();
+      if (r == null) return cached;
+      final own = OwnRadio(
+        publicKey: r.publicKey,
+        name: r.name,
+        lat: r.lat?.toDouble(),
+        lon: r.lon?.toDouble(),
+      );
+      if (db != null && identical(db, _db)) {
+        await db.setState('own_radio',
+            jsonEncode({'key': own.publicKey, 'name': own.name, 'lat': own.lat, 'lon': own.lon}));
+      }
+      return own;
+    } catch (e) {
+      _log.i('radio_failed', {'reason': describeError(e)});
+      return cached;
+    }
+  }
+
+  @override
+  Future<void> setFavourite(String publicKey, bool on) => _write(() async {
+        final op = await _m.startOperation(
+            'contact.flags', {'contact': publicKey, 'favourite': on}, _radio);
+        await followOperation(_m, op);
+        final c = await source.contact(publicKey);
+        if (c != null) await _storeContact(c);
+      });
+
+  @override
+  Future<void> setContactState(String publicKey,
+          {bool? protected, bool? ignored, bool? blocked}) =>
+      _write(() async {
+        final c = await _m.updateContact(
+          publicKey,
+          v1.ContactUpdate(protected: protected, ignored: ignored, blocked: blocked),
+          _radio,
+        );
+        await _storeContact(c);
+      });
+
+  @override
+  Future<Contact> addContact(ContactInvite invite, {bool toCache = false}) => _write(() async {
+        final body = v1.ContactCreate(
+          uri: invite.uri,
+          publicKey: invite.uri == null ? invite.publicKey : null,
+          name: invite.uri == null ? invite.name : null,
+          type: invite.uri == null ? _createType(invite.type) : null,
+          target: toCache ? v1.ContactCreateTargetEnum.cache : v1.ContactCreateTargetEnum.device,
+        );
+        final c = await _m.addContact(body, _radio);
+        await _storeContact(c);
+        return contactFromApi(c);
+      });
+
+  static v1.ContactCreateTypeEnum? _createType(NodeType t) => switch (t) {
+        NodeType.repeater => v1.ContactCreateTypeEnum.number2,
+        NodeType.room => v1.ContactCreateTypeEnum.number3,
+        NodeType.sensor => v1.ContactCreateTypeEnum.number4,
+        _ => v1.ContactCreateTypeEnum.number1,
+      };
+
+  @override
+  Future<void> deleteContact(String publicKey, String scope) => _write(() async {
+        await _m.deleteContact(publicKey, scope, _radio);
+        final c = await source.contact(publicKey);
+        final db = _db;
+        if (c != null) {
+          await _storeContact(c);
+        } else if (db != null) {
+          await db.deleteContacts([publicKey.toLowerCase()]);
+        }
+      });
+
+  @override
+  Future<void> pushToRadio(String publicKey) =>
+      _write(() async => _storeContact(await _m.pushContact(publicKey, _radio)));
+
+  @override
+  Future<void> moveToCache(String publicKey) =>
+      _write(() async => _storeContact(await _m.moveToCache(publicKey, _radio)));
+
+  @override
+  Future<void> shareAdvert(String publicKey) =>
+      _write(() async => _m.shareAdvert(publicKey, _radio));
+
+  @override
+  Future<ContactLink> contactLink(String publicKey) => _write(() async {
+        final u = await _m.contactUri(publicKey);
+        return ContactLink(uri: u.uri, card: u.card);
+      });
+
+  @override
+  Future<void> setPath(String publicKey, String path, int hashSize) =>
+      _write(() async => _storeContact(await _m.setPath(publicKey, path, hashSize, _radio)));
+
+  @override
+  Future<void> resetPath(String publicKey) =>
+      _write(() async => _storeContact(await _m.resetPath(publicKey, _radio)));
+
+  @override
+  Future<List<SavedPath>> savedPaths(String publicKey) => _write(() async {
+        final list = await _m.savedPaths(publicKey);
+        return [
+          for (final p in list)
+            SavedPath(
+              id: p.id,
+              path: p.path,
+              hashSize: p.hashSize,
+              label: p.label,
+              primary: p.primary,
+              order: p.order,
+            ),
+        ]..sort((a, b) => a.order.compareTo(b.order));
+      });
+
+  @override
+  Future<void> addSavedPath(String publicKey, String path, int hashSize,
+          {String? label, bool primary = false}) =>
+      _write(() async => _m.addSavedPath(
+            publicKey,
+            v1.SavedPathCreate(
+              path: path,
+              hashSize: switch (hashSize) {
+                2 => v1.SavedPathCreateHashSizeEnum.number2,
+                3 => v1.SavedPathCreateHashSizeEnum.number3,
+                _ => v1.SavedPathCreateHashSizeEnum.number1,
+              },
+              label: (label == null || label.isEmpty) ? null : label,
+              primary: primary,
+            ),
+            _radio,
+          ));
+
+  @override
+  Future<void> setPrimaryPath(String publicKey, int pathId) => _write(() async =>
+      _m.updateSavedPath(publicKey, pathId, v1.SavedPathUpdate(primary: true), _radio));
+
+  @override
+  Future<void> deleteSavedPath(String publicKey, int pathId) =>
+      _write(() async => _m.deleteSavedPath(publicKey, pathId, _radio));
+
+  @override
+  Future<void> applySavedPath(String publicKey, int pathId) =>
+      _write(() async => _storeContact(await _m.applySavedPath(publicKey, pathId, _radio)));
+
+  @override
+  Future<List<PendingContact>> pendingContacts() => _write(() async => [
+        for (final p in await _m.pending())
+          PendingContact(
+            publicKey: p.publicKey.toLowerCase(),
+            name: p.name,
+            type: NodeType.of(p.type),
+            lastAdvert: p.lastAdvert,
+            lat: p.lat?.toDouble(),
+            lon: p.lon?.toDouble(),
+          ),
+      ]);
+
+  @override
+  Future<Map<String, String>> approvePending(List<String> keys) => _write(() async {
+        final started = await _m.approve(keys, _radio);
+        final res = await followOperation(_m, await _m.operation(started.id),
+            limit: Duration(seconds: 30 + 10 * keys.length));
+        final out = <String, String>{};
+        if (res is Map && res['outcomes'] is List) {
+          for (final o in res['outcomes'] as List) {
+            if (o is Map && o['public_key'] is String) {
+              out[(o['public_key'] as String).toLowerCase()] = '${o['outcome']}';
+            }
+          }
+        }
+        return out;
+      });
+
+  @override
+  Future<void> rejectPending(List<String> keys) => _write(() async => _m.reject(keys, _radio));
+
+  @override
+  Future<AutoAddPolicy> autoAddPolicy() => _write(() async {
+        final op = await _m.startOperation('device.autoadd', const {}, _radio);
+        final res = await followOperation(_m, op);
+        final settings = await _m.settings();
+        return autoAddOf(res, settings.contacts.autoIgnoreNewAdverts);
+      });
+
+  @override
+  Future<AutoAddPolicy> setAutoAddPolicy({
+    bool? manual,
+    Map<String, bool>? types,
+    bool? overwriteOldest,
+    bool setHopLimit = false,
+    int? hopLimit,
+    bool? autoIgnore,
+  }) =>
+      _write(() async {
+        Object? res;
+        if (manual != null || types != null || overwriteOldest != null || setHopLimit) {
+          final op = await _m.startOperation('device.autoadd.set', {
+            'manual': ?manual,
+            'types': ?types,
+            'overwrite_oldest': ?overwriteOldest,
+            if (setHopLimit) 'hop_limit': hopLimit,
+          }, _radio);
+          res = await followOperation(_m, op);
+        }
+        var ignore = autoIgnore;
+        if (autoIgnore != null) {
+          final s = await _m.updateSettings(v1.SettingsUpdate(
+              contacts: v1.SettingsUpdateContacts(autoIgnoreNewAdverts: autoIgnore)));
+          ignore = s.contacts.autoIgnoreNewAdverts;
+        }
+        if (res == null) return autoAddPolicy();
+        ignore ??= (await _m.settings()).contacts.autoIgnoreNewAdverts;
+        return autoAddOf(res, ignore);
+      });
+
+  // ------------------------------------------------------------------- rooms
+
+  @override
+  Future<List<RoomInfo>> rooms() => _write(() async => [
+        for (final r in await _m.rooms())
+          RoomInfo(
+            publicKey: r.publicKey.toLowerCase(),
+            name: r.name,
+            conversationId: r.conversation,
+            canPost: r.canPost,
+            loggedIn: r.session?.loggedIn ?? false,
+            role: r.session?.role?.value ?? r.lastLoginRole?.value,
+            stale: r.session?.stale ?? false,
+            hasPassword: r.hasPassword ?? false,
+            autoLogin: r.autoLogin ?? false,
+            lastLoginAt: r.lastLoginAt,
+            lastHeard: r.session?.lastHeard?.toInt(),
+          ),
+      ]);
+
+  @override
+  Future<void> loginRoom(String publicKey, String? password, {bool save = false}) =>
+      _write(() async {
+        final started = await _m.loginRoom(publicKey, password, save, _radio);
+        await followOperation(_m, await _m.operation(started.id));
+        unawaited(refresh());
+      });
+
+  @override
+  Future<void> logoutRoom(String publicKey) => _write(() async {
+        await _m.logoutRoom(publicKey, _radio);
+        unawaited(refresh());
+      });
+
   @override
   Future<void> dispose() async {
     _disposed = true;
@@ -320,3 +663,67 @@ class RemoteBackend implements MeshBackend {
     await _db?.close();
   }
 }
+
+Contact contactOf(ContactRow r) => Contact(
+      publicKey: r.publicKey,
+      name: r.name,
+      type: NodeType.of(r.type),
+      flags: r.flags,
+      lastSeen: r.lastSeen,
+      lastAdvert: r.lastAdvert,
+      firstSeen: r.firstSeen,
+      lat: r.lat,
+      lon: r.lon,
+      path: r.path,
+      outPathLen: r.outPathLen,
+      hashSize: r.hashSize,
+      onDevice: r.onDevice,
+      pending: r.pending,
+      blocked: r.blocked,
+      ignored: r.ignored,
+      protected: r.isProtected,
+      noAutoFlood: r.noAutoFlood,
+      source: r.source,
+      conversationId: r.conversation,
+    );
+
+/// The result of device.autoadd(.set): {manual, supported, types,
+/// overwrite_oldest, hop_limit}.
+AutoAddPolicy autoAddOf(Object? res, bool autoIgnore) {
+  final m = res is Map ? res : const {};
+  final types = <String, bool>{};
+  if (m['types'] is Map) {
+    (m['types'] as Map).forEach((k, v) => types['$k'] = v == true);
+  }
+  return AutoAddPolicy(
+    manual: m['manual'] == true,
+    supported: m['supported'] != false && m.containsKey('types'),
+    types: types,
+    overwriteOldest: m['overwrite_oldest'] is bool ? m['overwrite_oldest'] as bool : null,
+    hopLimit: m['hop_limit'] is int ? m['hop_limit'] as int : null,
+    autoIgnore: autoIgnore,
+  );
+}
+
+Contact contactFromApi(v1.Contact c) => Contact(
+      publicKey: c.publicKey.toLowerCase(),
+      name: c.name,
+      type: NodeType.of(c.type),
+      flags: c.flags,
+      lastSeen: c.lastSeen,
+      lastAdvert: c.lastAdvert,
+      firstSeen: c.firstSeen,
+      lat: c.lat?.toDouble(),
+      lon: c.lon?.toDouble(),
+      path: c.path,
+      outPathLen: c.outPathLen,
+      hashSize: c.hashSize,
+      onDevice: c.onDevice,
+      pending: c.pending,
+      blocked: c.blocked,
+      ignored: c.ignored,
+      protected: c.protected,
+      noAutoFlood: c.noAutoFlood,
+      source: c.source_,
+      conversationId: c.conversation,
+    );

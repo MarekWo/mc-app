@@ -417,4 +417,603 @@ class AppLocalizationsPl extends AppLocalizations {
   String version(String version) {
     return 'Wersja $version';
   }
+
+  @override
+  String actionFailed(String reason) {
+    return 'Nie udało się: $reason';
+  }
+
+  @override
+  String get add => 'Dodaj';
+
+  @override
+  String get addByKey => 'Dodaj po kluczu';
+
+  @override
+  String get addByLink => 'Dodaj z linku';
+
+  @override
+  String get addByQr => 'Zeskanuj kod QR';
+
+  @override
+  String get addContactTitle => 'Dodać ten kontakt?';
+
+  @override
+  String get addSavedPath => 'Zapisz ścieżkę';
+
+  @override
+  String get addToCacheOnly => 'Tylko w pamięci serwera';
+
+  @override
+  String get addToCacheOnlyHint => 'Serwer go zna, ale nie trafia do radia';
+
+  @override
+  String advertAgo(String when) {
+    return 'ogłoszenie $when';
+  }
+
+  @override
+  String get advertSent => 'Ogłoszenie wysłane do sąsiadów';
+
+  @override
+  String agoDays(int n) {
+    return '$n d temu';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n godz. temu';
+  }
+
+  @override
+  String agoMinutes(int n) {
+    return '$n min temu';
+  }
+
+  @override
+  String get agoNow => 'przed chwilą';
+
+  @override
+  String get applyPath => 'Ustaw w radiu';
+
+  @override
+  String approveN(int n) {
+    return 'Zatwierdź ($n)';
+  }
+
+  @override
+  String approveProblems(String reasons) {
+    return 'Nie dodano: $reasons';
+  }
+
+  @override
+  String approvedCount(int n) {
+    return 'Dodano do radia: $n.';
+  }
+
+  @override
+  String get autoAddAuto => 'Nowe kontakty dodawane automatycznie';
+
+  @override
+  String get autoAddManual => 'Nowe kontakty czekają na zatwierdzenie';
+
+  @override
+  String get autoAddTap => 'Dotknij, aby odczytać z radia';
+
+  @override
+  String get autoAddTitle => 'Dodawanie nowych kontaktów';
+
+  @override
+  String get autoAddTypes => 'Typy dodawane automatycznie';
+
+  @override
+  String get autoAddUnsupported => 'Firmware radia nie ma reguł dla typów.';
+
+  @override
+  String get autoIgnore => 'Ignoruj ogłoszenia nieznanych węzłów';
+
+  @override
+  String get autoIgnoreHint =>
+      'Nic nie czeka na zatwierdzenie; nowe węzły są oznaczane jako ignorowane';
+
+  @override
+  String get blockContact => 'Zablokuj';
+
+  @override
+  String get blockContactHint => 'Jego wiadomości są ukrywane';
+
+  @override
+  String get contactAdded => 'Kontakt dodany';
+
+  @override
+  String get contactDeleted => 'Kontakt usunięty';
+
+  @override
+  String get contactGone => 'Ten kontakt nie jest (już) znany.';
+
+  @override
+  String get contactName => 'Nazwa';
+
+  @override
+  String get contactType => 'Typ';
+
+  @override
+  String contactsCount(int shown, int onRadio) {
+    return 'Widocznych: $shown · w radiu: $onRadio';
+  }
+
+  @override
+  String get copyLink => 'Kopiuj link';
+
+  @override
+  String get currentPath => 'Ścieżka w radiu';
+
+  @override
+  String get delete => 'Usuń';
+
+  @override
+  String get deleteContact => 'Usuń…';
+
+  @override
+  String deleteContactTitle(String name) {
+    return 'Usunąć $name?';
+  }
+
+  @override
+  String get deleteEverywhere => 'Zapomnij wszędzie';
+
+  @override
+  String get deleteFromRadio => 'Z radia (zostaw w pamięci serwera)';
+
+  @override
+  String get distance => 'Odległość od radia';
+
+  @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get errBadKey => '64 znaki szesnastkowe';
+
+  @override
+  String get errBadPath => 'To nie jest ścieżka o takim rozmiarze hasha';
+
+  @override
+  String get errContactExists => 'Już jest znany';
+
+  @override
+  String get errContactHidden => 'Jest ignorowany lub zablokowany';
+
+  @override
+  String get errContactsFull => 'W radiu nie ma miejsca na kolejne kontakty';
+
+  @override
+  String get errForbidden => 'Tylko właściciel może to zrobić';
+
+  @override
+  String get errNameTooLong => 'Najwyżej 31 bajtów';
+
+  @override
+  String get errNotAContact => 'To nie jest kontakt MeshCore.';
+
+  @override
+  String get errNotConnected => 'Serwer nie ma połączenia z radiem';
+
+  @override
+  String get errNotOnDevice => 'Nie ma go w radiu';
+
+  @override
+  String get errOffline => 'Brak połączenia z serwerem';
+
+  @override
+  String get errOwnKey => 'To jest samo radio';
+
+  @override
+  String get errOwnUnknown => 'Klucz radia nie jest jeszcze znany';
+
+  @override
+  String get errProtected => 'Jest chroniony';
+
+  @override
+  String get errRadioBusy => 'Radio jest zajęte, spróbuj ponownie';
+
+  @override
+  String get errRadioChanged => 'Serwer obsługuje teraz inne radio';
+
+  @override
+  String get errRadioTimeout => 'Radio nie odpowiedziało';
+
+  @override
+  String get favourite => 'Ulubiony';
+
+  @override
+  String get filterCache => 'Tylko w pamięci';
+
+  @override
+  String get filterFavourites => 'Ulubione';
+
+  @override
+  String get filterOnRadio => 'W radiu';
+
+  @override
+  String get firstSeen => 'Pierwszy raz';
+
+  @override
+  String get hashSize => 'Rozmiar hasha ścieżki';
+
+  @override
+  String hashSizeBytes(int n) {
+    return '$n B';
+  }
+
+  @override
+  String get hopLimit => 'Limit przeskoków';
+
+  @override
+  String get hopLimitDirect => 'Tylko bezpośrednie';
+
+  @override
+  String hopLimitN(int n) {
+    return 'Do $n';
+  }
+
+  @override
+  String get hopLimitNone => 'Bez limitu';
+
+  @override
+  String get ignoreContact => 'Ignoruj';
+
+  @override
+  String get ignoreContactHint => 'Już nigdy nie czeka na zatwierdzenie';
+
+  @override
+  String get keepPathHint => 'Ponowienia DM trzymają tę ścieżkę (bez floodu)';
+
+  @override
+  String get lastAdvert => 'Ostatnie ogłoszenie';
+
+  @override
+  String get lastHeard => 'Ostatnio słyszany';
+
+  @override
+  String get linkHint => 'meshcore://contact/add?… albo klucz publiczny';
+
+  @override
+  String get loading => 'Wczytywanie…';
+
+  @override
+  String get locationDenied => 'Brak zgody na lokalizację';
+
+  @override
+  String get locationUnavailable =>
+      'Pozycja niedostępna (czy lokalizacja jest włączona?)';
+
+  @override
+  String get loggedIn => 'Zalogowano';
+
+  @override
+  String get loggedOut => 'Wylogowano';
+
+  @override
+  String get loggingIn => 'Logowanie… (pokój odpowiada przez radio)';
+
+  @override
+  String get login => 'Zaloguj';
+
+  @override
+  String get loginTimeout =>
+      'Brak odpowiedzi: złe hasło albo pokój poza zasięgiem';
+
+  @override
+  String loginTitle(String name) {
+    return 'Logowanie do $name';
+  }
+
+  @override
+  String get logout => 'Wyloguj';
+
+  @override
+  String get logoutBody =>
+      'Radio przestaje logować się ponownie; pokój może nadal przysyłać posty.';
+
+  @override
+  String logoutTitle(String name) {
+    return 'Wylogować z $name?';
+  }
+
+  @override
+  String get makePrimary => 'Ustaw jako główną';
+
+  @override
+  String get manualApproval => 'Zatwierdzaj nowe kontakty ręcznie';
+
+  @override
+  String get manualApprovalHint => 'Nowe węzły czekają na tej liście';
+
+  @override
+  String get mapEmpty => 'Brak kontaktów z pozycją (dla tych filtrów).';
+
+  @override
+  String get maybeDone => 'Mogło się jednak udać.';
+
+  @override
+  String get moveToCache => 'Zdejmij z radia';
+
+  @override
+  String get movedToCache => 'Zdjęto z radia (zostaje w pamięci serwera)';
+
+  @override
+  String get myContact => 'Mój kontakt (QR)';
+
+  @override
+  String get myLocation => 'Moja pozycja';
+
+  @override
+  String get neverHeard => 'nigdy';
+
+  @override
+  String get next => 'Dalej';
+
+  @override
+  String get noContacts => 'Brak kontaktów.';
+
+  @override
+  String get noPending => 'Nikt nie czeka.';
+
+  @override
+  String get noPosition => 'nieznana';
+
+  @override
+  String get noRooms => 'Brak pokoi (room serverów) w radiu.';
+
+  @override
+  String get noSavedPaths => 'Brak zapisanych ścieżek.';
+
+  @override
+  String get openChat => 'Wiadomość';
+
+  @override
+  String get overwriteOldest => 'Zastępuj najstarszy, gdy pełne';
+
+  @override
+  String get overwriteOldestHint => 'Ulubione zostają';
+
+  @override
+  String get ownRadio => 'Własne radio';
+
+  @override
+  String get path => 'Ścieżka';
+
+  @override
+  String get pathDirect => 'bezpośrednio';
+
+  @override
+  String get pathFlood => 'flood';
+
+  @override
+  String pathHops(int n, String path) {
+    return 'przeskoki: $n ($path)';
+  }
+
+  @override
+  String get pathHops2 => 'Przeskoki (hex, np. a1,b2)';
+
+  @override
+  String get pathInputHint => 'Puste: bezpośrednio';
+
+  @override
+  String get pathLabel => 'Etykieta';
+
+  @override
+  String get pathNotOnRadio => 'nie ma w radiu';
+
+  @override
+  String get pathReset => 'Przywrócono flood';
+
+  @override
+  String get pathSaved => 'Ścieżka zapisana';
+
+  @override
+  String get pathSet => 'Ścieżka ustawiona w radiu';
+
+  @override
+  String get paths => 'Ścieżki';
+
+  @override
+  String pathsOf(String name) {
+    return 'Ścieżki: $name';
+  }
+
+  @override
+  String get pendingTitle => 'Czekające na zatwierdzenie';
+
+  @override
+  String get pickServer => 'Na którym serwerze dodać?';
+
+  @override
+  String get position => 'Pozycja';
+
+  @override
+  String get primaryPath => 'Główna (przywracana po ponowieniach)';
+
+  @override
+  String get protectContact => 'Chroń';
+
+  @override
+  String get protectContactHint =>
+      'Nigdy nie usuwany, ignorowany ani blokowany';
+
+  @override
+  String get publicKey => 'Klucz publiczny';
+
+  @override
+  String get publicKeyHint => '64 znaki szesnastkowe';
+
+  @override
+  String get pushToRadio => 'Wgraj do radia';
+
+  @override
+  String get pushedToRadio => 'Wgrano do radia';
+
+  @override
+  String get qrCode => 'Kod QR';
+
+  @override
+  String rejectN(int n) {
+    return 'Odrzuć ($n)';
+  }
+
+  @override
+  String rejectedCount(int n) {
+    return 'Odrzucono: $n';
+  }
+
+  @override
+  String get resetPath => 'Przywróć flood';
+
+  @override
+  String get roleAdmin => 'administrator';
+
+  @override
+  String get roleGuest => 'gość (bez pisania)';
+
+  @override
+  String get roleReadOnly => 'tylko odczyt';
+
+  @override
+  String get roleReadWrite => 'odczyt i zapis';
+
+  @override
+  String roomHeard(String when) {
+    return 'słyszany $when';
+  }
+
+  @override
+  String roomLoggedIn(String role) {
+    return 'Zalogowano: $role';
+  }
+
+  @override
+  String get roomLoginToPost => 'Zaloguj się do pokoju, aby pisać.';
+
+  @override
+  String get roomNotLoggedIn => 'Niezalogowany';
+
+  @override
+  String get roomPassword => 'Hasło pokoju';
+
+  @override
+  String get roomPasswordHint =>
+      'Trafia tylko do Twojego serwera, nigdy nie jest zapisywane w telefonie';
+
+  @override
+  String get roomStale =>
+      'radio połączyło się ponownie: zaloguj się jeszcze raz';
+
+  @override
+  String get save => 'Zapisz';
+
+  @override
+  String get saveCurrentPath => 'Zapisz tę ścieżkę';
+
+  @override
+  String get savePasswordOnServer =>
+      'Zapisz hasło na serwerze (automatyczne ponowne logowanie)';
+
+  @override
+  String get savedFromCurrent => 'zapisana z radia';
+
+  @override
+  String get savedPaths => 'Zapisane ścieżki';
+
+  @override
+  String get savedPathsHint => 'Ponowienia DM przechodzą przez nie po kolei';
+
+  @override
+  String get scanContactHint => 'Skieruj na kod QR kontaktu MeshCore';
+
+  @override
+  String get searchContacts => 'Szukaj kontaktów';
+
+  @override
+  String get searchMap => 'Szukaj na mapie';
+
+  @override
+  String get selectAll => 'Wszystkie';
+
+  @override
+  String get selectNone => 'Żadne';
+
+  @override
+  String get setPath => 'Ustaw ścieżkę';
+
+  @override
+  String get share => 'Udostępnij';
+
+  @override
+  String get shareAdvert => 'Wyślij jego ogłoszenie sąsiadom';
+
+  @override
+  String get showOnMap => 'Mapa';
+
+  @override
+  String get signedAdvert => 'Podpisane ogłoszenie';
+
+  @override
+  String get signedAdvertHint => 'Serwer sprawdzi podpis';
+
+  @override
+  String get storedInCache => 'tylko w pamięci serwera';
+
+  @override
+  String get storedOnRadio => 'w radiu';
+
+  @override
+  String get storedWhere => 'Zapisany';
+
+  @override
+  String get tabChats => 'Czaty';
+
+  @override
+  String get tabContacts => 'Kontakty';
+
+  @override
+  String get tabMap => 'Mapa';
+
+  @override
+  String get tabRooms => 'Pokoje';
+
+  @override
+  String get themeDark => 'Ciemny';
+
+  @override
+  String get themeLight => 'Jasny';
+
+  @override
+  String get themeSystem => 'Systemowy';
+
+  @override
+  String get themeTitle => 'Motyw';
+
+  @override
+  String get typeChat => 'Czat';
+
+  @override
+  String get typeRepeater => 'Repeater';
+
+  @override
+  String get typeRoom => 'Pokój';
+
+  @override
+  String get typeSensor => 'Czujnik';
+
+  @override
+  String get typeUnknown => 'Nieznany';
+
+  @override
+  String get unfavourite => 'Usuń z ulubionych';
+
+  @override
+  String get useSavedPassword => 'Użyj hasła zapisanego na serwerze';
 }

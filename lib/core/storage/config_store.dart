@@ -13,6 +13,7 @@ class AppConfig {
     this.notificationsEnabled = false,
     this.diagnosticLog = false,
     this.wrapperImportDone = false,
+    this.theme = 'system',
   });
 
   final List<ServerConfig> servers;
@@ -29,17 +30,22 @@ class AppConfig {
   /// none): do not look again.
   final bool wrapperImportDone;
 
+  /// system, light or dark.
+  final String theme;
+
   AppConfig copyWith({
     List<ServerConfig>? servers,
     bool? notificationsEnabled,
     bool? diagnosticLog,
     bool? wrapperImportDone,
+    String? theme,
   }) =>
       AppConfig(
         servers: servers ?? this.servers,
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         diagnosticLog: diagnosticLog ?? this.diagnosticLog,
         wrapperImportDone: wrapperImportDone ?? this.wrapperImportDone,
+        theme: theme ?? this.theme,
       );
 
   ServerConfig? server(String id) {
@@ -55,6 +61,7 @@ class AppConfig {
         'notificationsEnabled': notificationsEnabled,
         'diagnosticLog': diagnosticLog,
         'wrapperImportDone': wrapperImportDone,
+        'theme': theme,
       };
 
   factory AppConfig.fromJson(Map<String, Object?> j) => AppConfig(
@@ -65,6 +72,7 @@ class AppConfig {
         notificationsEnabled: (j['notificationsEnabled'] as bool?) ?? false,
         diagnosticLog: (j['diagnosticLog'] as bool?) ?? false,
         wrapperImportDone: (j['wrapperImportDone'] as bool?) ?? false,
+        theme: switch (j['theme']) { 'light' => 'light', 'dark' => 'dark', _ => 'system' },
       );
 }
 

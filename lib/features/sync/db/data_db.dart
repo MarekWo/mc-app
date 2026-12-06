@@ -81,6 +81,36 @@ class OutboxItems extends Table {
   Set<Column> get primaryKey => {clientId};
 }
 
+/// Contacts of the radio and the server's cache (schema 3). Loaded in full
+/// the first time they are needed (state `contacts_loaded`), then kept
+/// current from contact.* events.
+@DataClassName('ContactRow')
+class Contacts extends Table {
+  TextColumn get publicKey => text()();
+  TextColumn get name => text()();
+  IntColumn get type => integer()();
+  IntColumn get flags => integer().withDefault(const Constant(0))();
+  IntColumn get lastSeen => integer().nullable()();
+  IntColumn get lastAdvert => integer().nullable()();
+  IntColumn get firstSeen => integer().nullable()();
+  RealColumn get lat => real().nullable()();
+  RealColumn get lon => real().nullable()();
+  TextColumn get path => text().nullable()();
+  IntColumn get outPathLen => integer().nullable()();
+  IntColumn get hashSize => integer().nullable()();
+  BoolColumn get onDevice => boolean().withDefault(const Constant(false))();
+  BoolColumn get pending => boolean().withDefault(const Constant(false))();
+  BoolColumn get blocked => boolean().withDefault(const Constant(false))();
+  BoolColumn get ignored => boolean().withDefault(const Constant(false))();
+  BoolColumn get isProtected => boolean().named('protected').withDefault(const Constant(false))();
+  BoolColumn get noAutoFlood => boolean().withDefault(const Constant(false))();
+  TextColumn get source => text().nullable()();
+  TextColumn get conversation => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {publicKey};
+}
+
 /// Key/value state of the sync: `cursor`, `radio`.
 class SyncState extends Table {
   TextColumn get key => text()();
@@ -90,7 +120,7 @@ class SyncState extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Conversations, Messages, SyncState, OutboxItems])
+@DriftDatabase(tables: [Conversations, Messages, SyncState, OutboxItems, Contacts])
 class DataDb extends _$DataDb {
   DataDb(super.e);
 
@@ -113,7 +143,7 @@ class DataDb extends _$DataDb {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,6 +152,9 @@ class DataDb extends _$DataDb {
             await m.addColumn(messages, messages.canResend);
             await m.addColumn(messages, messages.echoes);
             await m.createTable(outboxItems);
+          }
+          if (from < 3) {
+            await m.createTable(contacts);
           }
         },
       );
@@ -132,8 +165,10 @@ class DataDb extends _$DataDb {
     return row?.value;
   }
 
+  /// Stores [value] under [key]; null clears it. (A data class would drop
+  /// the null on upsert and keep the old value.)
   Future<void> setState(String key, String? value) => into(syncState)
-      .insertOnConflictUpdate(SyncStateData(key: key, value: value));
+      .insertOnConflictUpdate(SyncStateCompanion(key: Value(key), value: Value(value)));
 
   Stream<List<ConversationRow>> watchConversationRows() => (select(conversations)
         ..orderBy([
@@ -174,7 +209,41 @@ class DataDb extends _$DataDb {
     await batch((b) {
       b.deleteAll(conversations);
       b.deleteAll(messages);
+      b.deleteAll(contacts);
     });
+    // Contacts are re-read in full the next time they are needed.
+    await setState('contacts_loaded', null);
+  }
+
+  // ---- contacts
+
+  Stream<List<ContactRow>> watchContactRows() =>
+      (select(contacts)..orderBy([(t) => OrderingTerm(expression: t.name.collate(Collate.noCase))]))
+          .watch();
+
+  Stream<ContactRow?> watchContactRow(String publicKey) =>
+      (select(contacts)..where((t) => t.publicKey.equals(publicKey))).watchSingleOrNull();
+
+  Future<ContactRow?> contactRow(String publicKey) =>
+      (select(contacts)..where((t) => t.publicKey.equals(publicKey))).getSingleOrNull();
+
+  Future<bool> contactsLoaded() async => await getState('contacts_loaded') == '1';
+
+  /// Replaces every contact (a full read) and marks them loaded.
+  Future<void> replaceContacts(List<ContactsCompanion> rows) => transaction(() async {
+        await delete(contacts).go();
+        await batch((b) => b.insertAll(contacts, rows));
+        await setState('contacts_loaded', '1');
+      });
+
+  Future<void> upsertContacts(List<ContactsCompanion> rows) async {
+    if (rows.isEmpty) return;
+    await batch((b) => b.insertAllOnConflictUpdate(contacts, rows));
+  }
+
+  Future<void> deleteContacts(Iterable<String> keys) async {
+    if (keys.isEmpty) return;
+    await (delete(contacts)..where((t) => t.publicKey.isIn(keys))).go();
   }
 
   Stream<List<OutboxRow>> watchOutbox(String conversationId) => (select(outboxItems)

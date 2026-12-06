@@ -1,0 +1,229 @@
+// Contacts, paths, pending contacts, rooms and operations of /api/v1, for
+// the screens of stage 4.4. Behind an interface so tests can script the
+// server. [radio] is the X-MC-Radio header: the server answers 409
+// radio_changed when it now drives another radio, and nothing is done.
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:mc_api/mc_api.dart';
+
+import '../../core/backend/mesh_models.dart' show ActionFailed;
+import '../../core/net/http.dart';
+
+abstract interface class ManageSource {
+  Future<Me> me();
+  Future<Radio?> radio();
+
+  Future<Contact> addContact(ContactCreate body, String? radio);
+  Future<Contact> updateContact(String key, ContactUpdate body, String? radio);
+  Future<void> deleteContact(String key, String scope, String? radio);
+  Future<Contact> pushContact(String key, String? radio);
+  Future<Contact> moveToCache(String key, String? radio);
+  Future<Contact> shareAdvert(String key, String? radio);
+  Future<ContactUri> contactUri(String key);
+
+  Future<Contact> setPath(String key, String path, int hashSize, String? radio);
+  Future<Contact> resetPath(String key, String? radio);
+  Future<List<SavedPath>> savedPaths(String key);
+  Future<SavedPath> addSavedPath(String key, SavedPathCreate body, String? radio);
+  Future<SavedPath> updateSavedPath(String key, int id, SavedPathUpdate body, String? radio);
+  Future<void> deleteSavedPath(String key, int id, String? radio);
+  Future<Contact> applySavedPath(String key, int id, String? radio);
+
+  Future<List<PendingContact>> pending();
+  Future<Operation> approve(List<String> keys, String? radio);
+  Future<List<ContactOutcome>> reject(List<String> keys, String? radio);
+
+  Future<Settings> settings();
+  Future<Settings> updateSettings(SettingsUpdate body);
+
+  Future<List<Room>> rooms();
+  Future<Operation> loginRoom(String key, String? password, bool save, String? radio);
+  Future<Room> logoutRoom(String key, String? radio);
+
+  /// POST /operations: the answer (200 with the outcome of a quick kind, 202
+  /// running).
+  Future<OperationWithResult> startOperation(String kind, Map<String, Object?> params, String? radio);
+  Future<OperationWithResult> operation(String id);
+}
+
+class RemoteManageSource implements ManageSource {
+  RemoteManageSource(this.api);
+  final McApi api;
+
+  ContactsApi get _c => api.getContactsApi();
+
+  @override
+  Future<Me> me() async => (await api.getAuthApi().getMe()).data!;
+
+  @override
+  Future<Radio?> radio() async => (await api.getDeviceApi().getDevice()).data!.device;
+
+  @override
+  Future<Contact> addContact(ContactCreate body, String? radio) async =>
+      (await _c.addContact(contactCreate: body, xMCRadio: radio)).data!.contact;
+
+  @override
+  Future<Contact> updateContact(String key, ContactUpdate body, String? radio) async =>
+      (await _c.updateContact(publicKey: key, contactUpdate: body, xMCRadio: radio)).data!.contact;
+
+  @override
+  Future<void> deleteContact(String key, String scope, String? radio) async =>
+      _c.deleteContact(publicKey: key, scope: scope, xMCRadio: radio);
+
+  @override
+  Future<Contact> pushContact(String key, String? radio) async =>
+      (await _c.pushContact(publicKey: key, xMCRadio: radio)).data!.contact;
+
+  @override
+  Future<Contact> moveToCache(String key, String? radio) async =>
+      (await _c.moveContactToCache(publicKey: key, xMCRadio: radio)).data!.contact;
+
+  @override
+  Future<Contact> shareAdvert(String key, String? radio) async =>
+      (await _c.shareContact(publicKey: key, xMCRadio: radio)).data!.contact;
+
+  @override
+  Future<ContactUri> contactUri(String key) async =>
+      (await _c.getContactUri(publicKey: key)).data!;
+
+  @override
+  Future<Contact> setPath(String key, String path, int hashSize, String? radio) async =>
+      (await _c.setContactPath(
+        publicKey: key,
+        devicePath: DevicePath(path: path, hashSize: hashSize == 1 ? null : _hash(hashSize)),
+        xMCRadio: radio,
+      ))
+          .data!
+          .contact;
+
+  @override
+  Future<Contact> resetPath(String key, String? radio) async =>
+      (await _c.resetContactPath(publicKey: key, xMCRadio: radio)).data!.contact;
+
+  @override
+  Future<List<SavedPath>> savedPaths(String key) async =>
+      (await _c.listContactPaths(publicKey: key)).data!.paths;
+
+  @override
+  Future<SavedPath> addSavedPath(String key, SavedPathCreate body, String? radio) async =>
+      (await _c.addContactPath(publicKey: key, savedPathCreate: body, xMCRadio: radio)).data!.path;
+
+  @override
+  Future<SavedPath> updateSavedPath(String key, int id, SavedPathUpdate body, String? radio) async =>
+      (await _c.updateContactPath(
+              publicKey: key, pathId: id, savedPathUpdate: body, xMCRadio: radio))
+          .data!
+          .path;
+
+  @override
+  Future<void> deleteSavedPath(String key, int id, String? radio) async =>
+      _c.deleteContactPath(publicKey: key, pathId: id, xMCRadio: radio);
+
+  @override
+  Future<Contact> applySavedPath(String key, int id, String? radio) async =>
+      (await _c.applyContactPath(publicKey: key, pathId: id, xMCRadio: radio)).data!.contact;
+
+  @override
+  Future<List<PendingContact>> pending() async =>
+      (await _c.listPendingContacts()).data!.contacts;
+
+  @override
+  Future<Operation> approve(List<String> keys, String? radio) async =>
+      (await _c.approvePendingContacts(
+              contactKeys: ContactKeys(publicKeys: keys), xMCRadio: radio))
+          .data!
+          .operation;
+
+  @override
+  Future<List<ContactOutcome>> reject(List<String> keys, String? radio) async =>
+      (await _c.rejectPendingContacts(contactKeys: ContactKeys(publicKeys: keys), xMCRadio: radio))
+          .data!
+          .outcomes;
+
+  @override
+  Future<Settings> settings() async => (await api.getSettingsApi().getSettings()).data!.settings;
+
+  @override
+  Future<Settings> updateSettings(SettingsUpdate body) async =>
+      (await api.getSettingsApi().updateSettings(settingsUpdate: body)).data!.settings;
+
+  @override
+  Future<List<Room>> rooms() async => (await api.getRoomsApi().listRooms()).data!.rooms;
+
+  @override
+  Future<Operation> loginRoom(String key, String? password, bool save, String? radio) async =>
+      (await api.getRoomsApi().loginRoom(
+        publicKey: key,
+        roomLogin: RoomLogin(password: password, save: save),
+        xMCRadio: radio,
+      ))
+          .data!
+          .operation;
+
+  @override
+  Future<Room> logoutRoom(String key, String? radio) async =>
+      (await api.getRoomsApi().logoutRoom(publicKey: key, xMCRadio: radio)).data!.room;
+
+  @override
+  Future<OperationWithResult> startOperation(
+          String kind, Map<String, Object?> params, String? radio) async =>
+      (await api.getOperationsApi().startOperation(
+        operationRequest: OperationRequest(kind: kind, params: params),
+        xMCRadio: radio,
+      ))
+          .data!
+          .operation;
+
+  @override
+  Future<OperationWithResult> operation(String id) async =>
+      (await api.getOperationsApi().getOperation(opId: id)).data!.operation;
+}
+
+DevicePathHashSizeEnum? _hash(int size) => switch (size) {
+      2 => DevicePathHashSizeEnum.number2,
+      3 => DevicePathHashSizeEnum.number3,
+      _ => null,
+    };
+
+/// v1 codes and error types after which the radio may have carried out the
+/// command (it got it, the answer did not come back).
+const _maybeDoneCodes = {'radio_timeout', 'gateway_timeout', 'RadioTimeout'};
+
+/// The [ActionFailed] for a failed write. A proxy 502/504 without a v1 body
+/// and a lost answer may have happened too.
+ActionFailed actionFailedOf(Object e) {
+  if (e is ActionFailed) return e;
+  if (e is DioException) {
+    final status = e.response?.statusCode;
+    final code = errorCode(e);
+    if (status == null) {
+      return ActionFailed(describeError(e), maybeDone: e.type != DioExceptionType.connectionError);
+    }
+    if (code != null) {
+      return ActionFailed(code, maybeDone: status == 504 || _maybeDoneCodes.contains(code));
+    }
+    return ActionFailed('http_$status', maybeDone: status == 502 || status == 504);
+  }
+  return ActionFailed(e.runtimeType.toString());
+}
+
+/// Follows an operation to its end: the result of a succeeded one, else
+/// [ActionFailed] with its error type. Polls every [every] up to [limit].
+Future<Object?> followOperation(
+  ManageSource api,
+  OperationWithResult started, {
+  Duration every = const Duration(seconds: 1),
+  Duration limit = const Duration(seconds: 90),
+}) async {
+  var op = started;
+  final until = DateTime.now().add(limit);
+  while (op.state == OperationWithResultStateEnum.running) {
+    if (DateTime.now().isAfter(until)) throw const ActionFailed('operation_timeout', maybeDone: true);
+    await Future<void>.delayed(every);
+    op = await api.operation(op.id);
+  }
+  if (op.state == OperationWithResultStateEnum.succeeded) return op.result;
+  final type = op.errorType ?? op.state.value;
+  throw ActionFailed(type, maybeDone: _maybeDoneCodes.contains(type));
+}

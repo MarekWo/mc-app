@@ -2,6 +2,9 @@
 // interface and these models only, never on HTTP, the generated API client
 // or the radio protocol. 1.0 ships one implementation, RemoteBackend (a
 // client of mc-server); direct mode will add a second one.
+import 'mesh_models.dart';
+
+export 'mesh_models.dart';
 
 /// What kind of conversation a row is.
 enum ConversationKind { channel, direct, room, unknown }
@@ -228,6 +231,71 @@ abstract interface class MeshBackend {
 
   /// Text limits of the current radio; cached for offline use.
   Future<SendLimits?> sendLimits();
+
+  // ---- contacts (stage 4.4). Writes throw [ActionFailed].
+
+  /// Contacts from the local database (empty until [refreshContacts] ran
+  /// once); kept current from contact events afterwards.
+  Stream<List<Contact>> watchContacts();
+  Stream<Contact?> watchContact(String publicKey);
+
+  /// Reads every contact again (last heard is not an event).
+  Future<void> refreshContacts();
+
+  /// Who this device is on the server (owner writes, viewer reads).
+  Future<DeviceRole> role();
+
+  /// The server's radio (name, key, position); cached for offline use.
+  Future<OwnRadio?> ownRadio();
+
+  Future<void> setFavourite(String publicKey, bool on);
+  Future<void> setContactState(String publicKey, {bool? protected, bool? ignored, bool? blocked});
+
+  /// Adds from a link / QR ([ContactInvite.uri]) or a key and a name.
+  /// [toCache]: known to the server only, not put on the radio.
+  Future<Contact> addContact(ContactInvite invite, {bool toCache = false});
+
+  /// [scope]: device (off the radio, kept in the cache), cache, all.
+  Future<void> deleteContact(String publicKey, String scope);
+  Future<void> pushToRadio(String publicKey);
+  Future<void> moveToCache(String publicKey);
+
+  /// Sends the contact's last advert to direct neighbours (zero hop).
+  Future<void> shareAdvert(String publicKey);
+  Future<ContactLink> contactLink(String publicKey);
+
+  Future<void> setPath(String publicKey, String path, int hashSize);
+  Future<void> resetPath(String publicKey);
+  Future<List<SavedPath>> savedPaths(String publicKey);
+  Future<void> addSavedPath(String publicKey, String path, int hashSize,
+      {String? label, bool primary = false});
+  Future<void> setPrimaryPath(String publicKey, int pathId);
+  Future<void> deleteSavedPath(String publicKey, int pathId);
+  Future<void> applySavedPath(String publicKey, int pathId);
+
+  Future<List<PendingContact>> pendingContacts();
+
+  /// Outcome per key: approved, on_device, contacts_full, ...
+  Future<Map<String, String>> approvePending(List<String> keys);
+  Future<void> rejectPending(List<String> keys);
+  Future<AutoAddPolicy> autoAddPolicy();
+  Future<AutoAddPolicy> setAutoAddPolicy({
+    bool? manual,
+    Map<String, bool>? types,
+    bool? overwriteOldest,
+    bool setHopLimit = false,
+    int? hopLimit,
+    bool? autoIgnore,
+  });
+
+  // ---- rooms
+
+  Future<List<RoomInfo>> rooms();
+
+  /// [password] null: the saved one. Throws [ActionFailed] (RadioTimeout:
+  /// wrong password or the room did not answer).
+  Future<void> loginRoom(String publicKey, String? password, {bool save = false});
+  Future<void> logoutRoom(String publicKey);
 
   Future<void> dispose();
 }

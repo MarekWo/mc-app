@@ -1,0 +1,155 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
+import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
+import '../conversations/messages_page.dart';
+
+/// Room servers on the radio: their session, login and logout. Posts are a
+/// conversation (MessagesPage).
+class RoomsPage extends ConsumerWidget {
+  const RoomsPage({super.key, required this.serverId});
+  final String serverId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final rooms = ref.watch(roomsProvider(serverId));
+    final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    final convs = ref.watch(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
+    final unread = {for (final c in convs) c.id: c.unreadCount};
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.tabRooms)),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(roomsProvider(serverId)),
+        child: rooms.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => ListView(children: [
+            ListTile(
+              title: Text(actionErrorText(l10n, e)),
+              trailing: IconButton(icon: const Icon(Icons.refresh), onPressed: () => ref.invalidate(roomsProvider(serverId))),
+            ),
+          ]),
+          data: (list) => list.isEmpty
+              ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Text(l10n.noRooms, textAlign: TextAlign.center))])
+              : ListView(children: [
+                  for (final r in list)
+                    ListTile(
+                      leading: Icon(Icons.forum, color: r.loggedIn && !r.stale ? Theme.of(context).colorScheme.primary : null),
+                      title: Text(r.name),
+                      subtitle: Text(roomStateText(l10n, r)),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if ((unread[r.conversationId] ?? 0) > 0) Badge(label: Text('${unread[r.conversationId]}')),
+                        if (owner)
+                          r.loggedIn && !r.stale
+                              ? TextButton(onPressed: () => _logout(context, ref, r), child: Text(l10n.logout))
+                              : TextButton(onPressed: () => roomLogin(context, ref, serverId, r), child: Text(l10n.login)),
+                      ]),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => MessagesPage(serverId: serverId, conversationId: r.conversationId),
+                      )),
+                    ),
+                ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _logout(BuildContext context, WidgetRef ref, RoomInfo r) async {
+    final l10n = AppLocalizations.of(context);
+    if (!await confirm(context, l10n.logoutTitle(r.name), l10n.logoutBody, l10n.logout)) return;
+    final b = await ref.read(backendProvider(serverId).future);
+    if (!context.mounted) return;
+    await runAction(context, () => b.logoutRoom(r.publicKey), done: l10n.loggedOut);
+    ref.invalidate(roomsProvider(serverId));
+  }
+}
+
+String roomStateText(AppLocalizations l10n, RoomInfo r) {
+  if (!r.loggedIn) return l10n.roomNotLoggedIn;
+  final role = switch (r.role) {
+    'admin' => l10n.roleAdmin,
+    'read_write' => l10n.roleReadWrite,
+    'read_only' => l10n.roleReadOnly,
+    'guest' => l10n.roleGuest,
+    _ => '',
+  };
+  final base = l10n.roomLoggedIn(role);
+  if (r.stale) return '$base · ${l10n.roomStale}';
+  return r.lastHeard == null ? base : '$base · ${l10n.roomHeard(agoText(l10n, r.lastHeard))}';
+}
+
+/// The login dialog. The password goes to the server only (never stored on
+/// the phone); "save" asks the server to keep it for re-logins.
+Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, RoomInfo r) async {
+  final l10n = AppLocalizations.of(context);
+  final pass = TextEditingController();
+  var save = false;
+  var useSaved = r.hasPassword;
+  var hide = true;
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => AlertDialog(
+        title: Text(l10n.loginTitle(r.name)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (r.hasPassword)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.useSavedPassword),
+                value: useSaved,
+                onChanged: (v) => set(() => useSaved = v ?? false),
+              ),
+            if (!useSaved) ...[
+              TextField(
+                controller: pass,
+                obscureText: hide,
+                autofocus: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: l10n.roomPassword,
+                  helperText: l10n.roomPasswordHint,
+                  suffixIcon: IconButton(
+                    icon: Icon(hide ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => set(() => hide = !hide),
+                  ),
+                ),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.savePasswordOnServer),
+                value: save,
+                onChanged: (v) => set(() => save = v ?? false),
+              ),
+            ],
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l10n.login)),
+        ],
+      ),
+    ),
+  );
+  final password = useSaved ? null : pass.text;
+  pass.dispose();
+  if (go != true || !context.mounted) return;
+  final b = await ref.read(backendProvider(serverId).future);
+  if (!context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.showSnackBar(SnackBar(content: Text(l10n.loggingIn), duration: const Duration(seconds: 30)));
+  try {
+    await b.loginRoom(r.publicKey, password, save: save && !useSaved);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(l10n.loggedIn)));
+  } catch (e) {
+    messenger.hideCurrentSnackBar();
+    final text = e is ActionFailed && e.code == 'RadioTimeout' ? l10n.loginTimeout : actionErrorText(l10n, e);
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+  ref.invalidate(roomsProvider(serverId));
+}

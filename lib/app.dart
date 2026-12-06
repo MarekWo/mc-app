@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_providers.dart';
+import 'core/backend/mesh_backend.dart';
 import 'core/diag_log.dart';
 import 'core/storage/config_store.dart';
-import 'features/conversations/conversations_page.dart';
+import 'features/contacts/add_contact.dart';
+import 'features/contacts/contact_links.dart';
+import 'features/home/server_home_page.dart';
 import 'features/conversations/messages_page.dart';
 import 'features/notifications/battery_banner.dart';
 import 'features/notifications/notification_ui.dart';
@@ -17,7 +20,7 @@ import 'l10n/app_localizations.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
-class McApp extends StatelessWidget {
+class McApp extends ConsumerWidget {
   const McApp({super.key});
 
   // Flutter 3.50: Material lives in package:material_ui, whose widgets read
@@ -29,8 +32,14 @@ class McApp extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(configProvider.select((c) => c.value?.theme ?? 'system'));
     return MaterialApp(
+      themeMode: switch (theme) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF2E7D6B), useMaterial3: true),
       darkTheme: ThemeData(
@@ -60,6 +69,7 @@ class _RootState extends ConsumerState<_Root> {
   late final AppLifecycleListener _life;
   StreamSubscription<String>? _revoked;
   StreamSubscription<(String, String?)>? _taps;
+  StreamSubscription<String>? _links;
 
   @override
   void initState() {
@@ -74,9 +84,12 @@ class _RootState extends ConsumerState<_Root> {
     _revoked = ServiceBridge.instance.revoked
         .listen((id) => ref.read(configProvider.notifier).authRevoked(id));
     _taps = NotificationUi.instance.taps.listen(_open);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _links = ContactLinks.instance.links.listen(_openLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final t = NotificationUi.instance.takeLaunchTap();
       if (t != null) _open(t);
+      final link = await ContactLinks.instance.initial();
+      if (link != null) await _openLink(link);
     });
   }
 
@@ -88,7 +101,7 @@ class _RootState extends ConsumerState<_Root> {
     if (nav == null || cfg.server(serverId) == null) return;
     nav.popUntil((r) => r.isFirst);
     unawaited(nav.push(MaterialPageRoute<void>(
-      builder: (_) => ConversationsPage(serverId: serverId),
+      builder: (_) => ServerHomePage(serverId: serverId),
     )));
     if (conv != null) {
       unawaited(nav.push(MaterialPageRoute<void>(
@@ -97,8 +110,44 @@ class _RootState extends ConsumerState<_Root> {
     }
   }
 
+  /// A meshcore:// link from another app: shown for confirmation, then added
+  /// on the server the user picks.
+  Future<void> _openLink(String link) async {
+    final cfg = await ref.read(configProvider.future);
+    final nav = navigatorKey.currentState;
+    final ctx = navigatorKey.currentContext;
+    if (nav == null || ctx == null || !ctx.mounted) return;
+    final l10n = AppLocalizations.of(ctx);
+    final invite = ContactInvite.parse(link);
+    if (invite == null) {
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
+      return;
+    }
+    final servers = cfg.servers.where((s) => s.active).toList();
+    if (servers.isEmpty) return;
+    var id = servers.first.id;
+    if (servers.length > 1) {
+      final picked = await showDialog<String>(
+        context: ctx,
+        builder: (d) => SimpleDialog(
+          title: Text(l10n.pickServer),
+          children: [
+            for (final s in servers)
+              SimpleDialogOption(onPressed: () => Navigator.pop(d, s.id), child: Text(s.name)),
+          ],
+        ),
+      );
+      if (picked == null) return;
+      id = picked;
+    }
+    final c2 = navigatorKey.currentContext;
+    if (c2 == null || !c2.mounted) return;
+    await confirmAddContact(c2, ref, id, invite);
+  }
+
   @override
   void dispose() {
+    _links?.cancel();
     _life.dispose();
     _revoked?.cancel();
     _taps?.cancel();

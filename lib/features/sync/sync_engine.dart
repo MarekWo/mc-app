@@ -39,6 +39,7 @@ class SyncEngine {
     this.pageLimit = 500,
     this.prefetchConversations = 20,
     this.maxPages = 200,
+    this.maxContactReads = 50,
   });
 
   final DataDb db;
@@ -54,6 +55,9 @@ class SyncEngine {
 
   /// Safety stop for one run.
   final int maxPages;
+
+  /// More changed contacts in one page than this: read all of them.
+  final int maxContactReads;
 
   final _log = Log('sync');
   Future<SyncOutcome>? _running;
@@ -133,9 +137,21 @@ class SyncEngine {
   Future<void> _apply(SyncPage page) async {
     final ids = <String>{};
     final cleared = <String>{};
+    final contactKeys = <String>{};
+    var allContacts = false;
     var conversationsDirty = false;
     for (final e in page.events) {
       switch (e.type) {
+        case 'contact.changed' || 'contact.deleted':
+          if (e.id == '*') {
+            allContacts = true;
+          } else {
+            contactKeys.add(e.id.toLowerCase());
+          }
+          conversationsDirty = true;
+        case 'contacts.changed':
+          allContacts = true;
+          conversationsDirty = true;
         case 'message.added' || 'message.updated':
           final id = messageIdOf(e);
           if (id != null) ids.add(id);
@@ -167,7 +183,31 @@ class SyncEngine {
       refill.addAll(p.messages.map(messageRow).nonNulls);
     }
     final convs = conversationsDirty ? await api.conversations() : null;
+    // Contacts only once they were loaded (the contacts screen or the map).
+    List<ContactsCompanion>? allContactRows;
+    final changedContacts = <ContactsCompanion>[];
+    final goneContacts = <String>[];
+    if ((allContacts || contactKeys.isNotEmpty) && await db.contactsLoaded()) {
+      if (allContacts || contactKeys.length > maxContactReads) {
+        allContactRows = await loadAllContacts(api);
+      } else {
+        for (final k in contactKeys) {
+          final c = await api.contact(k);
+          if (c == null) {
+            goneContacts.add(k);
+          } else {
+            changedContacts.add(contactRow(c));
+          }
+        }
+      }
+    }
     await db.transaction(() async {
+      if (allContactRows != null) {
+        await db.replaceContacts(allContactRows);
+      } else {
+        await db.upsertContacts(changedContacts);
+        await db.deleteContacts(goneContacts);
+      }
       for (final c in cleared) {
         await db.deleteMessagesOf(c);
       }
@@ -185,6 +225,42 @@ class SyncEngine {
     await db.upsertMessages(page.messages.map(messageRow).nonNulls.toList());
   }
 }
+
+/// Every contact of the server, as rows.
+Future<List<ContactsCompanion>> loadAllContacts(SyncSource api) async {
+  final rows = <ContactsCompanion>[];
+  String? after;
+  for (var i = 0; i < 100; i++) {
+    final page = await api.contacts(after: after);
+    rows.addAll(page.contacts.map(contactRow));
+    if (!page.hasMore || page.contacts.isEmpty) break;
+    after = page.contacts.last.publicKey;
+  }
+  return rows;
+}
+
+ContactsCompanion contactRow(Contact c) => ContactsCompanion.insert(
+      publicKey: c.publicKey.toLowerCase(),
+      name: c.name,
+      type: c.type,
+      flags: Value(c.flags),
+      lastSeen: Value(c.lastSeen),
+      lastAdvert: Value(c.lastAdvert),
+      firstSeen: Value(c.firstSeen),
+      lat: Value(c.lat?.toDouble()),
+      lon: Value(c.lon?.toDouble()),
+      path: Value(c.path),
+      outPathLen: Value(c.outPathLen),
+      hashSize: Value(c.hashSize),
+      onDevice: Value(c.onDevice),
+      pending: Value(c.pending),
+      blocked: Value(c.blocked),
+      ignored: Value(c.ignored),
+      isProtected: Value(c.protected),
+      noAutoFlood: Value(c.noAutoFlood),
+      source: Value(c.source_),
+      conversation: Value(c.conversation),
+    );
 
 /// `cm:<n>` / `dm:<n>` of a message event, or null.
 String? messageIdOf(SyncEvent e) {

@@ -16,6 +16,7 @@ import 'features/servers/server_config.dart';
 import 'features/servers/wrapper_import.dart';
 import 'features/sync/db/data_db.dart';
 import 'features/sync/remote_backend.dart';
+import 'features/sync/manage_source.dart';
 import 'features/sync/server_session.dart';
 import 'features/sync/sync_source.dart';
 
@@ -76,6 +77,8 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
 
   Future<void> setDiagnosticLog(bool on) => _update((c) => c.copyWith(diagnosticLog: on));
 
+  Future<void> setTheme(String theme) => _update((c) => c.copyWith(theme: theme));
+
   /// The offer of the old app's addresses is done (used up or dismissed).
   Future<void> finishWrapperImport() async {
     await _update((c) => c.copyWith(wrapperImportDone: true));
@@ -134,6 +137,7 @@ class SessionRegistry {
       dataDir: dir,
       source: RemoteSyncSource(api),
       writes: RemoteWriteSource(api),
+      manage: RemoteManageSource(api),
       sink: _ref.read(configProvider.notifier),
       lastRadio: server.lastRadio,
       openDb: DataDb.open,
@@ -229,4 +233,39 @@ final wrapperOffersProvider = FutureProvider<List<WrapperServer>>((ref) async {
     unawaited(ref.read(configProvider.notifier).finishWrapperImport());
   }
   return offers;
+});
+
+// ---- stage 4.4: contacts, rooms, map
+
+final contactsProvider = StreamProvider.family<List<Contact>, String>((ref, serverId) async* {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  yield* backend.watchContacts();
+});
+
+final contactProvider = StreamProvider.family<Contact?, (String, String)>((ref, key) async* {
+  final backend = await ref.watch(backendProvider(key.$1).future);
+  yield* backend.watchContact(key.$2);
+});
+
+final roleProvider = FutureProvider.family<DeviceRole, String>((ref, serverId) async {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  return backend.role();
+});
+
+final ownRadioProvider = FutureProvider.family<OwnRadio?, String>((ref, serverId) async {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  return backend.ownRadio();
+});
+
+final roomsProvider = FutureProvider.autoDispose.family<List<RoomInfo>, String>((ref, serverId) async {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  // Room state follows the conversations (login, can_post): read again when they change.
+  ref.watch(conversationsProvider(serverId));
+  return backend.rooms();
+});
+
+final pendingProvider =
+    FutureProvider.autoDispose.family<List<PendingContact>, String>((ref, serverId) async {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  return backend.pendingContacts();
 });

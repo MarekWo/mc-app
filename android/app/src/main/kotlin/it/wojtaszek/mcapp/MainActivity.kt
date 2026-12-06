@@ -1,8 +1,16 @@
 package it.wojtaszek.mcapp
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
 import android.os.Build
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -26,6 +34,118 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCATION_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "current") currentLocation(result) else result.notImplemented()
+            }
+        linkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINK_CHANNEL).also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // The link the app was started with (cold start), once.
+                    "initial" -> {
+                        result.success(initialLink)
+                        initialLink = null
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+        initialLink = meshcoreLink(intent)
+    }
+
+    // ---- meshcore:// links (contacts shared from other apps or the camera)
+
+    private var linkChannel: MethodChannel? = null
+    private var initialLink: String? = null
+
+    private fun meshcoreLink(i: Intent?): String? {
+        if (i?.action != Intent.ACTION_VIEW) return null
+        val data = i.dataString ?: return null
+        return if (data.startsWith("meshcore:", ignoreCase = true)) data else null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = meshcoreLink(intent) ?: return
+        linkChannel?.invokeMethod("link", link)
+    }
+
+    // ---- phone position (LocationManager, no Google Play services)
+
+    private var pendingLocation: MethodChannel.Result? = null
+
+    private fun hasLocationPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun currentLocation(result: MethodChannel.Result) {
+        if (hasLocationPermission()) {
+            readLocation(result)
+            return
+        }
+        if (pendingLocation != null) {
+            result.error("busy", "a request is open", null)
+            return
+        }
+        pendingLocation = result
+        requestPermissions(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            LOCATION_REQUEST,
+        )
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != LOCATION_REQUEST) return
+        val r = pendingLocation ?: return
+        pendingLocation = null
+        if (hasLocationPermission()) readLocation(r) else r.success(mapOf("error" to "denied"))
+    }
+
+    @Suppress("MissingPermission", "DEPRECATION")
+    private fun readLocation(result: MethodChannel.Result) {
+        val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        if (lm == null) {
+            result.success(mapOf("error" to "unavailable"))
+            return
+        }
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        // A fix of the last two minutes is good enough to centre a map.
+        val recent = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time < 120_000 }
+            .maxByOrNull { it.time }
+        if (recent != null) {
+            result.success(mapOf("lat" to recent.latitude, "lon" to recent.longitude))
+            return
+        }
+        val provider = providers.firstOrNull()
+        if (provider == null) {
+            result.success(mapOf("error" to "unavailable"))
+            return
+        }
+        var done = false
+        val handler = Handler(Looper.getMainLooper())
+        fun finish(loc: Location?) {
+            if (done) return
+            done = true
+            if (loc == null) {
+                result.success(mapOf("error" to "unavailable"))
+            } else {
+                result.success(mapOf("lat" to loc.latitude, "lon" to loc.longitude))
+            }
+        }
+        val cancel = CancellationSignal()
+        handler.postDelayed({
+            cancel.cancel()
+            // Nothing new in time: an older fix is better than none.
+            finish(providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time })
+        }, 20_000)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            lm.getCurrentLocation(provider, cancel, mainExecutor) { finish(it) }
+        } else {
+            lm.requestSingleUpdate(provider, { finish(it) }, Looper.getMainLooper())
+        }
     }
 
     /**
@@ -84,6 +204,9 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val WRAPPER_CHANNEL = "mc_app/wrapper"
+        private const val LOCATION_CHANNEL = "mc_app/location"
+        private const val LINK_CHANNEL = "mc_app/links"
+        private const val LOCATION_REQUEST = 4401
         // Keys of mc-webui android/src MainActivity (branch dev).
         private const val WRAPPER_PREFS = "MC_PREFS"
         private const val KEY_URL = "SERVER_URL"
