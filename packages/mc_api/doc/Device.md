@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **createdAt** | **int** | Unix seconds | 
 **id** | **int** |  | 
-**lastSeenAt** | **int** |  | 
+**lastSeenAt** | **int** | Unix seconds (updated at most every few minutes) | 
 **lastSeenIp** | **String** |  | 
 **name** | **String** |  | 
 **notifyEnabled** | **bool** | Notifications for this device (R17) | 

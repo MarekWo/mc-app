@@ -47,6 +47,7 @@ class RepeaterLoginResult {
 
 
 
+      /// Unix seconds (server clock)
   @JsonKey(
     
     name: r'logged_in_at',

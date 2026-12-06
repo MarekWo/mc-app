@@ -109,7 +109,7 @@ Map<String, dynamic> _$RepeaterSettingReadToJson(
 };
 
 const _$RepeaterSettingReadStatusEnumEnumMap = {
-  RepeaterSettingReadStatusEnum.valueRead: 'value',
+  RepeaterSettingReadStatusEnum.hasValue: 'value',
   RepeaterSettingReadStatusEnum.unsupported: 'unsupported',
   RepeaterSettingReadStatusEnum.failed: 'failed',
   RepeaterSettingReadStatusEnum.unknownDefaultOpenApi:

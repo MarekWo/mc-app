@@ -12,7 +12,7 @@ Name | Type | Description | Notes
 **createdAt** | **num** | Unix seconds | 
 **error** | **String** |  | 
 **errorType** | **String** | Exception class name, e.g. RadioTimeout | 
-**finishedAt** | **num** |  | 
+**finishedAt** | **num** | Unix seconds; null while running | 
 **id** | **String** |  | 
 **info** | [**OperationProgressInfo**](OperationProgressInfo.md) |  | 
 **kind** | **String** |  | 

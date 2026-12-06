@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **deviceId** | **int** |  | 
 **deviceName** | **String** |  | 
-**expiresAt** | **int** |  | 
+**expiresAt** | **int** | Unix seconds | 
 **role** | **String** |  | 
 **state** | **String** |  | 
 

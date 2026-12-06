@@ -85,6 +85,7 @@ class Contact {
 
 
 
+      /// Unix seconds (server clock)
   @JsonKey(
     
     name: r'first_seen',
@@ -147,6 +148,7 @@ class Contact {
 
 
 
+      /// Unix seconds (server clock)
   @JsonKey(
     
     name: r'last_seen',

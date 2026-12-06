@@ -55,6 +55,7 @@ class PairingState {
 
 
 
+      /// Unix seconds
   @JsonKey(
     
     name: r'expires_at',

@@ -91,6 +91,7 @@ class OperationWithResult {
 
 
 
+      /// Unix seconds; null while running
   @JsonKey(
     
     name: r'finished_at',

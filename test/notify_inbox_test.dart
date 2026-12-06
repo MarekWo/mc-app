@@ -146,7 +146,8 @@ void main() {
     final b = inbox();
     await b.init(owesNothing: true);
     expect(b.pendingSince, isNull);
-    expect(b.resumeCursor, 'r.1');
+    // From the head: a notify-mode resume would replay the off period.
+    expect(b.resumeCursor, isNull);
     await b.onLive('r.9');
     expect(fetches, isEmpty);
   });
@@ -199,6 +200,52 @@ void main() {
     }
     await run;
     expect(slow.pendingSince, 'r.4');
+  });
+
+  group('notify mode', () {
+    test('the socket replay pays the debt: no /notifications fetch', () async {
+      final i = inbox();
+      await i.init();
+      await i.onLiveNotify('n.1', null);
+      i.onCursor('n.2');
+      await i.onLinkLost();
+      expect(i.pendingSince, 'n.2');
+      expect(i.resumeCursor, 'n.2');
+      // reconnect resumes from n.2; replayed alerts come as frames
+      await i.handle(NotifyFrame.fromJson(frame('dm:7')), live: false);
+      i.onCursor('n.3');
+      await i.onLiveNotify('n.3', 'n.2');
+      expect(i.pendingSince, isNull);
+      expect(fetches, isEmpty);
+      expect(posted, ['dm:7 backlog']);
+    });
+
+    test('an older debt (failed catch-up before) is still fetched', () async {
+      final i = inbox();
+      await i.init();
+      await i.onLive('r.1');
+      await i.onLinkLost();
+      failFetch = true;
+      await i.onLive('r.5'); // full mode, catch-up fails: r.1 stays owed
+      expect(i.pendingSince, 'r.1');
+      failFetch = false;
+      pages['r.1'] = page(['dm:3'], cursor: 'r.5');
+      await i.onLiveNotify('n.6', 'r.5');
+      expect(fetches.last, 'r.1');
+      expect(posted, ['dm:3 backlog']);
+      expect(i.pendingSince, isNull);
+    });
+
+    test('switched back on by the user: resume from the head (no replay of the off period)', () async {
+      final a = inbox();
+      await a.init();
+      await a.onLiveNotify('n.1', null);
+      await a.dispose();
+      final b = inbox();
+      await b.init(owesNothing: true);
+      expect(b.resumeCursor, isNull);
+      expect(b.pendingSince, isNull);
+    });
   });
 
   test('prune keeps the newest ids', () async {

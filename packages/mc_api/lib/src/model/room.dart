@@ -96,7 +96,7 @@ class Room {
 
 
 
-      /// Owners only
+      /// Unix seconds. Owners only
   @JsonKey(
     
     name: r'last_login_at',

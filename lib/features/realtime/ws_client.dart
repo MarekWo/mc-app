@@ -11,6 +11,13 @@
 // - when the network comes back: connect at once instead of waiting out the
 //   backoff (4.1 measured 53 s of needless waiting);
 // - close 4001: the token was revoked: stop, do not retry with it.
+//
+// Notify-only mode (api_revision 3, feature ws.notify_mode): the resume asks
+// for `mode: notify`; the server then sends only alerts (each with its own
+// notification cursor), caught_up, pong (with a cursor) and progress + 4008
+// when far behind. 4010: a newer notify socket of this device took over, so
+// this one stops. A server without the mode streams everything; caught_up
+// then lacks `"mode": "notify"` and [WsClient.notifyActive] stays false.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -51,7 +58,19 @@ class _IoConnection implements WsConnection {
   String? get closeReason => _ws.closeReason;
 }
 
-enum WsState { idle, connecting, replaying, live, waiting, authRevoked, stopped }
+enum WsState {
+  idle,
+  connecting,
+  replaying,
+  live,
+  waiting,
+  authRevoked,
+  stopped,
+
+  /// Close 4010: a newer notify socket of the same device took over. Not
+  /// retried (only [WsClient.reconnectNow] revives it).
+  replaced,
+}
 
 /// Things the client reports. Handlers run synchronously on the client's zone.
 abstract class WsListener {
@@ -69,8 +88,12 @@ abstract class WsListener {
   /// The cursor could not be continued: keep [cursor], re-read resources.
   void onResync(String cursor, String? reason, String? radio) {}
 
-  /// A live notify frame (NotifyFrame body).
-  void onNotify(Map<String, dynamic> notify) {}
+  /// A notify frame (NotifyFrame body). [replay]: it came before caught_up
+  /// (notify mode replays the alerts missed since the resume cursor).
+  void onNotify(Map<String, dynamic> notify, {required bool replay}) {}
+
+  /// Notify mode: alerts were sent up to [cursor] (pong, progress).
+  void onNotifyCursor(String cursor) {}
 
   /// The socket went away after being live (the caller fetches what it may
   /// have missed: /notifications, /sync).
@@ -112,6 +135,8 @@ class WsClient {
     int Function()? monoMs,
     Random? random,
     this.timing = const WsTiming(),
+    this.notifyMode = false,
+    this.serverPingInterval,
   })  : _connector = connector ?? ioConnector,
         _wall = wallClock ?? DateTime.now,
         _mono = monoMs ?? _defaultMono,
@@ -129,6 +154,14 @@ class WsClient {
   final String? Function() cursor;
   final WsListener listener;
   final WsTiming timing;
+
+  /// Ask for the notify-only stream (alerts only).
+  final bool notifyMode;
+
+  /// Seconds between the server's protocol pings, asked for in notify mode
+  /// (honoured for device tokens only). The client's own JSON ping
+  /// ([WsTiming.pingEvery]) keeps proxies with an idle timeout open.
+  final int? serverPingInterval;
 
   final WsConnector _connector;
   final DateTime Function() _wall;
@@ -148,8 +181,20 @@ class WsClient {
   int? _pingMono;
   DateTime _lastPingSent = DateTime.fromMillisecondsSinceEpoch(0);
   String? _lastCursor;
+  String? _resumedFrom;
+  bool _notifyActive = false;
+  int? _effectivePing;
 
   WsState get state => _state;
+
+  /// The server confirmed notify mode on this connection (caught_up).
+  bool get notifyActive => _notifyActive;
+
+  /// The cursor the current connection resumed from.
+  String? get resumedFrom => _resumedFrom;
+
+  /// The server's ping interval in seconds, as caught_up said (notify mode).
+  int? get effectivePingInterval => _effectivePing;
   int get attempt => _attempt;
 
   /// Last cursor seen on this socket (events, caught_up, resync_required).
@@ -173,7 +218,7 @@ class WsClient {
   void setNetworkAvailable(bool up) {
     final wasUp = _networkUp;
     _networkUp = up;
-    if (_state == WsState.stopped || _state == WsState.authRevoked) return;
+    if (_isFinal) return;
     if (up && !wasUp) {
       _attempt = 0;
       if (_state == WsState.waiting) {
@@ -192,6 +237,10 @@ class WsClient {
   /// Force a fresh connection (the user tapped reconnect).
   void reconnectNow() {
     if (_state == WsState.stopped || _state == WsState.authRevoked) return;
+    if (_state == WsState.replaced) {
+      _ticker?.cancel();
+      _ticker = Timer.periodic(timing.tick, (_) => _tick());
+    }
     _attempt = 0;
     _retryTimer?.cancel();
     _drop('manual', retry: false);
@@ -201,7 +250,7 @@ class WsClient {
   // ---------------------------------------------------------------- connect
 
   Future<void> _connect() async {
-    if (_state == WsState.stopped || _state == WsState.authRevoked) return;
+    if (_isFinal) return;
     if (_state == WsState.connecting || _state == WsState.replaying) return;
     if (!_networkUp) {
       _setState(WsState.waiting);
@@ -209,6 +258,7 @@ class WsClient {
     }
     final gen = ++_gen;
     _attempt++;
+    _notifyActive = false;
     _connectStart = _wall();
     _setState(WsState.connecting);
     try {
@@ -243,7 +293,13 @@ class WsClient {
       case 'ready':
         _setState(WsState.replaying);
         listener.onReady(f['role'] as String?, f['radio'] as String?);
-        _conn?.add(jsonEncode({'type': 'resume', 'cursor': cursor()}));
+        _resumedFrom = cursor();
+        _conn?.add(jsonEncode({
+          'type': 'resume',
+          'cursor': _resumedFrom,
+          if (notifyMode) 'mode': 'notify',
+          if (notifyMode && serverPingInterval != null) 'ping_interval': serverPingInterval,
+        }));
       case 'resync_required':
         final c = f['cursor'] as String?;
         if (c != null) {
@@ -259,6 +315,9 @@ class WsClient {
       case 'caught_up':
         final c = f['cursor'] as String?;
         if (c != null) _lastCursor = c;
+        _notifyActive = notifyMode && f['mode'] == 'notify';
+        final pi = f['ping_interval'];
+        _effectivePing = pi is int ? pi : null;
         _attempt = 0;
         _pingWall = null;
         _lastPingSent = _wall();
@@ -266,10 +325,25 @@ class WsClient {
         if (c != null) listener.onCaughtUp(c);
       case 'notify':
         final n = (f['notify'] as Map?)?.cast<String, dynamic>();
-        if (n != null) listener.onNotify(n);
+        if (n == null) return;
+        final c = n['cursor'];
+        if (c is String && notifyMode) _lastCursor = c;
+        listener.onNotify(n, replay: _state != WsState.live);
       case 'pong':
         _pingWall = null;
         _pingMono = null;
+        final c = f['cursor'];
+        if (c is String && _notifyActive) {
+          _lastCursor = c;
+          listener.onNotifyCursor(c);
+        }
+      case 'progress':
+        // Notify mode, far behind: the alerts up to here came; 4008 follows.
+        final c = f['cursor'];
+        if (c is String && notifyMode) {
+          _lastCursor = c;
+          listener.onNotifyCursor(c);
+        }
       default:
         break; // device_status, operation*, error, unknown types: ignored here
     }
@@ -283,6 +357,12 @@ class WsClient {
     if (code == 4001) {
       _ticker?.cancel();
       _setState(WsState.authRevoked);
+      return;
+    }
+    if (code == 4010) {
+      _ticker?.cancel();
+      _retryTimer?.cancel();
+      _setState(WsState.replaced);
       return;
     }
     if (code == 4008 || code == 4009) {
@@ -330,8 +410,11 @@ class WsClient {
     return Duration(milliseconds: ms);
   }
 
+  bool get _isFinal =>
+      _state == WsState.stopped || _state == WsState.authRevoked || _state == WsState.replaced;
+
   void _scheduleRetry() {
-    if (_state == WsState.stopped || _state == WsState.authRevoked) return;
+    if (_isFinal) return;
     _setState(WsState.waiting);
     _retryTimer?.cancel();
     if (!_networkUp) return; // setNetworkAvailable(true) connects

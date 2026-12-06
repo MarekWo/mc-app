@@ -1,7 +1,12 @@
 // The foreground-service isolate (flutter_foreground_task, service type
 // remoteMessaging). It runs while the in-app notifications switch is on, also
 // with no UI (started at boot). It holds one socket per paired server and
-// shows alerts; the UI isolate does the data sync (see RealtimeHints).
+// shows alerts; the UI isolate does the data sync with its own socket while
+// it is in the foreground (ServerSession).
+//
+// The socket asks for the notify-only stream (api_revision 3): alerts with
+// their own cursor, no sync events, a server ping every [serverPing] s. A
+// server without the mode streams everything (the 4.3 behaviour).
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
@@ -55,7 +60,17 @@ abstract final class ServiceMsg {
   /// UI -> service: {'visible': 'serverId|conversation'} on screen now,
   /// '' when none. No alert is shown for it.
   static const visible = 'visible';
+
+  /// UI -> service: {'read': 'serverId|conversation'}: read on some client
+  /// (the UI's own socket saw read_marker.moved). Its alert goes.
+  static const read = 'read';
 }
+
+/// Seconds between the server's protocol pings on the notify socket. Below
+/// the 90 s idle timeout of the test server's proxy: the server's ping (and
+/// the pong dart:io sends at once) keeps the tunnel open even when Doze
+/// delays the app's own ping timer.
+const serverPing = 60;
 
 class McTaskHandler extends TaskHandler {
   final _log = Log('svc');
@@ -70,6 +85,7 @@ class McTaskHandler extends TaskHandler {
   bool _networkUp = true;
   bool _freshStart = false;
   String _visible = '';
+  final _lastReconcile = <String, DateTime>{};
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
@@ -154,6 +170,9 @@ class McTaskHandler extends TaskHandler {
             return;
           }
           await _poster.show(s.id, s.name, frame, live: live);
+          // Awake anyway: drop the alerts of conversations read elsewhere
+          // (notify mode does not send read markers).
+          if (live) _reconcileSoon(s.id, api);
         },
       );
       await inbox.init(owesNothing: _freshStart);
@@ -166,12 +185,15 @@ class McTaskHandler extends TaskHandler {
           token: token,
           cursor: () => l.inbox.resumeCursor,
           listener: l,
+          notifyMode: true,
+          serverPingInterval: serverPing,
         ),
         onSyncHint: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.hint: id}),
         onAuthRevoked: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.revoked: id}),
         onStateChanged: _updateNotice,
         onRead: (id, conv) => _poster.clear(id, conv),
         onLogRestart: (id) => _reconcileRead(id, api),
+        onLiveAgain: (id) => _reconcileSoon(id, api),
       );
       link.client.setNetworkAvailable(_networkUp);
       _links[s.id] = link;
@@ -180,13 +202,24 @@ class McTaskHandler extends TaskHandler {
     _updateNotice();
   }
 
+  /// [_reconcileRead] at most once a minute per server.
+  void _reconcileSoon(String serverId, McApi api) {
+    final now = DateTime.now();
+    final last = _lastReconcile[serverId];
+    if (last != null && now.difference(last) < const Duration(minutes: 1)) return;
+    _lastReconcile[serverId] = now;
+    _reconcileRead(serverId, api);
+  }
+
   /// After a resync the read markers may have moved without events: drop
   /// the alerts of conversations with nothing unread.
   Future<void> _reconcileRead(String serverId, McApi api) async {
     try {
+      final shown = (await _poster.shownConversations(serverId)).toSet();
+      if (shown.isEmpty) return;
       final convs = (await api.getConversationsApi().listConversations()).data!.conversations;
       for (final c in convs) {
-        if (c.unreadCount == 0) await _poster.clear(serverId, c.id);
+        if (c.unreadCount == 0 && shown.contains(c.id)) await _poster.clear(serverId, c.id);
       }
     } catch (e) {
       _log.i('reconcile_failed', {'err': e.runtimeType});
@@ -208,6 +241,11 @@ class McTaskHandler extends TaskHandler {
     if (data is Map && data[ServiceMsg.visible] is String) {
       _visible = data[ServiceMsg.visible] as String;
       final p = parseNotificationPayload(_visible);
+      if (p != null && p.$2 != null) _poster.clear(p.$1, p.$2!);
+      return;
+    }
+    if (data is Map && data[ServiceMsg.read] is String) {
+      final p = parseNotificationPayload(data[ServiceMsg.read] as String);
       if (p != null && p.$2 != null) _poster.clear(p.$1, p.$2!);
       return;
     }

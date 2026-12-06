@@ -52,6 +52,9 @@ class Recorder extends WsListener {
   final lost = <int?>[];
   final catchUp = <int>[];
   final resyncs = <String>[];
+  final notifyCursors = <String>[];
+  @override
+  void onNotifyCursor(String cursor) => notifyCursors.add(cursor);
 
   @override
   void onState(WsState state) => states.add(state);
@@ -61,7 +64,8 @@ class Recorder extends WsListener {
   @override
   void onCaughtUp(String cursor) => caughtUp.add(cursor);
   @override
-  void onNotify(Map<String, dynamic> notify) => notifies.add(notify);
+  void onNotify(Map<String, dynamic> notify, {required bool replay}) =>
+      notifies.add({...notify, if (replay) '_replay': true});
   @override
   void onLinkLost({required int? code}) => lost.add(code);
   @override
@@ -87,7 +91,7 @@ void main() {
   late bool failConnect;
   String? cursor;
 
-  WsClient build(FakeAsync fa) {
+  WsClient build(FakeAsync fa, {bool notify = false}) {
     conns = [];
     handshakes = [];
     rec = Recorder();
@@ -102,6 +106,8 @@ void main() {
       random: _Mid(),
       wallClock: () => DateTime.fromMillisecondsSinceEpoch(0).add(fa.elapsed),
       monoMs: () => fa.elapsed.inMilliseconds,
+      notifyMode: notify,
+      serverPingInterval: notify ? 60 : null,
       connector: (uri, headers) async {
         handshakes.add(headers);
         if (failConnect) throw StateError('refused');
@@ -310,6 +316,125 @@ void main() {
       expect(rec.notifies.single['message'], 'dm:1');
       ws.stop();
       fa.flushMicrotasks();
+    });
+  });
+
+  group('notify mode (api_revision 3)', () {
+    test('resume asks for notify mode; replayed alerts are marked; caught_up confirms', () {
+      fakeAsync((fa) {
+        final ws = build(fa, notify: true)..start();
+        fa.flushMicrotasks();
+        final c = conns.single;
+        c.frame({'type': 'ready', 'role': 'owner'});
+        fa.flushMicrotasks();
+        expect(c.sent[1], {'type': 'resume', 'cursor': 'r.5', 'mode': 'notify', 'ping_interval': 60});
+        c.frame({'type': 'notify', 'notify': {'message': 'dm:1', 'cursor': 'n.1'}});
+        c.frame({'type': 'caught_up', 'cursor': 'n.2', 'mode': 'notify', 'ping_interval': 60});
+        c.frame({'type': 'notify', 'notify': {'message': 'dm:2', 'cursor': 'n.3'}});
+        fa.flushMicrotasks();
+        expect(ws.notifyActive, isTrue);
+        expect(ws.effectivePingInterval, 60);
+        expect(ws.resumedFrom, 'r.5');
+        expect(rec.notifies.map((n) => '${n['message']}${n['_replay'] == true ? ' replay' : ''}'),
+            ['dm:1 replay', 'dm:2']);
+        expect(ws.lastCursor, 'n.3');
+        ws.stop();
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('an older server ignores the mode: caught_up without it -> full mode', () {
+      fakeAsync((fa) {
+        final ws = build(fa, notify: true)..start();
+        fa.flushMicrotasks();
+        final c = conns.single;
+        c.frame({'type': 'ready'});
+        c.frame({'type': 'event', 'event': {'type': 'message.added', 'cursor': 'r.6'}});
+        c.frame({'type': 'caught_up', 'cursor': 'r.6'});
+        c.frame({'type': 'pong', 'cursor': 'r.6'});
+        fa.flushMicrotasks();
+        expect(ws.notifyActive, isFalse);
+        expect(rec.events, ['r.6 replay']);
+        expect(rec.notifyCursors, isEmpty);
+        ws.stop();
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('pong and progress carry the notify cursor; 4008 after progress resumes from it', () {
+      fakeAsync((fa) {
+        final ws = build(fa, notify: true)..start();
+        fa.flushMicrotasks();
+        var c = conns.single;
+        c.frame({'type': 'ready'});
+        c.frame({'type': 'caught_up', 'cursor': 'n.2', 'mode': 'notify'});
+        c.frame({'type': 'pong', 'cursor': 'n.4'});
+        fa.flushMicrotasks();
+        expect(rec.notifyCursors, ['n.4']);
+        // far behind on the next connect
+        c.serverClose(null);
+        fa.flushMicrotasks();
+        fa.elapse(const Duration(seconds: 1));
+        c = conns.last;
+        c.frame({'type': 'ready'});
+        c.frame({'type': 'notify', 'notify': {'message': 'dm:9', 'cursor': 'n.8'}});
+        c.frame({'type': 'progress', 'cursor': 'n.10'});
+        c.serverClose(4008);
+        fa.flushMicrotasks();
+        expect(rec.notifyCursors, ['n.4', 'n.10']);
+        expect(ws.lastCursor, 'n.10');
+        expect(rec.catchUp, [4008]);
+        fa.elapse(const Duration(seconds: 1));
+        expect(conns.length, 3);
+        ws.stop();
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('close 4010: replaced by a newer socket, no reconnect, not even on network return', () {
+      fakeAsync((fa) {
+        final ws = build(fa, notify: true)..start();
+        fa.flushMicrotasks();
+        goLive(fa, conns.single);
+        conns.single.serverClose(4010);
+        fa.flushMicrotasks();
+        ws.setNetworkAvailable(false);
+        ws.setNetworkAvailable(true);
+        fa.elapse(const Duration(minutes: 10));
+        expect(ws.state, WsState.replaced);
+        expect(conns.length, 1);
+        // an explicit reconnect revives it
+        ws.reconnectNow();
+        fa.flushMicrotasks();
+        expect(conns.length, 2);
+        ws.stop();
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('the app ping still goes at most 75 s apart (below the 90 s proxy timeout)', () {
+      fakeAsync((fa) {
+        final ws = build(fa, notify: true)..start();
+        fa.flushMicrotasks();
+        final c = conns.single;
+        c.frame({'type': 'ready'});
+        c.frame({'type': 'caught_up', 'cursor': 'n.1', 'mode': 'notify'});
+        fa.flushMicrotasks();
+        final pings = <Duration>[];
+        for (var i = 0; i < 20; i++) {
+          fa.elapse(const Duration(seconds: 5));
+          final n = c.sent.where((f) => f['type'] == 'ping').length;
+          if (n > pings.length) {
+            pings.add(fa.elapsed);
+            c.frame({'type': 'pong', 'cursor': 'n.1'});
+            fa.flushMicrotasks();
+          }
+        }
+        expect(pings, isNotEmpty);
+        expect(pings.first, lessThanOrEqualTo(const Duration(seconds: 75)));
+        ws.stop();
+        fa.flushMicrotasks();
+      });
     });
   });
 

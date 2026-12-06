@@ -12,7 +12,7 @@ Name | Type | Description | Notes
 **canPost** | **bool** | The caller may post now | 
 **conversation** | **String** | d:<public key>: its posts | 
 **hasPassword** | **bool** | Owners only: a password is saved | [optional] 
-**lastLoginAt** | **int** | Owners only | [optional] 
+**lastLoginAt** | **int** | Unix seconds. Owners only | [optional] 
 **lastLoginRole** | **String** | Owners only | [optional] 
 **muted** | **bool** | Owners only: posts do not notify | [optional] 
 **name** | **String** |  | 

@@ -60,7 +60,9 @@ class NotifyInbox {
   /// caught up (no burst of old alerts).
   Future<void> init({bool owesNothing = false}) async {
     final s = await store.load(serverId);
-    _liveCursor = s.liveCursor;
+    // owesNothing: resume from the head too, or a notify-mode socket would
+    // replay the alerts of the time they were off.
+    _liveCursor = owesNothing ? null : s.liveCursor;
     _pending = owesNothing ? null : (s.pendingSince ?? s.liveCursor);
     await _save();
   }
@@ -79,6 +81,22 @@ class NotifyInbox {
     _live = true;
     _liveCursor = cursor;
     _saveSoon();
+    return catchUp();
+  }
+
+  /// The socket is live again in notify mode. Its resume from [resumedFrom]
+  /// replayed the missed alerts already, so what was owed from that point is
+  /// paid; an older debt (a catch-up that failed before) is fetched.
+  Future<void> onLiveNotify(String cursor, String? resumedFrom) async {
+    _live = true;
+    _liveCursor = cursor;
+    if (_pending == null || _pending == resumedFrom) {
+      _pending = null;
+      _lostDuringCatchUp = null;
+      await _save();
+      return;
+    }
+    await _save();
     return catchUp();
   }
 

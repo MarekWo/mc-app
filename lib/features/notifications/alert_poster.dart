@@ -20,6 +20,9 @@ abstract interface class AlertPoster {
 
   /// The server was removed or re-paired: remove all of its notifications.
   Future<void> clearServer(String serverId);
+
+  /// Conversations of [serverId] with a notification shown.
+  Future<List<String>> shownConversations(String serverId);
 }
 
 /// Notification id of a conversation on a server. Deterministic across
@@ -153,13 +156,17 @@ class LocalAlertPoster implements AlertPoster {
   }
 
   @override
-  Future<void> clearServer(String serverId) async {
-    try {
-      final rows = await (_db.selectOnly(_db.recentAlerts, distinct: true)
+  Future<List<String>> shownConversations(String serverId) =>
+      (_db.selectOnly(_db.recentAlerts, distinct: true)
             ..addColumns([_db.recentAlerts.conversation])
             ..where(_db.recentAlerts.serverId.equals(serverId)))
           .map((r) => r.read(_db.recentAlerts.conversation)!)
           .get();
+
+  @override
+  Future<void> clearServer(String serverId) async {
+    try {
+      final rows = await shownConversations(serverId);
       for (final c in rows) {
         await _plugin.cancel(id: notificationIdFor(serverId, c));
       }

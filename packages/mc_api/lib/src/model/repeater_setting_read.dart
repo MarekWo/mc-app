@@ -40,7 +40,7 @@ class RepeaterSettingRead {
 
 
 
-      /// unsupported: this firmware or board does not have it
+      /// value: read, see value; unsupported: this firmware or board does not have it; failed: see error. Code generators: the wire string value stays; x-enum-varnames names its constant hasValue
   @JsonKey(
     
     name: r'status',
@@ -92,10 +92,10 @@ class RepeaterSettingRead {
 
 }
 
-/// unsupported: this firmware or board does not have it
+/// value: read, see value; unsupported: this firmware or board does not have it; failed: see error. Code generators: the wire string value stays; x-enum-varnames names its constant hasValue
 enum RepeaterSettingReadStatusEnum {
 @JsonValue(r'value')
-valueRead(r'value'),
+hasValue(r'value'),
 @JsonValue(r'unsupported')
 unsupported(r'unsupported'),
 @JsonValue(r'failed')

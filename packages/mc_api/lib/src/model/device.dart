@@ -66,6 +66,7 @@ class Device {
 
 
 
+      /// Unix seconds (updated at most every few minutes)
   @JsonKey(
     
     name: r'last_seen_at',

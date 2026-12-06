@@ -1,14 +1,19 @@
 // One server as the UI sees it: its MeshBackend plus whatever tells it to
-// pull /sync. With the notifications service running, the service's socket
-// sends hints (one socket per server in all); otherwise the UI opens its own
-// socket while the app is in the foreground.
+// pull /sync. While the app is in the foreground the UI has its own (full)
+// socket. The notifications service holds a separate notify-only socket
+// (stage 4.4); it hints only when an alert came (or, on a server without
+// the notify mode, on every event as in 4.3).
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 import '../../core/backend/mesh_backend.dart';
 import '../../core/net/http.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+
+import '../notifications/alert_poster.dart';
 import '../notifications/service_bridge.dart';
+import '../notifications/service_handler.dart';
 import '../realtime/ws_client.dart';
 import 'remote_backend.dart';
 
@@ -67,7 +72,7 @@ class ServerSession extends WsListener {
   }
 
   void _applyMode() {
-    final wantOwn = !_serviceMode && _foreground;
+    final wantOwn = _foreground;
     if (wantOwn && _ws == null) {
       _ws = WsClient(
         uri: endpoint.wsUri,
@@ -82,7 +87,7 @@ class ServerSession extends WsListener {
       unawaited(_ws!.stop());
       _ws = null;
     }
-    if (_serviceMode) {
+    if (_serviceMode && _ws == null) {
       // Show what the service knows now, and ask it for a fresh report (it
       // only reports on changes, so a UI that attaches later would otherwise
       // show "offline" while the service is live).
@@ -92,7 +97,7 @@ class ServerSession extends WsListener {
   }
 
   void _onServiceLinks(Map<String, String> links) {
-    if (!_serviceMode) return;
+    if (!_serviceMode || _ws != null) return;
     final s = links[serverId];
     if (s == null) return; // not reported yet: keep what is shown
     backend.setLink(switch (s) {
@@ -120,7 +125,16 @@ class ServerSession extends WsListener {
   }
 
   @override
-  void onEvent(Map<String, dynamic> event, String cursor, {required bool replay}) => _hint();
+  void onEvent(Map<String, dynamic> event, String cursor, {required bool replay}) {
+    _hint();
+    // The service's notify socket does not see read markers: pass them on so
+    // an alert read elsewhere goes away.
+    final conv = event['conversation'];
+    if (_serviceMode && !replay && event['type'] == 'read_marker.moved' && conv is String) {
+      FlutterForegroundTask.sendDataToTask(
+          {ServiceMsg.read: notificationPayload(serverId, conv)});
+    }
+  }
 
   @override
   void onCaughtUp(String cursor) => _hint();

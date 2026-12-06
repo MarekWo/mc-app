@@ -22,7 +22,7 @@ Name | Type | Description | Notes
 **pathLen** | **int** |  | 
 **region** | **String** | Region the packet was sent to, when it is one of the regions of this server (channel messages) | 
 **sender** | **String** | Sender name (channel messages) | 
-**senderTs** | **int** | The clock of the sender | 
+**senderTs** | **int** | Unix seconds on the clock of the sender (may be far off) | 
 **snr** | **num** |  | 
 **text** | **String** |  | 
 **ts** | **int** | Unix seconds, as received or sent | 

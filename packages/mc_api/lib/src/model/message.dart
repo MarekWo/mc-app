@@ -241,7 +241,7 @@ class Message {
 
 
 
-      /// The clock of the sender
+      /// Unix seconds on the clock of the sender (may be far off)
   @JsonKey(
     
     name: r'sender_ts',

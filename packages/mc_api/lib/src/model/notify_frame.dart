@@ -23,11 +23,15 @@ class NotifyFrame {
 
     required  this.conversation,
 
+     this.cursor,
+
     required  this.message,
 
     required  this.preview,
 
     required  this.profile,
+
+     this.radio,
 
     required  this.reason,
 
@@ -54,7 +58,20 @@ class NotifyFrame {
 
 
 
-      /// cm:<id> | dm:<id>
+      /// Revision 3 (feature notify.cursor): the position right after this alert in the event log. In GET /notifications items and in the frames of a notify-mode /api/v1/ws only (not in live frames of the full stream). Resume or page from it to get each alert once. A notification cursor: it skips events, so never use it as a /sync cursor of a cache
+  @JsonKey(
+    
+    name: r'cursor',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final String? cursor;
+
+
+
+      /// cm:<id> | dm:<id>. Unique per radio: de-duplicate alerts by (radio, message)
   @JsonKey(
     
     name: r'message',
@@ -89,6 +106,19 @@ class NotifyFrame {
 
 
   final NotifyFrameProfile? profile;
+
+
+
+      /// Revision 3 (feature notify.radio): public key of the radio the message came in on, as radio in /sync and X-MC-Radio; null before its first connect. Absent from older servers
+  @JsonKey(
+    
+    name: r'radio',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final String? radio;
 
 
 
@@ -142,6 +172,7 @@ class NotifyFrame {
 
 
 
+      /// Unix seconds: when the server received the message (as Message.ts; SyncEvent.ts is in milliseconds)
   @JsonKey(
     
     name: r'ts',
@@ -171,9 +202,11 @@ class NotifyFrame {
     @override
     bool operator ==(Object other) => identical(this, other) || other is NotifyFrame &&
       other.conversation == conversation &&
+      other.cursor == cursor &&
       other.message == message &&
       other.preview == preview &&
       other.profile == profile &&
+      other.radio == radio &&
       other.reason == reason &&
       other.sender == sender &&
       other.sound == sound &&
@@ -184,9 +217,11 @@ class NotifyFrame {
     @override
     int get hashCode =>
         (conversation == null ? 0 : conversation.hashCode) +
+        cursor.hashCode +
         message.hashCode +
         preview.hashCode +
         (profile == null ? 0 : profile.hashCode) +
+        (radio == null ? 0 : radio.hashCode) +
         reason.hashCode +
         sender.hashCode +
         sound.hashCode +

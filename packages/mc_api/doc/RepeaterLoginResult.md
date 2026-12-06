@@ -9,7 +9,7 @@ import 'package:mc_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **isAdmin** | **bool** |  | 
-**loggedInAt** | **num** |  | 
+**loggedInAt** | **num** | Unix seconds (server clock) | 
 **nodeTime** | **num** | The node's clock at the login, unix seconds | 
 **passwordSaved** | **bool** |  | 
 **permissions** | **int** |  | 

@@ -10,12 +10,12 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **blocked** | **bool** |  | 
 **conversation** | **String** |  | 
-**firstSeen** | **int** |  | 
+**firstSeen** | **int** | Unix seconds (server clock) | 
 **flags** | **int** |  | 
 **hashSize** | **int** | Bytes per hop of path, 1 to 3 | 
 **ignored** | **bool** |  | 
 **lastAdvert** | **int** | Unix seconds | 
-**lastSeen** | **int** |  | 
+**lastSeen** | **int** | Unix seconds (server clock) | 
 **lat** | **num** |  | 
 **lon** | **num** |  | 
 **name** | **String** |  | 

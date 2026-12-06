@@ -9,11 +9,15 @@ part of 'notify_frame.dart';
 abstract class _$NotifyFrameCWProxy {
   NotifyFrame conversation(String? conversation);
 
+  NotifyFrame cursor(String? cursor);
+
   NotifyFrame message(String message);
 
   NotifyFrame preview(String preview);
 
   NotifyFrame profile(NotifyFrameProfile? profile);
+
+  NotifyFrame radio(String? radio);
 
   NotifyFrame reason(NotifyFrameReasonEnum reason);
 
@@ -35,9 +39,11 @@ abstract class _$NotifyFrameCWProxy {
   /// ````
   NotifyFrame call({
     String? conversation,
+    String? cursor,
     String message,
     String preview,
     NotifyFrameProfile? profile,
+    String? radio,
     NotifyFrameReasonEnum reason,
     String sender,
     bool sound,
@@ -58,6 +64,9 @@ class _$NotifyFrameCWProxyImpl implements _$NotifyFrameCWProxy {
       this(conversation: conversation);
 
   @override
+  NotifyFrame cursor(String? cursor) => this(cursor: cursor);
+
+  @override
   NotifyFrame message(String message) => this(message: message);
 
   @override
@@ -65,6 +74,9 @@ class _$NotifyFrameCWProxyImpl implements _$NotifyFrameCWProxy {
 
   @override
   NotifyFrame profile(NotifyFrameProfile? profile) => this(profile: profile);
+
+  @override
+  NotifyFrame radio(String? radio) => this(radio: radio);
 
   @override
   NotifyFrame reason(NotifyFrameReasonEnum reason) => this(reason: reason);
@@ -93,9 +105,11 @@ class _$NotifyFrameCWProxyImpl implements _$NotifyFrameCWProxy {
   /// ````
   NotifyFrame call({
     Object? conversation = const $CopyWithPlaceholder(),
+    Object? cursor = const $CopyWithPlaceholder(),
     Object? message = const $CopyWithPlaceholder(),
     Object? preview = const $CopyWithPlaceholder(),
     Object? profile = const $CopyWithPlaceholder(),
+    Object? radio = const $CopyWithPlaceholder(),
     Object? reason = const $CopyWithPlaceholder(),
     Object? sender = const $CopyWithPlaceholder(),
     Object? sound = const $CopyWithPlaceholder(),
@@ -108,6 +122,10 @@ class _$NotifyFrameCWProxyImpl implements _$NotifyFrameCWProxy {
           ? _value.conversation
           // ignore: cast_nullable_to_non_nullable
           : conversation as String?,
+      cursor: cursor == const $CopyWithPlaceholder()
+          ? _value.cursor
+          // ignore: cast_nullable_to_non_nullable
+          : cursor as String?,
       message: message == const $CopyWithPlaceholder()
           ? _value.message
           // ignore: cast_nullable_to_non_nullable
@@ -120,6 +138,10 @@ class _$NotifyFrameCWProxyImpl implements _$NotifyFrameCWProxy {
           ? _value.profile
           // ignore: cast_nullable_to_non_nullable
           : profile as NotifyFrameProfile?,
+      radio: radio == const $CopyWithPlaceholder()
+          ? _value.radio
+          // ignore: cast_nullable_to_non_nullable
+          : radio as String?,
       reason: reason == const $CopyWithPlaceholder()
           ? _value.reason
           // ignore: cast_nullable_to_non_nullable
@@ -177,6 +199,7 @@ NotifyFrame _$NotifyFrameFromJson(Map<String, dynamic> json) =>
       );
       final val = NotifyFrame(
         conversation: $checkedConvert('conversation', (v) => v as String?),
+        cursor: $checkedConvert('cursor', (v) => v as String?),
         message: $checkedConvert('message', (v) => v as String),
         preview: $checkedConvert('preview', (v) => v as String),
         profile: $checkedConvert(
@@ -185,6 +208,7 @@ NotifyFrame _$NotifyFrameFromJson(Map<String, dynamic> json) =>
               ? null
               : NotifyFrameProfile.fromJson(v as Map<String, dynamic>),
         ),
+        radio: $checkedConvert('radio', (v) => v as String?),
         reason: $checkedConvert(
           'reason',
           (v) => $enumDecode(
@@ -205,9 +229,11 @@ NotifyFrame _$NotifyFrameFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$NotifyFrameToJson(NotifyFrame instance) =>
     <String, dynamic>{
       'conversation': instance.conversation,
+      'cursor': ?instance.cursor,
       'message': instance.message,
       'preview': instance.preview,
       'profile': instance.profile?.toJson(),
+      'radio': ?instance.radio,
       'reason': _$NotifyFrameReasonEnumEnumMap[instance.reason]!,
       'sender': instance.sender,
       'sound': instance.sound,

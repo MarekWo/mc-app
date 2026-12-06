@@ -12,7 +12,7 @@ Name | Type | Description | Notes
 **createdAt** | **num** | Unix seconds | 
 **error** | **String** |  | 
 **errorType** | **String** | Exception class name, e.g. RadioTimeout | 
-**finishedAt** | **num** |  | 
+**finishedAt** | **num** | Unix seconds; null while running | 
 **id** | **String** |  | 
 **kind** | **String** |  | 
 **result** | **Object** | Kind-specific; null unless succeeded, absent on a 202 | [optional] 

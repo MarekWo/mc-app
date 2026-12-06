@@ -15,6 +15,7 @@ class ServerLink extends WsListener {
     this.onStateChanged,
     this.onRead,
     this.onLogRestart,
+    this.onLiveAgain,
   }) {
     client = buildClient(this);
   }
@@ -33,6 +34,10 @@ class ServerLink extends WsListener {
 
   /// The server's log restarted: read state may have changed unseen.
   final void Function(String serverId)? onLogRestart;
+
+  /// Notify mode is live again after a (re)connect: read markers may have
+  /// moved meanwhile, and the socket does not say so.
+  final void Function(String serverId)? onLiveAgain;
   final _log = Log('link');
 
   WsState get state => client.state;
@@ -67,12 +72,25 @@ class ServerLink extends WsListener {
 
   @override
   void onCaughtUp(String cursor) {
-    inbox.onLive(cursor);
+    _log.i('caught_up', {
+      'server': serverId.substring(0, 8),
+      'notify': client.notifyActive,
+      'ping': client.effectivePingInterval,
+    });
+    if (client.notifyActive) {
+      inbox.onLiveNotify(cursor, client.resumedFrom);
+      onLiveAgain?.call(serverId);
+    } else {
+      inbox.onLive(cursor);
+    }
     onSyncHint?.call(serverId);
   }
 
   @override
-  void onNotify(Map<String, dynamic> notify) {
+  void onNotifyCursor(String cursor) => inbox.onCursor(cursor);
+
+  @override
+  void onNotify(Map<String, dynamic> notify, {required bool replay}) {
     final NotifyFrame frame;
     try {
       frame = NotifyFrame.fromJson(notify);
@@ -80,12 +98,17 @@ class ServerLink extends WsListener {
       _log.i('notify_undecodable');
       return;
     }
-    _log.i('notify', {'reason': frame.reason.value});
-    inbox.handle(frame, live: true);
+    _log.i('notify', {'reason': frame.reason.value, 'replay': replay});
+    final c = frame.cursor;
+    if (c != null) inbox.onCursor(c);
+    inbox.handle(frame, live: !replay);
+    // Notify mode sends no events: an alert is the one sign that data changed.
+    if (!replay) onSyncHint?.call(serverId);
   }
 
   @override
   void onLinkLost({required int? code}) {
+    _log.i('lost', {'server': serverId.substring(0, 8), 'code': code});
     inbox.onLinkLost();
   }
 
