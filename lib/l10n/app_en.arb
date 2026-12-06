@@ -40,7 +40,7 @@
   "errQrNotPairing": "This QR code is not an mc-server pairing code.",
   "plainHttpWarning": "Plain HTTP: the token travels unencrypted. Use it only on your own network.",
   "legacyTitle": "Server update needed",
-  "legacyBody": "The server at {address} runs mc-webui {version}, which has no API for this app. Update the server to 3.0 (the one-click updater in its web UI), or keep using its web UI in a browser.",
+  "legacyBody": "The server at {address} runs mc-webui {version}, which has no API for this app. Upgrade the server to 3.0 (steps: meshcore.marwoj.net/mc-app) or keep using the web interface in the browser.",
   "@legacyBody": {
     "placeholders": {
       "address": {

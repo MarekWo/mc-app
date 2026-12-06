@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mc-app: instrukcja dla testerów</title>
+<style>
+  :root {
+    --bg: #fbfbf9; --fg: #1d2421; --muted: #5d6662; --card: #ffffff; --line: #dfe3e0;
+    --accent: #2e7d6b; --accent-bg: #e3f1ec; --warn: #8a5a00; --warn-bg: #fff4dc; --code: #f1f3f1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121614; --fg: #e3e8e5; --muted: #a3ada8; --card: #1a201d; --line: #2c3531;
+      --accent: #7fd0b9; --accent-bg: #1c3029; --warn: #f2c46b; --warn-bg: #33290f; --code: #222a26;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 4px; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.08rem; margin: 24px 0 8px; }
+  p, li { max-width: 72ch; }
+  a { color: var(--accent); }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .note, .warn { border-radius: 10px; padding: 12px 16px; margin: 16px 0; }
+  .note { background: var(--accent-bg); }
+  .warn { background: var(--warn-bg); }
+  .warn strong:first-child { color: var(--warn); }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 20px; }
+  nav.toc ol { margin: 6px 0; padding-left: 20px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px 10px; }
+  .card h3 { margin-top: 14px; }
+  .card ul { padding-left: 20px; margin: 6px 0; }
+  code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.92em; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; line-height: 1.45; }
+  pre code { background: none; padding: 0; }
+  ol.steps > li { margin-bottom: 10px; }
+  .ui { font-weight: 600; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>mc-app: instrukcja dla testerów</h1>
+<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui. Wersja testowa 1.0.0-beta.2, grudzień 2026.</p>
+
+<div class="warn">
+  <strong>To bardzo wczesna wersja.</strong> Działa podstawa: czaty, powiadomienia, kontakty, mapa i pokoje.
+  Wielu rzeczy jeszcze nie ma (lista niżej), a to, co jest, może mieć błędy. Do wszystkiego,
+  czego brakuje, aplikacja ma przycisk <span class="ui">Pełny interfejs WWW</span>, który otwiera
+  zwykłe mc-webui w aplikacji. Właśnie po to są testy: zgłaszaj wszystko, co działa źle albo jest niewygodne.
+</div>
+
+<nav class="toc">
+  <strong>Spis treści</strong>
+  <ol>
+    <li><a href="#co-jest">Co już jest, a czego jeszcze nie ma</a></li>
+    <li><a href="#kto">Kto może testować</a></li>
+    <li><a href="#serwer">Krok 1: serwer mc-webui w wersji v3</a></li>
+    <li><a href="#play">Krok 2: aplikacja z Google Play</a></li>
+    <li><a href="#parowanie">Krok 3: parowanie telefonu z serwerem</a></li>
+    <li><a href="#powiadomienia">Krok 4: powiadomienia i bateria</a></li>
+    <li><a href="#zglaszanie">Jak zgłaszać błędy</a></li>
+    <li><a href="#pytania">Częste pytania</a></li>
+  </ol>
+</nav>
+
+<h2 id="co-jest">1. Co już jest, a czego jeszcze nie ma</h2>
+
+<div class="cols">
+  <div class="card">
+    <h3>Jest</h3>
+    <ul>
+      <li>Parowanie z serwerem kodem QR (także za proxy z logowaniem HTTP Basic).</li>
+      <li>Czaty: kanały, wiadomości prywatne (DM) i pokoje (room servery) w jednej liście, z licznikami nieprzeczytanych.</li>
+      <li>Wysyłanie z bezpiecznym ponawianiem (wiadomość nie pójdzie dwa razy), status doręczenia DM, licznik bajtów, ponowne nadanie wiadomości na kanale.</li>
+      <li>Historia dostępna bez sieci (pamięć w telefonie), starsze wiadomości przy przewijaniu.</li>
+      <li>Powiadomienia w tle: jedno na rozmowę, z kilkoma ostatnimi wiadomościami; dotknięcie otwiera rozmowę.</li>
+      <li>Kontakty: wyszukiwanie, filtry (ulubione, typ, w radiu / w pamięci serwera), szczegóły, ulubione, ochrona, ignorowanie, blokada.</li>
+      <li>Dodawanie kontaktów kodem QR, linkiem <code>meshcore://</code> albo kluczem; udostępnianie swojego i cudzych kontaktów (QR, link).</li>
+      <li>Kontakty czekające na zatwierdzenie i zasady automatycznego dodawania.</li>
+      <li>Ścieżki: podgląd, ustawienie, reset do flood, zapisane ścieżki.</li>
+      <li>Mapa kontaktów (OpenStreetMap) z grupowaniem, filtrami, wyszukiwaniem i Twoją pozycją.</li>
+      <li>Pokoje: logowanie (hasło trafia tylko do Twojego serwera), wylogowanie, pisanie.</li>
+      <li>Motyw jasny, ciemny albo systemowy; język polski i angielski.</li>
+      <li>Pełny interfejs WWW w aplikacji (do wszystkiego, czego jeszcze nie ma natywnie).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Jeszcze nie ma</h3>
+    <ul>
+      <li>Ustawień własnego radia (nazwa, pozycja, parametry radiowe, ogłoszenia).</li>
+      <li>Trace i ping węzłów, telemetrii innych węzłów.</li>
+      <li>Zarządzania repeaterami (logowanie, status, telemetria, ustawienia).</li>
+      <li>Dodawania i edycji kanałów.</li>
+      <li>Wyszukiwania w wiadomościach.</li>
+      <li>Ustawień powiadomień dla kanałów (profile, wyciszanie) w aplikacji.</li>
+      <li>Awatarów, szkiców, podpowiadania <code>@nazwa</code>.</li>
+      <li>Pobierania i wysyłania plików w widoku WWW (np. kopii zapasowych): użyj przeglądarki.</li>
+      <li>Wersji na iPhone'a i komputery, połączenia z radiem przez Bluetooth/USB.</li>
+    </ul>
+    <p>Te rzeczy przyjdą w kolejnych wersjach. Do tego czasu: <span class="ui">menu serwera → Pełny interfejs WWW</span>.</p>
+  </div>
+</div>
+
+<h2 id="kto">2. Kto może testować</h2>
+<ul>
+  <li>Masz własny serwer mc-webui (Docker, instalacja z <code>git</code>) i <strong>zgadzasz się przejść na wersję v3</strong> (3.0.0-dev). Aplikacja nie działa natywnie z wersjami 2.x, także z gałęzią <code>dev</code>.</li>
+  <li>Masz telefon z Androidem 7 lub nowszym. Usługi Google nie są potrzebne do działania aplikacji (tylko Sklep Play do instalacji).</li>
+  <li>Twoje konto Google jest na liście testerów (napisz do Marka, patrz <a href="#play">krok 2</a>).</li>
+</ul>
+<div class="note">
+  Jeśli nie chcesz jeszcze aktualizować serwera, poczekaj na wydanie 3.0. Aplikacja z testów i tak pokaże
+  serwer 2.x, ale tylko w trybie WWW, czyli tak jak dotychczasowa aplikacja mc-webui.
+</div>
+
+<h2 id="serwer">3. Krok 1: serwer mc-webui w wersji v3</h2>
+
+<div class="warn">
+  <strong>Uwaga: to duża aktualizacja bazy danych, w jedną stronę.</strong> Wersja 3.0 nie jest jeszcze wydana.
+  Zrób kopię (krok b), zanim zaczniesz. Z kopią da się wrócić do 2.x. Pełny opis, z rozwiązywaniem problemów:
+  <a href="https://github.com/MarekWo/mc-webui/blob/v3/docs/v3/release-notes-3.0.md#upgrading-from-2x">release-notes-3.0.md, „Upgrading from 2.x”</a>.
+  Gotowe obrazy v3 nie są jeszcze publikowane na Docker Hub: aktualizacja tylko z <code>git</code>.
+</div>
+
+<ol class="steps" type="a">
+  <li><strong>Najpierw zaktualizuj do najnowszej 2.x i uruchom ją raz z podłączonym radiem</strong>
+    (dotyczy zwłaszcza bardzo starych instalacji: stare pliki importuje tylko 2.x).</li>
+  <li><strong>Sprawdź miejsce i zrób kopię.</strong> Pierwsze uruchomienie 3.0 potrzebuje wolnego miejsca około
+    3,5 raza większego niż plik <code>mc_*.db</code>, plus kopia, plus ok. 2 GB na budowę obrazu.
+<pre><code># katalog danych:
+docker inspect mc-webui --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}'
+
+cd ~/mc-webui
+sudo systemctl stop mc-webui-watchdog      # tylko jeśli masz watchdog
+docker tag "$(docker inspect mc-webui --format '{{.Image}}')" mc-webui-2x:rollback
+docker compose stop
+sudo cp -a &lt;katalog danych&gt; &lt;katalog danych&gt;-2x
+cp .env .env-2x</code></pre></li>
+  <li><strong>Ustawienia w <code>.env</code></strong> (jeśli dotyczą Twojej instalacji):
+    <ul>
+      <li><code>MC_PUBLIC_URL=https://twoj-adres</code>, gdy serwer jest za proxy HTTPS. Ten adres trafia do kodu QR parowania.</li>
+      <li><code>MC_TRUST_PROXY=true</code>, gdy proxy jest jedyną drogą do serwera (port 5000 tylko na <code>127.0.0.1</code>).</li>
+      <li>Hasło właściciela ustawisz po aktualizacji w przeglądarce (krok e) albo od razu przez <code>MC_OWNER_PASSWORD=...</code> (min. 8 znaków).</li>
+    </ul></li>
+  <li><strong>Przejdź na gałąź v3 i zaktualizuj:</strong>
+<pre><code>cd ~/mc-webui
+git fetch
+git checkout v3
+./scripts/update.sh          # albo: mcupdate
+docker logs -f mc-webui      # czekaj na „mc-webui v2 started” (nazwa to pozostałość)</code></pre>
+    Dopóki baza się aktualizuje, strona tylko o tym informuje. Nie restartuj kontenera w tym czasie
+    (zwykle sekundy, na wolnym dysku kilka minut). Kolejne <code>update.sh</code> będą już trzymać się gałęzi v3.</li>
+  <li><strong>Ustaw hasło właściciela.</strong> Otwórz stronę: poprosi o jednorazowy kod konfiguracji.
+<pre><code>docker logs mc-webui 2>&amp;1 | grep "SETUP CODE"</code></pre>
+    Od teraz każda przeglądarka loguje się tym hasłem. Odśwież wszystkie otwarte karty mc-webui.</li>
+  <li><strong>Zainstaluj ponownie updater</strong> (inaczej przycisk Aktualizuj będzie wyłączony):
+<pre><code>cd ~/mc-webui &amp;&amp; sudo ./scripts/updater/install.sh
+sudo systemctl start mc-webui-watchdog     # jeśli go wcześniej zatrzymałeś</code></pre></li>
+  <li><strong>Zachowaj plik <code>server/instance.key</code></strong> z katalogu danych razem z kopiami zapasowymi:
+    szyfruje zapisane hasła do repeaterów, pokoi i MQTT. Kopie robione w interfejsie WWW go nie zawierają.</li>
+</ol>
+
+<h3>Powrót do 2.x</h3>
+<p>Wszystko, co przyszło na 3.0, zostaje w danych 3.0. Nie uruchamiaj 2.x na danych 3.0.</p>
+<pre><code>cd ~/mc-webui
+sudo systemctl stop mc-webui-watchdog
+docker compose down
+sudo mv &lt;katalog danych&gt; &lt;katalog danych&gt;-3.0
+sudo cp -a &lt;katalog danych&gt;-2x &lt;katalog danych&gt;
+cp .env-2x .env
+git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker compose up -d --build</code></pre>
+<p>Szczegóły (także instalacja z Docker Hub): <a href="https://github.com/MarekWo/mc-webui/blob/v3/docs/v3/release-notes-3.0.md#going-back-to-2x">„Going back to 2.x”</a>.</p>
+
+<h2 id="play">4. Krok 2: aplikacja z Google Play</h2>
+<ol class="steps">
+  <li>Wyślij Markowi adres e-mail <strong>konta Google, którego używasz w Sklepie Play</strong> na telefonie. Marek doda go do listy testerów wewnętrznych i odeśle Ci link z zaproszeniem.</li>
+  <li>Otwórz link na telefonie albo w przeglądarce, zalogowany <strong>tym samym kontem Google</strong>, i przyjmij zaproszenie do testów.</li>
+  <li>Z tej samej strony przejdź do Sklepu Play i zainstaluj aplikację. Jeśli masz już aplikację mc-webui z Play, zamiast instalacji zobaczysz <span class="ui">Aktualizuj</span>: mc-app zastępuje tamtą aplikację.</li>
+  <li>Zmiana może pojawić się w Sklepie Play z opóźnieniem (czasem do kilkudziesięciu minut). Jeśli nie widzisz aktualizacji, zamknij i otwórz Sklep Play.</li>
+</ol>
+<div class="note">
+  <strong>Jeśli miałeś starą aplikację mc-webui:</strong> po aktualizacji mc-app sama zaproponuje adres serwera
+  i login do proxy, które tamta zapamiętała. Dotknij go na liście serwerów i dokończ parowanie (krok 3).
+  Stare, niezaszyfrowane hasła do proxy aplikacja potem usuwa.
+</div>
+
+<h2 id="parowanie">5. Krok 3: parowanie telefonu z serwerem</h2>
+<p>Telefon nie zna Twojego hasła właściciela. Dostaje własny klucz dostępu, który możesz w każdej chwili odwołać.</p>
+<h3>Na serwerze (w przeglądarce, np. na komputerze)</h3>
+<ol class="steps">
+  <li>Zaloguj się do mc-webui hasłem właściciela.</li>
+  <li><span class="ui">Menu → Urządzenia → Sparuj urządzenie</span>.</li>
+  <li>Wpisz nazwę (np. „Telefon Ani”), wybierz rolę <span class="ui">Właściciel (pełny dostęp)</span> i dotknij <span class="ui">Utwórz kod</span>. Pojawi się kod QR i kod do wpisania. Działa jeden raz i wygasa po kilku minutach.</li>
+</ol>
+<h3>W aplikacji</h3>
+<ol class="steps">
+  <li>Otwórz mc-app i dotknij <span class="ui">Dodaj serwer</span>.</li>
+  <li>Dotknij <span class="ui">Skanuj kod QR</span> i zeskanuj kod z ekranu komputera. Adres i kod uzupełnią się same. Bez skanera: wpisz <span class="ui">Adres serwera</span> i <span class="ui">Kod parowania</span> ręcznie.</li>
+  <li>Jeśli serwer stoi za proxy z logowaniem (okienko z hasłem w przeglądarce), aplikacja poprosi o <span class="ui">Logowanie do proxy (HTTP Basic)</span>. Wpisz ten sam użytkownik i hasło co w przeglądarce.</li>
+  <li>Dotknij <span class="ui">Sparuj</span>. Po chwili zobaczysz listę rozmów. Pierwsze pobranie może potrwać kilkanaście sekund.</li>
+</ol>
+<p>Na dole ekranu serwera są zakładki <span class="ui">Czaty</span>, <span class="ui">Kontakty</span>, <span class="ui">Mapa</span> i <span class="ui">Pokoje</span>. Pełny interfejs WWW otworzysz z menu (trzy kropki) na liście czatów.</p>
+
+<h2 id="powiadomienia">6. Krok 4: powiadomienia i bateria</h2>
+<ol class="steps">
+  <li>W aplikacji: <span class="ui">Ustawienia → Powiadomienia</span>, włącz. Android zapyta o zgodę na powiadomienia: zezwól.</li>
+  <li>Aplikacja poprosi o wyłączenie optymalizacji baterii. <strong>Zrób to</strong>, zwłaszcza na Samsungu:
+    bez tego system usypia aplikację i powiadomienia przychodzą z dużym opóźnieniem albo dopiero po otwarciu aplikacji.
+    W razie potrzeby: <span class="ui">Ustawienia Androida → Aplikacje → mc-app → Bateria → Bez ograniczeń</span>.</li>
+  <li>Na pasku zostanie stałe, ciche powiadomienie „połączono”: tak ma być, to ono utrzymuje połączenie z Twoim serwerem bez usług Google.</li>
+</ol>
+<div class="note">
+  Powiadomienia przychodzą tylko dla tego, co przepuszczają ustawienia powiadomień Twojego serwera
+  (kanały wyciszone lub z profilem). Te ustawienia na razie zmieniasz w interfejsie WWW.
+  Otwarta karta mc-webui w przeglądarce oznacza nowe wiadomości jako przeczytane, więc powiadomienie w telefonie może od razu zniknąć.
+</div>
+
+<h2 id="zglaszanie">7. Jak zgłaszać błędy</h2>
+<ul>
+  <li>Opisz: co robiłeś, czego się spodziewałeś, co się stało. Zrzut ekranu bardzo pomaga.</li>
+  <li>Podaj wersję aplikacji (na dole <span class="ui">Ustawień</span>), model telefonu i wersję Androida.</li>
+  <li>Zgłoszenia: <a href="https://github.com/MarekWo/mc-app/issues">github.com/MarekWo/mc-app/issues</a> albo bezpośrednio do Marka.</li>
+  <li>Przy problemach z powiadomieniami włącz <span class="ui">Ustawienia → Dziennik diagnostyczny</span> i odtwórz problem.
+    Dziennik nie zawiera treści wiadomości ani haseł. Leży w <code>Android/data/it.wojtaszek.mc.wrapper/files/logs</code>;
+    Marek powie Ci, jak go przesłać.</li>
+</ul>
+
+<h2 id="pytania">8. Częste pytania</h2>
+<h3>Aplikacja pisze „Potrzebna aktualizacja serwera” albo pokazuje serwer jako „tylko interfejs WWW”.</h3>
+<p>Serwer ma wersję 2.x. Natywne ekrany wymagają v3 (<a href="#serwer">krok 1</a>). Tryb WWW działa jak dotychczasowa aplikacja.</p>
+<h3>Zgubiłem telefon albo chcę odłączyć aplikację.</h3>
+<p>Na serwerze: <span class="ui">Menu → Urządzenia</span>, przy telefonie <span class="ui">Odwołaj</span>. Aplikacja od razu straci dostęp.</p>
+<h3>Zapomniałem hasła właściciela.</h3>
+<pre><code>docker exec -it mc-webui python -m app.auth reset-password</code></pre>
+<h3>Czy aplikacja wysyła gdzieś moje dane?</h3>
+<p>Nie. Łączy się tylko z Twoim serwerem. Wyjątek: kafelki mapy pobierane z OpenStreetMap (bez danych o kontaktach) przy otwartej mapie.</p>
+<h3>Kod źródłowy?</h3>
+<p>Otwarty, licencja MIT: <a href="https://github.com/MarekWo/mc-app">github.com/MarekWo/mc-app</a>.</p>
+
+<footer>mc-app: aplikacja dla serwera mc-webui (MeshCore). Instrukcja dla testerów wewnętrznych, wersja 1.0.0-beta.2.</footer>
+</main>
+</body>
+</html>

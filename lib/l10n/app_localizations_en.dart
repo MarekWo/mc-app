@@ -103,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String legacyBody(String address, String version) {
-    return 'The server at $address runs mc-webui $version, which has no API for this app. Update the server to 3.0 (the one-click updater in its web UI), or keep using its web UI in a browser.';
+    return 'The server at $address runs mc-webui $version, which has no API for this app. Upgrade the server to 3.0 (steps: meshcore.marwoj.net/mc-app) or keep using the web interface in the browser.';
   }
 
   @override

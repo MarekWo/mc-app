@@ -26,7 +26,7 @@
   "errQrNotPairing": "Ten kod QR nie jest kodem parowania mc-server.",
   "plainHttpWarning": "Zwykłe HTTP: token idzie bez szyfrowania. Używaj tylko we własnej sieci.",
   "legacyTitle": "Potrzebna aktualizacja serwera",
-  "legacyBody": "Serwer pod adresem {address} działa na mc-webui {version}, które nie ma API dla tej aplikacji. Zaktualizuj serwer do 3.0 (aktualizacja jednym kliknięciem w jego interfejsie WWW) albo korzystaj dalej z interfejsu WWW w przeglądarce.",
+  "legacyBody": "Serwer pod adresem {address} działa na mc-webui {version}, które nie ma API dla tej aplikacji. Zaktualizuj serwer do 3.0 (instrukcja: meshcore.marwoj.net/mc-app) albo korzystaj dalej z interfejsu WWW w przeglądarce.",
   "noConversations": "Nie ma jeszcze rozmów.",
   "statusOffline": "Offline: pokazuję zapisane dane",
   "statusConnecting": "Łączenie…",

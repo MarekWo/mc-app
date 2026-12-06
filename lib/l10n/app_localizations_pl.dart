@@ -102,7 +102,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String legacyBody(String address, String version) {
-    return 'Serwer pod adresem $address działa na mc-webui $version, które nie ma API dla tej aplikacji. Zaktualizuj serwer do 3.0 (aktualizacja jednym kliknięciem w jego interfejsie WWW) albo korzystaj dalej z interfejsu WWW w przeglądarce.';
+    return 'Serwer pod adresem $address działa na mc-webui $version, które nie ma API dla tej aplikacji. Zaktualizuj serwer do 3.0 (instrukcja: meshcore.marwoj.net/mc-app) albo korzystaj dalej z interfejsu WWW w przeglądarce.';
   }
 
   @override
