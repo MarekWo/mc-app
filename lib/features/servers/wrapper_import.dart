@@ -44,7 +44,17 @@ class WrapperImport {
   static List<WrapperServer> parse(Map<String, Object?> raw, {Iterable<String> known = const []}) {
     final users = _strMap(raw['users']);
     final passwords = _strMap(raw['passwords']);
-    final seen = {for (final k in known) k.toLowerCase()};
+    // An address counts as paired when host and port match: the old app may
+    // have saved it with a path or another scheme than the one paired
+    // (seen on the phone in 4.3: the offer stayed after pairing).
+    String key(String url) {
+      final u = Uri.parse(url);
+      return '${u.host.toLowerCase()}:${u.hasPort ? u.port : (u.scheme == 'http' ? 80 : 443)}';
+    }
+    final seen = {
+      for (final k in known)
+        if (normalizeBaseUrl(k) != null) key(normalizeBaseUrl(k)!),
+    };
     final out = <WrapperServer>[];
     final candidates = [
       if (raw['url'] is String) raw['url'] as String,
@@ -52,7 +62,7 @@ class WrapperImport {
     ];
     for (final c in candidates) {
       final base = normalizeBaseUrl(c);
-      if (base == null || !seen.add(base.toLowerCase())) continue;
+      if (base == null || !seen.add(key(base))) continue;
       final host = Uri.parse(base).host;
       final user = users[host];
       out.add(WrapperServer(

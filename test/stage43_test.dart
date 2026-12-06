@@ -107,6 +107,14 @@ void main() {
     expect(out.first.proxyPassword, 'pw');
     expect(out[1].proxyUser, isNull);
     expect(WrapperImport.parse(const {}), isEmpty);
+    // Paired under another path or scheme: same host and port = known.
+    expect(
+        WrapperImport.parse({'url': 'https://mc.example.org/mc-webui/'},
+            known: ['https://MC.example.org']),
+        isEmpty);
+    expect(
+        WrapperImport.parse({'url': 'http://mc.example.org:5000'}, known: ['https://mc.example.org']),
+        hasLength(1));
     expect(WrapperImport.parse({'history': 'garbage', 'users': 3}), isEmpty);
   });
 
