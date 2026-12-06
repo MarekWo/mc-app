@@ -1028,4 +1028,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get filterAllPlaces => 'Wszędzie';
+
+  @override
+  String get clockAhead => 'zegar węzła w przyszłości';
 }

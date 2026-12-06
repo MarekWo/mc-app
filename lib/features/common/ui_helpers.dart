@@ -24,6 +24,8 @@ String nodeTypeLabel(AppLocalizations l10n, NodeType t) => switch (t) {
 String agoText(AppLocalizations l10n, int? ts, {DateTime? now}) {
   if (ts == null || ts <= 0) return l10n.neverHeard;
   final d = (now ?? DateTime.now()).difference(DateTime.fromMillisecondsSinceEpoch(ts * 1000));
+  // A node's own clock (adverts) can be far ahead.
+  if (d.inMinutes < -10) return l10n.clockAhead;
   if (d.inMinutes < 1) return l10n.agoNow;
   if (d.inHours < 1) return l10n.agoMinutes(d.inMinutes);
   if (d.inDays < 1) return l10n.agoHours(d.inHours);

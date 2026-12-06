@@ -293,5 +293,6 @@
   "filterTitle": "Filtr",
   "filterClear": "Wyczyść",
   "filterAllTypes": "Wszystkie",
-  "filterAllPlaces": "Wszędzie"
+  "filterAllPlaces": "Wszędzie",
+  "clockAhead": "zegar węzła w przyszłości"
 }

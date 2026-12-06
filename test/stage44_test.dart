@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mc_api/mc_api.dart' as v1;
 import 'package:mc_app/core/backend/mesh_backend.dart';
@@ -257,6 +258,25 @@ void main() {
     expect(f.copyWith(query: 'x').active, isFalse);
     expect(f.copyWith(place: ContactPlace.cache).active, isTrue);
     expect(tileUserAgent(), startsWith('mc-app/'));
+  });
+
+  test('map start: the focused contact, else contacts near the own radio (no world view for one far node)', () {
+    const near = Contact(publicKey: k1, name: 'A', type: NodeType.chat, lat: 50.1, lon: 20.0);
+    const far = Contact(publicKey: k2, name: 'B', type: NodeType.chat, lat: -23.5, lon: -46.6);
+    const own = OwnRadio(lat: 50.15, lon: 19.98);
+    final f = startCamera([near, far], own, focus: k2) as FitCoordinates;
+    expect(f.coordinates.first.latitude, -23.5);
+    expect(f.minZoom, 15);
+    final n = startCamera([near, far], own) as FitCoordinates;
+    expect(n.coordinates.map((p) => p.latitude), [50.15, 50.1]);
+    final all = startCamera([near, far], null) as FitCoordinates;
+    expect(all.coordinates.length, 2);
+    expect(startCamera(const [], null), isNull);
+  });
+
+  test('last heard is the server clock; a node clock in the future is not "just now"', () {
+    const c = Contact(publicKey: k1, name: 'A', type: NodeType.chat, lastSeen: 100, lastAdvert: 4174000000);
+    expect(c.heardAt, 100);
   });
 
   test('auto-add result of device.autoadd', () {

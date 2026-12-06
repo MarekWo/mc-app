@@ -1861,6 +1861,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Anywhere'**
   String get filterAllPlaces;
+
+  /// No description provided for @clockAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'node clock ahead'**
+  String get clockAhead;
 }
 
 class _AppLocalizationsDelegate

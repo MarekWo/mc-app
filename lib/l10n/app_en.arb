@@ -609,5 +609,6 @@
   "filterTitle": "Filter",
   "filterClear": "Clear",
   "filterAllTypes": "All",
-  "filterAllPlaces": "Anywhere"
+  "filterAllPlaces": "Anywhere",
+  "clockAhead": "node clock ahead"
 }

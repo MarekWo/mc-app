@@ -29,11 +29,63 @@ import 'phone_location.dart';
 const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 /// The User-Agent the OSM policy asks for: app name, version, contact URL.
-String tileUserAgent() => 'mc-app/$appVersion (+https://github.com/MarekWo/mc-app)';
+String tileUserAgent() =>
+    'mc-app/$appVersion (+https://github.com/MarekWo/mc-app)';
+
+/// Where the map opens: on [focus] (street level) if given, else around the
+/// contacts within [nearKm] of the own radio (one node on another continent
+/// would zoom out to the whole world), else around all of them.
+CameraFit? startCamera(
+  List<Contact> list,
+  OwnRadio? own, {
+  String? focus,
+  double nearKm = 300,
+}) {
+  if (focus != null) {
+    for (final c in list) {
+      if (c.publicKey == focus) {
+        final p = LatLng(c.lat!, c.lon!);
+        return CameraFit.coordinates(
+          coordinates: [p, p],
+          minZoom: 15,
+          maxZoom: 15,
+        );
+      }
+    }
+  }
+  final home = own != null && own.hasPosition
+      ? LatLng(own.lat!, own.lon!)
+      : null;
+  var pts = [for (final c in list) LatLng(c.lat!, c.lon!)];
+  if (home != null) {
+    final near = [
+      for (final p in pts)
+        if (distanceKm(
+              home.latitude,
+              home.longitude,
+              p.latitude,
+              p.longitude,
+            ) <=
+            nearKm)
+          p,
+    ];
+    pts = [home, if (near.isNotEmpty) ...near];
+  }
+  if (pts.isEmpty) return null;
+  if (pts.length == 1) pts = [pts.first, pts.first];
+  return CameraFit.coordinates(
+    coordinates: pts,
+    padding: const EdgeInsets.all(48),
+    minZoom: 3,
+    maxZoom: 13,
+  );
+}
 
 /// Contacts that can be drawn: a valid position (web UI rule) and the filter.
-List<Contact> mappable(List<Contact> all, ContactFilter filter) =>
-    [for (final c in all) if (c.hasPosition && filter.matches(c)) c];
+List<Contact> mappable(List<Contact> all, ContactFilter filter) => [
+  for (final c in all)
+    if (c.hasPosition && filter.matches(c)) c,
+];
 
 class MapPage extends ConsumerStatefulWidget {
   const MapPage({super.key, required this.serverId, this.focus});
@@ -50,12 +102,14 @@ class _MapPageState extends ConsumerState<MapPage> {
   final _map = MapController();
   final _search = TextEditingController();
   ContactFilter _filter = const ContactFilter();
-  bool _fitted = false;
-  bool _ready = false;
   double _zoom = 6;
+  CameraFit? _start;
+  bool _started = false;
   LatLng? _phone;
   bool _locating = false;
-  late final TileProvider _tiles = NetworkTileProvider(headers: {'User-Agent': tileUserAgent()});
+  late final TileProvider _tiles = NetworkTileProvider(
+    headers: {'User-Agent': tileUserAgent()},
+  );
 
   @override
   void initState() {
@@ -77,31 +131,6 @@ class _MapPageState extends ConsumerState<MapPage> {
     super.dispose();
   }
 
-  void _fit(List<Contact> list, OwnRadio? own) {
-    if (_fitted || !_ready) return;
-    final focus = widget.focus;
-    if (focus != null) {
-      for (final c in list) {
-        if (c.publicKey == focus) {
-          _map.move(LatLng(c.lat!, c.lon!), 14);
-          _fitted = true;
-          return;
-        }
-      }
-    }
-    final pts = [
-      for (final c in list) LatLng(c.lat!, c.lon!),
-      if (own != null && own.hasPosition) LatLng(own.lat!, own.lon!),
-    ];
-    if (pts.isEmpty) return;
-    _fitted = true;
-    if (pts.length == 1) {
-      _map.move(pts.first, 12);
-    } else {
-      _map.fitCamera(CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(48), maxZoom: 14));
-    }
-  }
-
   Future<void> _locate() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -116,7 +145,9 @@ class _MapPageState extends ConsumerState<MapPage> {
       case LocationDenied():
         messenger.showSnackBar(SnackBar(content: Text(l10n.locationDenied)));
       case LocationUnavailable():
-        messenger.showSnackBar(SnackBar(content: Text(l10n.locationUnavailable)));
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.locationUnavailable)),
+        );
     }
   }
 
@@ -134,20 +165,27 @@ class _MapPageState extends ConsumerState<MapPage> {
         child: ListTile(
           leading: Icon(nodeIcon(c.type)),
           title: Text(c.name),
-          subtitle: Text('${nodeTypeLabel(l10n, c.type)} · ${agoText(l10n, c.heardAt)}'),
+          subtitle: Text(
+            '${nodeTypeLabel(l10n, c.type)} · ${agoText(l10n, c.heardAt)}',
+          ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
             Navigator.pop(s);
-            Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => ContactDetailsPage(serverId: widget.serverId, publicKey: c.publicKey),
-            ));
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ContactDetailsPage(
+                  serverId: widget.serverId,
+                  publicKey: c.publicKey,
+                ),
+              ),
+            );
           },
         ),
       ),
     );
   }
 
-  Marker _marker(Contact c, ColorScheme scheme) {
+  Marker _marker(Contact c, ColorScheme scheme, {bool focused = false}) {
     final color = switch (c.type) {
       NodeType.repeater => Colors.deepPurple,
       NodeType.room => Colors.teal,
@@ -158,26 +196,34 @@ class _MapPageState extends ConsumerState<MapPage> {
       key: ValueKey(c.publicKey),
       point: LatLng(c.lat!, c.lon!),
       width: 120,
-      height: 56,
+      height: 64,
       alignment: Alignment.topCenter,
       child: GestureDetector(
         onTap: () => _showContact(c),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-            decoration: BoxDecoration(
-              color: scheme.surface.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+              decoration: BoxDecoration(
+                color: focused
+                    ? scheme.primaryContainer
+                    : scheme.surface.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(4),
+                border: focused
+                    ? Border.all(color: scheme.primary, width: 2)
+                    : null,
+              ),
+              child: Text(
+                c.favourite ? '★ ${c.name}' : c.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: scheme.onSurface),
+              ),
             ),
-            child: Text(
-              c.favourite ? '★ ${c.name}' : c.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: scheme.onSurface),
-            ),
-          ),
-          Icon(nodeIcon(c.type), color: color, size: 26),
-        ]),
+            Icon(nodeIcon(c.type), color: color, size: focused ? 34 : 26),
+          ],
+        ),
       ),
     );
   }
@@ -186,10 +232,23 @@ class _MapPageState extends ConsumerState<MapPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final all = ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
+    final all =
+        ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
     final own = ref.watch(ownRadioProvider(widget.serverId)).value;
     final list = mappable(all, _filter.copyWith(query: _search.text));
-    if (!_fitted) WidgetsBinding.instance.addPostFrameCallback((_) => _fit(list, own));
+    // The camera is placed once, before the map is built: moving it from code
+    // right after the start left the tiles unloaded until the first touch.
+    final contactsReady = ref.watch(contactsProvider(widget.serverId)).hasValue;
+    final ownReady = !ref.watch(ownRadioProvider(widget.serverId)).isLoading;
+    if (!_started && contactsReady && ownReady) {
+      _started = true;
+      _start = startCamera(
+        mappable(all, const ContactFilter()),
+        own,
+        focus: widget.focus,
+      );
+      if (_start != null && widget.focus != null) _zoom = 15;
+    }
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -203,108 +262,170 @@ class _MapPageState extends ConsumerState<MapPage> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _searchGo(list),
         ),
-        actions: [ContactFilterButton(filter: _filter, onChanged: (f) => setState(() => _filter = f))],
+        actions: [
+          ContactFilterButton(
+            filter: _filter,
+            onChanged: (f) => setState(() => _filter = f),
+          ),
+        ],
       ),
-      body: Column(children: [
-        Expanded(
-          child: Stack(children: [
-            FlutterMap(
-              mapController: _map,
-              options: MapOptions(
-                initialCenter: const LatLng(52.0, 19.0),
-                initialZoom: 6,
-                onPositionChanged: (camera, gesture) {
-                  // The user moved the map: never re-centre it on them.
-                  if (gesture) _fitted = true;
-                  if (camera.zoom.floor() != _zoom.floor()) setState(() => _zoom = camera.zoom);
-                },
-                onMapReady: () {
-                  _ready = true;
-                  _fit(list, own);
-                },
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: osmTileUrl,
-                  userAgentPackageName: 'it.wojtaszek.mcapp',
-                  tileProvider: _tiles,
-                ),
-                MarkerLayer(markers: [
-                  for (final cl in clusterPoints<Contact>(list, (c) => LatLng(c.lat!, c.lon!), zoom: _zoom))
-                    if (cl.items.length == 1 || _zoom >= 17)
-                      for (final c in cl.items) _marker(c, scheme)
-                    else
-                      Marker(
-                        point: cl.center,
-                        width: 40,
-                        height: 40,
-                        child: GestureDetector(
-                          onTap: () => _map.move(cl.center, math.min(_zoom + 2, 18)),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: scheme.primary.withValues(alpha: 0.85),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: scheme.onPrimary, width: 2),
+      body: Column(
+        children: [
+          Expanded(
+            child: !_started
+                ? const Center(child: CircularProgressIndicator())
+                : Stack(
+                    children: [
+                      FlutterMap(
+                        mapController: _map,
+                        options: MapOptions(
+                          initialCenter: const LatLng(52.0, 19.0),
+                          initialZoom: 6,
+                          initialCameraFit: _start,
+                          minZoom: 2,
+                          onPositionChanged: (camera, gesture) {
+                            if (camera.zoom.floor() != _zoom.floor()) {
+                              setState(() => _zoom = camera.zoom);
+                            }
+                          },
+                        ),
+                        children: [
+                          TileLayer(
+                            urlTemplate: osmTileUrl,
+                            userAgentPackageName: 'it.wojtaszek.mcapp',
+                            tileProvider: _tiles,
+                          ),
+                          MarkerLayer(
+                            markers: [
+                              // The contact the map was opened for is never in a cluster.
+                              for (final cl in clusterPoints<Contact>(
+                                [
+                                  for (final c in list)
+                                    if (c.publicKey != widget.focus) c,
+                                ],
+                                (c) => LatLng(c.lat!, c.lon!),
+                                zoom: _zoom,
+                              ))
+                                if (cl.items.length == 1 || _zoom >= 15)
+                                  for (final c in cl.items) _marker(c, scheme)
+                                else
+                                  Marker(
+                                    point: cl.center,
+                                    width: 40,
+                                    height: 40,
+                                    child: GestureDetector(
+                                      onTap: () => _map.move(
+                                        cl.center,
+                                        math.min(_zoom + 2, 18),
+                                      ),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: scheme.primary.withValues(
+                                            alpha: 0.85,
+                                          ),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: scheme.onPrimary,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          '${cl.items.length}',
+                                          style: TextStyle(
+                                            color: scheme.onPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                          MarkerLayer(
+                            markers: [
+                              for (final c in list)
+                                if (c.publicKey == widget.focus)
+                                  _marker(c, scheme, focused: true),
+                              if (own != null && own.hasPosition)
+                                Marker(
+                                  point: LatLng(own.lat!, own.lon!),
+                                  width: 32,
+                                  height: 32,
+                                  child: Tooltip(
+                                    message: own.name ?? l10n.ownRadio,
+                                    child: const Icon(
+                                      Icons.home,
+                                      color: Colors.red,
+                                      size: 30,
+                                    ),
+                                  ),
+                                ),
+                              if (_phone != null)
+                                Marker(
+                                  point: _phone!,
+                                  width: 22,
+                                  height: 22,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 3,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          // Always visible (the OSM policy: never behind a toggle).
+                          SimpleAttributionLayer.singleLink(
+                            alignment: Alignment.bottomLeft,
+                            text: '© OpenStreetMap contributors',
+                            onTap: () => launchUrl(
+                              Uri.parse(
+                                'https://www.openstreetmap.org/copyright',
+                              ),
+                              mode: LaunchMode.externalApplication,
                             ),
-                            alignment: Alignment.center,
-                            child: Text('${cl.items.length}', style: TextStyle(color: scheme.onPrimary)),
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        right: 16,
+                        bottom: 16,
+                        child: FloatingActionButton.small(
+                          heroTag: 'gps_${widget.serverId}_${widget.focus}',
+                          tooltip: l10n.myLocation,
+                          onPressed: _locating ? null : _locate,
+                          child: _locating
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.my_location),
+                        ),
+                      ),
+                      if (list.isEmpty)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          right: 8,
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(l10n.mapEmpty),
+                            ),
                           ),
                         ),
-                      ),
-                ]),
-                MarkerLayer(markers: [
-                  if (own != null && own.hasPosition)
-                    Marker(
-                      point: LatLng(own.lat!, own.lon!),
-                      width: 32,
-                      height: 32,
-                      child: Tooltip(message: own.name ?? l10n.ownRadio, child: const Icon(Icons.home, color: Colors.red, size: 30)),
-                    ),
-                  if (_phone != null)
-                    Marker(
-                      point: _phone!,
-                      width: 22,
-                      height: 22,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.blue,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                        ),
-                      ),
-                    ),
-                ]),
-                // Always visible (the OSM policy: never behind a toggle).
-                SimpleAttributionLayer.singleLink(
-                  alignment: Alignment.bottomLeft,
-                  text: '© OpenStreetMap contributors',
-                  onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'),
-                      mode: LaunchMode.externalApplication),
-                ),
-              ],
-            ),
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: FloatingActionButton.small(
-                heroTag: 'gps_${widget.serverId}_${widget.focus}',
-                tooltip: l10n.myLocation,
-                onPressed: _locating ? null : _locate,
-                child: _locating
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.my_location),
-              ),
-            ),
-            if (list.isEmpty)
-              Positioned(
-                top: 8,
-                left: 8,
-                right: 8,
-                child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(l10n.mapEmpty))),
-              ),
-          ]),
-        ),
-      ]),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

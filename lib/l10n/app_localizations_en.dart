@@ -1024,4 +1024,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterAllPlaces => 'Anywhere';
+
+  @override
+  String get clockAhead => 'node clock ahead';
 }

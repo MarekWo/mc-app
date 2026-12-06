@@ -86,13 +86,9 @@ class Contact {
 
   bool get favourite => flags & ContactFlags.favourite != 0;
 
-  /// Newest of last heard and last advert.
-  int? get heardAt {
-    final a = lastSeen, b = lastAdvert;
-    if (a == null) return b;
-    if (b == null) return a;
-    return a > b ? a : b;
-  }
+  /// When it was last heard, on the server's clock. [lastAdvert] is the
+  /// node's own clock (one node's said 2102): only a fallback.
+  int? get heardAt => lastSeen ?? lastAdvert;
 
   /// Usable position (see [validPosition]).
   bool get hasPosition => validPosition(lat, lon);
