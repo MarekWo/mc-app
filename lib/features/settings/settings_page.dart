@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../app_providers.dart';
 import '../../core/app_info.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import '../notifications/notify_switch.dart';
 import '../notifications/battery_banner.dart';
 import '../notifications/service_control.dart';
 import '../servers/pairing.dart';
@@ -25,16 +28,20 @@ class SettingsPage extends ConsumerWidget {
     final cfg = await ref.read(configProvider.future);
     final secrets = ref.read(secretStoreProvider);
     for (final s in cfg.servers.where((s) => s.active)) {
-      final sec = await secrets.read(s.id);
-      await setServerNotifications(
-        Endpoint(
-          baseUrl: s.baseUrl,
-          token: sec.token,
-          proxyUser: s.proxyUser,
-          proxyPassword: sec.proxyPassword,
-        ),
-        on,
-      );
+      // One write per server at a time, the last switch position wins (two
+      // quick toggles once left the server off while the app showed on).
+      unawaited(NotifySwitches.of(s.id, (v) async {
+        final sec = await secrets.read(s.id);
+        await setServerNotifications(
+          Endpoint(
+            baseUrl: s.baseUrl,
+            token: sec.token,
+            proxyUser: s.proxyUser,
+            proxyPassword: sec.proxyPassword,
+          ),
+          v,
+        );
+      }).set(on));
     }
     if (on && context.mounted && !(await ServiceControl.isBatteryExempt) && context.mounted) {
       await showBatteryExplanation(context);

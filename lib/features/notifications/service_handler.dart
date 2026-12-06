@@ -26,6 +26,7 @@ import '../realtime/ws_client.dart';
 import 'alert_poster.dart';
 import 'notify_db.dart';
 import 'notify_inbox.dart';
+import 'notify_switch.dart';
 import 'server_link.dart';
 
 @pragma('vm:entry-point')
@@ -218,13 +219,36 @@ class McTaskHandler extends TaskHandler {
         onStateChanged: _updateNotice,
         onRead: (id, conv) => _poster.clear(id, conv),
         onLogRestart: (id) => _reconcileRead(id, api),
-        onLiveAgain: (id) => _reconcileSoon(id, api),
+        onLiveAgain: (id) {
+          _reconcileSoon(id, api);
+          _checkServerSwitch(id, api);
+        },
       );
       link.client.setNetworkAvailable(_networkUp);
       _links[s.id] = link;
       link.start();
     }
     _updateNotice();
+  }
+
+  final _switchChecked = <String>{};
+
+  /// Once per link after it is live: the server's per-device switch must be
+  /// on while this service runs (see notify_switch.dart).
+  Future<void> _checkServerSwitch(String serverId, McApi api) async {
+    if (!_switchChecked.add(serverId)) return;
+    try {
+      final fixed = await ensureServerSwitchOn(
+        read: () async => (await api.getNotificationsApi().getNotifySettings()).data!.settings.enabled,
+        write: (v) async => api.getNotificationsApi().updateNotifySettings(
+              notifySettingsUpdate: NotifySettingsUpdate(enabled: v),
+            ),
+      );
+      _log.i('server_switch', {'server': serverId.substring(0, 8), 'was_off': fixed});
+    } catch (e) {
+      _switchChecked.remove(serverId); // try again at the next live moment
+      _log.i('server_switch_failed', {'err': e.runtimeType});
+    }
   }
 
   /// [_reconcileRead] at most once a minute per server.

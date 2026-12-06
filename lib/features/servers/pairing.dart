@@ -46,16 +46,14 @@ Future<PairResult> pairWithCode({
   }
 }
 
-/// Asks the server to send (or stop sending) alerts to this device. Best
-/// effort: the in-app switch is what controls the service.
+/// Asks the server to send (or stop sending) alerts to this device. Throws
+/// on failure (the caller serializes and retries, see notify_switch.dart).
 Future<void> setServerNotifications(Endpoint endpoint, bool enabled) async {
   final api = buildApi(endpoint);
   try {
     await api.getNotificationsApi().updateNotifySettings(
           notifySettingsUpdate: NotifySettingsUpdate(enabled: enabled),
         );
-  } catch (_) {
-    // offline or an old server: the next toggle tries again
   } finally {
     api.dio.close();
   }
