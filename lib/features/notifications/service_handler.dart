@@ -162,6 +162,7 @@ class McTaskHandler extends TaskHandler {
       }
       if (token == null) continue;
       _linkKeys[s.id] = key;
+      _switchChecked.remove(s.id); // a new link (re-pair) is checked again
       final endpoint = Endpoint(
         baseUrl: s.baseUrl,
         token: token,
@@ -184,16 +185,18 @@ class McTaskHandler extends TaskHandler {
           // Lines of this conversation read elsewhere since its last alert
           // go first (notify mode sends no read markers).
           final conv = frame.conversation;
-          if (conv != null && (await _poster.shownConversations(s.id)).contains(conv)) {
-            try {
+          // Live frames only (a catch-up page would pay one request per item),
+          // and never let it stop the alert.
+          try {
+            if (live && conv != null && (await _poster.shownConversations(s.id)).contains(conv)) {
               final c = (await api.getConversationsApi().getConversation(conversationId: conv)
-                      .timeout(const Duration(seconds: 5)))
+                      .timeout(const Duration(seconds: 3)))
                   .data!
                   .conversation;
               if (c.readTs > 0) await _poster.dropRead(s.id, conv, c.readTs);
-            } catch (e) {
-              _log.i('read_ts_failed', {'err': e.runtimeType});
             }
+          } catch (e) {
+            _log.i('read_ts_failed', {'err': e.runtimeType});
           }
           await _poster.show(s.id, s.name, frame, live: live);
           // Awake anyway: drop the alerts of conversations read elsewhere

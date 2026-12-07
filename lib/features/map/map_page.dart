@@ -105,6 +105,9 @@ class _MapPageState extends ConsumerState<MapPage> {
   double _zoom = 6;
   CameraFit? _start;
   bool _started = false;
+
+  /// The first contact read finished (or failed): an empty list is final.
+  bool _refreshed = false;
   LatLng? _phone;
   bool _locating = false;
   late final TileProvider _tiles = NetworkTileProvider(
@@ -121,6 +124,7 @@ class _MapPageState extends ConsumerState<MapPage> {
       } catch (_) {
         // offline: the stored contacts are shown
       }
+      if (mounted) setState(() => _refreshed = true);
     }());
   }
 
@@ -238,7 +242,11 @@ class _MapPageState extends ConsumerState<MapPage> {
     final list = mappable(all, _filter.copyWith(query: _search.text));
     // The camera is placed once, before the map is built: moving it from code
     // right after the start left the tiles unloaded until the first touch.
-    final contactsReady = ref.watch(contactsProvider(widget.serverId)).hasValue;
+    // The empty list of a cache never loaded is not the answer: wait for the
+    // first read unless contacts are stored already. An error is final too.
+    final contactsState = ref.watch(contactsProvider(widget.serverId));
+    final contactsReady =
+        contactsState.hasError || (contactsState.hasValue && (all.isNotEmpty || _refreshed));
     final ownReady = !ref.watch(ownRadioProvider(widget.serverId)).isLoading;
     if (!_started && contactsReady && ownReady) {
       _started = true;

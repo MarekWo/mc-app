@@ -129,6 +129,12 @@ abstract interface class NotifyStore {
 
   /// Forgets every seen id of a server except [except].
   Future<void> forgetSeen(String serverId, {required String except});
+
+  /// Whether [messageId] was recorded as shown.
+  Future<bool> isSeen(String serverId, String messageId);
+
+  /// The `radio:<key>` marker of a server, if any.
+  Future<String?> radioMarker(String serverId);
 }
 
 class DbNotifyStore implements NotifyStore {
@@ -161,6 +167,20 @@ class DbNotifyStore implements NotifyStore {
             serverId: serverId, messageId: messageId, seenAt: nowMs));
         return true;
       });
+
+  @override
+  Future<bool> isSeen(String serverId, String messageId) async =>
+      await (db.select(db.seenNotifications)
+            ..where((t) => t.serverId.equals(serverId) & t.messageId.equals(messageId)))
+          .getSingleOrNull() !=
+      null;
+
+  @override
+  Future<String?> radioMarker(String serverId) async => (await (db.select(db.seenNotifications)
+            ..where((t) => t.serverId.equals(serverId) & t.messageId.like('radio:%'))
+            ..limit(1))
+          .getSingleOrNull())
+      ?.messageId;
 
   @override
   Future<void> forgetSeen(String serverId, {required String except}) => db.customStatement(

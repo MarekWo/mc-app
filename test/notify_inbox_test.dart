@@ -268,6 +268,44 @@ void main() {
     expect(await j.handle(NotifyFrame.fromJson(frame('dm:7', radio: 'aa')), live: true), isTrue);
   });
 
+  test('an alert is recorded only after it was posted: a failed post shows it again later', () async {
+    var fail = true;
+    final i = track(NotifyInbox(
+      serverId: 's1',
+      store: store,
+      saveDelay: Duration.zero,
+      fetch: (since) async => page(const [], cursor: since),
+      post: (f, {required live}) async {
+        if (fail) throw StateError('killed');
+        posted.add(f.message);
+      },
+    ));
+    await i.init();
+    await expectLater(i.handle(NotifyFrame.fromJson(frame('dm:1')), live: true), throwsStateError);
+    fail = false;
+    expect(await i.handle(NotifyFrame.fromJson(frame('dm:1')), live: false), isTrue);
+    expect(posted, ['dm:1']);
+  });
+
+  test('the same alert from the socket and a catch-up at once is shown once', () async {
+    final i = inbox();
+    await i.init();
+    final r = await Future.wait([
+      i.handle(NotifyFrame.fromJson(frame('dm:2')), live: true),
+      i.handle(NotifyFrame.fromJson(frame('dm:2')), live: false),
+    ]);
+    expect(r, [true, false]);
+    expect(posted, ['dm:2']);
+  });
+
+  test('the first radio marker (upgrade from beta.2) forgets nothing', () async {
+    final i = inbox();
+    await i.init();
+    expect(await i.handle(NotifyFrame.fromJson(frame('dm:3')), live: true), isTrue);
+    // the same alert replayed, now with the radio key
+    expect(await i.handle(NotifyFrame.fromJson(frame('dm:3', radio: 'aa')), live: false), isFalse);
+  });
+
   test('prune keeps the newest ids', () async {
     final i = track(NotifyInbox(
       serverId: 's1',

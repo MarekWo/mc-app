@@ -79,7 +79,7 @@ class ServerLink extends WsListener {
 
   @override
   void onResync(String cursor, String? reason, String? radio) {
-    inbox.onCursor(cursor);
+    _inOrder(() async => inbox.onCursor(cursor));
     onSyncHint?.call(serverId);
     onLogRestart?.call(serverId);
   }
@@ -138,6 +138,10 @@ class ServerLink extends WsListener {
 
   Future<void> stop() async {
     await client.stop();
+    // Let the alerts already received finish (shown and recorded) first.
+    try {
+      await _chain.timeout(const Duration(seconds: 8));
+    } catch (_) {}
     await inbox.dispose();
   }
 }

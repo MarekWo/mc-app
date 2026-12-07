@@ -16,7 +16,9 @@ import '../../core/log.dart';
 class LatestValueWriter {
   LatestValueWriter(this.write, {this.retryDelays = const [Duration(seconds: 2), Duration(seconds: 5)], this.name = ''});
 
-  final Future<void> Function(bool value) write;
+  /// Replaced by [NotifySwitches.of] on every use, so a re-paired server
+  /// (new address, proxy login or token) is written to where it is now.
+  Future<void> Function(bool value) write;
   final List<Duration> retryDelays;
   final String name;
   final _log = Log('notif-settings');
@@ -60,7 +62,8 @@ class NotifySwitches {
   static final _writers = <String, LatestValueWriter>{};
 
   static LatestValueWriter of(String serverId, Future<void> Function(bool) write) =>
-      _writers.putIfAbsent(serverId, () => LatestValueWriter(write, name: serverId.substring(0, 8)));
+      _writers.putIfAbsent(serverId, () => LatestValueWriter(write, name: serverId.substring(0, 8)))
+        ..write = write;
 }
 
 /// The service is running, so the in-app switch is on: when the server's

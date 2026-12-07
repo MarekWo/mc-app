@@ -116,13 +116,19 @@ class RemoteBackend implements MeshBackend {
         }
         break;
       }
-      final db = _db;
-      if (_contactsWanted && db != null && !await db.contactsLoaded()) {
-        await _engine!.reloadContacts();
-      }
       _emit(_current.copyWith(syncing: false, clearError: true));
       // The server answers: sends left over (restart, network back) go on.
       unawaited(_outbox?.resume());
+      // Contacts shown in this run but gone (resync, new radio database):
+      // read them again; a failure here is no sync failure.
+      final db = _db;
+      if (_contactsWanted && db != null && !await db.contactsLoaded()) {
+        try {
+          await _engine!.reloadContacts();
+        } catch (e) {
+          _log.i('contacts_failed', {'reason': describeError(e)});
+        }
+      }
     } catch (e) {
       final reason = describeError(e);
       _log.i('sync_failed', {'reason': reason});

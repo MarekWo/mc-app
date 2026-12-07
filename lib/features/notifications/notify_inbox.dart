@@ -72,6 +72,7 @@ class NotifyInbox {
 
   /// A cursor received on the socket (event, caught_up, resync_required).
   void onCursor(String cursor) {
+    if (_disposed) return;
     _liveCursor = cursor;
     _saveSoon();
   }
@@ -158,24 +159,41 @@ class NotifyInbox {
   /// Message ids are unique per radio only: when alerts start coming from
   /// another radio, the ids seen before are forgotten (else a new message
   /// with an old id would be taken for a duplicate). The radio is kept as a
-  /// marker among the seen ids (newest, so pruning keeps it).
+  /// marker among the seen ids (newest, so pruning keeps it). The first
+  /// marker of a server (an upgrade, a first start) clears nothing.
   Future<void> _checkRadio(String? radio) async {
-    if (radio == null || radio.isEmpty || radio == _radio) return;
-    _radio = radio;
-    final marker = 'radio:${radio.toLowerCase()}';
-    // Far in the future: always among the newest, never pruned.
-    final isNew = await store.markSeen(serverId, marker, 1 << 52);
-    if (isNew) {
+    if (radio == null || radio.isEmpty) return;
+    final r = radio.toLowerCase();
+    if (r == _radio) return;
+    final marker = 'radio:$r';
+    final old = await store.radioMarker(serverId);
+    if (old != null && old != marker) {
       _log.i('radio_changed_seen_cleared');
-      await store.forgetSeen(serverId, except: marker);
+      await store.forgetSeen(serverId, except: '');
     }
+    if (old != marker) {
+      // Far in the future: always among the newest, never pruned.
+      await store.markSeen(serverId, marker, 1 << 52);
+    }
+    _radio = r;
   }
 
+  /// One handle at a time (live frames and a catch-up run side by side).
+  Future<void> _handling = Future.value();
+  bool _disposed = false;
+
   /// Shows [frame] unless it was shown before. Returns whether it was shown.
-  Future<bool> handle(NotifyFrame frame, {required bool live}) async {
+  /// The id is recorded only after the alert was posted: a kill in between
+  /// shows it again after the restart (a repeat beats a lost alert).
+  Future<bool> handle(NotifyFrame frame, {required bool live}) {
+    final run = _handling.then((_) => _handle(frame, live: live));
+    _handling = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<bool> _handle(NotifyFrame frame, {required bool live}) async {
     await _checkRadio(frame.radio);
-    final first = await store.markSeen(serverId, frame.message, _clock().millisecondsSinceEpoch);
-    if (!first) {
+    if (await store.isSeen(serverId, frame.message)) {
       duplicates++;
       _log.i('duplicate', {'live': live});
       return false;
@@ -186,11 +204,12 @@ class NotifyInbox {
     } else {
       shownFromBacklog++;
     }
+    await post(frame, live: live);
+    await store.markSeen(serverId, frame.message, _clock().millisecondsSinceEpoch);
     if (++_shownSincePrune >= 100) {
       _shownSincePrune = 0;
       await store.prune(serverId, keepSeen);
     }
-    await post(frame, live: live);
     return true;
   }
 
@@ -205,6 +224,7 @@ class NotifyInbox {
       store.save(serverId, liveCursor: _liveCursor, pendingSince: _pending);
 
   Future<void> dispose() async {
+    _disposed = true;
     _saveTimer?.cancel();
     _saveTimer = null;
     await _save();

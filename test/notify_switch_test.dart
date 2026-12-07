@@ -65,4 +65,11 @@ void main() {
     expect(await ensureServerSwitchOn(read: () async => true, write: (v) async => writes.add(v)), isFalse);
     expect(writes, [true]);
   });
+
+  test('a re-paired server is written to its new endpoint (the writer takes the newest write)', () async {
+    final to = <String>[];
+    await NotifySwitches.of('server-x-1234', (v) async => to.add('old')).set(true);
+    await NotifySwitches.of('server-x-1234', (v) async => to.add('new')).set(false);
+    expect(to, ['old', 'new']);
+  });
 }
