@@ -232,6 +232,7 @@ Map<String, dynamic> _$DeviceToJson(Device instance) => <String, dynamic>{
 const _$DevicePairedViaEnumEnumMap = {
   DevicePairedViaEnum.code: 'code',
   DevicePairedViaEnum.password: 'password',
+  DevicePairedViaEnum.demo: 'demo',
   DevicePairedViaEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
 };
 

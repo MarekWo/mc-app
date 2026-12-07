@@ -81,6 +81,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'This server does not offer pairing codes.';
 
   @override
+  String get demoTitle => 'No server of your own?';
+
+  @override
+  String get demoHint =>
+      'Try the public demo server as a guest: read the channels and write to them. Nothing to set up; your access is dropped after 14 days unused.';
+
+  @override
+  String get demoButton => 'Try the demo';
+
+  @override
+  String get demoRejoinHint =>
+      'Your demo access was dropped (unused too long, or the demo was reset). Join again with one tap.';
+
+  @override
+  String get demoRejoinButton => 'Join the demo again';
+
+  @override
+  String get demoBadge => 'demo';
+
+  @override
+  String errDemoFailed(String reason) {
+    return 'Could not join the demo ($reason).';
+  }
+
+  @override
   String errPairFailed(String reason) {
     return 'Pairing failed ($reason).';
   }

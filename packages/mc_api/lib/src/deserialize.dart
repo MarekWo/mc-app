@@ -17,6 +17,8 @@ import 'package:mc_api/src/model/channel_list.dart';
 import 'package:mc_api/src/model/channel_share.dart';
 import 'package:mc_api/src/model/channel_update.dart';
 import 'package:mc_api/src/model/contact.dart';
+import 'package:mc_api/src/model/contact_auto_add.dart';
+import 'package:mc_api/src/model/contact_auto_add_types.dart';
 import 'package:mc_api/src/model/contact_create.dart';
 import 'package:mc_api/src/model/contact_deleted.dart';
 import 'package:mc_api/src/model/contact_envelope.dart';
@@ -24,6 +26,11 @@ import 'package:mc_api/src/model/contact_keys.dart';
 import 'package:mc_api/src/model/contact_list.dart';
 import 'package:mc_api/src/model/contact_outcome.dart';
 import 'package:mc_api/src/model/contact_outcomes.dart';
+import 'package:mc_api/src/model/contact_policy.dart';
+import 'package:mc_api/src/model/contact_policy_envelope.dart';
+import 'package:mc_api/src/model/contact_policy_update.dart';
+import 'package:mc_api/src/model/contact_policy_update_auto_add.dart';
+import 'package:mc_api/src/model/contact_policy_update_auto_add_types.dart';
 import 'package:mc_api/src/model/contact_update.dart';
 import 'package:mc_api/src/model/contact_uri.dart';
 import 'package:mc_api/src/model/conversation.dart';
@@ -34,6 +41,8 @@ import 'package:mc_api/src/model/database_counts.dart';
 import 'package:mc_api/src/model/default_region.dart';
 import 'package:mc_api/src/model/deleted_count.dart';
 import 'package:mc_api/src/model/delivery.dart';
+import 'package:mc_api/src/model/demo_device_issued.dart';
+import 'package:mc_api/src/model/demo_device_request.dart';
 import 'package:mc_api/src/model/device.dart';
 import 'package:mc_api/src/model/device_envelope.dart';
 import 'package:mc_api/src/model/device_list.dart';
@@ -217,6 +226,10 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return ChannelUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Contact':
           return Contact.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ContactAutoAdd':
+          return ContactAutoAdd.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ContactAutoAddTypes':
+          return ContactAutoAddTypes.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ContactCreate':
           return ContactCreate.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ContactDeleted':
@@ -231,6 +244,16 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return ContactOutcome.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ContactOutcomes':
           return ContactOutcomes.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ContactPolicy':
+          return ContactPolicy.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ContactPolicyEnvelope':
+          return ContactPolicyEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ContactPolicyUpdate':
+          return ContactPolicyUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ContactPolicyUpdateAutoAdd':
+          return ContactPolicyUpdateAutoAdd.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ContactPolicyUpdateAutoAddTypes':
+          return ContactPolicyUpdateAutoAddTypes.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ContactUpdate':
           return ContactUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ContactUri':
@@ -251,6 +274,10 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return DeletedCount.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Delivery':
           return Delivery.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'DemoDeviceIssued':
+          return DemoDeviceIssued.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'DemoDeviceRequest':
+          return DemoDeviceRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Device':
           return Device.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'DeviceEnvelope':

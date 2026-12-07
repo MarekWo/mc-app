@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **author** | [**MessageAuthor**](MessageAuthor.md) | Who wrote a room post (R18); null for anything else | 
 **canResend** | **bool** | An own channel message whose packet is stored (the firmware is checked by the resend) | 
-**conversation** | **String** | c:<channel id> | d:<public key>; null for a DM whose contact is unknown | 
+**conversation** | **String** | c:<channel id> | d:<public key>; d:<12-hex sender prefix> for an incoming DM stored without a contact (revision 4); null for a sent DM whose contact was deleted and an incoming one stored without a contact whose sender prefix is not readable (old rows) | 
 **delivery** | [**Delivery**](Delivery.md) |  | 
 **echoes** | **int** | Copies heard (channel messages); the list: GET /messages/{id}/echoes | 
 **hashSize** | **int** | Bytes per hop of the path, 1 to 3 | 
@@ -22,6 +22,7 @@ Name | Type | Description | Notes
 **pathLen** | **int** |  | 
 **region** | **String** | Region the packet was sent to, when it is one of the regions of this server (channel messages) | 
 **sender** | **String** | Sender name (channel messages) | 
+**senderPrefix** | **String** | Incoming DM stored without a contact (revision 4): the first 6 bytes of the sender key (12 hex), as the DM named it; its conversation is d:<this>. Null otherwise, also once the DM has moved to its contact | 
 **senderTs** | **int** | Unix seconds on the clock of the sender (may be far off) | 
 **snr** | **num** |  | 
 **text** | **String** |  | 

@@ -33,7 +33,7 @@ class PendingContact {
     required  this.type,
   });
 
-      /// Unix seconds
+      /// Unix seconds on the clock of the node (may be far off, even years ahead)
   @JsonKey(
     
     name: r'last_advert',

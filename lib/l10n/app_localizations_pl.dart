@@ -80,6 +80,31 @@ class AppLocalizationsPl extends AppLocalizations {
   String get errPairingNotOffered => 'Ten serwer nie oferuje kodów parowania.';
 
   @override
+  String get demoTitle => 'Nie masz własnego serwera?';
+
+  @override
+  String get demoHint =>
+      'Wypróbuj publiczny serwer demo jako gość: czytaj kanały i pisz na nich. Nic nie trzeba konfigurować; dostęp wygasa po 14 dniach nieużywania.';
+
+  @override
+  String get demoButton => 'Wypróbuj demo';
+
+  @override
+  String get demoRejoinHint =>
+      'Twój dostęp do demo wygasł (długo nieużywany albo demo zostało wyczyszczone). Dołącz ponownie jednym dotknięciem.';
+
+  @override
+  String get demoRejoinButton => 'Dołącz do demo ponownie';
+
+  @override
+  String get demoBadge => 'demo';
+
+  @override
+  String errDemoFailed(String reason) {
+    return 'Nie udało się dołączyć do demo ($reason).';
+  }
+
+  @override
   String errPairFailed(String reason) {
     return 'Parowanie nie powiodło się ($reason).';
   }

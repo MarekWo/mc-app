@@ -21,10 +21,25 @@ class ContactList {
   /// Returns a new [ContactList] instance.
   ContactList({
 
+     this.asOf,
+
     required  this.contacts,
 
     required  this.hasMore,
   });
+
+      /// Revision 5 (feature contacts.changed_since), only with changed_since: unix seconds (server clock), the changed_since of the next call. A little before this answer was read, so a contact may come twice; none is missed. When paging (limit, after) keep the as_of of the first page
+  @JsonKey(
+    
+    name: r'as_of',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final int? asOf;
+
+
 
   @JsonKey(
     
@@ -55,11 +70,13 @@ class ContactList {
 
     @override
     bool operator ==(Object other) => identical(this, other) || other is ContactList &&
+      other.asOf == asOf &&
       other.contacts == contacts &&
       other.hasMore == hasMore;
 
     @override
     int get hashCode =>
+        asOf.hashCode +
         contacts.hashCode +
         hasMore.hashCode;
 

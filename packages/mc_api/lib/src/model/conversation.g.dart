@@ -13,6 +13,8 @@ abstract class _$ConversationCWProxy {
 
   Conversation contact(String? contact);
 
+  Conversation contactPrefix(String? contactPrefix);
+
   Conversation favorite(bool favorite);
 
   Conversation id(String id);
@@ -43,6 +45,7 @@ abstract class _$ConversationCWProxy {
     int attentionCount,
     String? channel,
     String? contact,
+    String? contactPrefix,
     bool favorite,
     String id,
     ConversationKindEnum kind,
@@ -71,6 +74,10 @@ class _$ConversationCWProxyImpl implements _$ConversationCWProxy {
 
   @override
   Conversation contact(String? contact) => this(contact: contact);
+
+  @override
+  Conversation contactPrefix(String? contactPrefix) =>
+      this(contactPrefix: contactPrefix);
 
   @override
   Conversation favorite(bool favorite) => this(favorite: favorite);
@@ -115,6 +122,7 @@ class _$ConversationCWProxyImpl implements _$ConversationCWProxy {
     Object? attentionCount = const $CopyWithPlaceholder(),
     Object? channel = const $CopyWithPlaceholder(),
     Object? contact = const $CopyWithPlaceholder(),
+    Object? contactPrefix = const $CopyWithPlaceholder(),
     Object? favorite = const $CopyWithPlaceholder(),
     Object? id = const $CopyWithPlaceholder(),
     Object? kind = const $CopyWithPlaceholder(),
@@ -139,6 +147,10 @@ class _$ConversationCWProxyImpl implements _$ConversationCWProxy {
           ? _value.contact
           // ignore: cast_nullable_to_non_nullable
           : contact as String?,
+      contactPrefix: contactPrefix == const $CopyWithPlaceholder()
+          ? _value.contactPrefix
+          // ignore: cast_nullable_to_non_nullable
+          : contactPrefix as String?,
       favorite: favorite == const $CopyWithPlaceholder()
           ? _value.favorite
           // ignore: cast_nullable_to_non_nullable
@@ -204,6 +216,7 @@ Conversation _$ConversationFromJson(Map<String, dynamic> json) =>
             'attention_count',
             'channel',
             'contact',
+            'contact_prefix',
             'favorite',
             'id',
             'kind',
@@ -223,6 +236,7 @@ Conversation _$ConversationFromJson(Map<String, dynamic> json) =>
           ),
           channel: $checkedConvert('channel', (v) => v as String?),
           contact: $checkedConvert('contact', (v) => v as String?),
+          contactPrefix: $checkedConvert('contact_prefix', (v) => v as String?),
           favorite: $checkedConvert('favorite', (v) => v as bool),
           id: $checkedConvert('id', (v) => v as String),
           kind: $checkedConvert(
@@ -257,6 +271,7 @@ Conversation _$ConversationFromJson(Map<String, dynamic> json) =>
       },
       fieldKeyMap: const {
         'attentionCount': 'attention_count',
+        'contactPrefix': 'contact_prefix',
         'lastMessage': 'last_message',
         'notifyProfile': 'notify_profile',
         'readTs': 'read_ts',
@@ -269,6 +284,7 @@ Map<String, dynamic> _$ConversationToJson(Conversation instance) =>
       'attention_count': instance.attentionCount,
       'channel': instance.channel,
       'contact': instance.contact,
+      'contact_prefix': instance.contactPrefix,
       'favorite': instance.favorite,
       'id': instance.id,
       'kind': _$ConversationKindEnumEnumMap[instance.kind]!,

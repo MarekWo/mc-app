@@ -15,7 +15,7 @@ Name | Type | Description | Notes
 **name** | **String** |  | 
 **notifyEnabled** | **bool** | Notifications for this device (R17) | 
 **notifySound** | **bool** | Play a sound with them | 
-**pairedVia** | **String** |  | 
+**pairedVia** | **String** | demo: joined the public demo (revision 6) | 
 **role** | **String** |  | 
 **userAgent** | **String** |  | 
 

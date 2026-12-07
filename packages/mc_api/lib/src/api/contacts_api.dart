@@ -17,6 +17,8 @@ import 'package:mc_api/src/model/contact_envelope.dart';
 import 'package:mc_api/src/model/contact_keys.dart';
 import 'package:mc_api/src/model/contact_list.dart';
 import 'package:mc_api/src/model/contact_outcomes.dart';
+import 'package:mc_api/src/model/contact_policy_envelope.dart';
+import 'package:mc_api/src/model/contact_policy_update.dart';
 import 'package:mc_api/src/model/contact_update.dart';
 import 'package:mc_api/src/model/contact_uri.dart';
 import 'package:mc_api/src/model/deleted_count.dart';
@@ -988,6 +990,88 @@ _responseData = rawData == null ? null : deserialize<ContactEnvelope, ContactEnv
     );
   }
 
+  /// How new contacts are handled
+  /// Revision 5 (feature contacts.policy): one resource for manual approval, auto-ignore of new adverts and the auto-add config of the firmware, which are also in PATCH /settings (contacts.*) and the operations device.autoadd(.set); those stay. Asks the radio when it is connected.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ContactPolicyEnvelope] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ContactPolicyEnvelope>> getContactPolicy({ 
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/contacts/policy';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ContactPolicyEnvelope? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<ContactPolicyEnvelope, ContactPolicyEnvelope>(rawData, 'ContactPolicyEnvelope', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ContactPolicyEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// A contact as a link
   /// From what is stored here; the radio is not asked.
   ///
@@ -1157,13 +1241,14 @@ _responseData = rawData == null ? null : deserialize<SavedPathList, SavedPathLis
   }
 
   /// Known contacts
-  /// 
+  /// Revision 5: a client that keeps the contacts reads them once and then only changed_since&#x3D;&lt;as_of&gt;. On the test server (6243 contacts) the full list is about 3 MB of JSON; the contacts heard in an hour were about 100 (50 kB).
   ///
   /// Parameters:
   /// * [limit] - Page size, in key order; without it every contact (it can be thousands)
   /// * [after] - The last public key of the page before
   /// * [type] - Only this node type
   /// * [source_] - Only this source, e.g. device
+  /// * [changedSince] - Revision 5 (feature contacts.changed_since): only the contacts whose stored row changed at or after this time, unix seconds on the server clock: pass the as_of of an earlier answer, never a client clock. Covers what is no event (last_seen, last_advert: heard again) and the row changes that are (contact.changed). Not covered, follow the events: hard deletes (contact.deleted), ignored and blocked (contact.changed, blocklist.changed), on_device and pending (contact.changed, contact.pending_changed). After resync_required or a radio change, read everything again. Combines with the other parameters
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1178,6 +1263,7 @@ _responseData = rawData == null ? null : deserialize<SavedPathList, SavedPathLis
     String? after,
     int? type,
     String? source_,
+    int? changedSince,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1215,6 +1301,7 @@ _responseData = rawData == null ? null : deserialize<SavedPathList, SavedPathLis
       if (after != null) r'after': after,
       if (type != null) r'type': type,
       if (source_ != null) r'source': source_,
+      if (changedSince != null) r'changed_since': changedSince,
     };
 
     final _response = await _dio.request<Object>(
@@ -2319,6 +2406,112 @@ _responseData = rawData == null ? null : deserialize<SavedPathEnvelope, SavedPat
     }
 
     return Response<SavedPathEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Change how new contacts are handled
+  /// Revision 5. Everything is checked first (400 changes nothing). Then in this order: auto_add on the radio (503 when it is not connected), manual_approval on the radio and stored, auto_ignore_new_adverts stored. A failure stops there and leaves what came before it changed: read GET again. Answers the policy after the change. manual_approval and auto_ignore_new_adverts give the setting.changed of PATCH /settings; the auto-add config of the radio has no event.
+  ///
+  /// Parameters:
+  /// * [contactPolicyUpdate] 
+  /// * [xMCRadio] - Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ContactPolicyEnvelope] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ContactPolicyEnvelope>> updateContactPolicy({ 
+    required ContactPolicyUpdate contactPolicyUpdate,
+    String? xMCRadio,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/contacts/policy';
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        if (xMCRadio != null) r'X-MC-Radio': xMCRadio,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(contactPolicyUpdate);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ContactPolicyEnvelope? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<ContactPolicyEnvelope, ContactPolicyEnvelope>(rawData, 'ContactPolicyEnvelope', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ContactPolicyEnvelope>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

@@ -12,6 +12,8 @@ import 'package:dio/dio.dart';
 import 'package:mc_api/src/model/auth_settings.dart';
 import 'package:mc_api/src/model/auth_settings_update.dart';
 import 'package:mc_api/src/model/cancelled.dart';
+import 'package:mc_api/src/model/demo_device_issued.dart';
+import 'package:mc_api/src/model/demo_device_request.dart';
 import 'package:mc_api/src/model/device_envelope.dart';
 import 'package:mc_api/src/model/device_list.dart';
 import 'package:mc_api/src/model/device_update.dart';
@@ -648,6 +650,97 @@ _responseData = rawData == null ? null : deserialize<TokenIssued, TokenIssued>(r
     }
 
     return Response<TokenIssued>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Join the public demo: a viewer token without a pairing code
+  /// Revision 6 (feature auth.demo_device, advertised only while the server runs as the public demo, MC_DEMO). Elsewhere 404 not_found. The token is a viewer: what an anonymous visitor of the demo web UI may do, with notification switches and client ids of its own (read markers are shared by everyone). A token unused for idle_expiry_seconds (14 days), the least recently used beyond 200 demo devices, and every demo token once the server leaves demo mode, are dropped: the next request is 401 invalid_token. Joins are limited per client address and in total: 429 too_many_attempts with Retry-After.
+  ///
+  /// Parameters:
+  /// * [demoDeviceRequest] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [DemoDeviceIssued] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<DemoDeviceIssued>> joinDemo({ 
+    required DemoDeviceRequest demoDeviceRequest,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/demo-device';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(demoDeviceRequest);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    DemoDeviceIssued? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<DemoDeviceIssued, DemoDeviceIssued>(rawData, 'DemoDeviceIssued', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<DemoDeviceIssued>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

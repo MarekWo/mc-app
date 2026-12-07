@@ -14,7 +14,7 @@ Name | Type | Description | Notes
 **flags** | **int** |  | 
 **hashSize** | **int** | Bytes per hop of path, 1 to 3 | 
 **ignored** | **bool** |  | 
-**lastAdvert** | **int** | Unix seconds | 
+**lastAdvert** | **int** | Unix seconds on the clock of the node, from its last advert (may be far off, even years ahead: compare with last_seen, never with the server time) | 
 **lastSeen** | **int** | Unix seconds (server clock) | 
 **lat** | **num** |  | 
 **lon** | **num** |  | 

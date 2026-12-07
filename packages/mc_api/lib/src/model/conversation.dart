@@ -28,6 +28,8 @@ class Conversation {
 
     required  this.contact,
 
+    required  this.contactPrefix,
+
     required  this.favorite,
 
     required  this.id,
@@ -75,7 +77,7 @@ class Conversation {
 
 
 
-      /// Public key (direct conversations)
+      /// Public key (direct conversations); null in a prefix conversation
   @JsonKey(
     
     name: r'contact',
@@ -85,6 +87,19 @@ class Conversation {
 
 
   final String? contact;
+
+
+
+      /// Prefix conversation (d:<12 hex>, revision 4, owners only): the sender key prefix. Its DMs came from a sender this server holds no contact for (never resolved, or deleted). name is the prefix too. When the key becomes known the DMs move to d:<public key> (conversation.relinked, data.moved) and this conversation is gone (404). Null for every other conversation
+  @JsonKey(
+    
+    name: r'contact_prefix',
+    required: true,
+    includeIfNull: true,
+  )
+
+
+  final String? contactPrefix;
 
 
 
@@ -100,7 +115,7 @@ class Conversation {
 
 
 
-      /// c:<channel id> | d:<public key>
+      /// c:<channel id> | d:<public key> | d:<12-hex sender prefix> (revision 4)
   @JsonKey(
     
     name: r'id',
@@ -221,6 +236,7 @@ class Conversation {
       other.attentionCount == attentionCount &&
       other.channel == channel &&
       other.contact == contact &&
+      other.contactPrefix == contactPrefix &&
       other.favorite == favorite &&
       other.id == id &&
       other.kind == kind &&
@@ -237,6 +253,7 @@ class Conversation {
         attentionCount.hashCode +
         (channel == null ? 0 : channel.hashCode) +
         (contact == null ? 0 : contact.hashCode) +
+        (contactPrefix == null ? 0 : contactPrefix.hashCode) +
         favorite.hashCode +
         id.hashCode +
         kind.hashCode +

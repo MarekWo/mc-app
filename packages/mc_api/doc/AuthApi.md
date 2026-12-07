@@ -16,6 +16,7 @@ Method | HTTP request | Description
 [**getMe**](AuthApi.md#getme) | **GET** /api/v1/auth/me | Who the caller is
 [**getPairingStatus**](AuthApi.md#getpairingstatus) | **GET** /api/v1/auth/pairing-codes/current | State of the latest code
 [**issueToken**](AuthApi.md#issuetoken) | **POST** /api/v1/auth/token | Exchange the owner password for a token
+[**joinDemo**](AuthApi.md#joindemo) | **POST** /api/v1/auth/demo-device | Join the public demo: a viewer token without a pairing code
 [**listDevices**](AuthApi.md#listdevices) | **GET** /api/v1/auth/devices | Paired app tokens
 [**logoutOtherSessions**](AuthApi.md#logoutothersessions) | **POST** /api/v1/auth/sessions/logout-others | End every other browser session
 [**pairWithCode**](AuthApi.md#pairwithcode) | **POST** /api/v1/auth/pair | Exchange a one-time pairing code for a token
@@ -332,6 +333,49 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**TokenIssued**](TokenIssued.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **joinDemo**
+> DemoDeviceIssued joinDemo(demoDeviceRequest)
+
+Join the public demo: a viewer token without a pairing code
+
+Revision 6 (feature auth.demo_device, advertised only while the server runs as the public demo, MC_DEMO). Elsewhere 404 not_found. The token is a viewer: what an anonymous visitor of the demo web UI may do, with notification switches and client ids of its own (read markers are shared by everyone). A token unused for idle_expiry_seconds (14 days), the least recently used beyond 200 demo devices, and every demo token once the server leaves demo mode, are dropped: the next request is 401 invalid_token. Joins are limited per client address and in total: 429 too_many_attempts with Retry-After.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+
+final api = McApi().getAuthApi();
+final DemoDeviceRequest demoDeviceRequest = ; // DemoDeviceRequest | 
+
+try {
+    final response = api.joinDemo(demoDeviceRequest);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->joinDemo: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **demoDeviceRequest** | [**DemoDeviceRequest**](DemoDeviceRequest.md)|  | 
+
+### Return type
+
+[**DemoDeviceIssued**](DemoDeviceIssued.md)
 
 ### Authorization
 

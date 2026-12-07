@@ -50,6 +50,8 @@ class Message {
 
     required  this.sender,
 
+    required  this.senderPrefix,
+
     required  this.senderTs,
 
     required  this.snr,
@@ -87,7 +89,7 @@ class Message {
 
 
 
-      /// c:<channel id> | d:<public key>; null for a DM whose contact is unknown
+      /// c:<channel id> | d:<public key>; d:<12-hex sender prefix> for an incoming DM stored without a contact (revision 4); null for a sent DM whose contact was deleted and an incoming one stored without a contact whose sender prefix is not readable (old rows)
   @JsonKey(
     
     name: r'conversation',
@@ -241,6 +243,19 @@ class Message {
 
 
 
+      /// Incoming DM stored without a contact (revision 4): the first 6 bytes of the sender key (12 hex), as the DM named it; its conversation is d:<this>. Null otherwise, also once the DM has moved to its contact
+  @JsonKey(
+    
+    name: r'sender_prefix',
+    required: true,
+    includeIfNull: true,
+  )
+
+
+  final String? senderPrefix;
+
+
+
       /// Unix seconds on the clock of the sender (may be far off)
   @JsonKey(
     
@@ -321,6 +336,7 @@ class Message {
       other.pathLen == pathLen &&
       other.region == region &&
       other.sender == sender &&
+      other.senderPrefix == senderPrefix &&
       other.senderTs == senderTs &&
       other.snr == snr &&
       other.text == text &&
@@ -343,6 +359,7 @@ class Message {
         (pathLen == null ? 0 : pathLen.hashCode) +
         (region == null ? 0 : region.hashCode) +
         (sender == null ? 0 : sender.hashCode) +
+        (senderPrefix == null ? 0 : senderPrefix.hashCode) +
         (senderTs == null ? 0 : senderTs.hashCode) +
         (snr == null ? 0 : snr.hashCode) +
         text.hashCode +

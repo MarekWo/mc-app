@@ -8,7 +8,7 @@ import 'package:mc_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**conversation** | **String** | c:<channel id> | d:<public key> | 
+**conversation** | **String** | c:<channel id> | d:<public key> | d:<12-hex sender prefix> (revision 4) | 
 **cursor** | **String** | Resume point right after this event | 
 **data** | **Map&lt;String, Object?&gt;** |  | 
 **id** | **String** |  | 

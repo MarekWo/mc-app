@@ -78,6 +78,7 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**getMe**](doc/AuthApi.md#getme) | **GET** /api/v1/auth/me | Who the caller is
 [*AuthApi*](doc/AuthApi.md) | [**getPairingStatus**](doc/AuthApi.md#getpairingstatus) | **GET** /api/v1/auth/pairing-codes/current | State of the latest code
 [*AuthApi*](doc/AuthApi.md) | [**issueToken**](doc/AuthApi.md#issuetoken) | **POST** /api/v1/auth/token | Exchange the owner password for a token
+[*AuthApi*](doc/AuthApi.md) | [**joinDemo**](doc/AuthApi.md#joindemo) | **POST** /api/v1/auth/demo-device | Join the public demo: a viewer token without a pairing code
 [*AuthApi*](doc/AuthApi.md) | [**listDevices**](doc/AuthApi.md#listdevices) | **GET** /api/v1/auth/devices | Paired app tokens
 [*AuthApi*](doc/AuthApi.md) | [**logoutOtherSessions**](doc/AuthApi.md#logoutothersessions) | **POST** /api/v1/auth/sessions/logout-others | End every other browser session
 [*AuthApi*](doc/AuthApi.md) | [**pairWithCode**](doc/AuthApi.md#pairwithcode) | **POST** /api/v1/auth/pair | Exchange a one-time pairing code for a token
@@ -101,6 +102,7 @@ Class | Method | HTTP request | Description
 [*ContactsApi*](doc/ContactsApi.md) | [**deleteContactPath**](doc/ContactsApi.md#deletecontactpath) | **DELETE** /api/v1/contacts/{public_key}/paths/{path_id} | Delete a saved path
 [*ContactsApi*](doc/ContactsApi.md) | [**getBlocklist**](doc/ContactsApi.md#getblocklist) | **GET** /api/v1/blocklist | Blocked sender names and contacts
 [*ContactsApi*](doc/ContactsApi.md) | [**getContact**](doc/ContactsApi.md#getcontact) | **GET** /api/v1/contacts/{public_key} | One contact
+[*ContactsApi*](doc/ContactsApi.md) | [**getContactPolicy**](doc/ContactsApi.md#getcontactpolicy) | **GET** /api/v1/contacts/policy | How new contacts are handled
 [*ContactsApi*](doc/ContactsApi.md) | [**getContactUri**](doc/ContactsApi.md#getcontacturi) | **GET** /api/v1/contacts/{public_key}/uri | A contact as a link
 [*ContactsApi*](doc/ContactsApi.md) | [**listContactPaths**](doc/ContactsApi.md#listcontactpaths) | **GET** /api/v1/contacts/{public_key}/paths | Saved paths of a contact
 [*ContactsApi*](doc/ContactsApi.md) | [**listContacts**](doc/ContactsApi.md#listcontacts) | **GET** /api/v1/contacts | Known contacts
@@ -115,6 +117,7 @@ Class | Method | HTTP request | Description
 [*ContactsApi*](doc/ContactsApi.md) | [**unblockName**](doc/ContactsApi.md#unblockname) | **POST** /api/v1/blocklist/names/remove | Unblock a sender name
 [*ContactsApi*](doc/ContactsApi.md) | [**updateContact**](doc/ContactsApi.md#updatecontact) | **PATCH** /api/v1/contacts/{public_key} | Protect, ignore or block a contact, keep its path
 [*ContactsApi*](doc/ContactsApi.md) | [**updateContactPath**](doc/ContactsApi.md#updatecontactpath) | **PATCH** /api/v1/contacts/{public_key}/paths/{path_id} | Change a saved path
+[*ContactsApi*](doc/ContactsApi.md) | [**updateContactPolicy**](doc/ContactsApi.md#updatecontactpolicy) | **PATCH** /api/v1/contacts/policy | Change how new contacts are handled
 [*ConversationsApi*](doc/ConversationsApi.md) | [**getConversation**](doc/ConversationsApi.md#getconversation) | **GET** /api/v1/conversations/{conversation_id} | One conversation
 [*ConversationsApi*](doc/ConversationsApi.md) | [**getMessage**](doc/ConversationsApi.md#getmessage) | **GET** /api/v1/messages/{message_id} | One message
 [*ConversationsApi*](doc/ConversationsApi.md) | [**getMessagesByIds**](doc/ConversationsApi.md#getmessagesbyids) | **GET** /api/v1/messages | Messages by id (after a message.* event)
@@ -184,6 +187,8 @@ Class | Method | HTTP request | Description
  - [ChannelShare](doc/ChannelShare.md)
  - [ChannelUpdate](doc/ChannelUpdate.md)
  - [Contact](doc/Contact.md)
+ - [ContactAutoAdd](doc/ContactAutoAdd.md)
+ - [ContactAutoAddTypes](doc/ContactAutoAddTypes.md)
  - [ContactCreate](doc/ContactCreate.md)
  - [ContactDeleted](doc/ContactDeleted.md)
  - [ContactEnvelope](doc/ContactEnvelope.md)
@@ -191,6 +196,11 @@ Class | Method | HTTP request | Description
  - [ContactList](doc/ContactList.md)
  - [ContactOutcome](doc/ContactOutcome.md)
  - [ContactOutcomes](doc/ContactOutcomes.md)
+ - [ContactPolicy](doc/ContactPolicy.md)
+ - [ContactPolicyEnvelope](doc/ContactPolicyEnvelope.md)
+ - [ContactPolicyUpdate](doc/ContactPolicyUpdate.md)
+ - [ContactPolicyUpdateAutoAdd](doc/ContactPolicyUpdateAutoAdd.md)
+ - [ContactPolicyUpdateAutoAddTypes](doc/ContactPolicyUpdateAutoAddTypes.md)
  - [ContactUpdate](doc/ContactUpdate.md)
  - [ContactUri](doc/ContactUri.md)
  - [Conversation](doc/Conversation.md)
@@ -201,6 +211,8 @@ Class | Method | HTTP request | Description
  - [DefaultRegion](doc/DefaultRegion.md)
  - [DeletedCount](doc/DeletedCount.md)
  - [Delivery](doc/Delivery.md)
+ - [DemoDeviceIssued](doc/DemoDeviceIssued.md)
+ - [DemoDeviceRequest](doc/DemoDeviceRequest.md)
  - [Device](doc/Device.md)
  - [DeviceEnvelope](doc/DeviceEnvelope.md)
  - [DeviceList](doc/DeviceList.md)

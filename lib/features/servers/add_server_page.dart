@@ -9,6 +9,7 @@ import '../../app_providers.dart';
 import '../../core/log.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import 'demo.dart';
 import 'legacy_server_page.dart';
 import 'pairing.dart';
 import 'pairing_uri.dart';
@@ -17,7 +18,8 @@ import 'server_probe.dart';
 import 'wrapper_import.dart';
 
 /// Pair this phone with a server: by QR code or by a typed code, with
-/// optional reverse-proxy Basic credentials.
+/// optional reverse-proxy Basic credentials. Or join the public demo as a
+/// viewer with one tap, when the demo server offers it.
 class AddServerPage extends ConsumerStatefulWidget {
   const AddServerPage({super.key, this.replace, this.prefill});
 
@@ -138,36 +140,91 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
             deviceName: _device.text.trim(),
           );
           if (!mounted) return;
-          switch (r) {
-            case PairFailed(:final reason):
-              setState(() => _error = l10n.errPairFailed(reason));
-            case PairOk(:final issued):
-              _log.i('paired', {'role': issued.role.value, 'replace': widget.replace != null});
-              final old = widget.replace;
-              final server = ServerConfig(
-                id: old?.id ?? const Uuid().v4(),
-                name: probe.info.name,
-                baseUrl: base,
-                proxyUser: endpoint.proxyUser,
-                role: issued.role.value,
-                deviceId: issued.deviceId,
-                instance: probe.info.instance,
-                lastRadio: old?.lastRadio,
-              );
-              await ref.read(sessionsProvider).close(server.id);
-              _log.i('old_session_closed');
-              await ref.read(configProvider.notifier).putServer(
-                    server,
-                    ServerSecrets(token: issued.token, proxyPassword: endpoint.proxyPassword),
-                  );
-              _log.i('saved');
-              _code.clear();
-              if (mounted) Navigator.of(context).pop(server.id);
-          }
+          await _finish(r, endpoint, probe);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Saves the server once a token was issued (by a code or a demo join).
+  Future<void> _finish(PairResult r, Endpoint endpoint, ProbeOk probe, {bool demo = false}) async {
+    final l10n = AppLocalizations.of(context);
+    switch (r) {
+      case PairFailed(:final reason):
+        setState(() => _error = demo ? l10n.errDemoFailed(reason) : l10n.errPairFailed(reason));
+      case PairOk(:final issued):
+        _log.i('paired', {'role': issued.role.value, 'replace': widget.replace != null, 'demo': demo});
+        final old = widget.replace;
+        final server = ServerConfig(
+          id: old?.id ?? const Uuid().v4(),
+          name: probe.info.name,
+          baseUrl: endpoint.baseUrl,
+          proxyUser: endpoint.proxyUser,
+          role: issued.role.value,
+          deviceId: issued.deviceId,
+          instance: probe.info.instance,
+          lastRadio: old?.lastRadio,
+          demo: demo,
+        );
+        await ref.read(sessionsProvider).close(server.id);
+        _log.i('old_session_closed');
+        await ref.read(configProvider.notifier).putServer(
+              server,
+              ServerSecrets(token: issued.token, proxyPassword: endpoint.proxyPassword),
+            );
+        _log.i('saved');
+        _code.clear();
+        if (mounted) Navigator.of(context).pop(server.id);
+    }
+  }
+
+  /// One tap: a viewer token of this phone's own on the public demo server.
+  Future<void> _joinDemo(ProbeOk probe) async {
+    const endpoint = Endpoint(baseUrl: demoServerUrl);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await joinDemo(endpoint: endpoint, deviceName: _device.text.trim());
+      if (!mounted) return;
+      await _finish(r, endpoint, probe, demo: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The "Try the demo" card: for a new server (unless the demo is already
+  /// added and working) or to join the demo again after its token was dropped.
+  Widget? _demoCard(BuildContext context) {
+    final old = widget.replace;
+    if (old != null && !old.demo) return null;
+    final probe = ref.watch(demoProbeProvider).value;
+    if (probe == null) return null;
+    if (old == null) {
+      final servers = ref.watch(configProvider).value?.servers ?? const <ServerConfig>[];
+      if (servers.any((s) => s.demo && !s.authRevoked)) return null;
+    }
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l10n.demoTitle, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(old == null ? l10n.demoHint : l10n.demoRejoinHint),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('tryDemo'),
+            onPressed: _busy ? null : () => _joinDemo(probe),
+            icon: const Icon(Icons.science_outlined),
+            label: Text(old == null ? l10n.demoButton : l10n.demoRejoinButton),
+          ),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -179,6 +236,7 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          ?_demoCard(context),
           FilledButton.tonalIcon(
             onPressed: _scan,
             icon: const Icon(Icons.qr_code_scanner),

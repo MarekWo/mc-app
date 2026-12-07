@@ -35,6 +35,8 @@ abstract class _$MessageCWProxy {
 
   Message sender(String? sender);
 
+  Message senderPrefix(String? senderPrefix);
+
   Message senderTs(int? senderTs);
 
   Message snr(num? snr);
@@ -66,6 +68,7 @@ abstract class _$MessageCWProxy {
     int? pathLen,
     String? region,
     String? sender,
+    String? senderPrefix,
     int? senderTs,
     num? snr,
     String text,
@@ -124,6 +127,10 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
   Message sender(String? sender) => this(sender: sender);
 
   @override
+  Message senderPrefix(String? senderPrefix) =>
+      this(senderPrefix: senderPrefix);
+
+  @override
   Message senderTs(int? senderTs) => this(senderTs: senderTs);
 
   @override
@@ -160,6 +167,7 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
     Object? pathLen = const $CopyWithPlaceholder(),
     Object? region = const $CopyWithPlaceholder(),
     Object? sender = const $CopyWithPlaceholder(),
+    Object? senderPrefix = const $CopyWithPlaceholder(),
     Object? senderTs = const $CopyWithPlaceholder(),
     Object? snr = const $CopyWithPlaceholder(),
     Object? text = const $CopyWithPlaceholder(),
@@ -223,6 +231,10 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
           ? _value.sender
           // ignore: cast_nullable_to_non_nullable
           : sender as String?,
+      senderPrefix: senderPrefix == const $CopyWithPlaceholder()
+          ? _value.senderPrefix
+          // ignore: cast_nullable_to_non_nullable
+          : senderPrefix as String?,
       senderTs: senderTs == const $CopyWithPlaceholder()
           ? _value.senderTs
           // ignore: cast_nullable_to_non_nullable
@@ -278,6 +290,7 @@ Message _$MessageFromJson(Map<String, dynamic> json) => $checkedCreate(
         'path_len',
         'region',
         'sender',
+        'sender_prefix',
         'sender_ts',
         'snr',
         'text',
@@ -315,6 +328,7 @@ Message _$MessageFromJson(Map<String, dynamic> json) => $checkedCreate(
       pathLen: $checkedConvert('path_len', (v) => (v as num?)?.toInt()),
       region: $checkedConvert('region', (v) => v as String?),
       sender: $checkedConvert('sender', (v) => v as String?),
+      senderPrefix: $checkedConvert('sender_prefix', (v) => v as String?),
       senderTs: $checkedConvert('sender_ts', (v) => (v as num?)?.toInt()),
       snr: $checkedConvert('snr', (v) => v as num?),
       text: $checkedConvert('text', (v) => v as String),
@@ -328,6 +342,7 @@ Message _$MessageFromJson(Map<String, dynamic> json) => $checkedCreate(
     'hashSize': 'hash_size',
     'packetHash': 'packet_hash',
     'pathLen': 'path_len',
+    'senderPrefix': 'sender_prefix',
     'senderTs': 'sender_ts',
     'txtType': 'txt_type',
   },
@@ -348,6 +363,7 @@ Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'path_len': instance.pathLen,
   'region': instance.region,
   'sender': instance.sender,
+  'sender_prefix': instance.senderPrefix,
   'sender_ts': instance.senderTs,
   'snr': instance.snr,
   'text': instance.text,

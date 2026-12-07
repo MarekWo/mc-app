@@ -19,6 +19,7 @@ Method | HTTP request | Description
 [**deleteContactPath**](ContactsApi.md#deletecontactpath) | **DELETE** /api/v1/contacts/{public_key}/paths/{path_id} | Delete a saved path
 [**getBlocklist**](ContactsApi.md#getblocklist) | **GET** /api/v1/blocklist | Blocked sender names and contacts
 [**getContact**](ContactsApi.md#getcontact) | **GET** /api/v1/contacts/{public_key} | One contact
+[**getContactPolicy**](ContactsApi.md#getcontactpolicy) | **GET** /api/v1/contacts/policy | How new contacts are handled
 [**getContactUri**](ContactsApi.md#getcontacturi) | **GET** /api/v1/contacts/{public_key}/uri | A contact as a link
 [**listContactPaths**](ContactsApi.md#listcontactpaths) | **GET** /api/v1/contacts/{public_key}/paths | Saved paths of a contact
 [**listContacts**](ContactsApi.md#listcontacts) | **GET** /api/v1/contacts | Known contacts
@@ -33,6 +34,7 @@ Method | HTTP request | Description
 [**unblockName**](ContactsApi.md#unblockname) | **POST** /api/v1/blocklist/names/remove | Unblock a sender name
 [**updateContact**](ContactsApi.md#updatecontact) | **PATCH** /api/v1/contacts/{public_key} | Protect, ignore or block a contact, keep its path
 [**updateContactPath**](ContactsApi.md#updatecontactpath) | **PATCH** /api/v1/contacts/{public_key}/paths/{path_id} | Change a saved path
+[**updateContactPolicy**](ContactsApi.md#updatecontactpolicy) | **PATCH** /api/v1/contacts/policy | Change how new contacts are handled
 
 
 # **addContact**
@@ -561,6 +563,53 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **getContactPolicy**
+> ContactPolicyEnvelope getContactPolicy()
+
+How new contacts are handled
+
+Revision 5 (feature contacts.policy): one resource for manual approval, auto-ignore of new adverts and the auto-add config of the firmware, which are also in PATCH /settings (contacts.*) and the operations device.autoadd(.set); those stay. Asks the radio when it is connected.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getContactsApi();
+
+try {
+    final response = api.getContactPolicy();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling ContactsApi->getContactPolicy: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**ContactPolicyEnvelope**](ContactPolicyEnvelope.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **getContactUri**
 > ContactUri getContactUri(publicKey)
 
@@ -664,9 +713,11 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **listContacts**
-> ContactList listContacts(limit, after, type, source_)
+> ContactList listContacts(limit, after, type, source_, changedSince)
 
 Known contacts
+
+Revision 5: a client that keeps the contacts reads them once and then only changed_since=<as_of>. On the test server (6243 contacts) the full list is about 3 MB of JSON; the contacts heard in an hour were about 100 (50 kB).
 
 ### Example
 ```dart
@@ -685,9 +736,10 @@ final int limit = 56; // int | Page size, in key order; without it every contact
 final String after = after_example; // String | The last public key of the page before
 final int type = 56; // int | Only this node type
 final String source_ = source__example; // String | Only this source, e.g. device
+final int changedSince = 56; // int | Revision 5 (feature contacts.changed_since): only the contacts whose stored row changed at or after this time, unix seconds on the server clock: pass the as_of of an earlier answer, never a client clock. Covers what is no event (last_seen, last_advert: heard again) and the row changes that are (contact.changed). Not covered, follow the events: hard deletes (contact.deleted), ignored and blocked (contact.changed, blocklist.changed), on_device and pending (contact.changed, contact.pending_changed). After resync_required or a radio change, read everything again. Combines with the other parameters
 
 try {
-    final response = api.listContacts(limit, after, type, source_);
+    final response = api.listContacts(limit, after, type, source_, changedSince);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling ContactsApi->listContacts: $e\n');
@@ -702,6 +754,7 @@ Name | Type | Description  | Notes
  **after** | **String**| The last public key of the page before | [optional] 
  **type** | **int**| Only this node type | [optional] 
  **source_** | **String**| Only this source, e.g. device | [optional] 
+ **changedSince** | **int**| Revision 5 (feature contacts.changed_since): only the contacts whose stored row changed at or after this time, unix seconds on the server clock: pass the as_of of an earlier answer, never a client clock. Covers what is no event (last_seen, last_advert: heard again) and the row changes that are (contact.changed). Not covered, follow the events: hard deletes (contact.deleted), ignored and blocked (contact.changed, blocklist.changed), on_device and pending (contact.changed, contact.pending_changed). After resync_required or a radio change, read everything again. Combines with the other parameters | [optional] 
 
 ### Return type
 
@@ -1291,6 +1344,59 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**SavedPathEnvelope**](SavedPathEnvelope.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updateContactPolicy**
+> ContactPolicyEnvelope updateContactPolicy(contactPolicyUpdate, xMCRadio)
+
+Change how new contacts are handled
+
+Revision 5. Everything is checked first (400 changes nothing). Then in this order: auto_add on the radio (503 when it is not connected), manual_approval on the radio and stored, auto_ignore_new_adverts stored. A failure stops there and leaves what came before it changed: read GET again. Answers the policy after the change. manual_approval and auto_ignore_new_adverts give the setting.changed of PATCH /settings; the auto-add config of the radio has no event.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getContactsApi();
+final ContactPolicyUpdate contactPolicyUpdate = ; // ContactPolicyUpdate | 
+final String xMCRadio = xMCRadio_example; // String | Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+
+try {
+    final response = api.updateContactPolicy(contactPolicyUpdate, xMCRadio);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling ContactsApi->updateContactPolicy: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **contactPolicyUpdate** | [**ContactPolicyUpdate**](ContactPolicyUpdate.md)|  | 
+ **xMCRadio** | **String**| Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done | [optional] 
+
+### Return type
+
+[**ContactPolicyEnvelope**](ContactPolicyEnvelope.md)
 
 ### Authorization
 

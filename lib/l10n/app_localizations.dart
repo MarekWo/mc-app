@@ -224,6 +224,48 @@ abstract class AppLocalizations {
   /// **'This server does not offer pairing codes.'**
   String get errPairingNotOffered;
 
+  /// No description provided for @demoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No server of your own?'**
+  String get demoTitle;
+
+  /// No description provided for @demoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the public demo server as a guest: read the channels and write to them. Nothing to set up; your access is dropped after 14 days unused.'**
+  String get demoHint;
+
+  /// No description provided for @demoButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the demo'**
+  String get demoButton;
+
+  /// No description provided for @demoRejoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your demo access was dropped (unused too long, or the demo was reset). Join again with one tap.'**
+  String get demoRejoinHint;
+
+  /// No description provided for @demoRejoinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the demo again'**
+  String get demoRejoinButton;
+
+  /// No description provided for @demoBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'demo'**
+  String get demoBadge;
+
+  /// No description provided for @errDemoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not join the demo ({reason}).'**
+  String errDemoFailed(String reason);
+
   /// No description provided for @errPairFailed.
   ///
   /// In en, this message translates to:

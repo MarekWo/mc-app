@@ -135,7 +135,7 @@ class Contact {
 
 
 
-      /// Unix seconds
+      /// Unix seconds on the clock of the node, from its last advert (may be far off, even years ahead: compare with last_seen, never with the server time)
   @JsonKey(
     
     name: r'last_advert',

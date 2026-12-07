@@ -31,6 +31,7 @@ class ServerInfoAuth {
     required  this.tokenHeader,
   });
 
+      /// The public demo (MC_DEMO): visitors are viewers. With feature auth.demo_device (revision 6) a client may join with POST /auth/demo-device
   @JsonKey(
     
     name: r'demo',

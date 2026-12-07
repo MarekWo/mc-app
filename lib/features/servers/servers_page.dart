@@ -69,6 +69,7 @@ class ServersPage extends ConsumerWidget {
               subtitle: Text([
                 Uri.parse(s.baseUrl).host,
                 if (s.webOnly) l10n.legacyServerSubtitle(s.legacyVersion ?? '2.x'),
+                if (s.demo) l10n.demoBadge,
                 if (s.role == 'viewer') l10n.roleViewer,
               ].join(' · ')),
               onTap: () {

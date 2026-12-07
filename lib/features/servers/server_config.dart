@@ -12,6 +12,7 @@ class ServerConfig {
     this.authRevoked = false,
     this.webOnly = false,
     this.legacyVersion,
+    this.demo = false,
   });
 
   /// Local id (UUID), also the key of the secrets and of the database files.
@@ -45,6 +46,10 @@ class ServerConfig {
   /// Version of a [webOnly] server, as it said.
   final String? legacyVersion;
 
+  /// Joined the public demo (a viewer token without a pairing code): when the
+  /// token is dropped, one tap joins again.
+  final bool demo;
+
   /// Paired over /api/v1 and not revoked: sync and notifications run.
   bool get active => !webOnly && !authRevoked;
 
@@ -72,6 +77,7 @@ class ServerConfig {
         authRevoked: authRevoked ?? this.authRevoked,
         webOnly: webOnly ?? this.webOnly,
         legacyVersion: legacyVersion,
+        demo: demo,
       );
 
   Map<String, Object?> toJson() => {
@@ -86,6 +92,7 @@ class ServerConfig {
         'authRevoked': authRevoked,
         if (webOnly) 'webOnly': true,
         if (legacyVersion != null) 'legacyVersion': legacyVersion,
+        if (demo) 'demo': true,
       };
 
   factory ServerConfig.fromJson(Map<String, Object?> j) => ServerConfig(
@@ -100,6 +107,7 @@ class ServerConfig {
         authRevoked: (j['authRevoked'] as bool?) ?? false,
         webOnly: (j['webOnly'] as bool?) ?? false,
         legacyVersion: j['legacyVersion'] as String?,
+        demo: (j['demo'] as bool?) ?? false,
       );
 }
 

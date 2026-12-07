@@ -129,6 +129,7 @@ class Device {
 
 
 
+      /// demo: joined the public demo (revision 6)
   @JsonKey(
     
     name: r'paired_via',
@@ -206,11 +207,14 @@ class Device {
 
 }
 
+/// demo: joined the public demo (revision 6)
 enum DevicePairedViaEnum {
 @JsonValue(r'code')
 code(r'code'),
 @JsonValue(r'password')
 password(r'password'),
+@JsonValue(r'demo')
+demo(r'demo'),
 @JsonValue(r'unknown_default_open_api')
 unknownDefaultOpenApi(r'unknown_default_open_api');
 

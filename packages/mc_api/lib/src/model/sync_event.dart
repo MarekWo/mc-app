@@ -35,7 +35,7 @@ class SyncEvent {
     required  this.type,
   });
 
-      /// c:<channel id> | d:<public key>
+      /// c:<channel id> | d:<public key> | d:<12-hex sender prefix> (revision 4)
   @JsonKey(
     
     name: r'conversation',
