@@ -336,7 +336,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
               setState(_load);
               await _future.catchError((_) => const MessageDetails(message: ChatMessage(id: '', conversationId: '', text: '', ts: 0, own: false), echoes: []));
             },
-            child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(0, 8, 0, 8 + MediaQuery.paddingOf(context).bottom), children: [
               ..._facts(context, l10n, m, d),
               if (snap.hasError)
                 ListTile(

@@ -274,7 +274,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
 
   void _openDetails(ChatMessage m, ConversationKind kind, String? name) => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => MessageDetailsPage(serverId: widget.serverId, initial: m, kind: kind, senderName: name),
+          // The conversation's name is the sender only in a direct chat.
+          builder: (_) => MessageDetailsPage(
+              serverId: widget.serverId,
+              initial: m,
+              kind: kind,
+              senderName: kind == ConversationKind.direct ? name : m.sender),
         ),
       );
 
