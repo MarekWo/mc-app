@@ -173,10 +173,20 @@ const _mOpen = '\uE010', _mClose = '\uE011';
 const _cOpen = '\uE012', _cClose = '\uE013';
 const _qOpen = '\uE014', _qClose = '\uE015';
 const _uOpen = '\uE016', _uClose = '\uE017';
+
+/// The line break after a legacy quote (the web UI's <br>: not a line start
+/// for the quote rule).
+const _br = '\uE018';
 final _markers = RegExp('[\uE000-\uE01F]');
 
-final _mention = RegExp(r'@\[([^\]]+)\]');
-final _channelLink = RegExp(r'(^|[\s.,!?:;()\[\]])#([a-zA-Z0-9_-]{2,})');
+/// No line break or share token inside a name (the app's rule; the web UI
+/// would let them in and render oddly).
+final _mention = RegExp('@\\[([^\\]\\n\uE000\uE001]+)\\]');
+/// For [isEmojiOnly] and the like: the web UI's rule.
+final _mentionAny = RegExp(r'@\[([^\]]+)\]');
+/// The web UI matches on escaped HTML, where `"`, `'`, `<`, `>` and `&`
+/// end in `;`, a prefix it accepts: so these count as a prefix too.
+final _channelLink = RegExp(r'''(^|[\s.,!?:;()\[\]"'<>&])#([a-zA-Z0-9_-]{2,})''');
 final _legacyQuote = RegExp(r'»([^«]+)«\s*');
 
 /// A quote line: at a line start, or right after a mention.
@@ -210,7 +220,7 @@ List<ChatPart> parseMessage(String text, {bool channelLinks = true}) {
   if (channelLinks) {
     s = s.replaceAllMapped(_channelLink, (m) => '${m[1]}$_cOpen${m[2]}$_cClose');
   }
-  s = s.replaceAllMapped(_legacyQuote, (m) => '$_qOpen${m[1]}$_qClose\n');
+  s = s.replaceAllMapped(_legacyQuote, (m) => '$_qOpen${m[1]}$_qClose$_br');
   s = s.replaceAllMapped(_quote, (m) {
     if (m[2]!.trim().isEmpty) return m[0]!;
     return '${m[1]}$_qOpen${m[2]}$_qClose';
@@ -242,6 +252,9 @@ List<ChatPart> parseMessage(String text, {bool channelLinks = true}) {
       case _qClose:
         flush();
         quoted = false;
+        i++;
+      case _br:
+        plain.write('\n');
         i++;
       case _mOpen || _cOpen || _uOpen || _shOpen:
         flush();
@@ -317,7 +330,7 @@ final _pictographic = RegExp(r'\p{Extended_Pictographic}', unicode: true);
 /// rule also takes digits, `#` and `*` (emoji components), so "73" grew
 /// large there; here one pictograph at least is needed.
 bool isEmojiOnly(String text) {
-  final rest = text.replaceAll(_mention, '').trim();
+  final rest = text.replaceAll(_mentionAny, '').trim();
   return rest.isNotEmpty && _emojiOnly.hasMatch(rest) && _pictographic.hasMatch(rest);
 }
 

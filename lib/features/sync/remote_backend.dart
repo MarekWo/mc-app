@@ -401,7 +401,7 @@ class RemoteBackend implements MeshBackend {
           final c = await _m.updateContact(publicKey, v1.ContactUpdate(blocked: true), _radio);
           await _storeContact(c);
           if (db != null) {
-            await db.deleteBlocked({c.name, ?name}, {'d:${publicKey.toLowerCase()}'});
+            await db.deleteBlocked({c.name}, {'d:${publicKey.toLowerCase()}'});
           }
         } else if (name != null) {
           final b = await _m.blockName(name, _radio);

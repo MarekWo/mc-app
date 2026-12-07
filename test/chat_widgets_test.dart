@@ -166,6 +166,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('2 (A1, C3)'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 6));
   });
 
   group('conversation page', () {

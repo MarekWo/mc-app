@@ -135,7 +135,15 @@ class _MessageTextState extends State<MessageText> {
           spans.add(TextSpan(
             text: url,
             style: style.copyWith(color: linkColor, decoration: TextDecoration.underline, decorationColor: linkColor),
-            recognizer: _tap(() => linkOpener(context, Uri.parse(url))),
+            recognizer: _tap(() {
+              final uri = Uri.tryParse(url);
+              if (uri == null) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).linkFailed)));
+              } else {
+                linkOpener(context, uri);
+              }
+            }),
           ));
         case EmailPart(:final address):
           spans.add(TextSpan(

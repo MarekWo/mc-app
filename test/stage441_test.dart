@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_api/mc_api.dart' as v1;
 import 'package:mc_app/features/sync/db/data_db.dart';
 import 'package:mc_app/features/sync/sync_engine.dart';
 
@@ -153,4 +154,97 @@ void main() {
       expect((await db.watchConversationRows().first).single.readTs, 1234);
     });
   });
+
+  group('review fixes', () {
+    late DataDb db;
+    late FakeSyncSource server;
+    late SyncEngine engine;
+
+    setUp(() async {
+      db = DataDb.memory();
+      server = FakeSyncSource();
+      engine = SyncEngine(db: db, api: server, radio: 'aa11');
+      await db.setState('cursor', 'r.1');
+      await db.setState('radio', 'aa11');
+    });
+    tearDown(() => db.close());
+
+    test('a block re-reads the conversations; an unblock brings the messages back', () async {
+      server.convs = [convJson('c:pub', 'Public'), convJson('d:$pk', 'Bad', kind: 'direct')];
+      server.messages['cm:1'] = richMsg('cm:1', 'c:pub', 'hi', sender: 'Spammer');
+      server.messages['dm:2'] = msgJson('dm:2', 'd:$pk', 'dm');
+      server.pages['r.1'] = pageJson(cursor: 'r.2', events: [
+        eventJson('message.added', 'channel_message', 'cm:1', 'r.2'),
+        eventJson('message.added', 'direct_message', 'dm:2', 'r.2'),
+      ]);
+      await engine.syncOnce();
+      final before = server.conversationCalls;
+      server.blocked = {
+        'names': [
+          {'name': 'Spammer', 'since': 1},
+        ],
+        'contacts': [
+          {'name': 'Bad', 'public_key': pk},
+        ],
+      };
+      server.convs = [convJson('c:pub', 'Public')];
+      server.pages['r.2'] = pageJson(cursor: 'r.3', events: [eventJson('blocklist.changed', 'blocklist', 'names', 'r.3')]);
+      await engine.syncOnce();
+      expect(server.conversationCalls, before + 1);
+      expect((await db.watchConversationRows().first).map((c) => c.id), ['c:pub']);
+      expect(await db.watchMessageRows('c:pub').first, isEmpty);
+
+      // The same blocklist again: nothing to do.
+      server.pages['r.3'] = pageJson(cursor: 'r.4', events: [eventJson('blocklist.changed', 'blocklist', 'names', 'r.4')]);
+      final latest = server.latestCalls;
+      await engine.syncOnce();
+      expect(server.conversationCalls, before + 1);
+      expect(server.latestCalls, latest);
+
+      // Unblocked: the channel and the DM are read again.
+      server.blocked = {'names': <Object>[], 'contacts': <Object>[]};
+      server.convs = [convJson('c:pub', 'Public'), convJson('d:$pk', 'Bad', kind: 'direct')];
+      server.pages['r.4'] = pageJson(cursor: 'r.5', events: [eventJson('blocklist.changed', 'blocklist', 'names', 'r.5')]);
+      await engine.syncOnce();
+      expect((await db.watchMessageRows('c:pub').first).single.body, 'hi');
+      expect((await db.watchMessageRows('d:$pk').first).single.body, 'dm');
+    });
+
+    test('with contacts loaded, only a changed blocked flag reads the blocklist', () async {
+      server.contactsByKey[pk] = contactJson(pk, name: 'Node');
+      await db.replaceContacts([contactRow(v1.Contact.fromJson(contactJson(pk, name: 'Node')))]);
+      server.pages['r.1'] = pageJson(cursor: 'r.2', events: [eventJson('contact.changed', 'contact', pk, 'r.2')]);
+      await engine.syncOnce();
+      expect(server.blocklistCalls, 0);
+      server.contactsByKey[pk] = {...contactJson(pk, name: 'Node'), 'blocked': true};
+      server.pages['r.2'] = pageJson(cursor: 'r.3', events: [eventJson('contact.changed', 'contact', pk, 'r.3')]);
+      await engine.syncOnce();
+      expect(server.blocklistCalls, 1);
+    });
+
+    test('the backfill resumes where it stopped and stops on another radio', () async {
+      await db.upsertMessages([
+        for (var i = 1; i <= 450; i++)
+          messageRow(v1.Message.fromJson(msgJson('cm:$i', 'c:pub', 'm$i', ts: i)))!,
+      ]);
+      for (var i = 1; i <= 450; i++) {
+        server.messages['cm:$i'] = richMsg('cm:$i', 'c:pub', 'm$i', ts: i);
+      }
+      await db.setState('meta_backfill', '1');
+      server.failNextIds = true;
+      await expectLater(engine.backfillMessageMeta(), throwsA(isA<StateError>()));
+      expect(await db.getState('meta_backfill'), '0');
+      server.idCalls.clear();
+      // Another radio now: nothing is written.
+      server.pages['r.1'] = pageJson(cursor: 'r.1', radio: 'bb22');
+      await engine.backfillMessageMeta();
+      expect(server.idCalls, isEmpty);
+      server.pages.remove('r.1');
+      await engine.backfillMessageMeta();
+      expect(server.idCalls.map((c) => c.length), [200, 200, 50]);
+      expect(await db.getState('meta_backfill'), isNull);
+      expect((await db.watchMessageRows('c:pub').first).every((r) => r.snr == 6.25), isTrue);
+    });
+  });
 }
+

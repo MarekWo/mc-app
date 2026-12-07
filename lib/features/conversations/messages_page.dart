@@ -299,24 +299,23 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
         .showSnackBar(SnackBar(content: Text(l10n.channelNotHere(name.replaceFirst('#', '')))));
   }
 
-  /// Once, after the first build with a divider not at the top of what is
-  /// loaded: brings the divider into view (scrollToUnreadDivider).
-  void _scrollToDivider(int attempt) {
-    if (!mounted || _scrolledToDivider || !_scroll.hasClients) return;
+  /// Brings the "New messages" line into view, once, after the first build
+  /// (scrollToUnreadDivider). Stops when the user scrolled meanwhile.
+  void _scrollToDivider(int attempt, [double? expected]) {
+    if (!mounted || !_scroll.hasClients) return;
+    final pos = _scroll.position;
+    // Moved by the user (not by this loop): leave them where they are.
+    if ((expected ?? 0) != pos.pixels && (pos.pixels - (expected ?? 0)).abs() > 1) return;
     final ctx = _dividerKey.currentContext;
     if (ctx != null) {
-      _scrolledToDivider = true;
       Scrollable.ensureVisible(ctx, alignment: 0.85);
       return;
     }
-    if (attempt > 30) {
-      _scrolledToDivider = true;
-      return;
-    }
-    // Not built yet (lazy list): move up a screen and look again.
-    final pos = _scroll.position;
-    _scroll.jumpTo((pos.pixels + pos.viewportDimension * 0.8).clamp(0, pos.maxScrollExtent));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(attempt + 1));
+    if (attempt >= 60 || pos.pixels >= pos.maxScrollExtent) return;
+    // Not built yet (lazy list): one screen up, then look again.
+    final next = (pos.pixels + pos.viewportDimension * 0.8).clamp(0.0, pos.maxScrollExtent);
+    _scroll.jumpTo(next);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(attempt + 1, next));
   }
 
   @override
@@ -353,8 +352,13 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
               // A divider above everything loaded: the list starts there
               // anyway (and scrolling would suggest history above it).
               final showDivider = divider != null;
-              if (showDivider && divider > 0 && !_scrolledToDivider) {
-                WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(0));
+              // Decided once, at the first build with messages; only while
+              // still at the newest end (the web UI: wasAtBottom).
+              if (!_scrolledToDivider && list.isNotEmpty) {
+                _scrolledToDivider = true;
+                if (showDivider && divider > 0) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(0));
+                }
               }
               // reverse: index 0 is the newest; unconfirmed sends come first,
               // the divider right after (above) the first unread message.

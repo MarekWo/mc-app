@@ -5,6 +5,8 @@
 // anything else -> GET /conversations. The cursor is stored in the same
 // transaction as the data it covers, after the reads succeeded: a failed
 // read leaves the cursor where it was and the next run repeats the page.
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:mc_api/mc_api.dart';
 
@@ -169,8 +171,6 @@ class SyncEngine {
             conversationsDirty = true;
           } else {
             contactKeys.add(e.id.toLowerCase());
-            // Its blocked flag may have changed (no event of its own).
-            if (e.type == 'contact.changed') blocklistDirty = true;
             // A DM's name follows its contact; decided below once the
             // contact is read (unknown when contacts are not loaded).
             if (e.type == 'contact.deleted') conversationsDirty = true;
@@ -183,8 +183,8 @@ class SyncEngine {
           if (id != null) ids.add(id);
           conversationsDirty = true;
         case 'blocklist.changed':
+          // The conversations are read again only when it really changed.
           blocklistDirty = true;
-          conversationsDirty = true;
         case 'channel.messages_cleared':
           if (!e.id.startsWith('slot:')) cleared.add('c:${e.id}');
           conversationsDirty = true;
@@ -205,12 +205,6 @@ class SyncEngine {
       final end = i + 200 > list.length ? list.length : i + 200;
       messages.addAll(await api.messagesByIds(list.sublist(i, end)));
     }
-    // A cleared or relinked conversation is re-read (its newest page).
-    final refill = <MessagesCompanion>[];
-    for (final c in cleared) {
-      final p = await api.latestMessages(c);
-      refill.addAll(p.messages.map(messageRow).nonNulls);
-    }
     // Contacts only once they were loaded (the contacts screen or the map).
     List<ContactsCompanion>? allContactRows;
     final changedContacts = <ContactsCompanion>[];
@@ -220,6 +214,7 @@ class SyncEngine {
       if (allContacts || contactKeys.length > maxContactReads) {
         allContactRows = await loadAllContacts(api);
         conversationsDirty = true;
+        blocklistDirty = true;
       } else {
         final keys = contactKeys.toList();
         for (var i = 0; i < keys.length; i += 10) {
@@ -233,6 +228,8 @@ class SyncEngine {
             } else {
               final old = await db.contactRow(chunk[j]);
               if (old == null || old.name != c.name) conversationsDirty = true;
+              // Blocked or unblocked (no event of its own).
+              if (old == null || old.blocked != c.blocked) blocklistDirty = true;
               changedContacts.add(contactRow(c));
             }
           }
@@ -240,10 +237,41 @@ class SyncEngine {
       }
     } else if (contactKeys.isNotEmpty) {
       conversationsDirty = true;
+      // Contacts not here to compare with: one of them may be (un)blocked.
+      if (page.events.any((e) => e.type == 'contact.changed')) blocklistDirty = true;
+    }
+    // Blocked senders are in no list: drop what is stored of them; what an
+    // unblock brings back is read again.
+    Blocklist? blocked;
+    String? blockedSnap;
+    if (blocklistDirty) {
+      final b = await api.blocklist();
+      final snap = blocklistSnapshot(b);
+      final prev = await db.getState('blocklist');
+      if (snap != prev) {
+        blocked = b;
+        blockedSnap = snap;
+        conversationsDirty = true;
+        if (prev != null) {
+          final (names, keys) = unblockedSince(prev, b);
+          for (final k in keys) {
+            cleared.add('d:$k');
+          }
+          if (names.isNotEmpty) {
+            for (final c in await db.watchConversationRows().first) {
+              if (c.kind == 'channel') cleared.add(c.id);
+            }
+          }
+        }
+      }
+    }
+    // A cleared, relinked or unblocked conversation is re-read (its newest page).
+    final refill = <MessagesCompanion>[];
+    for (final c in cleared) {
+      final p = await api.latestMessages(c);
+      refill.addAll(p.messages.map(messageRow).nonNulls);
     }
     final convs = conversationsDirty ? await api.conversations() : null;
-    // Blocked senders are in no list: drop what is stored of them.
-    final blocked = blocklistDirty ? await api.blocklist() : null;
     await db.transaction(() async {
       if (allContactRows != null) {
         await db.replaceContacts(allContactRows);
@@ -258,25 +286,56 @@ class SyncEngine {
       if (convs != null) {
         await db.replaceConversations(convs.map(conversationRow).toList());
       }
-      if (blocked != null) await deleteBlockedMessages(db, blocked);
+      if (blocked != null) {
+        await deleteBlockedMessages(db, blocked);
+        await db.setState('blocklist', blockedSnap);
+      }
       await db.setState('cursor', page.cursor);
     });
   }
 
   /// Reads every stored message again (schema 4 added fields the old rows
-  /// lack). Runs once, between sync runs; messages the server no longer has
-  /// stay as they are.
-  Future<void> backfillMessageMeta() => _serial(() async {
-        if (await db.getState('meta_backfill') != '1') return;
-        final ids = await db.allMessageIds();
-        for (var i = 0; i < ids.length; i += 200) {
-          final end = i + 200 > ids.length ? ids.length : i + 200;
-          final got = await api.messagesByIds(ids.sublist(i, end));
-          await db.upsertMessages(got.map(messageRow).nonNulls.toList());
-        }
-        await db.setState('meta_backfill', null);
-        _log.i('meta_backfill', {'messages': ids.length});
+  /// lack), 200 at a time, each chunk on its own between sync runs so new
+  /// messages are not held up. Resumes where it stopped; stops when the
+  /// server drives another radio (ids are per radio). Messages the server no
+  /// longer has stay as they are.
+  Future<void> backfillMessageMeta() async {
+    if (await db.getState('meta_backfill') == null) return;
+    // read_ts came with schema 4 too: read the conversations once.
+    await _serial(() async {
+      if (await db.getState('meta_backfill') != '1') return;
+      final convs = await api.conversations();
+      await db.transaction(() async {
+        await db.replaceConversations(convs.map(conversationRow).toList());
+        await db.setState('meta_backfill', '0');
       });
+    });
+    final ids = await db.allMessageIds();
+    var done = 0;
+    while (true) {
+      final more = await _serial(() async {
+        final state = await db.getState('meta_backfill');
+        if (state == null) return false;
+        final from = int.tryParse(state) ?? 0;
+        if (from >= ids.length) {
+          await db.setState('meta_backfill', null);
+          return false;
+        }
+        final head = await api.sync(await db.getState('cursor'), limit: 1);
+        if ((head.radio ?? '').toLowerCase() != (radio ?? '').toLowerCase()) return false;
+        final end = from + 200 > ids.length ? ids.length : from + 200;
+        final got = await api.messagesByIds(ids.sublist(from, end));
+        await db.transaction(() async {
+          await db.upsertMessages(got.map(messageRow).nonNulls.toList());
+          await db.setState('meta_backfill', '$end');
+        });
+        done += end - from;
+        return true;
+      });
+      if (!more) break;
+    }
+    _log.i('meta_backfill', {'messages': done});
+  }
 
   /// Stores the newest page of one conversation.
   Future<void> loadLatest(String conversationId, {int limit = 50}) async {
@@ -349,6 +408,27 @@ ConversationsCompanion conversationRow(Conversation c) {
     lastTs: Value(last?.ts),
     readTs: Value(c.readTs),
   );
+}
+
+/// The blocklist as a stable string (to see whether it changed).
+String blocklistSnapshot(Blocklist b) => jsonEncode({
+      'n': [for (final n in b.names) n.name]..sort(),
+      'k': [for (final c in b.contacts) c.publicKey.toLowerCase()]..sort(),
+    });
+
+/// Names and contact keys in [prevSnapshot] that [now] no longer blocks.
+(List<String>, List<String>) unblockedSince(String prevSnapshot, Blocklist now) {
+  try {
+    final j = jsonDecode(prevSnapshot) as Map<String, dynamic>;
+    final names = {for (final n in now.names) n.name};
+    final keys = {for (final c in now.contacts) c.publicKey.toLowerCase()};
+    return (
+      [for (final n in (j['n'] as List).cast<String>()) if (!names.contains(n)) n],
+      [for (final k in (j['k'] as List).cast<String>()) if (!keys.contains(k)) k],
+    );
+  } on Object {
+    return (const [], const []);
+  }
 }
 
 /// Drops stored messages the [Blocklist] hides on the server.

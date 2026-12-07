@@ -2,6 +2,8 @@
 // channel messages, the bubble, and under it the status line (SNR, hops,
 // copies heard with the hash size, region) or, for own messages, the echo
 // badge or the delivery of a direct message.
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,10 +17,18 @@ import 'message_text.dart';
 
 /// Repeaters heard repeating an own channel message (lazily read; keyed by
 /// the echo count so a new echo reads them again).
+/// Kept while shown; a failure is not kept (read again when shown again).
 final ownEchoesProvider =
-    FutureProvider.family<List<EchoInfo>, (String, String, int)>((ref, key) async {
+    FutureProvider.autoDispose.family<List<EchoInfo>, (String, String, int)>((ref, key) async {
   final backend = await ref.watch(backendProvider(key.$1).future);
-  return backend.echoes(key.$2);
+  final list = await backend.echoes(key.$2);
+  final link = ref.keepAlive();
+  // Let go a while after the bubble scrolled away.
+  Timer? timer;
+  ref.onCancel(() => timer = Timer(const Duration(minutes: 5), link.close));
+  ref.onResume(() => timer?.cancel());
+  ref.onDispose(() => timer?.cancel());
+  return list;
 });
 
 /// "14:05", "Yesterday 14:05", "05.12.2026 14:05".

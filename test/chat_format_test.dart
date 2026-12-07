@@ -89,6 +89,20 @@ void main() {
       expect(describe(parseMessage('>quote <$key:1:@[x] #chan>')), 'q:T(quote ) q:SC(@[x] #chan)');
     });
 
+    test('review: legacy quote then > is not a second quote (web: <br>)', () {
+      expect(describe(parseMessage('»old« >new')), 'q:T(old) T(\n>new)');
+    });
+
+    test('review: #channel after quotes or brackets (web: escaped HTML)', () {
+      expect(describe(parseMessage('"#test"')), 'T(") C(test) T(")');
+    });
+
+    test('review: no share token or line break inside a mention', () {
+      final key = 'ab' * 32;
+      expect(describe(parseMessage('@[x <$key:1:N> y]')), 'T(@[x ) SC(N) T( y])');
+      expect(describe(parseMessage('>x @[a\nb] t\nnext')), 'q:T(x @[a) T(\nb] t\nnext)');
+    });
+
     test('private-use characters in the text are not read as structure', () {
       expect(describe(parseMessage('a\uE010b\uE011')), 'T(a\uFFFDb\uFFFD)');
     });
