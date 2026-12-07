@@ -51,6 +51,15 @@ abstract interface class ManageSource {
   /// running).
   Future<OperationWithResult> startOperation(String kind, Map<String, Object?> params, String? radio);
   Future<OperationWithResult> operation(String id);
+
+  /// Stops waiting for a cancellable operation (not the firmware).
+  Future<void> cancelOperation(String id, String? radio);
+
+  // stage 4.5
+  Future<RadioStats> radioStats();
+  Future<List<Region>> regions();
+  Future<RegionResult> setDefaultRegion(int? id, String? radio);
+  Future<List<Repeater>> repeaters();
 }
 
 class RemoteManageSource implements ManageSource {
@@ -204,6 +213,24 @@ class RemoteManageSource implements ManageSource {
   @override
   Future<OperationWithResult> operation(String id) async =>
       (await api.getOperationsApi().getOperation(opId: id)).data!.operation;
+
+  @override
+  Future<void> cancelOperation(String id, String? radio) async =>
+      api.getOperationsApi().cancelOperation(opId: id, xMCRadio: radio);
+
+  @override
+  Future<RadioStats> radioStats() async => (await api.getDeviceApi().getDeviceStats()).data!.stats;
+
+  @override
+  Future<List<Region>> regions() async => (await api.getRegionsApi().listRegions()).data!.regions;
+
+  @override
+  Future<RegionResult> setDefaultRegion(int? id, String? radio) async => id == null
+      ? (await api.getRegionsApi().clearDefaultRegion(xMCRadio: radio)).data!
+      : (await api.getRegionsApi().setDefaultRegion(defaultRegion: DefaultRegion(id: id), xMCRadio: radio)).data!;
+
+  @override
+  Future<List<Repeater>> repeaters() async => (await api.getRepeatersApi().listRepeaters()).data!.repeaters;
 }
 
 DevicePathHashSizeEnum? _hash(int size) => switch (size) {
@@ -236,20 +263,30 @@ ActionFailed actionFailedOf(Object e) {
 
 /// Follows an operation to its end: the result of a succeeded one, else
 /// [ActionFailed] with its error type. Polls every [every] up to [limit].
+/// A 404 while following means the server lost it (restarted): `operation_lost`.
+/// [readOnly]: the kind changes nothing, so a timeout is only "no reply".
 Future<Object?> followOperation(
   ManageSource api,
   OperationWithResult started, {
   Duration every = const Duration(seconds: 1),
   Duration limit = const Duration(seconds: 90),
+  bool readOnly = false,
 }) async {
   var op = started;
   final until = DateTime.now().add(limit);
   while (op.state == OperationWithResultStateEnum.running) {
-    if (DateTime.now().isAfter(until)) throw const ActionFailed('operation_timeout', maybeDone: true);
+    if (DateTime.now().isAfter(until)) throw ActionFailed('operation_timeout', maybeDone: !readOnly);
     await Future<void>.delayed(every);
-    op = await api.operation(op.id);
+    try {
+      op = await api.operation(op.id);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404 && errorCode(e) != null) {
+        throw ActionFailed('operation_lost', maybeDone: !readOnly);
+      }
+      rethrow;
+    }
   }
   if (op.state == OperationWithResultStateEnum.succeeded) return op.result;
   final type = op.errorType ?? op.state.value;
-  throw ActionFailed(type, maybeDone: _maybeDoneCodes.contains(type));
+  throw ActionFailed(type, maybeDone: !readOnly && _maybeDoneCodes.contains(type));
 }

@@ -1284,4 +1284,655 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get linkFailed => 'Nie udało się otworzyć linku.';
+
+  @override
+  String get tabRadio => 'Radio';
+
+  @override
+  String get radioTitle => 'Moje radio';
+
+  @override
+  String get radioViewerHint =>
+      'Radio i repeatery są dla właściciela serwera. Jako widz możesz czytać czaty i kontakty.';
+
+  @override
+  String get radioConnected => 'połączone';
+
+  @override
+  String get radioNotConnectedShort => 'nie połączone';
+
+  @override
+  String get radioLoadFailed => 'Nie udało się odczytać radia';
+
+  @override
+  String get radioWebUiHint =>
+      'Konsola, logi, Path Analyzer, kopie zapasowe i wszystko, czego jeszcze nie ma w aplikacji';
+
+  @override
+  String get radioNotConnected =>
+      'Serwer nie jest teraz połączony ze swoim radiem. Widać ostatnio zapisane dane; zmiany nie są możliwe.';
+
+  @override
+  String get radioUnknown => 'Serwer nie zna jeszcze swojego radia.';
+
+  @override
+  String get radioIdentity => 'Tożsamość';
+
+  @override
+  String get radioName => 'Nazwa';
+
+  @override
+  String get radioNameHint =>
+      'Inni zobaczą nową nazwę po następnym ogłoszeniu tego radia. Do 31 bajtów.';
+
+  @override
+  String get radioNameTooLong => 'Za długa';
+
+  @override
+  String get radioModel => 'Sprzęt';
+
+  @override
+  String get radioPositionSection => 'Pozycja';
+
+  @override
+  String get radioPosition => 'Pozycja';
+
+  @override
+  String get radioPositionShared =>
+      'Ogłoszenia tego radia zawierają jego pozycję: każdy, kto je usłyszy, zobaczy nową.';
+
+  @override
+  String get radioAdvertLocation => 'Pozycja w ogłoszeniach';
+
+  @override
+  String get radioAdvertLocationHint =>
+      'Czy ogłoszenia tego radia mówią innym, gdzie ono jest.';
+
+  @override
+  String get advertLocNone => 'Nie udostępniana';
+
+  @override
+  String get advertLocShare => 'Udostępniana';
+
+  @override
+  String get advertLocPrefs => 'Udostępniana (zapisana pozycja)';
+
+  @override
+  String get radioAdverts => 'Ogłoszenie';
+
+  @override
+  String get advertZeroHop => 'Zero hop';
+
+  @override
+  String get advertFlood => 'Flood';
+
+  @override
+  String get advertFloodConfirm =>
+      'Ogłoszenie flood powtarza każdy repeater i dociera do całej sieci. Wysłać?';
+
+  @override
+  String get advertSentOwn => 'Ogłoszenie wysłane';
+
+  @override
+  String get radioParams => 'Parametry radia';
+
+  @override
+  String get radioTxPower => 'Moc nadawania';
+
+  @override
+  String get radioParamsChange => 'Zmień parametry radia';
+
+  @override
+  String get radioNetwork => 'Sieć';
+
+  @override
+  String get radioHashSize => 'Domyślny rozmiar hasha ścieżki';
+
+  @override
+  String get radioHashSizeHint =>
+      'Bajty na hop w ścieżkach tego, co wysyła radio. 1 bajt: najkrótsze ścieżki, najwięcej kolizji prefiksów; 3 bajty: najdłuższe, najmniej.';
+
+  @override
+  String get radioDefaultScope => 'Domyślny zasięg regionu';
+
+  @override
+  String get radioDefaultScopeHint =>
+      'Używany dla tego, co jest wysyłane bez własnego regionu (kanały bez regionu). Regionami zarządza się w interfejsie WWW.';
+
+  @override
+  String get radioNoScope => 'Brak (bez zasięgu)';
+
+  @override
+  String radioScopeWarning(String warning) {
+    return 'Zapisane na serwerze, ale radio tego nie przyjęło: $warning';
+  }
+
+  @override
+  String get radioWriting => 'Zapis do radia…';
+
+  @override
+  String get radioApplied => 'Gotowe: radio przyjęło zmianę';
+
+  @override
+  String radioNotApplied(String fields) {
+    return 'Radio nie przyjęło:\n$fields';
+  }
+
+  @override
+  String get cfgRejected => 'radio odmówiło';
+
+  @override
+  String get cfgTimeout => 'brak odpowiedzi radia (mogło przyjąć)';
+
+  @override
+  String get cfgNotStored =>
+      'radio odpowiedziało OK, ale zachowało inną wartość';
+
+  @override
+  String get telemetryPolicy => 'Telemetria: kto może pytać';
+
+  @override
+  String get telemetryPolicyHint =>
+      '\"Kontakty z uprawnieniem\" to kontakty z włączonym uprawnieniem (szczegóły kontaktu).';
+
+  @override
+  String get telemetryBase => 'Podstawowa (bateria)';
+
+  @override
+  String get telemetryLocation => 'Lokalizacja';
+
+  @override
+  String get telemetryEnvironment => 'Środowisko (czujniki)';
+
+  @override
+  String get telemetryNobody => 'Nikt';
+
+  @override
+  String get telemetryContacts => 'Kontakty z uprawnieniem';
+
+  @override
+  String get telemetryEveryone => 'Wszyscy';
+
+  @override
+  String get ownTelemetry => 'Własna telemetria';
+
+  @override
+  String get telemetryRead => 'Odczytaj';
+
+  @override
+  String get telemetryRequest => 'Poproś o telemetrię';
+
+  @override
+  String get telemetryNone => 'Brak zgłoszonych wartości.';
+
+  @override
+  String telemetryChannel(int n) {
+    return 'Kanał $n';
+  }
+
+  @override
+  String telemetryChannelSelf(int n) {
+    return 'Kanał $n · sam węzeł';
+  }
+
+  @override
+  String get telemetryMcuTemp => 'Temperatura procesora';
+
+  @override
+  String get contactTelemetry => 'Telemetria';
+
+  @override
+  String get telemetryPermissions => 'Może pytać to radio o telemetrię';
+
+  @override
+  String get telemetryPermissionsHint =>
+      'Działa tylko tam, gdzie ustawienie telemetrii radia to \"Kontakty z uprawnieniem\" (Moje radio).';
+
+  @override
+  String get radioStatus => 'Stan';
+
+  @override
+  String get statsReadAt => 'Odczyt';
+
+  @override
+  String get statsBattery => 'Bateria';
+
+  @override
+  String get statsStorage => 'Zajęta pamięć';
+
+  @override
+  String get statsUptime => 'Czas pracy';
+
+  @override
+  String get statsContacts => 'Kontakty w radiu';
+
+  @override
+  String get statsChannels => 'Kanały';
+
+  @override
+  String get statsRssi => 'Ostatnie RSSI';
+
+  @override
+  String get statsSnr => 'Ostatnie SNR';
+
+  @override
+  String get statsNoise => 'Poziom szumu';
+
+  @override
+  String get statsAirtime => 'Czas nadawania/odbioru';
+
+  @override
+  String get statsTxAir => 'Czas nadawania';
+
+  @override
+  String get statsRxAir => 'Czas odbioru';
+
+  @override
+  String get statsUtilisation => 'Wykorzystanie kanału';
+
+  @override
+  String get statsSent => 'Pakiety wysłane';
+
+  @override
+  String get statsReceived => 'Pakiety odebrane';
+
+  @override
+  String get statsDuplicates => 'Duplikaty';
+
+  @override
+  String get statsRxErrors => 'Błędy odbioru';
+
+  @override
+  String get statsPosts => 'Posty / wysłane';
+
+  @override
+  String get statsQueue => 'Kolejka';
+
+  @override
+  String get statsErrors => 'Flagi błędów';
+
+  @override
+  String get statusSystem => 'System';
+
+  @override
+  String get statusRadio => 'Radio';
+
+  @override
+  String get statusPackets => 'Pakiety';
+
+  @override
+  String get clockTitle => 'Zegar';
+
+  @override
+  String get clockRadio => 'Zegar radia';
+
+  @override
+  String get clockServer => 'Zegar serwera';
+
+  @override
+  String get clockOffset => 'Różnica';
+
+  @override
+  String get clockNotRead => 'jeszcze nie odczytany';
+
+  @override
+  String get clockReadAt => 'Odczytano o';
+
+  @override
+  String get clockInSync => 'zgodny';
+
+  @override
+  String clockAheadBy(String d) {
+    return 'radio śpieszy się o $d';
+  }
+
+  @override
+  String clockBehindBy(String d) {
+    return 'radio spóźnia się o $d';
+  }
+
+  @override
+  String get clockRead => 'Odczytaj zegar';
+
+  @override
+  String get clockSync => 'Synchronizuj zegar';
+
+  @override
+  String get clockSyncConfirm =>
+      'Ustawić zegar radia według serwera? Serwer przestawia go tylko do przodu: radio, które się śpieszy, zachowa swój czas do restartu.';
+
+  @override
+  String get clockOutcomeSet => 'Zegar ustawiony według serwera';
+
+  @override
+  String get clockOutcomeInSync => 'Zegar był już zgodny';
+
+  @override
+  String get clockOutcomeAhead =>
+      'Radio śpieszy się względem serwera: nic nie zmieniono (firmware nie cofa zegara). Wyrówna to restart.';
+
+  @override
+  String get rebootTitle => 'Restart';
+
+  @override
+  String get rebootHint => 'Restartuje radio. Na kilka sekund znika z sieci.';
+
+  @override
+  String get rebootConfirm =>
+      'Zrestartować radio?\n\nNa kilka sekund zniknie z sieci. Wiadomości wysłane do Ciebie w tym czasie mogą zginąć. Serwer połączy się ponownie sam.';
+
+  @override
+  String get rebootSent => 'Restart wysłany: radio się uruchamia';
+
+  @override
+  String get paramsWarning =>
+      'Każdy węzeł, z którym rozmawiasz, musi mieć dokładnie tę samą częstotliwość, szerokość pasma, SF i CR. Z innymi wartościami to radio wypada z Twojej sieci: żadnych wiadomości, dopóki nie przywrócisz ich tutaj.';
+
+  @override
+  String get paramsTxWarning =>
+      'Mniejsza moc: mniej węzłów słyszy to radio. Większa moc: tylko w granicach prawa w Twoim regionie.';
+
+  @override
+  String get paramsNoReboot => 'Radio przyjmuje zmianę od razu (bez restartu).';
+
+  @override
+  String get paramsConfirmTitle => 'Zmienić ustawienia radia?';
+
+  @override
+  String get paramsApply => 'Zapisz w radiu';
+
+  @override
+  String paramsCurrent(String params) {
+    return 'Teraz: $params';
+  }
+
+  @override
+  String get paramsPreset => 'Ustawienie regionalne';
+
+  @override
+  String get paramsFreq => 'Częstotliwość';
+
+  @override
+  String get paramsBw => 'Szerokość pasma';
+
+  @override
+  String get paramsSf => 'Spreading factor';
+
+  @override
+  String get paramsCr => 'Coding rate';
+
+  @override
+  String paramsFreqInvalid(int min, int max) {
+    return 'Od $min do $max MHz';
+  }
+
+  @override
+  String paramsTxInvalid(int min, int max) {
+    return 'Od $min do $max dBm';
+  }
+
+  @override
+  String paramsTxRange(int min, int max) {
+    return 'Od $min do $max dBm w tym radiu';
+  }
+
+  @override
+  String get paramsRepeatHint =>
+      'Przy włączonym powtarzaniu firmware przyjmuje tylko swoje częstotliwości powtarzania. Najpierw wyłącz powtarzanie w interfejsie WWW.';
+
+  @override
+  String get positionPickHint =>
+      'Dotknij mapy, użyj pozycji telefonu albo wpisz liczby.';
+
+  @override
+  String get latitude => 'Szerokość';
+
+  @override
+  String get longitude => 'Długość';
+
+  @override
+  String get myPosition => 'Moja pozycja';
+
+  @override
+  String opWaiting(int s) {
+    return 'Czekam na sieć… $s s';
+  }
+
+  @override
+  String get opTryAgain => 'Spróbuj ponownie';
+
+  @override
+  String opFailedTimes(int n) {
+    return '($n prób bez odpowiedzi)';
+  }
+
+  @override
+  String opReceivedAt(String time) {
+    return 'Odpowiedź z $time';
+  }
+
+  @override
+  String opShowingOlder(String time) {
+    return 'Ostatnia odpowiedź, z $time:';
+  }
+
+  @override
+  String get opCancelled => 'Anulowano';
+
+  @override
+  String get opNoReply =>
+      'Brak odpowiedzi. Odpowiedzi często giną w eterze: spróbuj ponownie.';
+
+  @override
+  String get opLost => 'Serwer zgubił zapytanie (restart?). Spróbuj ponownie.';
+
+  @override
+  String get opTooMany => 'Trwa inne zapytanie. Spróbuj za chwilę.';
+
+  @override
+  String get errLoginRequired => 'Najpierw zaloguj się do tego repeatera.';
+
+  @override
+  String get errAdminRequired => 'Wymaga logowania jako administrator.';
+
+  @override
+  String get errPasswordRequired => 'Nie ma zapisanego hasła: wpisz je.';
+
+  @override
+  String get errPasswordUnreadable =>
+      'Zapisanego hasła nie da się odczytać na tym serwerze: wpisz je.';
+
+  @override
+  String get errNotFoundOnRadio => 'Nie znaleziono w radiu.';
+
+  @override
+  String get ownerOnly => 'Tylko dla właściciela serwera.';
+
+  @override
+  String get diagnostics => 'Diagnostyka';
+
+  @override
+  String get traceTitle => 'Śledź ścieżkę';
+
+  @override
+  String traceTitleTo(String name) {
+    return 'Śledzenie do $name';
+  }
+
+  @override
+  String get traceSubtitle => 'SNR na każdym skoku ścieżki';
+
+  @override
+  String get traceHint =>
+      'Repeatery, przez które przejdzie śledzenie, jako hashe skoków (początki ich kluczy). Każdy zapisuje, jak dobrze usłyszał pakiet.';
+
+  @override
+  String get traceHops => 'Skoki';
+
+  @override
+  String get traceErrHex => 'Tylko hex, oddzielone przecinkami';
+
+  @override
+  String get traceErrSize =>
+      'Wszystkie skoki jednego rozmiaru: 1, 2, 4 lub 8 bajtów';
+
+  @override
+  String get traceErrLong => 'Najwyżej 64 skoki';
+
+  @override
+  String get traceCut3Byte =>
+      'Hashe 3-bajtowe są skrócone do 2 bajtów: śledzenie przyjmuje 1, 2, 4 lub 8.';
+
+  @override
+  String get traceReturnPath => 'Wróć tą samą drogą';
+
+  @override
+  String get traceReturnPathHint =>
+      'Dodaje drogę powrotną, żeby odpowiedź wróciła do tego radia';
+
+  @override
+  String get traceStart => 'Wyślij śledzenie';
+
+  @override
+  String get traceEmpty => 'Odpowiedź nie ma skoków.';
+
+  @override
+  String get traceSnrExplained => 'SNR, z jakim każdy węzeł usłyszał pakiet:';
+
+  @override
+  String get traceBackHere => 'Z powrotem w tym radiu';
+
+  @override
+  String get traceUnknownNode => 'Nieznany węzeł';
+
+  @override
+  String traceNodeOrMore(String name, int n) {
+    return '$name lub $n inne';
+  }
+
+  @override
+  String pingTitle(String name) {
+    return 'Ping $name';
+  }
+
+  @override
+  String get pingHint =>
+      'Śledzenie na jeden skok: działa dla bezpośrednich sąsiadów, którzy przekazują pakiety (repeatery, pokoje; companiony tylko z włączonym powtarzaniem).';
+
+  @override
+  String get pingStart => 'Ping';
+
+  @override
+  String get pingSnrThere => 'SNR tam';
+
+  @override
+  String get pingSnrBack => 'SNR z powrotem';
+
+  @override
+  String get pingRtt => 'Czas w obie strony';
+
+  @override
+  String get pingHash => 'Hash';
+
+  @override
+  String get repeatersTitle => 'Repeatery';
+
+  @override
+  String get repeatersSubtitle => 'Logowanie, stan, telemetria';
+
+  @override
+  String get repeatersNone => 'Brak repeatera w radiu i na liście serwera.';
+
+  @override
+  String get repeatersListed => 'Moje repeatery (lista serwera)';
+
+  @override
+  String get repeatersOnRadio => 'Inne repeatery w radiu';
+
+  @override
+  String repeaterLoggedIn(String role) {
+    return 'Zalogowano jako $role';
+  }
+
+  @override
+  String get repeaterPasswordSaved => 'hasło zapisane';
+
+  @override
+  String get repeaterManage => 'Repeater';
+
+  @override
+  String get repeaterMoreInWeb => 'Więcej w interfejsie WWW';
+
+  @override
+  String get repeaterMoreInWebHint =>
+      'Ustawienia, regiony, sąsiedzi, wiersz poleceń, hasła: strona tego repeatera w interfejsie WWW serwera.';
+
+  @override
+  String get repeaterSession => 'Sesja';
+
+  @override
+  String repeaterLastLogin(String time) {
+    return 'Ostatnie logowanie: $time';
+  }
+
+  @override
+  String get repeaterStaleHint =>
+      'Radio połączyło się ponownie od czasu logowania. Repeater zwykle nadal nas zna; zaloguj się ponownie, gdy nie odpowiada.';
+
+  @override
+  String get repeaterNotSaved =>
+      'Hasła nie zapisano (tuż wcześniej inne logowanie pozostało bez odpowiedzi): zaloguj się później ponownie, żeby je zapisać.';
+
+  @override
+  String get repeaterLoginTimeout =>
+      'Brak odpowiedzi: złe hasło i zgubiona odpowiedź wyglądają tak samo. Spróbuj ponownie.';
+
+  @override
+  String get repeaterLoginAgain => 'Zaloguj ponownie';
+
+  @override
+  String get repeaterLogoutBody =>
+      'Radio zapomni sesję; repeater zostawi nas na swojej liście.';
+
+  @override
+  String get repeaterNotOnRadio =>
+      'Tego repeatera nie ma w radiu: dodaj go do radia (szczegóły kontaktu), żeby się zalogować.';
+
+  @override
+  String get repeaterStatus => 'Stan';
+
+  @override
+  String get repeaterRequestStatus => 'Pobierz stan';
+
+  @override
+  String get repeaterLoginFirst => 'Najpierw się zaloguj.';
+
+  @override
+  String get repeaterTelemetry => 'Telemetria';
+
+  @override
+  String get repeaterClock => 'Zegar';
+
+  @override
+  String get repeaterClockNode => 'Zegar repeatera';
+
+  @override
+  String get repeaterClockOk => 'Jego zegar jest mniej więcej dobry.';
+
+  @override
+  String repeaterClockBehind(String d) {
+    return 'Jego zegar spóźnia się o $d: zsynchronizuj go w interfejsie WWW.';
+  }
+
+  @override
+  String repeaterClockAhead(String d) {
+    return 'Jego zegar śpieszy się o $d.';
+  }
+
+  @override
+  String get repeaterPassword => 'Hasło';
+
+  @override
+  String get repeaterPasswordHint =>
+      'Hasło administratora lub gościa, najwyżej 15 znaków. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.';
 }

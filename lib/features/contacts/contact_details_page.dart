@@ -8,6 +8,10 @@ import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../conversations/messages_page.dart';
 import '../map/map_page.dart';
+import '../radio/lpp_view.dart';
+import '../radio/op_runner.dart';
+import '../radio/probe_pages.dart';
+import '../radio/repeaters_page.dart';
 import 'add_contact.dart';
 import 'paths_page.dart';
 
@@ -94,6 +98,28 @@ class ContactDetailsPage extends ConsumerWidget {
                   builder: (_) => PathsPage(serverId: serverId, publicKey: publicKey),
                 )),
               ),
+            if (owner && c.onDevice && c.type == NodeType.repeater)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.cell_tower),
+                label: Text(l10n.repeaterManage),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => RepeaterPage(serverId: serverId, publicKey: c.publicKey, name: c.name),
+                )),
+              ),
+            if (owner && c.onDevice)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.network_ping),
+                label: Text(l10n.pingStart),
+                onPressed: () => showPingSheet(context, ref, serverId, c),
+              ),
+            if (owner && c.onDevice && (c.pathLabel?.isNotEmpty ?? false))
+              OutlinedButton.icon(
+                icon: const Icon(Icons.route),
+                label: Text(l10n.traceTitle),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => TracePage(serverId: serverId, initialPath: c.pathLabel!, target: c.name),
+                )),
+              ),
           ]),
         ),
         const Divider(),
@@ -130,6 +156,55 @@ class ContactDetailsPage extends ConsumerWidget {
             onChanged: c.protected ? null : (v) => runAction(context, () async => (await backend()).setContactState(publicKey, blocked: v)),
           ),
         ],
+        if (owner && c.onDevice && (c.type == NodeType.chat || c.type == NodeType.sensor)) ...[
+          const Divider(),
+          _Header(l10n.contactTelemetry),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OpRunner<List<LppValue>>(
+              actionLabel: l10n.telemetryRequest,
+              icon: Icons.sensors,
+              start: () async => (await backend()).contactTelemetry(publicKey),
+              resultBuilder: (_, v) => LppView(values: v),
+            ),
+          ),
+        ],
+        if (owner && c.onDevice) ...[
+          const Divider(),
+          _Header(l10n.telemetryPermissions),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Text(l10n.telemetryPermissionsHint, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          for (final f in const ['base', 'location', 'environment'])
+            SwitchListTile(
+              title: Text(switch (f) {
+                'base' => l10n.telemetryBase,
+                'location' => l10n.telemetryLocation,
+                _ => l10n.telemetryEnvironment,
+              }),
+              value: switch (f) {
+                'base' => c.telemetryPermissions.base,
+                'location' => c.telemetryPermissions.location,
+                _ => c.telemetryPermissions.environment,
+              },
+              onChanged: (v) {
+                final p = c.telemetryPermissions;
+                runAction(
+                  context,
+                  () async => (await backend()).setTelemetryPermissions(
+                    publicKey,
+                    TelemetryPermissions(
+                      base: f == 'base' ? v : p.base,
+                      location: f == 'location' ? v : p.location,
+                      environment: f == 'environment' ? v : p.environment,
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+        const SizedBox(height: 24),
       ]),
     );
   }
@@ -185,5 +260,17 @@ class _Row extends StatelessWidget {
                 : Theme.of(context).textTheme.bodyLarge),
         trailing: onTap == null ? null : const Icon(Icons.copy, size: 18),
         onTap: onTap,
+      );
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        child: Text(text.toUpperCase(),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
       );
 }

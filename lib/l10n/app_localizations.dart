@@ -2287,6 +2287,1158 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the link.'**
   String get linkFailed;
+
+  /// No description provided for @tabRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get tabRadio;
+
+  /// No description provided for @radioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My radio'**
+  String get radioTitle;
+
+  /// No description provided for @radioViewerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio and repeaters are for the server\'s owner. As a viewer you can read chats and contacts.'**
+  String get radioViewerHint;
+
+  /// No description provided for @radioConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'connected'**
+  String get radioConnected;
+
+  /// No description provided for @radioNotConnectedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'not connected'**
+  String get radioNotConnectedShort;
+
+  /// No description provided for @radioLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the radio'**
+  String get radioLoadFailed;
+
+  /// No description provided for @radioWebUiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Console, logs, Path Analyzer, backups and everything not in the app yet'**
+  String get radioWebUiHint;
+
+  /// No description provided for @radioNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not connected to its radio now. Shown is what it stored last; changes are not possible.'**
+  String get radioNotConnected;
+
+  /// No description provided for @radioUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not know its radio yet.'**
+  String get radioUnknown;
+
+  /// No description provided for @radioIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get radioIdentity;
+
+  /// No description provided for @radioName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get radioName;
+
+  /// No description provided for @radioNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see the new name after this radio\'s next advert. Up to 31 bytes.'**
+  String get radioNameHint;
+
+  /// No description provided for @radioNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long'**
+  String get radioNameTooLong;
+
+  /// No description provided for @radioModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware'**
+  String get radioModel;
+
+  /// No description provided for @radioPositionSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get radioPositionSection;
+
+  /// No description provided for @radioPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get radioPosition;
+
+  /// No description provided for @radioPositionShared.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s adverts carry its position: everyone who hears them will see the new one.'**
+  String get radioPositionShared;
+
+  /// No description provided for @radioAdvertLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in adverts'**
+  String get radioAdvertLocation;
+
+  /// No description provided for @radioAdvertLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether this radio\'s adverts tell others where it is.'**
+  String get radioAdvertLocationHint;
+
+  /// No description provided for @advertLocNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shared'**
+  String get advertLocNone;
+
+  /// No description provided for @advertLocShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get advertLocShare;
+
+  /// No description provided for @advertLocPrefs.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared (stored position)'**
+  String get advertLocPrefs;
+
+  /// No description provided for @radioAdverts.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert'**
+  String get radioAdverts;
+
+  /// No description provided for @advertZeroHop.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero hop'**
+  String get advertZeroHop;
+
+  /// No description provided for @advertFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood'**
+  String get advertFlood;
+
+  /// No description provided for @advertFloodConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'A flood advert is repeated by every repeater and reaches the whole mesh. Send it?'**
+  String get advertFloodConfirm;
+
+  /// No description provided for @advertSentOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert sent'**
+  String get advertSentOwn;
+
+  /// No description provided for @radioParams.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio parameters'**
+  String get radioParams;
+
+  /// No description provided for @radioTxPower.
+  ///
+  /// In en, this message translates to:
+  /// **'TX power'**
+  String get radioTxPower;
+
+  /// No description provided for @radioParamsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change radio parameters'**
+  String get radioParamsChange;
+
+  /// No description provided for @radioNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get radioNetwork;
+
+  /// No description provided for @radioHashSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Default path hash size'**
+  String get radioHashSize;
+
+  /// No description provided for @radioHashSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes per hop in the paths of this radio\'s sends. 1 byte: shortest paths, most prefix collisions; 3 bytes: longest, fewest.'**
+  String get radioHashSizeHint;
+
+  /// No description provided for @radioDefaultScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Default region scope'**
+  String get radioDefaultScope;
+
+  /// No description provided for @radioDefaultScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for what is sent without a region of its own (channels without one). Regions are managed in the web UI.'**
+  String get radioDefaultScopeHint;
+
+  /// No description provided for @radioNoScope.
+  ///
+  /// In en, this message translates to:
+  /// **'None (unscoped)'**
+  String get radioNoScope;
+
+  /// No description provided for @radioScopeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored on the server, but the radio did not take it: {warning}'**
+  String radioScopeWarning(String warning);
+
+  /// No description provided for @radioWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing to the radio…'**
+  String get radioWriting;
+
+  /// No description provided for @radioApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Done: the radio took it'**
+  String get radioApplied;
+
+  /// No description provided for @radioNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio did not take:\n{fields}'**
+  String radioNotApplied(String fields);
+
+  /// No description provided for @cfgRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'refused by the radio'**
+  String get cfgRejected;
+
+  /// No description provided for @cfgTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'no answer from the radio (it may have taken it)'**
+  String get cfgTimeout;
+
+  /// No description provided for @cfgNotStored.
+  ///
+  /// In en, this message translates to:
+  /// **'the radio said OK but kept another value'**
+  String get cfgNotStored;
+
+  /// No description provided for @telemetryPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry: who may ask'**
+  String get telemetryPolicy;
+
+  /// No description provided for @telemetryPolicyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'\"Contacts with permission\" means the contacts where you switched the permission on (contact details).'**
+  String get telemetryPolicyHint;
+
+  /// No description provided for @telemetryBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base (battery)'**
+  String get telemetryBase;
+
+  /// No description provided for @telemetryLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get telemetryLocation;
+
+  /// No description provided for @telemetryEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment (sensors)'**
+  String get telemetryEnvironment;
+
+  /// No description provided for @telemetryNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get telemetryNobody;
+
+  /// No description provided for @telemetryContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts with permission'**
+  String get telemetryContacts;
+
+  /// No description provided for @telemetryEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get telemetryEveryone;
+
+  /// No description provided for @ownTelemetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Own telemetry'**
+  String get ownTelemetry;
+
+  /// No description provided for @telemetryRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get telemetryRead;
+
+  /// No description provided for @telemetryRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request telemetry'**
+  String get telemetryRequest;
+
+  /// No description provided for @telemetryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No values reported.'**
+  String get telemetryNone;
+
+  /// No description provided for @telemetryChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel {n}'**
+  String telemetryChannel(int n);
+
+  /// No description provided for @telemetryChannelSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel {n} · the node itself'**
+  String telemetryChannelSelf(int n);
+
+  /// No description provided for @telemetryMcuTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'MCU temperature'**
+  String get telemetryMcuTemp;
+
+  /// No description provided for @contactTelemetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry'**
+  String get contactTelemetry;
+
+  /// No description provided for @telemetryPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'May ask this radio for telemetry'**
+  String get telemetryPermissions;
+
+  /// No description provided for @telemetryPermissionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts only where the radio\'s telemetry setting is \"Contacts with permission\" (My radio).'**
+  String get telemetryPermissionsHint;
+
+  /// No description provided for @radioStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get radioStatus;
+
+  /// No description provided for @statsReadAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get statsReadAt;
+
+  /// No description provided for @statsBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get statsBattery;
+
+  /// No description provided for @statsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage used'**
+  String get statsStorage;
+
+  /// No description provided for @statsUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get statsUptime;
+
+  /// No description provided for @statsContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts on the radio'**
+  String get statsContacts;
+
+  /// No description provided for @statsChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get statsChannels;
+
+  /// No description provided for @statsRssi.
+  ///
+  /// In en, this message translates to:
+  /// **'Last RSSI'**
+  String get statsRssi;
+
+  /// No description provided for @statsSnr.
+  ///
+  /// In en, this message translates to:
+  /// **'Last SNR'**
+  String get statsSnr;
+
+  /// No description provided for @statsNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise floor'**
+  String get statsNoise;
+
+  /// No description provided for @statsAirtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Airtime'**
+  String get statsAirtime;
+
+  /// No description provided for @statsTxAir.
+  ///
+  /// In en, this message translates to:
+  /// **'TX airtime'**
+  String get statsTxAir;
+
+  /// No description provided for @statsRxAir.
+  ///
+  /// In en, this message translates to:
+  /// **'RX airtime'**
+  String get statsRxAir;
+
+  /// No description provided for @statsUtilisation.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel use'**
+  String get statsUtilisation;
+
+  /// No description provided for @statsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Packets sent'**
+  String get statsSent;
+
+  /// No description provided for @statsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Packets received'**
+  String get statsReceived;
+
+  /// No description provided for @statsDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicates'**
+  String get statsDuplicates;
+
+  /// No description provided for @statsRxErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive errors'**
+  String get statsRxErrors;
+
+  /// No description provided for @statsPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts / pushes'**
+  String get statsPosts;
+
+  /// No description provided for @statsQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get statsQueue;
+
+  /// No description provided for @statsErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Error flags'**
+  String get statsErrors;
+
+  /// No description provided for @statusSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get statusSystem;
+
+  /// No description provided for @statusRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get statusRadio;
+
+  /// No description provided for @statusPackets.
+  ///
+  /// In en, this message translates to:
+  /// **'Packets'**
+  String get statusPackets;
+
+  /// No description provided for @clockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get clockTitle;
+
+  /// No description provided for @clockRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio\'s clock'**
+  String get clockRadio;
+
+  /// No description provided for @clockServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server\'s clock'**
+  String get clockServer;
+
+  /// No description provided for @clockOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get clockOffset;
+
+  /// No description provided for @clockNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'not read yet'**
+  String get clockNotRead;
+
+  /// No description provided for @clockReadAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Read at'**
+  String get clockReadAt;
+
+  /// No description provided for @clockInSync.
+  ///
+  /// In en, this message translates to:
+  /// **'in sync'**
+  String get clockInSync;
+
+  /// No description provided for @clockAheadBy.
+  ///
+  /// In en, this message translates to:
+  /// **'radio ahead by {d}'**
+  String clockAheadBy(String d);
+
+  /// No description provided for @clockBehindBy.
+  ///
+  /// In en, this message translates to:
+  /// **'radio behind by {d}'**
+  String clockBehindBy(String d);
+
+  /// No description provided for @clockRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read clock'**
+  String get clockRead;
+
+  /// No description provided for @clockSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync clock'**
+  String get clockSync;
+
+  /// No description provided for @clockSyncConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the radio\'s clock from the server\'s. The server only moves it forward: a radio that is ahead keeps its time until it reboots.'**
+  String get clockSyncConfirm;
+
+  /// No description provided for @clockOutcomeSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock set from the server'**
+  String get clockOutcomeSet;
+
+  /// No description provided for @clockOutcomeInSync.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock was already in sync'**
+  String get clockOutcomeInSync;
+
+  /// No description provided for @clockOutcomeAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio is ahead of the server: nothing was changed (the firmware cannot go back). A reboot resets it.'**
+  String get clockOutcomeAhead;
+
+  /// No description provided for @rebootTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot'**
+  String get rebootTitle;
+
+  /// No description provided for @rebootHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarts the radio. It is off the mesh for a few seconds.'**
+  String get rebootHint;
+
+  /// No description provided for @rebootConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot the radio?\n\nIt drops off the mesh for a few seconds while it restarts. Messages sent to you meanwhile may be lost. The server reconnects on its own.'**
+  String get rebootConfirm;
+
+  /// No description provided for @rebootSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot sent: the radio is restarting'**
+  String get rebootSent;
+
+  /// No description provided for @paramsWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Every node you talk to must use exactly the same frequency, bandwidth, SF and CR. With other values this radio drops off your mesh: no messages in or out until they are set back here.'**
+  String get paramsWarning;
+
+  /// No description provided for @paramsTxWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Less power: fewer nodes hear this radio. More power: within the legal limit of your region only.'**
+  String get paramsTxWarning;
+
+  /// No description provided for @paramsNoReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio takes the change at once (no reboot).'**
+  String get paramsNoReboot;
+
+  /// No description provided for @paramsConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the radio?'**
+  String get paramsConfirmTitle;
+
+  /// No description provided for @paramsApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to the radio'**
+  String get paramsApply;
+
+  /// No description provided for @paramsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {params}'**
+  String paramsCurrent(String params);
+
+  /// No description provided for @paramsPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Regional preset'**
+  String get paramsPreset;
+
+  /// No description provided for @paramsFreq.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get paramsFreq;
+
+  /// No description provided for @paramsBw.
+  ///
+  /// In en, this message translates to:
+  /// **'Bandwidth'**
+  String get paramsBw;
+
+  /// No description provided for @paramsSf.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreading factor'**
+  String get paramsSf;
+
+  /// No description provided for @paramsCr.
+  ///
+  /// In en, this message translates to:
+  /// **'Coding rate'**
+  String get paramsCr;
+
+  /// No description provided for @paramsFreqInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max} MHz'**
+  String paramsFreqInvalid(int min, int max);
+
+  /// No description provided for @paramsTxInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max} dBm'**
+  String paramsTxInvalid(int min, int max);
+
+  /// No description provided for @paramsTxRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max} dBm on this radio'**
+  String paramsTxRange(int min, int max);
+
+  /// No description provided for @paramsRepeatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With client repeat on, the firmware takes only its repeat frequencies. Switch repeat off in the web UI first.'**
+  String get paramsRepeatHint;
+
+  /// No description provided for @positionPickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map, use the phone\'s position, or type the numbers.'**
+  String get positionPickHint;
+
+  /// No description provided for @latitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get latitude;
+
+  /// No description provided for @longitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get longitude;
+
+  /// No description provided for @myPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'My position'**
+  String get myPosition;
+
+  /// No description provided for @opWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the mesh… {s} s'**
+  String opWaiting(int s);
+
+  /// No description provided for @opTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get opTryAgain;
+
+  /// No description provided for @opFailedTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'({n} tries without an answer)'**
+  String opFailedTimes(int n);
+
+  /// No description provided for @opReceivedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer of {time}'**
+  String opReceivedAt(String time);
+
+  /// No description provided for @opShowingOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Last answer, of {time}:'**
+  String opShowingOlder(String time);
+
+  /// No description provided for @opCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get opCancelled;
+
+  /// No description provided for @opNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply. Replies often get lost on air: try again.'**
+  String get opNoReply;
+
+  /// No description provided for @opLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The server lost the request (restarted?). Try again.'**
+  String get opLost;
+
+  /// No description provided for @opTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Another request is running. Try again in a moment.'**
+  String get opTooMany;
+
+  /// No description provided for @errLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to this repeater first.'**
+  String get errLoginRequired;
+
+  /// No description provided for @errAdminRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs an admin login.'**
+  String get errAdminRequired;
+
+  /// No description provided for @errPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'No password is saved for it: type one.'**
+  String get errPasswordRequired;
+
+  /// No description provided for @errPasswordUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved password cannot be read on this server: type it.'**
+  String get errPasswordUnreadable;
+
+  /// No description provided for @errNotFoundOnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on the radio.'**
+  String get errNotFoundOnRadio;
+
+  /// No description provided for @ownerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'For the server\'s owner only.'**
+  String get ownerOnly;
+
+  /// No description provided for @diagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagnostics;
+
+  /// No description provided for @traceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace path'**
+  String get traceTitle;
+
+  /// No description provided for @traceTitleTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace to {name}'**
+  String traceTitleTo(String name);
+
+  /// No description provided for @traceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SNR at every hop of a path'**
+  String get traceSubtitle;
+
+  /// No description provided for @traceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeaters the trace goes through, as hop hashes (the start of their keys). Each one notes how well it heard the packet.'**
+  String get traceHint;
+
+  /// No description provided for @traceHops.
+  ///
+  /// In en, this message translates to:
+  /// **'Hops'**
+  String get traceHops;
+
+  /// No description provided for @traceErrHex.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex only, separated by commas'**
+  String get traceErrHex;
+
+  /// No description provided for @traceErrSize.
+  ///
+  /// In en, this message translates to:
+  /// **'All hops of one size: 1, 2, 4 or 8 bytes'**
+  String get traceErrSize;
+
+  /// No description provided for @traceErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 64 hops'**
+  String get traceErrLong;
+
+  /// No description provided for @traceCut3Byte.
+  ///
+  /// In en, this message translates to:
+  /// **'3-byte hashes are cut to 2 bytes: a trace takes 1, 2, 4 or 8.'**
+  String get traceCut3Byte;
+
+  /// No description provided for @traceReturnPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back the same way'**
+  String get traceReturnPath;
+
+  /// No description provided for @traceReturnPathHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the way back, so the answer reaches this radio'**
+  String get traceReturnPathHint;
+
+  /// No description provided for @traceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send trace'**
+  String get traceStart;
+
+  /// No description provided for @traceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer has no hops.'**
+  String get traceEmpty;
+
+  /// No description provided for @traceSnrExplained.
+  ///
+  /// In en, this message translates to:
+  /// **'SNR at which each node heard the packet:'**
+  String get traceSnrExplained;
+
+  /// No description provided for @traceBackHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Back at this radio'**
+  String get traceBackHere;
+
+  /// No description provided for @traceUnknownNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown node'**
+  String get traceUnknownNode;
+
+  /// No description provided for @traceNodeOrMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} or {n} more'**
+  String traceNodeOrMore(String name, int n);
+
+  /// No description provided for @pingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping {name}'**
+  String pingTitle(String name);
+
+  /// No description provided for @pingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-hop trace: works for direct neighbours that forward (repeaters, rooms; companions only with client repeat on).'**
+  String get pingHint;
+
+  /// No description provided for @pingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping'**
+  String get pingStart;
+
+  /// No description provided for @pingSnrThere.
+  ///
+  /// In en, this message translates to:
+  /// **'SNR there'**
+  String get pingSnrThere;
+
+  /// No description provided for @pingSnrBack.
+  ///
+  /// In en, this message translates to:
+  /// **'SNR back'**
+  String get pingSnrBack;
+
+  /// No description provided for @pingRtt.
+  ///
+  /// In en, this message translates to:
+  /// **'Round trip'**
+  String get pingRtt;
+
+  /// No description provided for @pingHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Hash'**
+  String get pingHash;
+
+  /// No description provided for @repeatersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeaters'**
+  String get repeatersTitle;
+
+  /// No description provided for @repeatersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Login, status, telemetry'**
+  String get repeatersSubtitle;
+
+  /// No description provided for @repeatersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater on the radio and none in the server\'s list.'**
+  String get repeatersNone;
+
+  /// No description provided for @repeatersListed.
+  ///
+  /// In en, this message translates to:
+  /// **'My repeaters (server\'s list)'**
+  String get repeatersListed;
+
+  /// No description provided for @repeatersOnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Other repeaters on the radio'**
+  String get repeatersOnRadio;
+
+  /// No description provided for @repeaterLoggedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in as {role}'**
+  String repeaterLoggedIn(String role);
+
+  /// No description provided for @repeaterPasswordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'password saved'**
+  String get repeaterPasswordSaved;
+
+  /// No description provided for @repeaterManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater'**
+  String get repeaterManage;
+
+  /// No description provided for @repeaterMoreInWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'More in the web UI'**
+  String get repeaterMoreInWeb;
+
+  /// No description provided for @repeaterMoreInWebHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings, regions, neighbours, command line, passwords: this repeater\'s page of the server\'s web UI.'**
+  String get repeaterMoreInWebHint;
+
+  /// No description provided for @repeaterSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get repeaterSession;
+
+  /// No description provided for @repeaterLastLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Last login: {time}'**
+  String repeaterLastLogin(String time);
+
+  /// No description provided for @repeaterStaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio reconnected since the login. The repeater usually still knows us; log in again when it does not answer.'**
+  String get repeaterStaleHint;
+
+  /// No description provided for @repeaterNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The password was not saved (another login was unanswered just before): log in again later to save it.'**
+  String get repeaterNotSaved;
+
+  /// No description provided for @repeaterLoginTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer: a wrong password and a lost reply look the same. Try again.'**
+  String get repeaterLoginTimeout;
+
+  /// No description provided for @repeaterLoginAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in again'**
+  String get repeaterLoginAgain;
+
+  /// No description provided for @repeaterLogoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio forgets the session; the repeater keeps us in its list.'**
+  String get repeaterLogoutBody;
+
+  /// No description provided for @repeaterNotOnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'This repeater is not on the radio: put it on the radio (contact details) to log in.'**
+  String get repeaterNotOnRadio;
+
+  /// No description provided for @repeaterStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get repeaterStatus;
+
+  /// No description provided for @repeaterRequestStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Request status'**
+  String get repeaterRequestStatus;
+
+  /// No description provided for @repeaterLoginFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in first.'**
+  String get repeaterLoginFirst;
+
+  /// No description provided for @repeaterTelemetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry'**
+  String get repeaterTelemetry;
+
+  /// No description provided for @repeaterClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get repeaterClock;
+
+  /// No description provided for @repeaterClockNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater\'s clock'**
+  String get repeaterClockNode;
+
+  /// No description provided for @repeaterClockOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Its clock is about right.'**
+  String get repeaterClockOk;
+
+  /// No description provided for @repeaterClockBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Its clock is {d} behind: sync it in the web UI.'**
+  String repeaterClockBehind(String d);
+
+  /// No description provided for @repeaterClockAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Its clock is {d} ahead.'**
+  String repeaterClockAhead(String d);
+
+  /// No description provided for @repeaterPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get repeaterPassword;
+
+  /// No description provided for @repeaterPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone.'**
+  String get repeaterPasswordHint;
 }
 
 class _AppLocalizationsDelegate

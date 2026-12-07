@@ -1,0 +1,434 @@
+// Models of the own radio, mesh probes, telemetry and repeaters (stage 4.5),
+// part of the MeshBackend boundary (ADR-002).
+/// Who may ask the radio for one kind of telemetry.
+enum TelemetryMode {
+  nobody,
+  /// Contacts with the matching permission flag.
+  contacts,
+  everyone;
+
+  static TelemetryMode? of(String? v) {
+    for (final m in values) {
+      if (m.name == v) return m;
+    }
+    return null;
+  }
+}
+
+/// Whether adverts carry the radio's position (firmware advert_loc_policy).
+enum AdvertLocation {
+  none,
+  share,
+
+  /// The position stored in the radio's preferences.
+  prefs;
+
+  static AdvertLocation? of(String? v) {
+    for (final m in values) {
+      if (m.name == v) return m;
+    }
+    return null;
+  }
+}
+
+/// LoRa parameters of the radio.
+class RadioParams {
+  const RadioParams({required this.freq, required this.bw, required this.sf, required this.cr});
+
+  /// MHz.
+  final double freq;
+
+  /// kHz.
+  final double bw;
+  final int sf;
+
+  /// 5 to 8 (4/5 to 4/8).
+  final int cr;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RadioParams &&
+      (other.freq - freq).abs() < 0.0005 &&
+      (other.bw - bw).abs() < 0.0005 &&
+      other.sf == sf &&
+      other.cr == cr;
+
+  @override
+  int get hashCode => Object.hash((freq * 1000).round(), (bw * 1000).round(), sf, cr);
+
+  String get label => '${trimNum(freq, 3)} MHz · BW ${trimNum(bw, 1)} · SF$sf · CR $cr';
+}
+
+/// 869.618 -> "869.618", 250.0 -> "250".
+String trimNum(double v, int decimals) {
+  var s = v.toStringAsFixed(decimals);
+  if (s.contains('.')) s = s.replaceFirst(RegExp(r'\.?0+$'), '');
+  return s;
+}
+
+/// A regional preset (the web UI's RADIO_PRESETS, static/js/app.js).
+class RadioPreset {
+  const RadioPreset(this.label, this.params);
+  final String label;
+  final RadioParams params;
+}
+
+const radioPresets = <RadioPreset>[
+  RadioPreset('Australia', RadioParams(freq: 915.800, bw: 250, sf: 10, cr: 5)),
+  RadioPreset('Australia (Narrow)', RadioParams(freq: 916.575, bw: 62.5, sf: 7, cr: 8)),
+  RadioPreset('Australia: SA, WA', RadioParams(freq: 923.125, bw: 62.5, sf: 8, cr: 8)),
+  RadioPreset('Australia: QLD', RadioParams(freq: 923.125, bw: 62.5, sf: 8, cr: 5)),
+  RadioPreset('EU/UK (Narrow)', RadioParams(freq: 869.618, bw: 62.5, sf: 8, cr: 8)),
+  RadioPreset('EU/UK (Deprecated)', RadioParams(freq: 869.525, bw: 250, sf: 11, cr: 5)),
+  RadioPreset('Czech Republic (Narrow)', RadioParams(freq: 869.432, bw: 62.5, sf: 7, cr: 8)),
+  RadioPreset('EU 433MHz (Long Range)', RadioParams(freq: 433.650, bw: 250, sf: 11, cr: 5)),
+  RadioPreset('New Zealand', RadioParams(freq: 917.375, bw: 250, sf: 11, cr: 5)),
+  RadioPreset('New Zealand (Narrow)', RadioParams(freq: 917.375, bw: 62.5, sf: 7, cr: 5)),
+  RadioPreset('Portugal 433', RadioParams(freq: 433.375, bw: 62.5, sf: 9, cr: 6)),
+  RadioPreset('Portugal 868', RadioParams(freq: 869.618, bw: 62.5, sf: 7, cr: 6)),
+  RadioPreset('Switzerland', RadioParams(freq: 869.618, bw: 62.5, sf: 8, cr: 8)),
+  RadioPreset('USA/Canada (Recommended)', RadioParams(freq: 910.525, bw: 62.5, sf: 7, cr: 5)),
+  RadioPreset('Vietnam (Narrow)', RadioParams(freq: 920.250, bw: 62.5, sf: 8, cr: 5)),
+  RadioPreset('Vietnam (Deprecated)', RadioParams(freq: 920.250, bw: 250, sf: 11, cr: 5)),
+];
+
+/// LoRa bandwidths the firmware knows (kHz), as the web UI's select.
+const radioBandwidths = <double>[7.8, 10.4, 15.6, 20.8, 31.25, 41.7, 62.5, 125, 250, 500];
+
+/// Firmware 1.18 limits (operations.md, device.configure).
+abstract final class RadioLimitsFw {
+  static const freqMin = 150.0, freqMax = 2500.0;
+  static const sfMin = 5, sfMax = 12, crMin = 5, crMax = 8;
+  static const txMin = -9;
+  static const nameMaxBytes = 31;
+}
+
+/// The radio as the server last stored it (GET /device).
+class RadioDetails {
+  const RadioDetails({
+    this.publicKey,
+    this.name,
+    this.model,
+    this.firmware,
+    this.connected = false,
+    this.lat,
+    this.lon,
+    this.advertLocation,
+    this.hashSize,
+    this.params,
+    this.txPower,
+    this.maxTxPower,
+    this.telemetryBase,
+    this.telemetryLocation,
+    this.telemetryEnvironment,
+    this.manualAdd,
+    this.multiAcks,
+    this.contactsUsed,
+    this.contactsMax,
+    this.channelsUsed,
+    this.channelsMax,
+  });
+
+  final String? publicKey;
+  final String? name;
+  final String? model;
+  final String? firmware;
+  final bool connected;
+  final double? lat;
+  final double? lon;
+  final AdvertLocation? advertLocation;
+
+  /// Bytes per hop of the paths of its sends (1 to 3).
+  final int? hashSize;
+  final RadioParams? params;
+  final int? txPower;
+  final int? maxTxPower;
+  final TelemetryMode? telemetryBase;
+  final TelemetryMode? telemetryLocation;
+  final TelemetryMode? telemetryEnvironment;
+  final bool? manualAdd;
+  final bool? multiAcks;
+  final int? contactsUsed;
+  final int? contactsMax;
+  final int? channelsUsed;
+  final int? channelsMax;
+}
+
+/// Counters of the radio (device.stats / GET /device/stats).
+class RadioStatsInfo {
+  const RadioStatsInfo({
+    this.readAt,
+    this.batteryMv,
+    this.uptimeSecs,
+    this.queueLen,
+    this.errors,
+    this.storageUsedKb,
+    this.storageTotalKb,
+    this.lastRssi,
+    this.lastSnr,
+    this.noiseFloor,
+    this.txAirSecs,
+    this.rxAirSecs,
+    this.sent,
+    this.recv,
+    this.floodTx,
+    this.directTx,
+    this.floodRx,
+    this.directRx,
+    this.recvErrors,
+  });
+
+  /// Unix seconds of the read (server clock); null: none since the server started.
+  final int? readAt;
+  final num? batteryMv;
+  final num? uptimeSecs;
+  final num? queueLen;
+  final num? errors;
+  final num? storageUsedKb;
+  final num? storageTotalKb;
+  final num? lastRssi;
+  final num? lastSnr;
+  final num? noiseFloor;
+  final num? txAirSecs;
+  final num? rxAirSecs;
+  final num? sent;
+  final num? recv;
+  final num? floodTx;
+  final num? directTx;
+  final num? floodRx;
+  final num? directRx;
+  final num? recvErrors;
+
+  /// Share of the uptime spent sending or receiving, in percent.
+  double? get airtimePercent {
+    final up = uptimeSecs, tx = txAirSecs, rx = rxAirSecs;
+    if (up == null || up <= 0 || tx == null || rx == null) return null;
+    return (tx + rx) / up * 100;
+  }
+}
+
+/// The radio's clock against the server's (device.time / device.sync_clock).
+class ClockState {
+  const ClockState({this.radioTime, this.serverTime, this.offset, this.outcome});
+
+  /// Unix seconds.
+  final int? radioTime;
+  final int? serverTime;
+
+  /// Seconds the radio is ahead of the server (negative: behind).
+  final int? offset;
+
+  /// Of a sync: set, in_sync, ahead (the radio is ahead: only a reboot
+  /// lets it go back; nothing was sent).
+  final String? outcome;
+}
+
+/// How one field of a radio write went.
+class FieldOutcome {
+  const FieldOutcome({required this.applied, this.error});
+  final bool applied;
+
+  /// radio_rejected, radio_timeout, not_stored, not_connected, radio_changed, failed.
+  final String? error;
+}
+
+class ConfigureOutcome {
+  const ConfigureOutcome({required this.fields, this.name});
+  final Map<String, FieldOutcome> fields;
+
+  /// The name the radio has now (it may have shortened it).
+  final String? name;
+
+  bool get allApplied => fields.values.every((f) => f.applied);
+}
+
+/// A region (flood scope) the server knows.
+class RegionInfo {
+  const RegionInfo({required this.id, required this.name, this.isDefault = false});
+  final int id;
+  final String name;
+  final bool isDefault;
+}
+
+/// One value of a Cayenne LPP telemetry answer.
+class LppValue {
+  const LppValue({required this.channel, required this.type, this.value});
+  final int channel;
+
+  /// Library type name: temperature, voltage, gps, ...
+  final String type;
+
+  /// A number, or a map (gps: latitude, longitude, altitude), or a list.
+  final Object? value;
+}
+
+/// LPP values of a server answer ({lpp: [{channel, type, value}]}).
+List<LppValue> lppOf(Object? res) {
+  final raw = res is Map ? res['lpp'] : res;
+  if (raw is! List) return const [];
+  return [
+    for (final e in raw)
+      if (e is Map)
+        LppValue(
+          channel: (e['channel'] as num?)?.toInt() ?? 0,
+          type: '${e['type'] ?? '?'}',
+          value: e['value'],
+        ),
+  ];
+}
+
+/// One step of a trace: the node with [hash] heard it with [snr]; the last
+/// step has no hash (our own radio heard the way back).
+class TraceHop {
+  const TraceHop({this.hash, this.snr});
+  final String? hash;
+  final double? snr;
+}
+
+class TraceResult {
+  const TraceResult({required this.hops});
+  final List<TraceHop> hops;
+
+  /// The TRACE_DATA payload: {path: [{hash?, snr}]}.
+  factory TraceResult.of(Object? res) {
+    final raw = res is Map ? res['path'] : null;
+    return TraceResult(hops: [
+      if (raw is List)
+        for (final h in raw)
+          if (h is Map) TraceHop(hash: h['hash'] as String?, snr: (h['snr'] as num?)?.toDouble()),
+    ]);
+  }
+}
+
+class PingResult {
+  const PingResult({this.name, this.hash, this.snrThere, this.snrBack, this.rttMs});
+  final String? name;
+  final String? hash;
+
+  /// What the neighbour heard of us, and we of it (dB).
+  final double? snrThere;
+  final double? snrBack;
+  final int? rttMs;
+
+  factory PingResult.of(Object? res) {
+    final m = res is Map ? res : const {};
+    return PingResult(
+      name: m['name'] as String?,
+      hash: m['hash'] as String?,
+      snrThere: (m['snr_there'] as num?)?.toDouble(),
+      snrBack: (m['snr_back'] as num?)?.toDouble(),
+      rttMs: (m['rtt_ms'] as num?)?.toInt(),
+    );
+  }
+}
+
+/// An operation on the mesh that is running: its [result] (throws
+/// ActionFailed, `cancelled` when cancelled), and [cancel] for kinds that
+/// only wait.
+class MeshOp<T> {
+  MeshOp({required this.id, required this.result, required this.cancellable, required this.cancel})
+      : startedAt = DateTime.now() {
+    // A page closed before the answer: no unhandled error (listeners that
+    // await [result] still get it).
+    result.ignore();
+  }
+  final String id;
+  final Future<T> result;
+  final bool cancellable;
+  final DateTime startedAt;
+
+  /// Stops the server's wait (not the firmware); the result then fails with
+  /// `cancelled`.
+  final Future<void> Function() cancel;
+}
+
+/// A repeater or room server the owner may administer.
+class RepeaterInfo {
+  const RepeaterInfo({
+    required this.publicKey,
+    required this.name,
+    this.isRoom = false,
+    this.listed = false,
+    this.hasPassword = false,
+    this.lastLoginAt,
+    this.lastLoginRole,
+    this.loggedIn = false,
+    this.isAdmin = false,
+    this.stale = false,
+    this.loggedInAt,
+  });
+
+  final String publicKey;
+  final String name;
+  final bool isRoom;
+
+  /// In the server's "My Repeaters" list (else only a contact on the radio).
+  final bool listed;
+  final bool hasPassword;
+  final int? lastLoginAt;
+
+  /// admin or guest.
+  final String? lastLoginRole;
+  final bool loggedIn;
+  final bool isAdmin;
+
+  /// The radio reconnected since the login: the node usually still knows
+  /// us; log in again when it does not answer.
+  final bool stale;
+  final int? loggedInAt;
+}
+
+class RepeaterLogin {
+  const RepeaterLogin({this.role, this.isAdmin = false, this.nodeTime, this.passwordSaved = false, this.warning});
+  final String? role;
+  final bool isAdmin;
+
+  /// The node's clock at the login (unix seconds).
+  final int? nodeTime;
+  final bool passwordSaved;
+
+  /// not_saved: save was asked for and not done.
+  final String? warning;
+}
+
+/// A repeater's status answer (RepeaterStatusResult), the numbers as sent.
+class RepeaterStatus {
+  const RepeaterStatus(this.values);
+  final Map<String, num?> values;
+  num? operator [](String k) => values[k];
+
+  factory RepeaterStatus.of(Object? res) {
+    final m = res is Map ? res : const {};
+    return RepeaterStatus({
+      for (final e in m.entries)
+        if (e.value is num || e.value == null) '${e.key}': e.value as num?,
+    });
+  }
+}
+
+class RepeaterClock {
+  const RepeaterClock({this.repeaterTime, this.serverTime, this.offset});
+  final int? repeaterTime;
+  final int? serverTime;
+  final int? offset;
+
+  factory RepeaterClock.of(Object? res) {
+    final m = res is Map ? res : const {};
+    int? i(String k) => (m[k] as num?)?.toInt();
+    return RepeaterClock(repeaterTime: i('repeater_time'), serverTime: i('server_time'), offset: i('offset'));
+  }
+}
+
+/// Telemetry permissions of one contact (flag bits 0x02, 0x04, 0x08).
+class TelemetryPermissions {
+  const TelemetryPermissions({this.base = false, this.location = false, this.environment = false});
+  final bool base;
+  final bool location;
+  final bool environment;
+
+  static TelemetryPermissions ofFlags(int flags) => TelemetryPermissions(
+        base: flags & 0x02 != 0,
+        location: flags & 0x04 != 0,
+        environment: flags & 0x08 != 0,
+      );
+}

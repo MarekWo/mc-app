@@ -755,6 +755,218 @@ class RemoteBackend implements MeshBackend {
         unawaited(refresh());
       });
 
+  // ------------------------------------------------- own radio (stage 4.5)
+
+  @override
+  Future<RadioDetails?> radioDetails() => _write(() async {
+        final r = await _m.radio();
+        return r == null ? null : radioDetailsOf(r);
+      });
+
+  @override
+  Future<RadioStatsInfo?> radioStats({bool fresh = false}) => _write(() async {
+        if (fresh) {
+          final op = await _m.startOperation('device.stats', const {}, _radio);
+          return radioStatsOf(await followOperation(_m, op, readOnly: true));
+        }
+        return radioStatsOf((await _m.radioStats()).toJson());
+      });
+
+  @override
+  Future<ConfigureOutcome> configureRadio({
+    String? name,
+    double? lat,
+    double? lon,
+    AdvertLocation? advertLocation,
+    int? txPower,
+    RadioParams? params,
+    int? hashSize,
+    TelemetryMode? telemetryBase,
+    TelemetryMode? telemetryLocation,
+    TelemetryMode? telemetryEnvironment,
+  }) =>
+      _write(() async {
+        final telemetry = {
+          'base': ?telemetryBase?.name,
+          'location': ?telemetryLocation?.name,
+          'environment': ?telemetryEnvironment?.name,
+        };
+        final fields = <String, Object?>{
+          'name': ?name,
+          'lat': ?lat,
+          'lon': ?lon,
+          'advert_location': ?advertLocation?.name,
+          'tx_power': ?txPower,
+          if (params != null)
+            'radio': {'freq': params.freq, 'bw': params.bw, 'sf': params.sf, 'cr': params.cr},
+          'hash_size': ?hashSize,
+          if (telemetry.isNotEmpty) 'telemetry': telemetry,
+        };
+        if (fields.isEmpty) return const ConfigureOutcome(fields: {});
+        final op = await _m.startOperation('device.configure', fields, _radio);
+        final out = configureOutcomeOf(await followOperation(_m, op));
+        // Name and position are cached for the map and the byte counter.
+        unawaited(ownRadio());
+        return out;
+      });
+
+  @override
+  Future<void> sendAdvert({required bool flood}) => _write(() async {
+        final op = await _m.startOperation('device.advert', {'flood': flood}, _radio);
+        await followOperation(_m, op);
+      });
+
+  @override
+  Future<void> rebootRadio() => _write(() async {
+        final op = await _m.startOperation('device.reboot', const {}, _radio);
+        await followOperation(_m, op);
+      });
+
+  @override
+  Future<ClockState> radioClock() => _write(() async {
+        final op = await _m.startOperation('device.time', const {}, _radio);
+        return clockStateOf(await followOperation(_m, op, readOnly: true));
+      });
+
+  @override
+  Future<ClockState> syncRadioClock() => _write(() async {
+        final op = await _m.startOperation('device.sync_clock', const {}, _radio);
+        return clockStateOf(await followOperation(_m, op));
+      });
+
+  @override
+  Future<List<LppValue>> ownTelemetry() => _write(() async {
+        final op = await _m.startOperation('device.telemetry', const {}, _radio);
+        return lppOf(await followOperation(_m, op, readOnly: true));
+      });
+
+  @override
+  Future<List<RegionInfo>> regions() => _write(() async => [
+        for (final r in await _m.regions()) RegionInfo(id: r.id, name: r.name, isDefault: r.isDefault),
+      ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())));
+
+  @override
+  Future<String?> setDefaultRegion(int? id) =>
+      _write(() async => (await _m.setDefaultRegion(id, _radio)).warning);
+
+  // ------------------------------------------------- probes and telemetry
+
+  /// Starts an operation that only waits for the mesh and hands back its
+  /// follower: the result, and a cancel when the kind allows it.
+  Future<MeshOp<T>> _track<T>(String kind, Map<String, Object?> params, T Function(Object?) parse,
+          {Duration limit = const Duration(seconds: 150)}) =>
+      _write(() async {
+        final started = await _m.startOperation(kind, params, _radio);
+        final result = () async {
+          try {
+            return parse(await followOperation(_m, started, limit: limit, readOnly: true));
+          } catch (e) {
+            final a = actionFailedOf(e);
+            _log.i('op_failed', {'kind': kind, 'reason': a.code});
+            if (a.code == 'RadioChanged' || a.code == 'radio_changed') unawaited(refresh());
+            throw a;
+          }
+        }();
+        return MeshOp<T>(
+          id: started.id,
+          result: result,
+          cancellable: started.cancellable,
+          cancel: () async {
+            try {
+              await _m.cancelOperation(started.id, _radio);
+            } catch (e) {
+              _log.i('cancel_failed', {'reason': describeError(e)});
+            }
+          },
+        );
+      });
+
+  @override
+  Future<MeshOp<TraceResult>> trace(String path) =>
+      _track('path.trace', {'path': path}, TraceResult.of);
+
+  @override
+  Future<MeshOp<PingResult>> ping(String publicKey) =>
+      _track('node.ping', {'contact': publicKey}, PingResult.of, limit: const Duration(seconds: 60));
+
+  @override
+  Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey) =>
+      _track('contact.telemetry', {'contact': publicKey}, lppOf);
+
+  @override
+  Future<void> setTelemetryPermissions(String publicKey, TelemetryPermissions p) => _write(() async {
+        final op = await _m.startOperation('contact.flags', {
+          'contact': publicKey,
+          'telemetry_base': p.base,
+          'telemetry_location': p.location,
+          'telemetry_environment': p.environment,
+        }, _radio);
+        await followOperation(_m, op);
+        final c = await source.contact(publicKey);
+        if (c != null) await _storeContact(c);
+      });
+
+  // ---------------------------------------------------------- repeaters
+
+  @override
+  Future<List<RepeaterInfo>> repeaters() => _write(() async {
+        final listed = await _m.repeaters();
+        final out = <String, RepeaterInfo>{};
+        for (final r in listed) {
+          if (r.type == v1.RepeaterTypeEnum.number3) continue; // rooms have their own tab
+          out[r.publicKey.toLowerCase()] = repeaterInfoOf(r);
+        }
+        final db = _db;
+        if (db != null) {
+          for (final c in await db.watchContactRows().first) {
+            if (c.type != NodeType.repeater.code || !c.onDevice || out.containsKey(c.publicKey)) continue;
+            out[c.publicKey] = RepeaterInfo(publicKey: c.publicKey, name: c.name);
+          }
+        }
+        return out.values.toList()
+          ..sort((a, b) {
+            if (a.listed != b.listed) return a.listed ? -1 : 1;
+            return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+          });
+      });
+
+  @override
+  Future<RepeaterLogin> loginRepeater(String publicKey, String? password, {bool save = false}) =>
+      _write(() async {
+        final op = await _m.startOperation('repeater.login', {
+          'public_key': publicKey,
+          'password': ?password,
+          'save': save,
+        }, _radio);
+        final res = await followOperation(_m, op, readOnly: true);
+        final m = res is Map ? res : const {};
+        return RepeaterLogin(
+          role: m['role'] as String?,
+          isAdmin: m['is_admin'] == true,
+          nodeTime: (m['node_time'] as num?)?.toInt(),
+          passwordSaved: m['password_saved'] == true,
+          warning: m['warning'] as String?,
+        );
+      });
+
+  @override
+  Future<void> logoutRepeater(String publicKey) => _write(() async {
+        final op = await _m.startOperation('repeater.logout', {'public_key': publicKey}, _radio);
+        await followOperation(_m, op);
+      });
+
+  @override
+  Future<MeshOp<RepeaterStatus>> repeaterStatus(String publicKey) =>
+      _track('repeater.status', {'public_key': publicKey}, RepeaterStatus.of);
+
+  @override
+  Future<MeshOp<List<LppValue>>> repeaterTelemetry(String publicKey) =>
+      _track('repeater.telemetry', {'public_key': publicKey}, lppOf);
+
+  @override
+  Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) =>
+      _track('repeater.clock', {'public_key': publicKey}, RepeaterClock.of);
+
   @override
   Future<void> dispose() async {
     _disposed = true;
@@ -885,4 +1097,101 @@ Contact contactFromApi(v1.Contact c) => Contact(
       noAutoFlood: c.noAutoFlood,
       source: c.source_,
       conversationId: c.conversation,
+    );
+
+RadioDetails radioDetailsOf(v1.Radio r) {
+  double? d(num? v) => v?.toDouble();
+  final freq = r.radioFreq, bw = r.radioBw, sf = r.radioSf, cr = r.radioCr;
+  return RadioDetails(
+    publicKey: r.publicKey,
+    name: r.name,
+    model: r.model,
+    firmware: r.firmware.version,
+    connected: r.connected,
+    lat: d(r.lat),
+    lon: d(r.lon),
+    advertLocation: AdvertLocation.of(r.advertLocation?.value),
+    hashSize: r.hashSize,
+    params: freq != null && bw != null && sf != null && cr != null
+        ? RadioParams(freq: freq.toDouble(), bw: bw.toDouble(), sf: sf.toInt(), cr: cr.toInt())
+        : null,
+    txPower: r.txPower?.toInt(),
+    maxTxPower: r.maxTxPower?.toInt(),
+    telemetryBase: TelemetryMode.of(r.telemetry?.base_?.value),
+    telemetryLocation: TelemetryMode.of(r.telemetry?.location?.value),
+    telemetryEnvironment: TelemetryMode.of(r.telemetry?.environment?.value),
+    manualAdd: r.manualAdd,
+    multiAcks: r.multiAcks,
+    contactsUsed: r.limits.contactsUsed,
+    contactsMax: r.limits.contactsMax,
+    channelsUsed: r.limits.channelsUsed,
+    channelsMax: r.limits.channelsMax,
+  );
+}
+
+/// GET /device/stats or the device.stats result (same members).
+RadioStatsInfo? radioStatsOf(Object? res) {
+  if (res is! Map) return null;
+  Map sub(String k) => res[k] is Map ? res[k] as Map : const {};
+  num? n(Map m, String k) => m[k] is num ? m[k] as num : null;
+  final radio = sub('radio'), pk = sub('packets'), st = sub('storage');
+  return RadioStatsInfo(
+    readAt: n(res, 'read_at')?.toInt(),
+    batteryMv: n(res, 'battery_mv'),
+    uptimeSecs: n(res, 'uptime_secs'),
+    queueLen: n(res, 'queue_len'),
+    errors: n(res, 'errors'),
+    storageUsedKb: n(st, 'used_kb'),
+    storageTotalKb: n(st, 'total_kb'),
+    lastRssi: n(radio, 'last_rssi'),
+    lastSnr: n(radio, 'last_snr'),
+    noiseFloor: n(radio, 'noise_floor'),
+    txAirSecs: n(radio, 'tx_air_secs'),
+    rxAirSecs: n(radio, 'rx_air_secs'),
+    sent: n(pk, 'sent'),
+    recv: n(pk, 'recv'),
+    floodTx: n(pk, 'flood_tx'),
+    directTx: n(pk, 'direct_tx'),
+    floodRx: n(pk, 'flood_rx'),
+    directRx: n(pk, 'direct_rx'),
+    recvErrors: n(pk, 'recv_errors'),
+  );
+}
+
+ClockState clockStateOf(Object? res) {
+  final m = res is Map ? res : const {};
+  int? i(String k) => (m[k] as num?)?.toInt();
+  return ClockState(
+    radioTime: i('radio_time'),
+    serverTime: i('server_time'),
+    offset: i('offset'),
+    outcome: m['outcome'] as String?,
+  );
+}
+
+/// The device.configure result: {fields: {field: {status, error?}}, name}.
+ConfigureOutcome configureOutcomeOf(Object? res) {
+  final m = res is Map ? res : const {};
+  final fields = <String, FieldOutcome>{};
+  if (m['fields'] is Map) {
+    (m['fields'] as Map).forEach((k, v) {
+      final f = v is Map ? v : const {};
+      fields['$k'] = FieldOutcome(applied: f['status'] == 'applied', error: f['error'] as String?);
+    });
+  }
+  return ConfigureOutcome(fields: fields, name: m['name'] as String?);
+}
+
+RepeaterInfo repeaterInfoOf(v1.Repeater r) => RepeaterInfo(
+      publicKey: r.publicKey.toLowerCase(),
+      name: r.name,
+      isRoom: r.type == v1.RepeaterTypeEnum.number3,
+      listed: true,
+      hasPassword: r.hasPassword,
+      lastLoginAt: r.lastLoginAt,
+      lastLoginRole: r.lastLoginRole?.value,
+      loggedIn: r.session.loggedIn,
+      isAdmin: r.session.isAdmin,
+      stale: r.session.stale,
+      loggedInAt: r.session.loggedInAt?.toInt(),
     );

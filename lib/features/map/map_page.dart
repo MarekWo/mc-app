@@ -23,6 +23,8 @@ import '../common/ui_helpers.dart';
 import '../contacts/contact_details_page.dart';
 import '../contacts/contact_filter_sheet.dart';
 import '../contacts/contacts_page.dart' show ContactFilter;
+import '../radio/probe_pages.dart';
+import '../radio/repeaters_page.dart';
 import 'clusters.dart';
 import 'phone_location.dart';
 
@@ -163,28 +165,55 @@ class _MapPageState extends ConsumerState<MapPage> {
 
   void _showContact(Contact c) {
     final l10n = AppLocalizations.of(context);
+    final owner = ref.read(roleProvider(widget.serverId)).value == DeviceRole.owner;
+    final tools = owner && c.onDevice;
+    void open(BuildContext s, Widget page) {
+      Navigator.pop(s);
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    }
+
     showModalBottomSheet<void>(
       context: context,
       builder: (s) => SafeArea(
-        child: ListTile(
-          leading: Icon(nodeIcon(c.type)),
-          title: Text(c.name),
-          subtitle: Text(
-            '${nodeTypeLabel(l10n, c.type)} · ${agoText(l10n, c.heardAt)}',
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: Icon(nodeIcon(c.type)),
+            title: Text(c.name),
+            subtitle: Text(
+              '${nodeTypeLabel(l10n, c.type)} · ${agoText(l10n, c.heardAt)}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => open(s, ContactDetailsPage(serverId: widget.serverId, publicKey: c.publicKey)),
           ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () {
-            Navigator.pop(s);
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ContactDetailsPage(
-                  serverId: widget.serverId,
-                  publicKey: c.publicKey,
+          if (tools)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.network_ping),
+                  label: Text(l10n.pingStart),
+                  onPressed: () {
+                    Navigator.pop(s);
+                    showPingSheet(context, ref, widget.serverId, c);
+                  },
                 ),
-              ),
-            );
-          },
-        ),
+                if (c.pathLabel?.isNotEmpty ?? false)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.route),
+                    label: Text(l10n.traceTitle),
+                    onPressed: () => open(
+                        s, TracePage(serverId: widget.serverId, initialPath: c.pathLabel!, target: c.name)),
+                  ),
+                if (c.type == NodeType.repeater)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.cell_tower),
+                    label: Text(l10n.repeaterManage),
+                    onPressed: () => open(
+                        s, RepeaterPage(serverId: widget.serverId, publicKey: c.publicKey, name: c.name)),
+                  ),
+              ]),
+            ),
+        ]),
       ),
     );
   }

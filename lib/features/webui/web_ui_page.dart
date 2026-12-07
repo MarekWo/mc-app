@@ -17,12 +17,16 @@ class WebUiPage extends StatefulWidget {
     required this.title,
     this.proxyUser,
     this.proxyPassword,
+    this.path,
   });
 
   final String baseUrl;
   final String title;
   final String? proxyUser;
   final String? proxyPassword;
+
+  /// Page to open first, relative to [baseUrl] (`/repeaters/manage?pubkey=..`).
+  final String? path;
 
   @override
   State<WebUiPage> createState() => _WebUiPageState();
@@ -71,7 +75,7 @@ class _WebUiPageState extends State<WebUiPage> {
           return NavigationDecision.prevent;
         },
       ))
-      ..loadRequest(Uri.parse('${widget.baseUrl}/'));
+      ..loadRequest(Uri.parse('${widget.baseUrl}${widget.path ?? '/'}'));
   }
 
   Future<void> _onAuth(HttpAuthRequest req) async {

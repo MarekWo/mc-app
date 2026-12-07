@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../contacts/contacts_page.dart';
 import '../conversations/conversations_page.dart';
 import '../map/map_page.dart';
+import '../radio/radio_tab.dart';
 import '../rooms/rooms_page.dart';
 
 /// One server: chats, contacts, map and rooms as tabs. A tab is built when
@@ -14,7 +15,7 @@ class ServerHomePage extends StatefulWidget {
   final String serverId;
   final int initialTab;
 
-  static const chats = 0, contacts = 1, map = 2, rooms = 3;
+  static const chats = 0, contacts = 1, map = 2, rooms = 3, radio = 4;
 
   @override
   State<ServerHomePage> createState() => _ServerHomePageState();
@@ -28,7 +29,8 @@ class _ServerHomePageState extends State<ServerHomePage> {
         ServerHomePage.chats => ConversationsPage(serverId: widget.serverId),
         ServerHomePage.contacts => ContactsPage(serverId: widget.serverId),
         ServerHomePage.map => MapPage(serverId: widget.serverId),
-        _ => RoomsPage(serverId: widget.serverId),
+        ServerHomePage.rooms => RoomsPage(serverId: widget.serverId),
+        _ => RadioTab(serverId: widget.serverId),
       };
 
   @override
@@ -38,7 +40,7 @@ class _ServerHomePageState extends State<ServerHomePage> {
       body: IndexedStack(
         index: _tab,
         children: [
-          for (var i = 0; i < 4; i++) _built.contains(i) ? _page(i) : const SizedBox.shrink(),
+          for (var i = 0; i < 5; i++) _built.contains(i) ? _page(i) : const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -52,6 +54,7 @@ class _ServerHomePageState extends State<ServerHomePage> {
           NavigationDestination(icon: const Icon(Icons.people_outline), selectedIcon: const Icon(Icons.people), label: l10n.tabContacts),
           NavigationDestination(icon: const Icon(Icons.map_outlined), selectedIcon: const Icon(Icons.map), label: l10n.tabMap),
           NavigationDestination(icon: const Icon(Icons.forum_outlined), selectedIcon: const Icon(Icons.forum), label: l10n.tabRooms),
+          NavigationDestination(icon: const Icon(Icons.router_outlined), selectedIcon: const Icon(Icons.router), label: l10n.tabRadio),
         ],
       ),
     );

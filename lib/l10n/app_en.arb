@@ -780,5 +780,356 @@
       "name": {}
     }
   },
-  "linkFailed": "Could not open the link."
+  "linkFailed": "Could not open the link.",
+  "tabRadio": "Radio",
+  "radioTitle": "My radio",
+  "radioViewerHint": "The radio and repeaters are for the server's owner. As a viewer you can read chats and contacts.",
+  "radioConnected": "connected",
+  "radioNotConnectedShort": "not connected",
+  "radioLoadFailed": "Could not read the radio",
+  "radioWebUiHint": "Console, logs, Path Analyzer, backups and everything not in the app yet",
+  "radioNotConnected": "The server is not connected to its radio now. Shown is what it stored last; changes are not possible.",
+  "radioUnknown": "The server does not know its radio yet.",
+  "radioIdentity": "Identity",
+  "radioName": "Name",
+  "radioNameHint": "Others see the new name after this radio's next advert. Up to 31 bytes.",
+  "radioNameTooLong": "Too long",
+  "radioModel": "Hardware",
+  "radioPositionSection": "Position",
+  "radioPosition": "Position",
+  "radioPositionShared": "This radio's adverts carry its position: everyone who hears them will see the new one.",
+  "radioAdvertLocation": "Position in adverts",
+  "radioAdvertLocationHint": "Whether this radio's adverts tell others where it is.",
+  "advertLocNone": "Not shared",
+  "advertLocShare": "Shared",
+  "advertLocPrefs": "Shared (stored position)",
+  "radioAdverts": "Advert",
+  "advertZeroHop": "Zero hop",
+  "advertFlood": "Flood",
+  "advertFloodConfirm": "A flood advert is repeated by every repeater and reaches the whole mesh. Send it?",
+  "advertSentOwn": "Advert sent",
+  "radioParams": "Radio parameters",
+  "radioTxPower": "TX power",
+  "radioParamsChange": "Change radio parameters",
+  "radioNetwork": "Network",
+  "radioHashSize": "Default path hash size",
+  "radioHashSizeHint": "Bytes per hop in the paths of this radio's sends. 1 byte: shortest paths, most prefix collisions; 3 bytes: longest, fewest.",
+  "radioDefaultScope": "Default region scope",
+  "radioDefaultScopeHint": "Used for what is sent without a region of its own (channels without one). Regions are managed in the web UI.",
+  "radioNoScope": "None (unscoped)",
+  "radioScopeWarning": "Stored on the server, but the radio did not take it: {warning}",
+  "@radioScopeWarning": {
+    "placeholders": {
+      "warning": {
+        "type": "String"
+      }
+    }
+  },
+  "radioWriting": "Writing to the radio…",
+  "radioApplied": "Done: the radio took it",
+  "radioNotApplied": "The radio did not take:\n{fields}",
+  "@radioNotApplied": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "cfgRejected": "refused by the radio",
+  "cfgTimeout": "no answer from the radio (it may have taken it)",
+  "cfgNotStored": "the radio said OK but kept another value",
+  "telemetryPolicy": "Telemetry: who may ask",
+  "telemetryPolicyHint": "\"Contacts with permission\" means the contacts where you switched the permission on (contact details).",
+  "telemetryBase": "Base (battery)",
+  "telemetryLocation": "Location",
+  "telemetryEnvironment": "Environment (sensors)",
+  "telemetryNobody": "Nobody",
+  "telemetryContacts": "Contacts with permission",
+  "telemetryEveryone": "Everyone",
+  "ownTelemetry": "Own telemetry",
+  "telemetryRead": "Read",
+  "telemetryRequest": "Request telemetry",
+  "telemetryNone": "No values reported.",
+  "telemetryChannel": "Channel {n}",
+  "@telemetryChannel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "telemetryChannelSelf": "Channel {n} · the node itself",
+  "@telemetryChannelSelf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "telemetryMcuTemp": "MCU temperature",
+  "contactTelemetry": "Telemetry",
+  "telemetryPermissions": "May ask this radio for telemetry",
+  "telemetryPermissionsHint": "Counts only where the radio's telemetry setting is \"Contacts with permission\" (My radio).",
+  "radioStatus": "Status",
+  "statsReadAt": "Read",
+  "statsBattery": "Battery",
+  "statsStorage": "Storage used",
+  "statsUptime": "Uptime",
+  "statsContacts": "Contacts on the radio",
+  "statsChannels": "Channels",
+  "statsRssi": "Last RSSI",
+  "statsSnr": "Last SNR",
+  "statsNoise": "Noise floor",
+  "statsAirtime": "Airtime",
+  "statsTxAir": "TX airtime",
+  "statsRxAir": "RX airtime",
+  "statsUtilisation": "Channel use",
+  "statsSent": "Packets sent",
+  "statsReceived": "Packets received",
+  "statsDuplicates": "Duplicates",
+  "statsRxErrors": "Receive errors",
+  "statsPosts": "Posts / pushes",
+  "statsQueue": "Queue",
+  "statsErrors": "Error flags",
+  "statusSystem": "System",
+  "statusRadio": "Radio",
+  "statusPackets": "Packets",
+  "clockTitle": "Clock",
+  "clockRadio": "Radio's clock",
+  "clockServer": "Server's clock",
+  "clockOffset": "Difference",
+  "clockNotRead": "not read yet",
+  "clockReadAt": "Read at",
+  "clockInSync": "in sync",
+  "clockAheadBy": "radio ahead by {d}",
+  "@clockAheadBy": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "clockBehindBy": "radio behind by {d}",
+  "@clockBehindBy": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "clockRead": "Read clock",
+  "clockSync": "Sync clock",
+  "clockSyncConfirm": "Set the radio's clock from the server's. The server only moves it forward: a radio that is ahead keeps its time until it reboots.",
+  "clockOutcomeSet": "Clock set from the server",
+  "clockOutcomeInSync": "The clock was already in sync",
+  "clockOutcomeAhead": "The radio is ahead of the server: nothing was changed (the firmware cannot go back). A reboot resets it.",
+  "rebootTitle": "Reboot",
+  "rebootHint": "Restarts the radio. It is off the mesh for a few seconds.",
+  "rebootConfirm": "Reboot the radio?\n\nIt drops off the mesh for a few seconds while it restarts. Messages sent to you meanwhile may be lost. The server reconnects on its own.",
+  "rebootSent": "Reboot sent: the radio is restarting",
+  "paramsWarning": "Every node you talk to must use exactly the same frequency, bandwidth, SF and CR. With other values this radio drops off your mesh: no messages in or out until they are set back here.",
+  "paramsTxWarning": "Less power: fewer nodes hear this radio. More power: within the legal limit of your region only.",
+  "paramsNoReboot": "The radio takes the change at once (no reboot).",
+  "paramsConfirmTitle": "Change the radio?",
+  "paramsApply": "Apply to the radio",
+  "paramsCurrent": "Now: {params}",
+  "@paramsCurrent": {
+    "placeholders": {
+      "params": {
+        "type": "String"
+      }
+    }
+  },
+  "paramsPreset": "Regional preset",
+  "paramsFreq": "Frequency",
+  "paramsBw": "Bandwidth",
+  "paramsSf": "Spreading factor",
+  "paramsCr": "Coding rate",
+  "paramsFreqInvalid": "{min} to {max} MHz",
+  "@paramsFreqInvalid": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "paramsTxInvalid": "{min} to {max} dBm",
+  "@paramsTxInvalid": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "paramsTxRange": "{min} to {max} dBm on this radio",
+  "@paramsTxRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "paramsRepeatHint": "With client repeat on, the firmware takes only its repeat frequencies. Switch repeat off in the web UI first.",
+  "positionPickHint": "Tap the map, use the phone's position, or type the numbers.",
+  "latitude": "Latitude",
+  "longitude": "Longitude",
+  "myPosition": "My position",
+  "opWaiting": "Waiting for the mesh… {s} s",
+  "@opWaiting": {
+    "placeholders": {
+      "s": {
+        "type": "int"
+      }
+    }
+  },
+  "opTryAgain": "Try again",
+  "opFailedTimes": "({n} tries without an answer)",
+  "@opFailedTimes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "opReceivedAt": "Answer of {time}",
+  "@opReceivedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "opShowingOlder": "Last answer, of {time}:",
+  "@opShowingOlder": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "opCancelled": "Cancelled",
+  "opNoReply": "No reply. Replies often get lost on air: try again.",
+  "opLost": "The server lost the request (restarted?). Try again.",
+  "opTooMany": "Another request is running. Try again in a moment.",
+  "errLoginRequired": "Log in to this repeater first.",
+  "errAdminRequired": "Needs an admin login.",
+  "errPasswordRequired": "No password is saved for it: type one.",
+  "errPasswordUnreadable": "The saved password cannot be read on this server: type it.",
+  "errNotFoundOnRadio": "Not found on the radio.",
+  "ownerOnly": "For the server's owner only.",
+  "diagnostics": "Diagnostics",
+  "traceTitle": "Trace path",
+  "traceTitleTo": "Trace to {name}",
+  "@traceTitleTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "traceSubtitle": "SNR at every hop of a path",
+  "traceHint": "The repeaters the trace goes through, as hop hashes (the start of their keys). Each one notes how well it heard the packet.",
+  "traceHops": "Hops",
+  "traceErrHex": "Hex only, separated by commas",
+  "traceErrSize": "All hops of one size: 1, 2, 4 or 8 bytes",
+  "traceErrLong": "At most 64 hops",
+  "traceCut3Byte": "3-byte hashes are cut to 2 bytes: a trace takes 1, 2, 4 or 8.",
+  "traceReturnPath": "Come back the same way",
+  "traceReturnPathHint": "Adds the way back, so the answer reaches this radio",
+  "traceStart": "Send trace",
+  "traceEmpty": "The answer has no hops.",
+  "traceSnrExplained": "SNR at which each node heard the packet:",
+  "traceBackHere": "Back at this radio",
+  "traceUnknownNode": "Unknown node",
+  "traceNodeOrMore": "{name} or {n} more",
+  "@traceNodeOrMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pingTitle": "Ping {name}",
+  "@pingTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pingHint": "A one-hop trace: works for direct neighbours that forward (repeaters, rooms; companions only with client repeat on).",
+  "pingStart": "Ping",
+  "pingSnrThere": "SNR there",
+  "pingSnrBack": "SNR back",
+  "pingRtt": "Round trip",
+  "pingHash": "Hash",
+  "repeatersTitle": "Repeaters",
+  "repeatersSubtitle": "Login, status, telemetry",
+  "repeatersNone": "No repeater on the radio and none in the server's list.",
+  "repeatersListed": "My repeaters (server's list)",
+  "repeatersOnRadio": "Other repeaters on the radio",
+  "repeaterLoggedIn": "Logged in as {role}",
+  "@repeaterLoggedIn": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "repeaterPasswordSaved": "password saved",
+  "repeaterManage": "Repeater",
+  "repeaterMoreInWeb": "More in the web UI",
+  "repeaterMoreInWebHint": "Settings, regions, neighbours, command line, passwords: this repeater's page of the server's web UI.",
+  "repeaterSession": "Session",
+  "repeaterLastLogin": "Last login: {time}",
+  "@repeaterLastLogin": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "repeaterStaleHint": "The radio reconnected since the login. The repeater usually still knows us; log in again when it does not answer.",
+  "repeaterNotSaved": "The password was not saved (another login was unanswered just before): log in again later to save it.",
+  "repeaterLoginTimeout": "No answer: a wrong password and a lost reply look the same. Try again.",
+  "repeaterLoginAgain": "Log in again",
+  "repeaterLogoutBody": "The radio forgets the session; the repeater keeps us in its list.",
+  "repeaterNotOnRadio": "This repeater is not on the radio: put it on the radio (contact details) to log in.",
+  "repeaterStatus": "Status",
+  "repeaterRequestStatus": "Request status",
+  "repeaterLoginFirst": "Log in first.",
+  "repeaterTelemetry": "Telemetry",
+  "repeaterClock": "Clock",
+  "repeaterClockNode": "Repeater's clock",
+  "repeaterClockOk": "Its clock is about right.",
+  "repeaterClockBehind": "Its clock is {d} behind: sync it in the web UI.",
+  "@repeaterClockBehind": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "repeaterClockAhead": "Its clock is {d} ahead.",
+  "@repeaterClockAhead": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "repeaterPassword": "Password",
+  "repeaterPasswordHint": "Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone."
 }

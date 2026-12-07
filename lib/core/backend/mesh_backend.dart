@@ -3,8 +3,10 @@
 // or the radio protocol. 1.0 ships one implementation, RemoteBackend (a
 // client of mc-server); direct mode will add a second one.
 import 'mesh_models.dart';
+import 'radio_models.dart';
 
 export 'mesh_models.dart';
+export 'radio_models.dart';
 
 /// What kind of conversation a row is.
 enum ConversationKind { channel, direct, room, unknown }
@@ -393,6 +395,64 @@ abstract interface class MeshBackend {
   /// wrong password or the room did not answer).
   Future<void> loginRoom(String publicKey, String? password, {bool save = false});
   Future<void> logoutRoom(String publicKey);
+
+  // ---- own radio, probes, telemetry, repeaters (stage 4.5). Owner only.
+  // Every call that sends on air is started by the user; none retries by
+  // itself. Failures throw [ActionFailed].
+
+  /// The radio as the server stored it (GET /device).
+  Future<RadioDetails?> radioDetails();
+
+  /// The radio's counters; [fresh] asks the radio now (device.stats), else
+  /// the server's last read.
+  Future<RadioStatsInfo?> radioStats({bool fresh = false});
+
+  /// Writes only the given fields (device.configure). Radio parameters and
+  /// TX power can cut the radio off the mesh.
+  Future<ConfigureOutcome> configureRadio({
+    String? name,
+    double? lat,
+    double? lon,
+    AdvertLocation? advertLocation,
+    int? txPower,
+    RadioParams? params,
+    int? hashSize,
+    TelemetryMode? telemetryBase,
+    TelemetryMode? telemetryLocation,
+    TelemetryMode? telemetryEnvironment,
+  });
+
+  Future<void> sendAdvert({required bool flood});
+  Future<void> rebootRadio();
+  Future<ClockState> radioClock();
+  Future<ClockState> syncRadioClock();
+
+  /// The radio's own telemetry (device.telemetry, local).
+  Future<List<LppValue>> ownTelemetry();
+
+  Future<List<RegionInfo>> regions();
+
+  /// [id] null: no default scope. Returns a warning when the server stored
+  /// it but the radio did not take it.
+  Future<String?> setDefaultRegion(int? id);
+
+  /// Trace along [path] (comma-separated hex hops of 1, 2, 4 or 8 bytes).
+  Future<MeshOp<TraceResult>> trace(String path);
+
+  /// One-hop trace to a direct neighbour.
+  Future<MeshOp<PingResult>> ping(String publicKey);
+  Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey);
+  Future<void> setTelemetryPermissions(String publicKey, TelemetryPermissions p);
+
+  /// The server's "My Repeaters" list plus repeaters and rooms on the radio.
+  Future<List<RepeaterInfo>> repeaters();
+
+  /// [password] null: the saved one; '' a blank one.
+  Future<RepeaterLogin> loginRepeater(String publicKey, String? password, {bool save = false});
+  Future<void> logoutRepeater(String publicKey);
+  Future<MeshOp<RepeaterStatus>> repeaterStatus(String publicKey);
+  Future<MeshOp<List<LppValue>>> repeaterTelemetry(String publicKey);
+  Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey);
 
   Future<void> dispose();
 }

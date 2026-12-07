@@ -1,0 +1,450 @@
+// Repeaters (baseline section 8, the 1.0 part): list, login, status,
+// telemetry, clock, logout. Everything else (settings, regions, neighbours,
+// command line, passwords) opens the server's web UI on that repeater.
+// About half of the replies of a repeater can be lost on air: each request
+// is its own tap, shows its tries and keeps the last answer it got.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
+import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
+import '../contacts/add_contact.dart' show disposeLater;
+import '../webui/open_web_ui.dart';
+import 'lpp_view.dart';
+import 'op_runner.dart';
+import 'probe_pages.dart';
+import 'radio_page.dart' show durationShort;
+import 'radio_providers.dart';
+
+class RepeatersPage extends ConsumerStatefulWidget {
+  const RepeatersPage({super.key, required this.serverId});
+  final String serverId;
+
+  @override
+  ConsumerState<RepeatersPage> createState() => _RepeatersPageState();
+}
+
+class _RepeatersPageState extends ConsumerState<RepeatersPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Repeaters on the radio come from the contacts: load them once.
+    Future(() async {
+      final b = await ref.read(backendProvider(widget.serverId).future);
+      try {
+        await b.refreshContacts();
+      } catch (_) {
+        // offline: what is stored
+      }
+      if (mounted) ref.invalidate(repeatersProvider(widget.serverId));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final list = ref.watch(repeatersProvider(widget.serverId));
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.repeatersTitle)),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(repeatersProvider(widget.serverId)),
+        child: list.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => ListView(children: [ListTile(title: Text(actionErrorText(l10n, e)))]),
+          data: (rs) => rs.isEmpty
+              ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Text(l10n.repeatersNone))])
+              : ListView(children: [
+                  for (final (i, r) in rs.indexed) ...[
+                    if (i == 0 && r.listed) _header(context, l10n.repeatersListed),
+                    if (!r.listed && (i == 0 || rs[i - 1].listed)) _header(context, l10n.repeatersOnRadio),
+                    ListTile(
+                      leading: Icon(Icons.cell_tower,
+                          color: r.loggedIn && !r.stale ? Theme.of(context).colorScheme.primary : null),
+                      title: Text(r.name.isEmpty ? r.publicKey.substring(0, 12) : r.name),
+                      subtitle: Text(repeaterSessionText(l10n, r)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => RepeaterPage(serverId: widget.serverId, publicKey: r.publicKey, name: r.name),
+                      )),
+                    ),
+                  ],
+                ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Text(t.toUpperCase(),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
+      );
+}
+
+String repeaterSessionText(AppLocalizations l10n, RepeaterInfo r) {
+  final parts = <String>[];
+  if (r.loggedIn) {
+    parts.add(l10n.repeaterLoggedIn(r.isAdmin ? l10n.roleAdmin : l10n.roleGuest));
+    if (r.stale) parts.add(l10n.roomStale);
+  } else {
+    parts.add(l10n.roomNotLoggedIn);
+  }
+  if (r.hasPassword) parts.add(l10n.repeaterPasswordSaved);
+  return parts.join(' · ');
+}
+
+class RepeaterPage extends ConsumerStatefulWidget {
+  const RepeaterPage({super.key, required this.serverId, required this.publicKey, required this.name});
+  final String serverId;
+  final String publicKey;
+  final String name;
+
+  @override
+  ConsumerState<RepeaterPage> createState() => _RepeaterPageState();
+}
+
+class _RepeaterPageState extends ConsumerState<RepeaterPage> {
+  bool _loggingIn = false;
+  RepeaterLogin? _login;
+  Object? _loginError;
+  int _loginFailures = 0;
+
+  String get _id => widget.serverId;
+  Future<MeshBackend> _backend() => ref.read(backendProvider(_id).future);
+
+  RepeaterInfo? _info(List<RepeaterInfo>? list) {
+    for (final r in list ?? const <RepeaterInfo>[]) {
+      if (r.publicKey == widget.publicKey) return r;
+    }
+    return null;
+  }
+
+  Future<void> _doLogin(RepeaterInfo? r) async {
+    final l10n = AppLocalizations.of(context);
+    final input = await _askPassword(context, l10n, widget.name, hasSaved: r?.hasPassword ?? false);
+    if (input == null || !mounted) return;
+    setState(() {
+      _loggingIn = true;
+      _loginError = null;
+    });
+    try {
+      final b = await _backend();
+      final res = await b.loginRepeater(widget.publicKey, input.$1, save: input.$2);
+      if (!mounted) return;
+      setState(() {
+        _login = res;
+        _loginFailures = 0;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loginError = e;
+        _loginFailures++;
+      });
+    } finally {
+      if (mounted) setState(() => _loggingIn = false);
+      ref.invalidate(repeatersProvider(_id));
+    }
+  }
+
+  Future<void> _logout() async {
+    final l10n = AppLocalizations.of(context);
+    if (!await confirm(context, l10n.logoutTitle(widget.name), l10n.repeaterLogoutBody, l10n.logout)) return;
+    if (!mounted) return;
+    final b = await _backend();
+    if (!mounted) return;
+    await runAction(context, () => b.logoutRepeater(widget.publicKey), done: l10n.loggedOut);
+    setState(() => _login = null);
+    ref.invalidate(repeatersProvider(_id));
+  }
+
+  Future<void> _webUi() async {
+    final server = ref.read(configProvider).value?.server(_id);
+    if (server == null) return;
+    await openWebUi(context, ref, server, path: '/repeaters/manage?pubkey=${widget.publicKey}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final list = ref.watch(repeatersProvider(_id));
+    final r = _info(list.value);
+    final owner = ref.watch(roleProvider(_id)).value == DeviceRole.owner;
+    final contact = ref.watch(contactProvider((_id, widget.publicKey))).value;
+    final loggedIn = r?.loggedIn ?? false;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    Widget header(String t) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+          child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
+        );
+    final login = _login;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.name.isEmpty ? l10n.typeRepeater : widget.name), actions: [
+        IconButton(
+          tooltip: l10n.refresh,
+          icon: const Icon(Icons.refresh),
+          onPressed: () => ref.invalidate(repeatersProvider(_id)),
+        ),
+      ]),
+      body: ListView(children: [
+        Card(
+          margin: const EdgeInsets.all(16),
+          child: ListTile(
+            leading: const Icon(Icons.open_in_browser),
+            title: Text(l10n.repeaterMoreInWeb),
+            subtitle: Text(l10n.repeaterMoreInWebHint),
+            onTap: _webUi,
+          ),
+        ),
+        header(l10n.repeaterSession),
+        ListTile(
+          title: Text(r == null ? '…' : repeaterSessionText(l10n, r)),
+          subtitle: r?.lastLoginAt == null
+              ? null
+              : Text(l10n.repeaterLastLogin(
+                  DateFormat.yMd(locale).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(r!.lastLoginAt! * 1000)))),
+        ),
+        if (r != null && r.stale)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(l10n.repeaterStaleHint, style: theme.textTheme.bodySmall),
+          ),
+        if (login != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              [
+                l10n.repeaterLoggedIn(login.isAdmin ? l10n.roleAdmin : l10n.roleGuest),
+                if (login.nodeTime != null) _nodeClockText(l10n, login.nodeTime!),
+                if (login.passwordSaved) l10n.repeaterPasswordSaved,
+                if (login.warning == 'not_saved') l10n.repeaterNotSaved,
+              ].join('\n'),
+            ),
+          ),
+        if (_loginError != null && !_loggingIn)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              '${_loginError is ActionFailed && (_loginError as ActionFailed).code == 'RadioTimeout' ? l10n.repeaterLoginTimeout : opErrorText(l10n, _loginError!)}'
+              '${_loginFailures > 1 ? ' ${l10n.opFailedTimes(_loginFailures)}' : ''}',
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(spacing: 8, children: [
+            FilledButton.tonalIcon(
+              icon: _loggingIn
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.login),
+              label: Text(loggedIn ? l10n.repeaterLoginAgain : l10n.login),
+              onPressed: owner && !_loggingIn && (contact == null || contact.onDevice) ? () => _doLogin(r) : null,
+            ),
+            if (loggedIn)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.logout),
+                label: Text(l10n.logout),
+                onPressed: owner && !_loggingIn ? _logout : null,
+              ),
+          ]),
+        ),
+        if (contact != null && !contact.onDevice)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(l10n.repeaterNotOnRadio, style: TextStyle(color: theme.colorScheme.error)),
+          ),
+        header(l10n.repeaterStatus),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: OpRunner<RepeaterStatus>(
+            actionLabel: l10n.repeaterRequestStatus,
+            icon: Icons.monitor_heart_outlined,
+            enabled: owner && loggedIn,
+            disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
+            start: () async => (await _backend()).repeaterStatus(widget.publicKey),
+            resultBuilder: (context, s) => RepeaterStatusView(status: s),
+          ),
+        ),
+        header(l10n.repeaterTelemetry),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: OpRunner<List<LppValue>>(
+            actionLabel: l10n.telemetryRequest,
+            icon: Icons.sensors,
+            enabled: owner && loggedIn,
+            disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
+            start: () async => (await _backend()).repeaterTelemetry(widget.publicKey),
+            resultBuilder: (context, v) => LppView(values: v),
+          ),
+        ),
+        header(l10n.repeaterClock),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: OpRunner<RepeaterClock>(
+            actionLabel: l10n.clockRead,
+            icon: Icons.schedule,
+            enabled: owner && loggedIn,
+            disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
+            start: () async => (await _backend()).repeaterClock(widget.publicKey),
+            resultBuilder: (context, c) {
+              String t(int? ts) => ts == null
+                  ? '—'
+                  : DateFormat.yMd(locale).add_Hms().format(DateTime.fromMillisecondsSinceEpoch(ts * 1000));
+              final off = c.offset;
+              return InfoSectionRows(rows: [
+                (l10n.repeaterClockNode, t(c.repeaterTime), null),
+                (l10n.clockServer, t(c.serverTime), null),
+                (
+                  l10n.clockOffset,
+                  off == null
+                      ? '—'
+                      : off.abs() <= 2
+                          ? l10n.clockInSync
+                          : off > 0
+                              ? l10n.clockAheadBy(durationShort(off))
+                              : l10n.clockBehindBy(durationShort(-off)),
+                  off != null && off.abs() > 60 ? theme.colorScheme.error : null
+                ),
+              ]);
+            },
+          ),
+        ),
+        header(l10n.diagnostics),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            if (contact != null)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.network_ping),
+                label: Text(l10n.pingStart),
+                onPressed: owner ? () => showPingSheet(context, ref, _id, contact) : null,
+              ),
+            if (contact?.pathLabel?.isNotEmpty ?? false)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.route),
+                label: Text(l10n.traceTitle),
+                onPressed: owner
+                    ? () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => TracePage(serverId: _id, initialPath: contact!.pathLabel!, target: contact.name),
+                        ))
+                    : null,
+              ),
+          ]),
+        ),
+        const SizedBox(height: 32),
+      ]),
+    );
+  }
+
+  String _nodeClockText(AppLocalizations l10n, int nodeTime) {
+    final behind = DateTime.now().millisecondsSinceEpoch ~/ 1000 - nodeTime;
+    // A node that lost power may start at an old date and then sends rooms
+    // and repeater posts no one sees as new.
+    if (behind > 600) return l10n.repeaterClockBehind(durationShort(behind));
+    if (behind < -600) return l10n.repeaterClockAhead(durationShort(-behind));
+    return l10n.repeaterClockOk;
+  }
+}
+
+/// Password dialog: (password or null for the saved one, save). The
+/// password goes to the server only, never stored on the phone.
+Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10n, String name,
+    {required bool hasSaved}) async {
+  final pass = TextEditingController();
+  var save = false;
+  var useSaved = hasSaved;
+  var hide = true;
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => AlertDialog(
+        title: Text(l10n.loginTitle(name)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (hasSaved)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.useSavedPassword),
+                value: useSaved,
+                onChanged: (v) => set(() => useSaved = v ?? false),
+              ),
+            if (!useSaved) ...[
+              TextField(
+                controller: pass,
+                obscureText: hide,
+                autofocus: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                maxLength: 15,
+                decoration: InputDecoration(
+                  labelText: l10n.repeaterPassword,
+                  helperText: l10n.repeaterPasswordHint,
+                  helperMaxLines: 3,
+                  suffixIcon: IconButton(
+                    icon: Icon(hide ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () => set(() => hide = !hide),
+                  ),
+                ),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.savePasswordOnServer),
+                value: save,
+                onChanged: (v) => set(() => save = v ?? false),
+              ),
+            ],
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l10n.login)),
+        ],
+      ),
+    ),
+  );
+  final password = useSaved ? null : pass.text;
+  disposeLater(pass);
+  if (go != true) return null;
+  return (password, save && !useSaved);
+}
+
+class RepeaterStatusView extends StatelessWidget {
+  const RepeaterStatusView({super.key, required this.status});
+  final RepeaterStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final s = status;
+    final up = s['uptime_secs'], tx = s['tx_air_secs'], rx = s['rx_air_secs'];
+    final util = up != null && up > 0 && tx != null && rx != null ? (tx + rx) / up * 100 : null;
+    String split(num? flood, num? direct) => '(flood ${numText(flood)} · direct ${numText(direct)})';
+    return Column(children: [
+      InfoSection(title: l10n.statusSystem, rows: [
+        (l10n.statsBattery, voltsText(s['battery_mv'])),
+        (l10n.statsUptime, durationText(up)),
+        (l10n.statsQueue, numText(s['tx_queue_len'])),
+        (l10n.statsErrors, numText(s['error_flags'])),
+      ]),
+      InfoSection(title: l10n.statusRadio, rows: [
+        (l10n.statsRssi, numText(s['last_rssi'], unit: 'dBm')),
+        (l10n.statsSnr, numText(s['last_snr'], unit: 'dB', decimals: 2)),
+        (l10n.statsNoise, numText(s['noise_floor'], unit: 'dBm')),
+        (l10n.statsTxAir, durationText(tx)),
+        if (rx != null) (l10n.statsRxAir, durationText(rx)),
+        if (util != null) (l10n.statsUtilisation, '${util.toStringAsFixed(2)} %'),
+      ]),
+      InfoSection(title: l10n.statusPackets, rows: [
+        (l10n.statsSent, '${numText(s['packets_sent'])} ${split(s['sent_flood'], s['sent_direct'])}'),
+        (l10n.statsReceived, '${numText(s['packets_recv'])} ${split(s['recv_flood'], s['recv_direct'])}'),
+        (l10n.statsDuplicates, split(s['flood_dups'], s['direct_dups'])),
+        if (s['recv_errors'] != null) (l10n.statsRxErrors, numText(s['recv_errors'])),
+        if (s['posts'] != null) (l10n.statsPosts, '${numText(s['posts'])} / ${numText(s['post_pushes'])}'),
+      ]),
+    ]);
+  }
+}

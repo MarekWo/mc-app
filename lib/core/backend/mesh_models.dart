@@ -2,6 +2,8 @@
 // MeshBackend boundary (ADR-002): screens use these, never generated types.
 import 'dart:math' as math;
 
+import 'radio_models.dart';
+
 /// MeshCore node type.
 enum NodeType {
   chat(1),
@@ -85,6 +87,9 @@ class Contact {
   final String? conversationId;
 
   bool get favourite => flags & ContactFlags.favourite != 0;
+
+  /// What this contact may ask of our radio (flag bits 0x02, 0x04, 0x08).
+  TelemetryPermissions get telemetryPermissions => TelemetryPermissions.ofFlags(flags);
 
   /// When it was last heard, on the server's clock. [lastAdvert] is the
   /// node's own clock (one node's said 2102): only a fallback.
