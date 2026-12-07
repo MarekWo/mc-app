@@ -9,7 +9,7 @@ The steps every beta so far followed. Each needs Marek's yes (build, upload, gui
 2. **Build** in a normal PowerShell window (Marek types the keystore and key passwords):
    ```
    cd F:\Dev\mc-app
-   .	ooluild_release.ps1
+   .	oolbuild_release.ps1
    ```
    It runs `flutter pub get`, builds the bundle and the universal APK, and checks the signer. The `pub get` matters:
    processes started by the Claude desktop app (its Bash/PowerShell tools) see `%LOCALAPPDATA%` redirected to
