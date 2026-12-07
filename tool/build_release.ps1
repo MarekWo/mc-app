@@ -77,3 +77,21 @@ $got = ($line -replace '.*SHA256:\s*', '' -replace ':', '').Trim().ToUpper()
 Write-Host "Signer SHA-256: $got"
 if ($got -eq $expected) { Write-Host 'Matches the published app.' -ForegroundColor Green }
 else { Write-Host 'DOES NOT match the published app: Play will refuse this bundle.' -ForegroundColor Red; exit 1 }
+
+# Native libraries built by package hooks (sqlite3) and CMake (flutter_zxing) must be
+# in the bundle: 1.0.0-beta.8 shipped without them (two builds ran in this folder at
+# once) and every phone failed with "Couldn't resolve native function 'sqlite3_initialize'".
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $aab))
+try { $entries = $zip.Entries | ForEach-Object FullName } finally { $zip.Dispose() }
+$missing = @()
+foreach ($abi in 'arm64-v8a', 'armeabi-v7a', 'x86_64') {
+    foreach ($lib in 'libsqlite3.so', 'libfzx.so', 'libflutter.so', 'libapp.so') {
+        if ($entries -notcontains "base/lib/$abi/$lib") { $missing += "$abi/$lib" }
+    }
+}
+if ($missing) {
+    Write-Host "Bundle is MISSING native libraries: $($missing -join ', '). Do not upload it; run flutter clean and build again." -ForegroundColor Red
+    exit 1
+}
+Write-Host 'Native libraries present (sqlite3, zxing, flutter, app) for arm64-v8a, armeabi-v7a, x86_64.' -ForegroundColor Green

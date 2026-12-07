@@ -21,6 +21,10 @@ The steps every beta so far followed. Each needs Marek's yes (build, upload, gui
      `.dart_tool/package_config.json` naming a cache other shells cannot see, and the compile fails with hundreds of
      errors in the Flutter SDK (`notifyListeners`, `Listenable`, `Error when reading '/C:/Users/.../Pub/Cache/...'`).
      Seen 2026-12-07.
+   - **One build at a time in `F:\Dev\mc-app`**: nothing else (tests, analyze, another build) may run there during
+     the signed build. 1.0.0-beta.8 went to Play without `libsqlite3.so` and `libfzx.so` because a second build ran at
+     the same moment; the app could not open its database on any phone. The script now refuses a bundle without the
+     native libraries; the wrapper runs `flutter clean` first.
    - Known false alarm: "failed to strip debug symbols" on `appbundle`; the script goes on when this run wrote the
      bundle. Release lint is off (it crashes under JDK 17).
 3. **Keep the files** in `F:\Dev\mc-app-release\<version>\`: `app-prod-release.aab`, `app-prod-release.apk` and a copy
