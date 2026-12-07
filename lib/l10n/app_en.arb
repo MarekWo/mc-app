@@ -610,5 +610,175 @@
   "filterClear": "Clear",
   "filterAllTypes": "All",
   "filterAllPlaces": "Anywhere",
-  "clockAhead": "node clock ahead"
+  "clockAhead": "node clock ahead",
+  "yesterday": "Yesterday",
+  "unreadDivider": "New messages",
+  "msgReply": "Reply",
+  "msgQuote": "Quote",
+  "msgEdit": "Edit and send again",
+  "msgEditHint": "Puts the text in the composer; sending makes a new message.",
+  "msgDetails": "Details and paths",
+  "msgAnalyzer": "Open in the analyzer",
+  "msgAnalyzerIn": "Open in {name}",
+  "@msgAnalyzerIn": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "msgAnalyzerNone": "No analyzer is set on the server.",
+  "msgShowOnMap": "Show the sender on the map",
+  "msgBlock": "Block {name}",
+  "@msgBlock": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "msgBlockBody": "Messages from {name} will be hidden on every device of this server. You can unblock in the web UI.",
+  "@msgBlockBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "msgBlocked": "{name} blocked.",
+  "@msgBlocked": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "msgIgnore": "Ignore {name}",
+  "@msgIgnore": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "msgIgnored": "{name} ignored.",
+  "@msgIgnored": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "resendStaleTitle": "Repeat an old message?",
+  "resendStaleBody": "It was sent {age}. Repeaters no longer remember it, so it will reach everyone in the channel as a new message.",
+  "@resendStaleBody": {
+    "placeholders": {
+      "age": {}
+    }
+  },
+  "quoteTitle": "Quote",
+  "quoteBody": "The message is longer than {bytes} bytes.",
+  "@quoteBody": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "quoteFull": "Whole message",
+  "quoteShort": "Shortened",
+  "quoteBytes": "Bytes",
+  "routeDirect": "Direct",
+  "routeDamaged": "Path damaged",
+  "routeDelivered": "decoded",
+  "routeCopied": "Route copied.",
+  "detailsTitle": "Message details",
+  "detailsSender": "Sender",
+  "detailsTime": "Received",
+  "detailsSentAt": "Sent",
+  "detailsSenderClock": "Sender's clock",
+  "detailsSnr": "SNR",
+  "detailsHops": "Hops",
+  "detailsHashSize": "Hash size",
+  "detailsRegion": "Region",
+  "detailsPacketHash": "Packet hash",
+  "detailsPaths": "Paths it arrived by",
+  "detailsEchoesNone": "No copy heard.",
+  "detailsRepeatedBy": "Repeated by",
+  "detailsMore": "The server lists the first 200 copies only.",
+  "detailsDelivery": "Delivery",
+  "detailsAttempt": "attempt {n} of {max}",
+  "@detailsAttempt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsRoute": "Route",
+  "detailsFailed": "Could not load the details ({reason}).",
+  "@detailsFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "hashBytes": "{count, plural, =1{1 byte} other{{count} bytes}}",
+  "@hashBytes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hashBytesShort": "{count}B",
+  "@hashBytesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "echoRepeaters": "Heard repeated by {count}: {list}",
+  "@echoRepeaters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {}
+    }
+  },
+  "linkLive": "Connected",
+  "linkConnecting": "Connecting…",
+  "linkOffline": "Offline",
+  "linkRevoked": "Pairing revoked",
+  "regionNone": "No region",
+  "regionTitle": "Region of this channel's sends (set it in the web UI)",
+  "mentionsNone": "No matching names",
+  "shareYouShared": "You shared",
+  "shareAddContact": "Add contact",
+  "shareUpdateName": "Rename to {name}",
+  "@shareUpdateName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "shareInContacts": "In contacts",
+  "shareInCache": "In the server's cache",
+  "shareChannelHashtag": "Hashtag channel",
+  "shareChannelPrivate": "Private channel",
+  "shareChannelRegion": "Region {name}",
+  "@shareChannelRegion": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "shareCopyLink": "Copy link",
+  "shareOpenMaps": "Open in maps",
+  "shareCopyCoords": "Copy coordinates",
+  "shareFromRadio": "{distance} {bearing} of your radio",
+  "@shareFromRadio": {
+    "placeholders": {
+      "distance": {},
+      "bearing": {}
+    }
+  },
+  "cliCommand": "Remote command (not run)",
+  "channelNotHere": "#{name} is not on this radio.",
+  "@channelNotHere": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "linkFailed": "Could not open the link."
 }

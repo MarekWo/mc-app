@@ -1027,4 +1027,256 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clockAhead => 'node clock ahead';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get unreadDivider => 'New messages';
+
+  @override
+  String get msgReply => 'Reply';
+
+  @override
+  String get msgQuote => 'Quote';
+
+  @override
+  String get msgEdit => 'Edit and send again';
+
+  @override
+  String get msgEditHint =>
+      'Puts the text in the composer; sending makes a new message.';
+
+  @override
+  String get msgDetails => 'Details and paths';
+
+  @override
+  String get msgAnalyzer => 'Open in the analyzer';
+
+  @override
+  String msgAnalyzerIn(Object name) {
+    return 'Open in $name';
+  }
+
+  @override
+  String get msgAnalyzerNone => 'No analyzer is set on the server.';
+
+  @override
+  String get msgShowOnMap => 'Show the sender on the map';
+
+  @override
+  String msgBlock(Object name) {
+    return 'Block $name';
+  }
+
+  @override
+  String msgBlockBody(Object name) {
+    return 'Messages from $name will be hidden on every device of this server. You can unblock in the web UI.';
+  }
+
+  @override
+  String msgBlocked(Object name) {
+    return '$name blocked.';
+  }
+
+  @override
+  String msgIgnore(Object name) {
+    return 'Ignore $name';
+  }
+
+  @override
+  String msgIgnored(Object name) {
+    return '$name ignored.';
+  }
+
+  @override
+  String get resendStaleTitle => 'Repeat an old message?';
+
+  @override
+  String resendStaleBody(Object age) {
+    return 'It was sent $age. Repeaters no longer remember it, so it will reach everyone in the channel as a new message.';
+  }
+
+  @override
+  String get quoteTitle => 'Quote';
+
+  @override
+  String quoteBody(int bytes) {
+    return 'The message is longer than $bytes bytes.';
+  }
+
+  @override
+  String get quoteFull => 'Whole message';
+
+  @override
+  String get quoteShort => 'Shortened';
+
+  @override
+  String get quoteBytes => 'Bytes';
+
+  @override
+  String get routeDirect => 'Direct';
+
+  @override
+  String get routeDamaged => 'Path damaged';
+
+  @override
+  String get routeDelivered => 'decoded';
+
+  @override
+  String get routeCopied => 'Route copied.';
+
+  @override
+  String get detailsTitle => 'Message details';
+
+  @override
+  String get detailsSender => 'Sender';
+
+  @override
+  String get detailsTime => 'Received';
+
+  @override
+  String get detailsSentAt => 'Sent';
+
+  @override
+  String get detailsSenderClock => 'Sender\'s clock';
+
+  @override
+  String get detailsSnr => 'SNR';
+
+  @override
+  String get detailsHops => 'Hops';
+
+  @override
+  String get detailsHashSize => 'Hash size';
+
+  @override
+  String get detailsRegion => 'Region';
+
+  @override
+  String get detailsPacketHash => 'Packet hash';
+
+  @override
+  String get detailsPaths => 'Paths it arrived by';
+
+  @override
+  String get detailsEchoesNone => 'No copy heard.';
+
+  @override
+  String get detailsRepeatedBy => 'Repeated by';
+
+  @override
+  String get detailsMore => 'The server lists the first 200 copies only.';
+
+  @override
+  String get detailsDelivery => 'Delivery';
+
+  @override
+  String detailsAttempt(int n, int max) {
+    return 'attempt $n of $max';
+  }
+
+  @override
+  String get detailsRoute => 'Route';
+
+  @override
+  String detailsFailed(Object reason) {
+    return 'Could not load the details ($reason).';
+  }
+
+  @override
+  String hashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bytes',
+      one: '1 byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hashBytesShort(int count) {
+    return '${count}B';
+  }
+
+  @override
+  String echoRepeaters(int count, Object list) {
+    return 'Heard repeated by $count: $list';
+  }
+
+  @override
+  String get linkLive => 'Connected';
+
+  @override
+  String get linkConnecting => 'Connecting…';
+
+  @override
+  String get linkOffline => 'Offline';
+
+  @override
+  String get linkRevoked => 'Pairing revoked';
+
+  @override
+  String get regionNone => 'No region';
+
+  @override
+  String get regionTitle =>
+      'Region of this channel\'s sends (set it in the web UI)';
+
+  @override
+  String get mentionsNone => 'No matching names';
+
+  @override
+  String get shareYouShared => 'You shared';
+
+  @override
+  String get shareAddContact => 'Add contact';
+
+  @override
+  String shareUpdateName(Object name) {
+    return 'Rename to $name';
+  }
+
+  @override
+  String get shareInContacts => 'In contacts';
+
+  @override
+  String get shareInCache => 'In the server\'s cache';
+
+  @override
+  String get shareChannelHashtag => 'Hashtag channel';
+
+  @override
+  String get shareChannelPrivate => 'Private channel';
+
+  @override
+  String shareChannelRegion(Object name) {
+    return 'Region $name';
+  }
+
+  @override
+  String get shareCopyLink => 'Copy link';
+
+  @override
+  String get shareOpenMaps => 'Open in maps';
+
+  @override
+  String get shareCopyCoords => 'Copy coordinates';
+
+  @override
+  String shareFromRadio(Object distance, Object bearing) {
+    return '$distance $bearing of your radio';
+  }
+
+  @override
+  String get cliCommand => 'Remote command (not run)';
+
+  @override
+  String channelNotHere(Object name) {
+    return '#$name is not on this radio.';
+  }
+
+  @override
+  String get linkFailed => 'Could not open the link.';
 }

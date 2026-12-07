@@ -1031,4 +1031,257 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get clockAhead => 'zegar węzła w przyszłości';
+
+  @override
+  String get yesterday => 'Wczoraj';
+
+  @override
+  String get unreadDivider => 'Nowe wiadomości';
+
+  @override
+  String get msgReply => 'Odpowiedz';
+
+  @override
+  String get msgQuote => 'Cytuj';
+
+  @override
+  String get msgEdit => 'Edytuj i wyślij ponownie';
+
+  @override
+  String get msgEditHint =>
+      'Wstawia tekst do pola wiadomości; wysłanie tworzy nową wiadomość.';
+
+  @override
+  String get msgDetails => 'Szczegóły i ścieżki';
+
+  @override
+  String get msgAnalyzer => 'Otwórz w analizatorze';
+
+  @override
+  String msgAnalyzerIn(Object name) {
+    return 'Otwórz w $name';
+  }
+
+  @override
+  String get msgAnalyzerNone => 'Na serwerze nie ma ustawionego analizatora.';
+
+  @override
+  String get msgShowOnMap => 'Pokaż nadawcę na mapie';
+
+  @override
+  String msgBlock(Object name) {
+    return 'Zablokuj $name';
+  }
+
+  @override
+  String msgBlockBody(Object name) {
+    return 'Wiadomości od $name będą ukryte na wszystkich urządzeniach tego serwera. Odblokować można w interfejsie WWW.';
+  }
+
+  @override
+  String msgBlocked(Object name) {
+    return 'Zablokowano $name.';
+  }
+
+  @override
+  String msgIgnore(Object name) {
+    return 'Ignoruj $name';
+  }
+
+  @override
+  String msgIgnored(Object name) {
+    return '$name jest ignorowany.';
+  }
+
+  @override
+  String get resendStaleTitle => 'Powtórzyć starą wiadomość?';
+
+  @override
+  String resendStaleBody(Object age) {
+    return 'Wysłano ją $age. Repeatery już jej nie pamiętają, więc dotrze do wszystkich na kanale jako nowa wiadomość.';
+  }
+
+  @override
+  String get quoteTitle => 'Cytat';
+
+  @override
+  String quoteBody(int bytes) {
+    return 'Wiadomość jest dłuższa niż $bytes bajtów.';
+  }
+
+  @override
+  String get quoteFull => 'Cała wiadomość';
+
+  @override
+  String get quoteShort => 'Skrócona';
+
+  @override
+  String get quoteBytes => 'Bajty';
+
+  @override
+  String get routeDirect => 'Bezpośrednio';
+
+  @override
+  String get routeDamaged => 'Uszkodzona ścieżka';
+
+  @override
+  String get routeDelivered => 'odebrana';
+
+  @override
+  String get routeCopied => 'Skopiowano trasę.';
+
+  @override
+  String get detailsTitle => 'Szczegóły wiadomości';
+
+  @override
+  String get detailsSender => 'Nadawca';
+
+  @override
+  String get detailsTime => 'Odebrano';
+
+  @override
+  String get detailsSentAt => 'Wysłano';
+
+  @override
+  String get detailsSenderClock => 'Zegar nadawcy';
+
+  @override
+  String get detailsSnr => 'SNR';
+
+  @override
+  String get detailsHops => 'Skoki';
+
+  @override
+  String get detailsHashSize => 'Rozmiar hasha';
+
+  @override
+  String get detailsRegion => 'Region';
+
+  @override
+  String get detailsPacketHash => 'Hash pakietu';
+
+  @override
+  String get detailsPaths => 'Ścieżki, którymi dotarła';
+
+  @override
+  String get detailsEchoesNone => 'Nie usłyszano żadnej kopii.';
+
+  @override
+  String get detailsRepeatedBy => 'Powtórzyły';
+
+  @override
+  String get detailsMore => 'Serwer podaje tylko pierwsze 200 kopii.';
+
+  @override
+  String get detailsDelivery => 'Doręczenie';
+
+  @override
+  String detailsAttempt(int n, int max) {
+    return 'próba $n z $max';
+  }
+
+  @override
+  String get detailsRoute => 'Trasa';
+
+  @override
+  String detailsFailed(Object reason) {
+    return 'Nie udało się wczytać szczegółów ($reason).';
+  }
+
+  @override
+  String hashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bajtów',
+      few: '$count bajty',
+      one: '1 bajt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hashBytesShort(int count) {
+    return '${count}B';
+  }
+
+  @override
+  String echoRepeaters(int count, Object list) {
+    return 'Powtórzone przez $count: $list';
+  }
+
+  @override
+  String get linkLive => 'Połączono';
+
+  @override
+  String get linkConnecting => 'Łączenie…';
+
+  @override
+  String get linkOffline => 'Offline';
+
+  @override
+  String get linkRevoked => 'Parowanie cofnięte';
+
+  @override
+  String get regionNone => 'Bez regionu';
+
+  @override
+  String get regionTitle =>
+      'Region wysyłek tego kanału (ustawiany w interfejsie WWW)';
+
+  @override
+  String get mentionsNone => 'Brak pasujących nazw';
+
+  @override
+  String get shareYouShared => 'Udostępniono przez Ciebie';
+
+  @override
+  String get shareAddContact => 'Dodaj kontakt';
+
+  @override
+  String shareUpdateName(Object name) {
+    return 'Zmień nazwę na $name';
+  }
+
+  @override
+  String get shareInContacts => 'W kontaktach';
+
+  @override
+  String get shareInCache => 'W pamięci serwera';
+
+  @override
+  String get shareChannelHashtag => 'Kanał hashtag';
+
+  @override
+  String get shareChannelPrivate => 'Kanał prywatny';
+
+  @override
+  String shareChannelRegion(Object name) {
+    return 'Region $name';
+  }
+
+  @override
+  String get shareCopyLink => 'Kopiuj link';
+
+  @override
+  String get shareOpenMaps => 'Otwórz w mapach';
+
+  @override
+  String get shareCopyCoords => 'Kopiuj współrzędne';
+
+  @override
+  String shareFromRadio(Object distance, Object bearing) {
+    return '$distance na $bearing od Twojego radia';
+  }
+
+  @override
+  String get cliCommand => 'Polecenie zdalne (nie wykonano)';
+
+  @override
+  String channelNotHere(Object name) {
+    return 'Kanału #$name nie ma w tym radiu.';
+  }
+
+  @override
+  String get linkFailed => 'Nie udało się otworzyć linku.';
 }

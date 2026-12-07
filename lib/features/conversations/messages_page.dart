@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
@@ -12,7 +11,11 @@ import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import '../rooms/rooms_page.dart';
 import '../notifications/notification_ui.dart';
+import 'chat_bubble.dart';
+import 'chat_colors.dart';
+import 'chat_format.dart';
 import 'conversation_title.dart';
+import 'message_actions.dart';
 
 /// Observes routes so a page knows when it is the one on top.
 final routeObserver = RouteObserver<ModalRoute<void>>();
@@ -42,6 +45,13 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
   bool _hasOlder = true;
   bool _sending = false;
   Timer? _readTimer;
+  final _focus = FocusNode();
+
+  /// read_ts when the page opened: the "New messages" line stays where it
+  /// was while the marker moves on (web UI: unreadAnchorTs).
+  int? _anchorReadTs;
+  final _dividerKey = GlobalKey();
+  bool _scrolledToDivider = false;
 
   (String, String) get _key => (widget.serverId, widget.conversationId);
 
@@ -56,7 +66,14 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     // Newest page from the server (when reachable); the list shows the local
     // database at once either way.
     ref.read(backendProvider(widget.serverId).future).then((b) => b.loadConversation(widget.conversationId));
+    _anchorReadTs = ref.read(conversationProvider(_key))?.readTs;
     _visibilityChanged();
+    // Names for @ and the sender's contact: load the contacts once if this
+    // run has none yet.
+    ref.read(backendProvider(widget.serverId).future).then((b) async {
+      final list = await b.watchContacts().first;
+      if (list.isEmpty) await b.refreshContacts();
+    }).catchError((Object _) {});
   }
 
   @override
@@ -86,6 +103,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     NotificationUi.instance.clearVisible(widget.serverId, widget.conversationId);
     _text.dispose();
     _scroll.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -226,38 +244,74 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     }
   }
 
-  Future<void> _messageActions(ChatMessage m) async {
+  void _insert(String text) {
+    final sel = _text.selection;
+    final (t, cursor) = insertAt(_text.text, sel.start, sel.end, text);
+    _text.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: cursor));
+    _focus.requestFocus();
+  }
+
+  void _replaceWith(String text) {
+    _text.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _focus.requestFocus();
+  }
+
+  Future<void> _messageActions(ChatMessage m, ConversationKind kind, String? name) => showMessageActions(
+        context,
+        ref,
+        serverId: widget.serverId,
+        m: m,
+        kind: kind,
+        conversationName: name,
+        handlers: MessageActionHandlers(
+          insert: _insert,
+          replaceWith: _replaceWith,
+          onBlockedConversation: () {
+            if (mounted) Navigator.of(context).maybePop();
+          },
+        ),
+      );
+
+  void _openDetails(ChatMessage m, ConversationKind kind, String? name) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MessageDetailsPage(serverId: widget.serverId, initial: m, kind: kind, senderName: name),
+        ),
+      );
+
+  /// A #channel link: the conversation of that channel, when this radio has it.
+  void _openChannel(String name) {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.copy),
-            title: Text(l10n.copyText),
-            onTap: () => Navigator.pop(ctx, 'copy'),
-          ),
-          if (m.own && m.canResend)
-            ListTile(
-              leading: const Icon(Icons.repeat),
-              title: Text(l10n.resend),
-              subtitle: Text(l10n.resendHint),
-              onTap: () => Navigator.pop(ctx, 'resend'),
-            ),
-        ]),
-      ),
-    );
-    switch (action) {
-      case 'copy':
-        await Clipboard.setData(ClipboardData(text: m.text));
-        messenger.showSnackBar(SnackBar(content: Text(l10n.copied)));
-      case 'resend':
-        final backend = await ref.read(backendProvider(widget.serverId).future);
-        final err = await backend.resend(m.id);
-        messenger.showSnackBar(
-            SnackBar(content: Text(err == null ? l10n.resendDone : l10n.resendFailed(err))));
+    final list = ref.read(conversationsProvider(widget.serverId)).value ?? const <ConversationSummary>[];
+    for (final c in list) {
+      if (c.kind == ConversationKind.channel && c.name.toLowerCase() == name.toLowerCase()) {
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => MessagesPage(serverId: widget.serverId, conversationId: c.id),
+        ));
+        return;
+      }
     }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.channelNotHere(name.replaceFirst('#', '')))));
+  }
+
+  /// Once, after the first build with a divider not at the top of what is
+  /// loaded: brings the divider into view (scrollToUnreadDivider).
+  void _scrollToDivider(int attempt) {
+    if (!mounted || _scrolledToDivider || !_scroll.hasClients) return;
+    final ctx = _dividerKey.currentContext;
+    if (ctx != null) {
+      _scrolledToDivider = true;
+      Scrollable.ensureVisible(ctx, alignment: 0.85);
+      return;
+    }
+    if (attempt > 30) {
+      _scrolledToDivider = true;
+      return;
+    }
+    // Not built yet (lazy list): move up a screen and look again.
+    final pos = _scroll.position;
+    _scroll.jumpTo((pos.pixels + pos.viewportDimension * 0.8).clamp(0, pos.maxScrollExtent));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(attempt + 1));
   }
 
   @override
@@ -274,6 +328,13 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     });
     final kind = conv?.kind ?? (widget.conversationId.startsWith('c:') ? ConversationKind.channel : ConversationKind.direct);
     final max = limits?.forKind(kind);
+    final ownName = ref.watch(ownRadioProvider(widget.serverId)).value?.name;
+    // Kept loaded for the actions (role, the sender's contact) without
+    // rebuilding the page on every contact change.
+    ref.listen(roleProvider(widget.serverId), (_, _) {});
+    ref.listen(contactsProvider(widget.serverId), (_, _) {});
+    _anchorReadTs ??= conv?.readTs;
+    final name = conv?.name;
     return Scaffold(
       appBar: AppBar(title: Text(conv == null ? '' : conversationTitle(l10n, conv))),
       body: Column(children: [
@@ -283,8 +344,16 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
             error: (e, _) => Center(child: Text('$e')),
             data: (list) {
               if (list.isEmpty && outgoing.isEmpty) return Center(child: Text(l10n.messagesEmpty));
-              // reverse: index 0 is the newest; unconfirmed sends come first.
-              final total = outgoing.length + list.length + 1;
+              final divider = unreadDividerIndex(list, _anchorReadTs ?? 0);
+              // A divider above everything loaded: the list starts there
+              // anyway (and scrolling would suggest history above it).
+              final showDivider = divider != null;
+              if (showDivider && divider > 0 && !_scrolledToDivider) {
+                WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(0));
+              }
+              // reverse: index 0 is the newest; unconfirmed sends come first,
+              // the divider right after (above) the first unread message.
+              final total = outgoing.length + list.length + (showDivider ? 1 : 0) + 1;
               return ListView.builder(
                 controller: _scroll,
                 reverse: true,
@@ -295,10 +364,24 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                     final o = outgoing[outgoing.length - 1 - i];
                     return _OutgoingBubble(o: o, onTap: () => _outgoingActions(o));
                   }
-                  final j = i - outgoing.length;
+                  var j = i - outgoing.length;
+                  // Newest-first position of the divider: after message
+                  // [divider] (oldest-first index).
+                  final dividerAt = showDivider ? list.length - divider : -1;
+                  if (j == dividerAt) return UnreadDivider(key: _dividerKey);
+                  if (showDivider && j > dividerAt) j--;
                   if (j < list.length) {
                     final m = list[list.length - 1 - j];
-                    return _Bubble(m: m, onLongPress: () => _messageActions(m));
+                    return MessageBubble(
+                      key: ValueKey(m.id),
+                      serverId: widget.serverId,
+                      m: m,
+                      kind: kind,
+                      ownName: ownName,
+                      onTap: () => _messageActions(m, kind, name),
+                      onDetails: () => _openDetails(m, kind, name),
+                      onChannelLink: _openChannel,
+                    );
                   }
                   return _OlderFooter(
                     loading: _loadingOlder,
@@ -312,10 +395,17 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
         ),
         if (kind == ConversationKind.room) _RoomBanner(serverId: widget.serverId, conversationId: widget.conversationId),
         _Composer(
+          serverId: widget.serverId,
+          conversationId: widget.conversationId,
           controller: _text,
+          focus: _focus,
           max: max,
           channel: kind == ConversationKind.channel,
           busy: _sending,
+          recentSenders: () {
+            final l = msgs.value ?? const <ChatMessage>[];
+            return [for (final m in l.reversed) if (!m.own && m.sender != null) m.sender!];
+          },
           onSend: () => _send(max),
         ),
       ]),
@@ -375,39 +465,82 @@ class _OlderFooter extends StatelessWidget {
   }
 }
 
-class _Composer extends StatefulWidget {
+/// Region scope of a channel's sends (the web UI's region indicator).
+final channelRegionProvider = FutureProvider.autoDispose.family<String?, (String, String)>((ref, key) async {
+  final backend = await ref.watch(backendProvider(key.$1).future);
+  return backend.channelRegion(key.$2);
+});
+
+class _Composer extends ConsumerStatefulWidget {
   const _Composer({
+    required this.serverId,
+    required this.conversationId,
     required this.controller,
+    required this.focus,
     required this.max,
     required this.channel,
     required this.busy,
+    required this.recentSenders,
     required this.onSend,
   });
 
+  final String serverId;
+  final String conversationId;
   final TextEditingController controller;
+  final FocusNode focus;
   final int? max;
   final bool channel;
   final bool busy;
+
+  /// Senders of this conversation, newest first (first in @ suggestions).
+  final List<String> Function() recentSenders;
   final VoidCallback onSend;
 
   @override
-  State<_Composer> createState() => _ComposerState();
+  ConsumerState<_Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<_Composer> {
+class _ComposerState extends ConsumerState<_Composer> {
+  ({int start, String query})? _mention;
+  bool _askedContacts = false;
+
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_changed);
+    widget.focus.addListener(_changed);
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_changed);
+    widget.focus.removeListener(_changed);
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    final v = widget.controller.value;
+    final cursor = v.selection.isValid && v.selection.isCollapsed ? v.selection.baseOffset : -1;
+    final q = widget.focus.hasFocus ? mentionQueryAt(v.text, cursor) : null;
+    setState(() => _mention = q);
+    if (q != null && !_askedContacts) {
+      _askedContacts = true;
+      // The names come from the contacts: load them once if none are here.
+      ref.read(backendProvider(widget.serverId).future).then((b) async {
+        final list = await b.watchContacts().first;
+        if (list.isEmpty) await b.refreshContacts();
+      }).catchError((Object _) {});
+    }
+  }
+
+  void _pick(String name) {
+    final q = _mention;
+    if (q == null) return;
+    final v = widget.controller.value;
+    final cursor = v.selection.baseOffset;
+    final (t, at) = applyMention(v.text, q.start, cursor, name);
+    widget.controller.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: at));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -418,11 +551,40 @@ class _ComposerState extends State<_Composer> {
     final max = widget.max;
     final over = max != null && used > max;
     final small = Theme.of(context).textTheme.bodySmall;
+    final q = _mention;
+    List<String>? names;
+    if (q != null) {
+      final contacts = ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
+      names = mentionCandidates(q.query, widget.recentSenders(), contacts.map((c) => c.name));
+    }
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (names != null)
+            Card(
+              margin: const EdgeInsets.only(bottom: 4),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 220),
+                child: names.isEmpty
+                    ? Padding(padding: const EdgeInsets.all(12), child: Text(l10n.mentionsNone, style: small))
+                    : ListView(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        children: [
+                          for (final n in names)
+                            ListTile(
+                              dense: true,
+                              leading: SenderAvatar(name: n, size: 26),
+                              title: Text(n),
+                              onTap: () => _pick(n),
+                            ),
+                        ],
+                      ),
+              ),
+            ),
+          _ComposerState2(serverId: widget.serverId, conversationId: widget.conversationId, channel: widget.channel),
           if (over)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -435,6 +597,7 @@ class _ComposerState extends State<_Composer> {
             Expanded(
               child: TextField(
                 controller: widget.controller,
+                focusNode: widget.focus,
                 minLines: 1,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
@@ -467,56 +630,46 @@ class _ComposerState extends State<_Composer> {
   }
 }
 
-String _time(BuildContext context, int tsSeconds) {
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  return DateFormat.yMd(locale).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(tsSeconds * 1000));
-}
-
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.m, required this.onLongPress});
-  final ChatMessage m;
-  final VoidCallback onLongPress;
+/// Connection to the server and, in a channel, the region its sends go to.
+class _ComposerState2 extends ConsumerWidget {
+  const _ComposerState2({required this.serverId, required this.conversationId, required this.channel});
+  final String serverId;
+  final String conversationId;
+  final bool channel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final small = Theme.of(context).textTheme.bodySmall;
-    final meta = [
-      _time(context, m.ts),
-      if (m.hops != null && !m.own) l10n.hops(m.hops!),
-      if (m.own && m.echoes != null && m.echoes! > 0) l10n.echoes(m.echoes!),
-      if (m.own && m.deliveryStatus != null)
-        switch (m.deliveryStatus) {
-          'delivered' => l10n.deliveryDelivered,
-          'failed' => l10n.deliveryFailed,
-          _ => l10n.deliveryPending,
-        },
-    ].join(' · ');
-    final failed = m.own && m.deliveryStatus == 'failed';
-    return Align(
-      alignment: m.own ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.85),
-        child: Card(
-          color: m.own ? scheme.primaryContainer : scheme.surfaceContainerHigh,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onLongPress: onLongPress,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (!m.own && m.sender != null)
-                  Text(m.sender!, style: small?.copyWith(fontWeight: FontWeight.bold)),
-                if (m.own) Text(l10n.you, style: small?.copyWith(fontWeight: FontWeight.bold)),
-                Text(m.text),
-                const SizedBox(height: 4),
-                Text(meta, style: small?.copyWith(color: failed ? scheme.error : null)),
-              ]),
-            ),
+    final colors = ChatColors.of(context);
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12);
+    final link = ref.watch(statusProvider(serverId)).value?.link ?? LinkState.offline;
+    final (Color dot, String label) = switch (link) {
+      LinkState.live => (colors.echo, l10n.linkLive),
+      LinkState.connecting => (Colors.amber, l10n.linkConnecting),
+      LinkState.offline => (colors.meta, l10n.linkOffline),
+      LinkState.authRevoked => (scheme.error, l10n.linkRevoked),
+    };
+    final region = channel ? ref.watch(channelRegionProvider((serverId, conversationId))) : null;
+    final regionName = region?.value;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
+      child: Row(children: [
+        Icon(Icons.circle, size: 9, color: dot),
+        const SizedBox(width: 5),
+        Text(label, style: style),
+        const Spacer(),
+        if (region != null && region.hasValue)
+          Tooltip(
+            message: l10n.regionTitle,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.place_outlined, size: 14, color: regionName == null ? colors.meta : scheme.primary),
+              const SizedBox(width: 3),
+              Text(regionName ?? l10n.regionNone,
+                  style: style?.copyWith(color: regionName == null ? colors.meta : scheme.primary)),
+            ]),
           ),
-        ),
-      ),
+      ]),
     );
   }
 }
@@ -560,7 +713,7 @@ class _OutgoingBubble extends StatelessWidget {
                       child: SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5)),
                     ),
                   Flexible(
-                    child: Text('${_time(context, o.createdAt ~/ 1000)} · $status',
+                    child: Text('${chatTime(context, o.createdAt ~/ 1000)} · $status',
                         style: small?.copyWith(color: bad ? scheme.error : null)),
                   ),
                 ]),

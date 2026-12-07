@@ -1867,6 +1867,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'node clock ahead'**
   String get clockAhead;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @unreadDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages'**
+  String get unreadDivider;
+
+  /// No description provided for @msgReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get msgReply;
+
+  /// No description provided for @msgQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get msgQuote;
+
+  /// No description provided for @msgEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit and send again'**
+  String get msgEdit;
+
+  /// No description provided for @msgEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the text in the composer; sending makes a new message.'**
+  String get msgEditHint;
+
+  /// No description provided for @msgDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details and paths'**
+  String get msgDetails;
+
+  /// No description provided for @msgAnalyzer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the analyzer'**
+  String get msgAnalyzer;
+
+  /// No description provided for @msgAnalyzerIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in {name}'**
+  String msgAnalyzerIn(Object name);
+
+  /// No description provided for @msgAnalyzerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No analyzer is set on the server.'**
+  String get msgAnalyzerNone;
+
+  /// No description provided for @msgShowOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the sender on the map'**
+  String get msgShowOnMap;
+
+  /// No description provided for @msgBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}'**
+  String msgBlock(Object name);
+
+  /// No description provided for @msgBlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from {name} will be hidden on every device of this server. You can unblock in the web UI.'**
+  String msgBlockBody(Object name);
+
+  /// No description provided for @msgBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} blocked.'**
+  String msgBlocked(Object name);
+
+  /// No description provided for @msgIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore {name}'**
+  String msgIgnore(Object name);
+
+  /// No description provided for @msgIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ignored.'**
+  String msgIgnored(Object name);
+
+  /// No description provided for @resendStaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat an old message?'**
+  String get resendStaleTitle;
+
+  /// No description provided for @resendStaleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It was sent {age}. Repeaters no longer remember it, so it will reach everyone in the channel as a new message.'**
+  String resendStaleBody(Object age);
+
+  /// No description provided for @quoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get quoteTitle;
+
+  /// No description provided for @quoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The message is longer than {bytes} bytes.'**
+  String quoteBody(int bytes);
+
+  /// No description provided for @quoteFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole message'**
+  String get quoteFull;
+
+  /// No description provided for @quoteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortened'**
+  String get quoteShort;
+
+  /// No description provided for @quoteBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes'**
+  String get quoteBytes;
+
+  /// No description provided for @routeDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get routeDirect;
+
+  /// No description provided for @routeDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Path damaged'**
+  String get routeDamaged;
+
+  /// No description provided for @routeDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'decoded'**
+  String get routeDelivered;
+
+  /// No description provided for @routeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Route copied.'**
+  String get routeCopied;
+
+  /// No description provided for @detailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message details'**
+  String get detailsTitle;
+
+  /// No description provided for @detailsSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender'**
+  String get detailsSender;
+
+  /// No description provided for @detailsTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get detailsTime;
+
+  /// No description provided for @detailsSentAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get detailsSentAt;
+
+  /// No description provided for @detailsSenderClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s clock'**
+  String get detailsSenderClock;
+
+  /// No description provided for @detailsSnr.
+  ///
+  /// In en, this message translates to:
+  /// **'SNR'**
+  String get detailsSnr;
+
+  /// No description provided for @detailsHops.
+  ///
+  /// In en, this message translates to:
+  /// **'Hops'**
+  String get detailsHops;
+
+  /// No description provided for @detailsHashSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Hash size'**
+  String get detailsHashSize;
+
+  /// No description provided for @detailsRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get detailsRegion;
+
+  /// No description provided for @detailsPacketHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet hash'**
+  String get detailsPacketHash;
+
+  /// No description provided for @detailsPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Paths it arrived by'**
+  String get detailsPaths;
+
+  /// No description provided for @detailsEchoesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No copy heard.'**
+  String get detailsEchoesNone;
+
+  /// No description provided for @detailsRepeatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated by'**
+  String get detailsRepeatedBy;
+
+  /// No description provided for @detailsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'The server lists the first 200 copies only.'**
+  String get detailsMore;
+
+  /// No description provided for @detailsDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get detailsDelivery;
+
+  /// No description provided for @detailsAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'attempt {n} of {max}'**
+  String detailsAttempt(int n, int max);
+
+  /// No description provided for @detailsRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get detailsRoute;
+
+  /// No description provided for @detailsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the details ({reason}).'**
+  String detailsFailed(Object reason);
+
+  /// No description provided for @hashBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 byte} other{{count} bytes}}'**
+  String hashBytes(int count);
+
+  /// No description provided for @hashBytesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}B'**
+  String hashBytesShort(int count);
+
+  /// No description provided for @echoRepeaters.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard repeated by {count}: {list}'**
+  String echoRepeaters(int count, Object list);
+
+  /// No description provided for @linkLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get linkLive;
+
+  /// No description provided for @linkConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get linkConnecting;
+
+  /// No description provided for @linkOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get linkOffline;
+
+  /// No description provided for @linkRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing revoked'**
+  String get linkRevoked;
+
+  /// No description provided for @regionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No region'**
+  String get regionNone;
+
+  /// No description provided for @regionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Region of this channel\'s sends (set it in the web UI)'**
+  String get regionTitle;
+
+  /// No description provided for @mentionsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching names'**
+  String get mentionsNone;
+
+  /// No description provided for @shareYouShared.
+  ///
+  /// In en, this message translates to:
+  /// **'You shared'**
+  String get shareYouShared;
+
+  /// No description provided for @shareAddContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get shareAddContact;
+
+  /// No description provided for @shareUpdateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename to {name}'**
+  String shareUpdateName(Object name);
+
+  /// No description provided for @shareInContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'In contacts'**
+  String get shareInContacts;
+
+  /// No description provided for @shareInCache.
+  ///
+  /// In en, this message translates to:
+  /// **'In the server\'s cache'**
+  String get shareInCache;
+
+  /// No description provided for @shareChannelHashtag.
+  ///
+  /// In en, this message translates to:
+  /// **'Hashtag channel'**
+  String get shareChannelHashtag;
+
+  /// No description provided for @shareChannelPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private channel'**
+  String get shareChannelPrivate;
+
+  /// No description provided for @shareChannelRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {name}'**
+  String shareChannelRegion(Object name);
+
+  /// No description provided for @shareCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get shareCopyLink;
+
+  /// No description provided for @shareOpenMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in maps'**
+  String get shareOpenMaps;
+
+  /// No description provided for @shareCopyCoords.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy coordinates'**
+  String get shareCopyCoords;
+
+  /// No description provided for @shareFromRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} {bearing} of your radio'**
+  String shareFromRadio(Object distance, Object bearing);
+
+  /// No description provided for @cliCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote command (not run)'**
+  String get cliCommand;
+
+  /// No description provided for @channelNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'#{name} is not on this radio.'**
+  String channelNotHere(Object name);
+
+  /// No description provided for @linkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get linkFailed;
 }
 
 class _AppLocalizationsDelegate

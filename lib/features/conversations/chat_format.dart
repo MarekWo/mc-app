@@ -168,12 +168,12 @@ List<(int, ShareToken)> parseShares(String text) {
 
 // Private-use markers stand in for the HTML the web UI builds, so the same
 // regular expressions (anchors included) apply in the same order.
-const _shOpen = '', _shClose = '';
-const _mOpen = '', _mClose = '';
-const _cOpen = '', _cClose = '';
-const _qOpen = '', _qClose = '';
-const _uOpen = '', _uClose = '';
-final _markers = RegExp('[-]');
+const _shOpen = '\uE000', _shClose = '\uE001';
+const _mOpen = '\uE010', _mClose = '\uE011';
+const _cOpen = '\uE012', _cClose = '\uE013';
+const _qOpen = '\uE014', _qClose = '\uE015';
+const _uOpen = '\uE016', _uClose = '\uE017';
+final _markers = RegExp('[\uE000-\uE01F]');
 
 final _mention = RegExp(r'@\[([^\]]+)\]');
 final _channelLink = RegExp(r'(^|[\s.,!?:;()\[\]])#([a-zA-Z0-9_-]{2,})');
@@ -183,7 +183,7 @@ final _legacyQuote = RegExp(r'»([^«]+)«\s*');
 final _quote = RegExp('(^|\\n|$_mClose[ \\t]*)>[ \\t]*([^\\n]*)');
 
 /// The web UI's URL rule (http/https only).
-final _url = RegExp(r'(https?://[^\s<>"{}|\\^`\[\]' '-' r']+)');
+final _url = RegExp(r'(https?://[^\s<>"{}|\\^`\[\]' '\uE000-\uE01F' r']+)');
 final _email = RegExp(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}");
 
 /// Splits a message body into parts, as the web UI renders it: share tokens,
@@ -192,7 +192,7 @@ final _email = RegExp(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-
 List<ChatPart> parseMessage(String text, {bool channelLinks = true}) {
   if (text.isEmpty) return const [];
   // Markers inside the text itself would be read as structure.
-  final clean = text.replaceAll(_markers, '�');
+  final clean = text.replaceAll(_markers, '\uFFFD');
   final shares = parseShares(clean);
   final buf = StringBuffer();
   var at = 0;
@@ -303,11 +303,14 @@ void _emailSplit(String text, bool quoted, List<ChatPart> out) {
   if (at < text.length) out.add(PlainPart(text.substring(at), quoted: quoted));
 }
 
+// The analyzer checks patterns without the unicode flag (\p{...} works).
 final _emojiOnly = RegExp(
-  r'^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Emoji_Modifier_Base}\p{Emoji_Component}️‍\s]+$',
+  // ignore: valid_regexps
+  r'^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Emoji_Modifier_Base}\p{Emoji_Component}\uFE0F\u200D\s]+$',
   unicode: true,
 );
 
+// ignore: valid_regexps
 final _pictographic = RegExp(r'\p{Extended_Pictographic}', unicode: true);
 
 /// The web UI enlarges a message that is only emoji (mentions aside). Its
@@ -411,7 +414,8 @@ int avatarHue(String name) {
 }
 
 final _emojiSeq = RegExp(
-  r'(\p{Emoji_Presentation}|\p{Emoji}️)(‍(\p{Emoji_Presentation}|\p{Emoji}️))*',
+  // ignore: valid_regexps
+  r'(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(\u200D(\p{Emoji_Presentation}|\p{Emoji}\uFE0F))*',
   unicode: true,
 );
 
@@ -440,11 +444,11 @@ List<String> routeSegments(String? path, int? hashSize) {
   ];
 }
 
-/// `A1→B2→C3`, or `A1→...→D4` past four hops (dm.js formatDmRoute).
+/// `A1\u2192B2\u2192C3`, or `A1\u2192...\u2192D4` past four hops (dm.js formatDmRoute).
 String shortRoute(String? path, int? hashSize) {
   final s = routeSegments(path, hashSize);
-  if (s.length > 4) return '${s.first}→...→${s.last}';
-  return s.join('→');
+  if (s.length > 4) return '${s.first}\u2192...\u2192${s.last}';
+  return s.join('\u2192');
 }
 
 /// One heard copy as the paths list shows it.

@@ -358,6 +358,13 @@ class RemoteBackend implements MeshBackend {
         );
       });
 
+  @override
+  Future<List<EchoInfo>> echoes(String messageId) => _write(() async {
+        if (!messageId.startsWith('cm:')) return const <EchoInfo>[];
+        final l = await _m.echoes(messageId);
+        return [for (final e in l.echoes) echoFromApi(e)];
+      });
+
   List<AnalyzerLink>? _analyzers;
   DateTime? _analyzersAt;
 

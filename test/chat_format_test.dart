@@ -90,7 +90,7 @@ void main() {
     });
 
     test('private-use characters in the text are not read as structure', () {
-      expect(describe(parseMessage('ab')), 'T(a�b�)');
+      expect(describe(parseMessage('a\uE010b\uE011')), 'T(a\uFFFDb\uFFFD)');
     });
   });
 
@@ -175,8 +175,8 @@ void main() {
       expect(routeSegments('a1b2c3', 1), ['A1', 'B2', 'C3']);
       expect(routeSegments('a1b2c3d4', 2), ['A1B2', 'C3D4']);
       expect(routeSegments('xyz', 1), isEmpty);
-      expect(shortRoute('a1b2c3d4e5', 1), 'A1→...→E5');
-      expect(shortRoute('a1b2', 1), 'A1→B2');
+      expect(shortRoute('a1b2c3d4e5', 1), 'A1\u2192...\u2192E5');
+      expect(shortRoute('a1b2', 1), 'A1\u2192B2');
     });
 
     test('the delivered copy matches hops and SNR within 0.26 dB', () {

@@ -1,0 +1,342 @@
+// One message as the web UI lays it out: avatar and name above incoming
+// channel messages, the bubble, and under it the status line (SNR, hops,
+// copies heard with the hash size, region) or, for own messages, the echo
+// badge or the delivery of a direct message.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
+import '../../l10n/app_localizations.dart';
+import 'chat_colors.dart';
+import 'chat_format.dart';
+import 'message_text.dart';
+
+/// Repeaters heard repeating an own channel message (lazily read; keyed by
+/// the echo count so a new echo reads them again).
+final ownEchoesProvider =
+    FutureProvider.family<List<EchoInfo>, (String, String, int)>((ref, key) async {
+  final backend = await ref.watch(backendProvider(key.$1).future);
+  return backend.echoes(key.$2);
+});
+
+/// "14:05", "Yesterday 14:05", "05.12.2026 14:05".
+String chatTime(BuildContext context, int tsSeconds, {DateTime? now}) {
+  final l10n = AppLocalizations.of(context);
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  return messageTime(
+    tsSeconds,
+    now: now ?? DateTime.now(),
+    yesterday: l10n.yesterday,
+    clock: (d) => DateFormat.Hm(locale).format(d),
+    date: (d) => DateFormat.yMd(locale).format(d),
+  );
+}
+
+class SenderAvatar extends StatelessWidget {
+  const SenderAvatar({super.key, required this.name, this.size = 32});
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = avatarColor(avatarHue(name));
+    final emoji = firstEmoji(name);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: emoji == null ? color : null,
+        border: emoji == null ? null : Border.all(color: color, width: 1.5),
+      ),
+      child: Text(
+        emoji ?? initials(name),
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontSize: emoji == null ? size * 0.37 : size * 0.55,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class MessageBubble extends ConsumerWidget {
+  const MessageBubble({
+    super.key,
+    required this.serverId,
+    required this.m,
+    required this.kind,
+    required this.onTap,
+    this.onDetails,
+    this.ownName,
+    this.onChannelLink,
+  });
+
+  final String serverId;
+  final ChatMessage m;
+  final ConversationKind kind;
+  final VoidCallback onTap;
+
+  /// A tap on the route part of the status line.
+  final VoidCallback? onDetails;
+  final String? ownName;
+  final void Function(String name)? onChannelLink;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final colors = ChatColors.of(context);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final channel = kind == ConversationKind.channel;
+    final own = m.own;
+    final sender = m.sender;
+    final showAvatar = !own && sender != null && kind != ConversationKind.direct;
+    final time = chatTime(context, m.ts);
+
+    // Name and time above the bubble.
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 3),
+      child: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        if (own && channel)
+          Text(ownName ?? l10n.you, style: small?.copyWith(fontWeight: FontWeight.w600, color: colors.senderOwn)),
+        if (!own && sender != null)
+          Text(sender, style: small?.copyWith(fontWeight: FontWeight.w600, color: colors.sender)),
+        Text(time, style: small?.copyWith(fontSize: 11)),
+        if (own && kind != ConversationKind.channel) _DeliveryIcon(m: m),
+      ]),
+    );
+
+    final body = m.txtType == 3
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l10n.cliCommand, style: small?.copyWith(fontStyle: FontStyle.italic)),
+            Text(m.text, style: const TextStyle(fontFamily: 'monospace')),
+          ])
+        : MessageText(
+            text: m.text,
+            own: own,
+            serverId: serverId,
+            channelLinks: channel,
+            ownName: ownName,
+            onChannelLink: onChannelLink,
+          );
+
+    final footer = <Widget>[
+      if (!own) _StatusLine(m: m, channel: channel, onRouteTap: onDetails),
+      if (own && channel && (m.echoes ?? 0) > 0) _EchoBadge(serverId: serverId, m: m),
+      if (own && !channel) _DeliveryLine(m: m),
+    ];
+
+    final bubble = Material(
+      color: own ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            body,
+            ...footer,
+          ]),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: own ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (showAvatar)
+            Padding(
+              padding: const EdgeInsets.only(right: 6, top: 2),
+              child: SenderAvatar(name: sender),
+            ),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.85),
+              child: Column(
+                crossAxisAlignment: own ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [header, bubble],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// SNR | hops | (copies) hash size | region — incoming messages. Direct
+/// messages show the SNR only (the web UI's DM view).
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.m, required this.channel, this.onRouteTap});
+  final ChatMessage m;
+  final bool channel;
+  final VoidCallback? onRouteTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = ChatColors.of(context);
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.meta, fontSize: 12);
+    final facts = <Widget>[];
+    Widget fact(IconData? icon, Widget value, String tooltip) => Tooltip(
+          message: tooltip,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(icon, size: 13, color: colors.meta)),
+            value,
+          ]),
+        );
+    final snr = m.snr;
+    if (snr != null) facts.add(Text(channel ? 'SNR: ${snr.toStringAsFixed(1)} dB' : 'SNR: ${snr.toStringAsFixed(1)}', style: style));
+    if (channel) {
+      final hops = m.hops;
+      if (hops != null) facts.add(fact(Icons.podcasts, Text('$hops', style: style), l10n.hops(hops)));
+      final echoes = m.echoes ?? 0;
+      if (echoes > 0) {
+        final size = m.hashSize ?? 1;
+        final route = fact(
+          Icons.alt_route,
+          Text.rich(TextSpan(children: [
+            if (echoes > 1) TextSpan(text: '($echoes) '),
+            TextSpan(
+              text: l10n.hashBytesShort(size),
+              style: TextStyle(color: colors.hash(size), fontWeight: FontWeight.w600),
+            ),
+          ]), style: style?.copyWith(decoration: TextDecoration.underline, decorationStyle: TextDecorationStyle.dotted)),
+          '${l10n.hashBytes(size)} · ${l10n.detailsPaths}',
+        );
+        facts.add(onRouteTap == null ? route : GestureDetector(onTap: onRouteTap, child: route));
+      }
+      final region = m.region;
+      if (region != null && region.isNotEmpty) facts.add(fact(Icons.place_outlined, Text(region, style: style), l10n.detailsRegion));
+    }
+    if (facts.isEmpty) return const SizedBox.shrink();
+    final children = <Widget>[];
+    for (var i = 0; i < facts.length; i++) {
+      if (i > 0) children.add(Text(' | ', style: style));
+      children.add(facts[i]);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: children),
+    );
+  }
+}
+
+/// "📡 2 (A1, D4)": repeaters heard repeating an own channel message.
+class _EchoBadge extends ConsumerWidget {
+  const _EchoBadge({required this.serverId, required this.m});
+  final String serverId;
+  final ChatMessage m;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = ChatColors.of(context);
+    final echoes = ref.watch(ownEchoesProvider((serverId, m.id, m.echoes ?? 0))).value;
+    if (echoes == null) return const SizedBox.shrink();
+    final reps = echoRepeaters(echoes, m.hashSize);
+    if (reps.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Tooltip(
+        message: l10n.echoRepeaters(reps.length, reps.join(', ')),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(color: colors.echoBg, borderRadius: BorderRadius.circular(4)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.wifi_tethering, size: 12, color: colors.echo),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text('${reps.length} (${reps.join(', ')})',
+                  style: TextStyle(fontSize: 11.5, color: colors.echo)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// ✓ delivered, ✗ failed, a clock while sending, ? without an answer.
+class _DeliveryIcon extends StatelessWidget {
+  const _DeliveryIcon({required this.m});
+  final ChatMessage m;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final colors = ChatColors.of(context);
+    final (icon, color, tip) = switch (m.deliveryStatus) {
+      'delivered' => (Icons.done, colors.echo, l10n.deliveryDelivered),
+      'failed' => (Icons.cancel_outlined, scheme.error, l10n.deliveryFailed),
+      'pending' => (Icons.schedule, colors.meta, l10n.deliveryPending),
+      _ => (Icons.help_outline, colors.meta, l10n.deliveryPending),
+    };
+    return Tooltip(message: tip, child: Icon(icon, size: 14, color: color));
+  }
+}
+
+/// "attempt 2 of 3, route: A1\u2192B2" under a delivered or failed own DM.
+class _DeliveryLine extends StatelessWidget {
+  const _DeliveryLine({required this.m});
+  final ChatMessage m;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = ChatColors.of(context);
+    final status = m.deliveryStatus;
+    final attempt = m.deliveryAttempt;
+    if ((status != 'delivered' && status != 'failed') || attempt == null) return const SizedBox.shrink();
+    final parts = <String>[
+      if (m.deliveryMaxAttempts != null) l10n.detailsAttempt(attempt, m.deliveryMaxAttempts!),
+      if (status == 'delivered' && shortRoute(m.deliveryPath, m.deliveryHashSize ?? m.hashSize).isNotEmpty)
+        '${l10n.detailsRoute}: ${shortRoute(m.deliveryPath, m.deliveryHashSize ?? m.hashSize)}',
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(parts.join(', '), style: TextStyle(fontSize: 12, color: colors.meta)),
+    );
+  }
+}
+
+/// The "New messages" line.
+class UnreadDivider extends StatelessWidget {
+  const UnreadDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ChatColors.of(context).unread;
+    final line = Expanded(child: Divider(color: color.withValues(alpha: 0.5), thickness: 1));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        line,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            AppLocalizations.of(context).unreadDivider.toUpperCase(),
+            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+          ),
+        ),
+        line,
+      ]),
+    );
+  }
+}

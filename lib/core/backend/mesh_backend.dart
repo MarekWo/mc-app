@@ -312,6 +312,9 @@ abstract interface class MeshBackend {
   /// The message as the server has it now and the copies heard.
   Future<MessageDetails> messageDetails(String messageId);
 
+  /// The copies heard of a channel message (no store; for the echo badge).
+  Future<List<EchoInfo>> echoes(String messageId);
+
   /// The server's packet analyzer links.
   Future<List<AnalyzerLink>> analyzers();
 
