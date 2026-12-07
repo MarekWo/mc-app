@@ -30,6 +30,13 @@ if ($key) { $env:MC_APP_KEY_PASSWORD = $key } else { Remove-Item Env:MC_APP_KEY_
 $key = $null
 
 $aab = 'build\app\outputs\bundle\prodRelease\app-prod-release.aab'
+$started = Get-Date
+# flutter must be on PATH; else take the SDK next to this repository (F:\Dev\flutter).
+if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+    $sdk = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'flutter\bin'
+    if (Test-Path (Join-Path $sdk 'flutter.bat')) { $env:Path = "$sdk;$env:Path" }
+    else { throw 'flutter is not on PATH: add <flutter SDK>\bin to Path' }
+}
 try {
     flutter build appbundle --flavor prod --release
     if ($LASTEXITCODE -ne 0) {
@@ -37,9 +44,11 @@ try {
         # after Gradle built and signed the bundle (seen in 4.3: every .so had no
         # .debug_ or .symtab section). Go on when the bundle is there (Gradle
         # leaves an up-to-date one untouched); its signer is checked below.
-        if (Test-Path $aab) {
-            Write-Host 'flutter reported a failure, but the bundle is there; checking it below.' -ForegroundColor Yellow
-        } else { throw 'appbundle build failed' }
+        # Only a bundle written by this run: an older one may be the previous release
+        # (seen 2026-12-07: a failed beta.8 build went on with beta.7's bundle).
+        if ((Test-Path $aab) -and (Get-Item $aab).LastWriteTime -gt $started) {
+            Write-Host 'flutter reported a failure, but this run wrote the bundle; checking it below.' -ForegroundColor Yellow
+        } else { throw 'appbundle build failed (run "flutter clean" if a stale bundle is in build\)' }
     }
     if (-not $SkipApk) {
         flutter build apk --flavor prod --release
