@@ -84,6 +84,13 @@ String? errorCode(Object e) {
   return null;
 }
 
+/// The server answered that the resource does not exist (any more): a v1
+/// error 404 `not_found`. A 404 without a v1 body (a proxy, a wrong base URL
+/// outside /api/v1) is not this. An unknown route inside /api/v1 also says
+/// not_found, but the routes read here exist on every v1 server.
+bool isGone(Object e) =>
+    e is DioException && e.response?.statusCode == 404 && errorCode(e) == 'not_found';
+
 /// A short reason for the UI and logs: the v1 error code, the HTTP status,
 /// or the kind of transport failure. Never contains the URL or headers.
 String describeError(Object e) {

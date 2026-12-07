@@ -1,8 +1,23 @@
 // A scripted mc-server for sync tests. Data shapes follow the OpenAPI
 // schemas; every answer goes through the generated fromJson, so decoding is
 // tested too.
+import 'package:dio/dio.dart';
 import 'package:mc_api/mc_api.dart';
 import 'package:mc_app/features/sync/sync_source.dart';
+
+/// A DioException as Dio throws it for an HTTP error answer.
+DioException httpError(int status, Object? body, {String path = '/x'}) {
+  final options = RequestOptions(path: path);
+  return DioException.badResponse(
+    statusCode: status,
+    requestOptions: options,
+    response: Response(requestOptions: options, statusCode: status, data: body),
+  );
+}
+
+/// The v1 404 for a resource the server does not have.
+DioException notFound() =>
+    httpError(404, {'error': {'code': 'not_found', 'message': 'not found'}});
 
 Map<String, dynamic> msgJson(
   String id,
@@ -104,6 +119,15 @@ class FakeSyncSource implements SyncSource {
   /// Throw once on the next messagesByIds call.
   bool failNextIds = false;
 
+  /// Conversations the server no longer has: their messages answer 404
+  /// not_found (v1 error body).
+  final Set<String> gone = {};
+
+  /// Conversations whose messages answer a bare 404 (no v1 body: a proxy).
+  final Set<String> bare404 = {};
+
+  final List<String> latestIds = [];
+
   Map<String, dynamic> blocked = {'names': <Object>[], 'contacts': <Object>[]};
   int blocklistCalls = 0;
 
@@ -146,6 +170,9 @@ class FakeSyncSource implements SyncSource {
   @override
   Future<MessagePage> latestMessages(String conversationId, {int limit = 50}) async {
     latestCalls++;
+    latestIds.add(conversationId);
+    if (gone.contains(conversationId)) throw notFound();
+    if (bare404.contains(conversationId)) throw httpError(404, '<html>Not Found</html>');
     final list = messages.values
         .where((m) => m['conversation'] == conversationId)
         .toList()

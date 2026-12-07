@@ -11,6 +11,7 @@ import 'package:drift/drift.dart';
 import 'package:mc_api/mc_api.dart';
 
 import '../../core/log.dart';
+import '../../core/net/http.dart';
 import 'db/data_db.dart';
 import 'sync_source.dart';
 
@@ -143,7 +144,12 @@ class SyncEngine {
     final msgRows = <MessagesCompanion>[];
     for (final c in recent.take(prefetchConversations)) {
       if (c.lastMessage == null) continue;
-      final page = await api.latestMessages(c.id);
+      final page = await _latestOrGone(c.id);
+      if (page == null) {
+        // Removed since the list was read: the next page of events says so.
+        rows.removeWhere((r) => r.id.value == c.id);
+        continue;
+      }
       msgRows.addAll(page.messages.map(messageRow).nonNulls);
     }
     await db.transaction(() async {
@@ -156,9 +162,24 @@ class SyncEngine {
     });
   }
 
+  /// The newest page of a conversation, or null when the server no longer
+  /// has it (404 not_found): a channel removed, a contact deleted, a prefix
+  /// conversation moved into its contact. Never a reason to stop the sync.
+  Future<MessagePage?> _latestOrGone(String conversationId) async {
+    try {
+      return await api.latestMessages(conversationId);
+    } catch (e) {
+      if (!isGone(e)) rethrow;
+      _log.i('conversation_gone', {'kind': conversationId.split(':').first});
+      return null;
+    }
+  }
+
   Future<void> _apply(SyncPage page) async {
     final ids = <String>{};
     final cleared = <String>{};
+    int? prunedChannels;
+    int? prunedDms;
     final contactKeys = <String>{};
     var allContacts = false;
     var conversationsDirty = false;
@@ -191,6 +212,29 @@ class SyncEngine {
         case 'conversation.relinked':
           final c = e.conversation;
           if (c != null) cleared.add(c);
+          // Both sides of every move; a side that is gone answers 404.
+          for (final (from, to) in movedPairs(e)) {
+            cleared
+              ..add(from)
+              ..add(to);
+          }
+          conversationsDirty = true;
+        case 'channel.removed':
+          // The id moved from the name to the key (data.replaced_by): the
+          // messages follow it on the server.
+          final to = e.data?['replaced_by'];
+          if (to is String && to.isNotEmpty) {
+            cleared
+              ..add('c:${e.id}')
+              ..add('c:$to');
+          }
+          conversationsDirty = true;
+        case 'messages.pruned':
+          // Retention removed old messages on the server: drop our copies.
+          final c = _intOf(e.data?['channel_before']);
+          final d = _intOf(e.data?['dm_before']);
+          if (c != null) prunedChannels = c;
+          if (d != null) prunedDms = d;
           conversationsDirty = true;
         default:
           // read_marker.moved, channel.prefs_changed, contact.*, room.*, ...:
@@ -265,11 +309,12 @@ class SyncEngine {
         }
       }
     }
-    // A cleared, relinked or unblocked conversation is re-read (its newest page).
+    // A cleared, relinked or unblocked conversation is re-read (its newest
+    // page); one the server no longer has keeps nothing here.
     final refill = <MessagesCompanion>[];
     for (final c in cleared) {
-      final p = await api.latestMessages(c);
-      refill.addAll(p.messages.map(messageRow).nonNulls);
+      final p = await _latestOrGone(c);
+      if (p != null) refill.addAll(p.messages.map(messageRow).nonNulls);
     }
     final convs = conversationsDirty ? await api.conversations() : null;
     await db.transaction(() async {
@@ -278,6 +323,9 @@ class SyncEngine {
       } else {
         await db.upsertContacts(changedContacts);
         await db.deleteContacts(goneContacts);
+      }
+      if (prunedChannels != null || prunedDms != null) {
+        await db.deleteMessagesBefore(channelBefore: prunedChannels, dmBefore: prunedDms);
       }
       for (final c in cleared) {
         await db.deleteMessagesOf(c);
@@ -389,6 +437,20 @@ String? messageIdOf(SyncEvent e) {
     _ => null,
   };
 }
+
+/// The {from, to} conversation pairs of a conversation.relinked event
+/// (data.moved, revision 4).
+List<(String, String)> movedPairs(SyncEvent e) {
+  final moved = e.data?['moved'];
+  if (moved is! List) return const [];
+  return [
+    for (final m in moved)
+      if (m is Map && m['from'] is String && m['to'] is String)
+        (m['from'] as String, m['to'] as String),
+  ];
+}
+
+int? _intOf(Object? v) => v is int ? v : (v is num ? v.toInt() : null);
 
 int _seqOf(String id) => int.tryParse(id.split(':').last) ?? 0;
 

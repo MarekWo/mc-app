@@ -245,6 +245,24 @@ class DataDb extends _$DataDb {
   Future<void> deleteMessagesOf(String conversationId) =>
       (delete(messages)..where((t) => t.conversationId.equals(conversationId))).go();
 
+  /// Messages older than the server's retention cutoffs (unix seconds; null:
+  /// that kind was not pruned). Own messages still waiting to be sent are in
+  /// the outbox, not here.
+  Future<int> deleteMessagesBefore({int? channelBefore, int? dmBefore}) async {
+    var n = 0;
+    if (channelBefore != null) {
+      n += await (delete(messages)
+            ..where((t) => t.conversationId.like('c:%') & t.ts.isSmallerThanValue(channelBefore)))
+          .go();
+    }
+    if (dmBefore != null) {
+      n += await (delete(messages)
+            ..where((t) => t.conversationId.like('d:%') & t.ts.isSmallerThanValue(dmBefore)))
+          .go();
+    }
+    return n;
+  }
+
   Future<void> clearData() async {
     await batch((b) {
       b.deleteAll(conversations);
