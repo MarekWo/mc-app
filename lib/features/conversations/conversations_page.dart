@@ -142,7 +142,8 @@ class _ConversationTile extends StatelessWidget {
     };
     final preview = [
       if (c.lastSender != null) '${c.lastSender}: ',
-      c.lastText ?? '',
+      // @[name] as name (the web UI's makeChannelPreview).
+      (c.lastText ?? '').replaceAllMapped(RegExp(r'@\[([^\]]+)\]'), (m) => m[1]!),
     ].join();
     final unread = c.unreadCount;
     final scheme = Theme.of(context).colorScheme;

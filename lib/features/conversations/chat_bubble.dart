@@ -246,7 +246,7 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
-/// "📡 2 (A1, D4)": repeaters heard repeating an own channel message.
+/// "📡 2": how many repeaters were heard repeating an own channel message.
 class _EchoBadge extends ConsumerWidget {
   const _EchoBadge({required this.serverId, required this.m});
   final String serverId;
@@ -270,10 +270,9 @@ class _EchoBadge extends ConsumerWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.wifi_tethering, size: 12, color: colors.echo),
             const SizedBox(width: 4),
-            Flexible(
-              child: Text('${reps.length} (${reps.join(', ')})',
-                  style: TextStyle(fontSize: 11.5, color: colors.echo)),
-            ),
+            // The count only (Marek, 2026-12-07: with 3-byte hashes the list
+            // took two lines); the list is in the tooltip and the details.
+            Text('${reps.length}', style: TextStyle(fontSize: 11.5, color: colors.echo)),
           ]),
         ),
       ),

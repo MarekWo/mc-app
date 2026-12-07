@@ -165,7 +165,8 @@ void main() {
       overrides: [backendProvider.overrideWith((ref, id) async => b)],
     ));
     await tester.pumpAndSettle();
-    expect(find.text('2 (A1, C3)'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.byTooltip('Heard repeated by 2: A1, C3'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 6));
   });
