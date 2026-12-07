@@ -565,5 +565,12 @@
   "repeaterPasswordTooLong": "Najwyżej 15 bajtów (litery z ogonkami liczą się podwójnie)",
   "repeaterPasswordBlanks": "Bez spacji na początku i na końcu",
   "traceEndsBefore": "{name} nie przekazuje śledzenia (companion): śledzenie kończy się na ostatnim repeaterze przed nim.",
-  "positionInvalid": "Wpisz poprawną szerokość i długość geograficzną"
+  "positionInvalid": "Wpisz poprawną szerokość i długość geograficzną",
+  "hopAddSearch": "Dodaj repeater",
+  "hopAddMap": "Wybierz na mapie",
+  "hopSearch": "Nazwa lub klucz",
+  "hopSearchHint": "Fragment nazwy albo klucza (hex). Repeatery w radiu i w pamięci serwera.",
+  "hopNoMatch": "Żaden znany repeater nie pasuje",
+  "hopPickOnMap": "Wybierz repeater",
+  "hopPickOnMapHint": "Dotknij repeatera, żeby dodać go jako następny skok. Widać tylko repeatery z pozycją."
 }

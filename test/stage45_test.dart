@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mc_api/mc_api.dart' as v1;
 import 'package:mc_app/core/backend/mesh_backend.dart';
+import 'package:mc_app/features/radio/hop_picker.dart';
 import 'package:mc_app/features/radio/lpp_view.dart';
 import 'package:mc_app/features/radio/op_runner.dart';
 import 'package:mc_app/features/radio/probe_pages.dart';
@@ -360,6 +361,20 @@ void main() {
       expect(traceHopsTo(chat), ['c1']);
       expect(traceHopsTo(Contact(publicKey: kChat, name: 'C', type: NodeType.chat, onDevice: true, path: '')), isNull);
       expect(traceHopsTo(Contact(publicKey: kRep, name: 'R', type: NodeType.repeater, onDevice: true)), isNull);
+    });
+
+    test('hop picker: repeaters by a piece of the name or key, on the radio first; hop width', () {
+      final all = [
+        const Contact(publicKey: 'aa11bb', name: 'PL-KRA Bolen', type: NodeType.repeater, lastSeen: 50),
+        const Contact(publicKey: 'cc22dd', name: 'PL-KRA Wegrzce 2', type: NodeType.repeater, onDevice: true, lastSeen: 10),
+        const Contact(publicKey: 'ee33ff', name: 'Kraków chat', type: NodeType.chat),
+      ];
+      expect([for (final c in filterRepeaters(all, 'kra')) c.name], ['PL-KRA Wegrzce 2', 'PL-KRA Bolen']);
+      expect([for (final c in filterRepeaters(all, '22D')) c.name], ['PL-KRA Wegrzce 2']);
+      expect(filterRepeaters(all, 'chat'), isEmpty);
+      expect(traceHopWidth([], 3), 4);
+      expect(traceHopWidth([], null), 2);
+      expect(traceHopWidth(['a1b2'], 1), 4);
     });
 
     test('hop names: repeaters first, several matches counted', () {

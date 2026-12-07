@@ -1964,4 +1964,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get positionInvalid => 'Enter a valid latitude and longitude';
+
+  @override
+  String get hopAddSearch => 'Add a repeater';
+
+  @override
+  String get hopAddMap => 'Pick on the map';
+
+  @override
+  String get hopSearch => 'Name or key';
+
+  @override
+  String get hopSearchHint =>
+      'A piece of the name or of the key (hex). Repeaters on the radio and in the server\'s cache.';
+
+  @override
+  String get hopNoMatch => 'No known repeater matches';
+
+  @override
+  String get hopPickOnMap => 'Pick a repeater';
+
+  @override
+  String get hopPickOnMapHint =>
+      'Tap a repeater to add it as the next hop. Only repeaters with a position are shown.';
 }

@@ -1970,4 +1970,27 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get positionInvalid =>
       'Wpisz poprawną szerokość i długość geograficzną';
+
+  @override
+  String get hopAddSearch => 'Dodaj repeater';
+
+  @override
+  String get hopAddMap => 'Wybierz na mapie';
+
+  @override
+  String get hopSearch => 'Nazwa lub klucz';
+
+  @override
+  String get hopSearchHint =>
+      'Fragment nazwy albo klucza (hex). Repeatery w radiu i w pamięci serwera.';
+
+  @override
+  String get hopNoMatch => 'Żaden znany repeater nie pasuje';
+
+  @override
+  String get hopPickOnMap => 'Wybierz repeater';
+
+  @override
+  String get hopPickOnMapHint =>
+      'Dotknij repeatera, żeby dodać go jako następny skok. Widać tylko repeatery z pozycją.';
 }

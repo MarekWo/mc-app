@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import 'hop_picker.dart';
 import 'op_runner.dart';
+import 'radio_providers.dart';
 
 /// Hop hashes for a trace from a contact path (`a1,b2`). The trace packet
 /// takes 1, 2, 4 or 8 bytes per hop: 3-byte hashes are cut to their first
@@ -106,9 +108,35 @@ class _TracePageState extends ConsumerState<TracePage> {
   bool _returnPath = true;
 
   @override
+  void initState() {
+    super.initState();
+    // Hop names and the picker need the contacts: load them once if needed.
+    Future(() async {
+      if ((ref.read(contactsProvider(widget.serverId)).value ?? const []).isNotEmpty) return;
+      try {
+        await (await ref.read(backendProvider(widget.serverId).future)).refreshContacts();
+      } catch (_) {
+        // offline: what is stored
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _path.dispose();
     super.dispose();
+  }
+
+  void _setHops(List<String> hops) {
+    _path.text = hops.join(',');
+    setState(() {});
+  }
+
+  /// Adds repeater [c] as the next hop, as wide as the hops already there.
+  void _addHop(Contact? c) {
+    if (c == null || !mounted) return;
+    final width = traceHopWidth(_hops, ref.read(radioDetailsProvider(widget.serverId)).value?.hashSize);
+    _setHops([..._hops, c.publicKey.substring(0, width)]);
   }
 
   List<String> get _hops => traceHopsOf(_path.text);
@@ -128,6 +156,8 @@ class _TracePageState extends ConsumerState<TracePage> {
     final theme = Theme.of(context);
     final contacts = ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
+    // Kept loaded: its path hash size sets the width of picked hops.
+    ref.watch(radioDetailsProvider(widget.serverId));
     final valid = traceHopsError(_hops) == null;
     final cut = widget.initialPath.split(',').any((h) => h.trim().length == 6);
     return Scaffold(
@@ -151,6 +181,33 @@ class _TracePageState extends ConsumerState<TracePage> {
           ),
           onChanged: (_) => setState(() {}),
         ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final (i, h) in _hops.indexed)
+            InputChip(
+              label: Text('$h · ${hopName(l10n, contacts, h)}'),
+              onDeleted: () => _setHops([..._hops]..removeAt(i)),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton.icon(
+            icon: const Icon(Icons.search),
+            label: Text(l10n.hopAddSearch),
+            onPressed: () async => _addHop(await searchRepeater(context, contacts)),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.map_outlined),
+            label: Text(l10n.hopAddMap),
+            onPressed: () async {
+              final own = ref.read(ownRadioProvider(widget.serverId)).value;
+              final c = await Navigator.of(context).push<Contact>(MaterialPageRoute(
+                builder: (_) => RepeaterMapPicker(all: contacts, own: own),
+              ));
+              _addHop(c);
+            },
+          ),
+        ]),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.traceReturnPath),
@@ -199,12 +256,15 @@ class TraceResultView extends StatelessWidget {
     ]);
   }
 
-  String _nodeName(AppLocalizations l10n, String hash) {
-    final m = contactsForHash(contacts, hash);
-    if (m.isEmpty) return l10n.traceUnknownNode;
-    if (m.length == 1) return m.first.name;
-    return l10n.traceNodeOrMore(m.first.name, m.length - 1);
-  }
+  String _nodeName(AppLocalizations l10n, String hash) => hopName(l10n, contacts, hash);
+}
+
+/// The node a hop hash names: one name, "X or n more", or unknown.
+String hopName(AppLocalizations l10n, List<Contact> contacts, String hash) {
+  final m = contactsForHash(contacts, hash);
+  if (m.isEmpty) return l10n.traceUnknownNode;
+  if (m.length == 1) return m.first.name;
+  return l10n.traceNodeOrMore(m.first.name, m.length - 1);
 }
 
 /// Green from 5 dB up, orange from -5, red below.

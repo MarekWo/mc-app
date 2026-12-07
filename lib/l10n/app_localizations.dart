@@ -3493,6 +3493,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid latitude and longitude'**
   String get positionInvalid;
+
+  /// No description provided for @hopAddSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a repeater'**
+  String get hopAddSearch;
+
+  /// No description provided for @hopAddMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on the map'**
+  String get hopAddMap;
+
+  /// No description provided for @hopSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or key'**
+  String get hopSearch;
+
+  /// No description provided for @hopSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A piece of the name or of the key (hex). Repeaters on the radio and in the server\'s cache.'**
+  String get hopSearchHint;
+
+  /// No description provided for @hopNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No known repeater matches'**
+  String get hopNoMatch;
+
+  /// No description provided for @hopPickOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a repeater'**
+  String get hopPickOnMap;
+
+  /// No description provided for @hopPickOnMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a repeater to add it as the next hop. Only repeaters with a position are shown.'**
+  String get hopPickOnMapHint;
 }
 
 class _AppLocalizationsDelegate
