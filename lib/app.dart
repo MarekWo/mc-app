@@ -123,7 +123,8 @@ class _RootState extends ConsumerState<_Root> {
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
       return;
     }
-    final servers = cfg.servers.where((s) => s.active).toList();
+    // Adding a contact is the owner's: a viewer token (e.g. the demo) cannot.
+    final servers = cfg.servers.where((s) => s.active && s.role != 'viewer').toList();
     if (servers.isEmpty) return;
     var id = servers.first.id;
     if (servers.length > 1) {

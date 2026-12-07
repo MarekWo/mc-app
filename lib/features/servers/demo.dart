@@ -26,6 +26,14 @@ final demoProbeProvider = FutureProvider.autoDispose<ProbeOk?>((ref) async {
   return r is ProbeOk && r.canJoinDemo ? r : null;
 });
 
+typedef DemoJoiner = Future<PairResult> Function(
+    {required Endpoint endpoint, required String deviceName});
+
+/// How the add-server screen joins (tests replace it).
+final demoJoinProvider = Provider<DemoJoiner>(
+    (ref) => ({required endpoint, required deviceName}) =>
+        joinDemo(endpoint: endpoint, deviceName: deviceName));
+
 /// Joins the public demo: a viewer token of this phone's own, no pairing code.
 Future<PairResult> joinDemo({
   required Endpoint endpoint,

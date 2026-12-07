@@ -155,7 +155,12 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
         setState(() => _error = demo ? l10n.errDemoFailed(reason) : l10n.errPairFailed(reason));
       case PairOk(:final issued):
         _log.i('paired', {'role': issued.role.value, 'replace': widget.replace != null, 'demo': demo});
-        final old = widget.replace;
+        var old = widget.replace;
+        if (old == null && demo) {
+          // A demo entry whose token was dropped: join into it, not beside it.
+          final servers = ref.read(configProvider).value?.servers ?? const <ServerConfig>[];
+          old = servers.where((s) => s.demo && s.baseUrl == endpoint.baseUrl).firstOrNull;
+        }
         final server = ServerConfig(
           id: old?.id ?? const Uuid().v4(),
           name: probe.info.name,
@@ -187,7 +192,8 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
       _error = null;
     });
     try {
-      final r = await joinDemo(endpoint: endpoint, deviceName: _device.text.trim());
+      final r = await ref.read(demoJoinProvider)(
+          endpoint: endpoint, deviceName: _device.text.trim());
       if (!mounted) return;
       await _finish(r, endpoint, probe, demo: true);
     } finally {

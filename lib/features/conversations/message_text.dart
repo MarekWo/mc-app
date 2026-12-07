@@ -253,7 +253,17 @@ class ShareCard extends ConsumerWidget {
     if (!own && sid != null) {
       final known = ref.watch(contactProvider((sid, key))).value;
       final invite = ContactInvite(uri: s.uri, publicKey: key, name: s.name, type: s.type);
-      if (known == null) {
+      // Adding a contact is the owner's (a viewer, e.g. on the demo, gets a 403).
+      final owner = ref.watch(roleProvider(sid)).value == DeviceRole.owner;
+      if (!owner) {
+        if (known != null) {
+          actions.add(Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(known.onDevice ? l10n.shareInContacts : l10n.shareInCache,
+                style: Theme.of(context).textTheme.bodySmall),
+          ));
+        }
+      } else if (known == null) {
         actions.add(FilledButton.tonal(
           onPressed: () => confirmAddContact(context, ref, sid, invite),
           child: Text(l10n.shareAddContact),

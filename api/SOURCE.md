@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Repository | MarekWo/mc-webui, branch `v3` |
-| Server commit pinned | `88aedef` (api_revision 6) |
+| Server commit pinned | `ef9bf9f` (api_revision 6) |
 | Last commit that changed the file | revision 6: `POST /api/v1/auth/demo-device` (feature `auth.demo_device`), `paired_via: demo` |
 | File | `docs/v3/openapi-v1.json` |
 | sha256 | `aed9d4ff8ca5ed821f52f2686181686a8af5bfeddc3c928edb83c055ca713c7e` |
