@@ -2642,12 +2642,6 @@ abstract class AppLocalizations {
   /// **'Telemetry'**
   String get contactTelemetry;
 
-  /// No description provided for @telemetryPermissions.
-  ///
-  /// In en, this message translates to:
-  /// **'May ask this radio for telemetry'**
-  String get telemetryPermissions;
-
   /// No description provided for @telemetryPermissionsHint.
   ///
   /// In en, this message translates to:
@@ -3439,6 +3433,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone.'**
   String get repeaterPasswordHint;
+
+  /// No description provided for @permissionRemoteCli.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote commands (CLI)'**
+  String get permissionRemoteCli;
+
+  /// No description provided for @permissionRemoteCliHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May run command-line commands on this radio (firmware 1.18+).'**
+  String get permissionRemoteCliHint;
+
+  /// No description provided for @permissionRemoteCliConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be able to run commands on the server\'s radio over the mesh, also ones that change its settings. Allow?'**
+  String permissionRemoteCliConfirm(String name);
+
+  /// No description provided for @contactPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions on this radio'**
+  String get contactPermissions;
+
+  /// No description provided for @allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allow;
+
+  /// No description provided for @repeaterSessionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the server\'s list: the session is not known here. Log in, or just request (it answers if you are logged in).'**
+  String get repeaterSessionUnknown;
+
+  /// No description provided for @repeaterPasswordTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 15 bytes (letters with accents count twice)'**
+  String get repeaterPasswordTooLong;
+
+  /// No description provided for @repeaterPasswordBlanks.
+  ///
+  /// In en, this message translates to:
+  /// **'No spaces at the start or the end'**
+  String get repeaterPasswordBlanks;
+
+  /// No description provided for @traceEndsBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does not forward traces (a companion): the trace ends at the last repeater before it.'**
+  String traceEndsBefore(String name);
+
+  /// No description provided for @positionInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid latitude and longitude'**
+  String get positionInvalid;
 }
 
 class _AppLocalizationsDelegate

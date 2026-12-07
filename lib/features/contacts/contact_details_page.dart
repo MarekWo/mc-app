@@ -112,13 +112,11 @@ class ContactDetailsPage extends ConsumerWidget {
                 label: Text(l10n.pingStart),
                 onPressed: () => showPingSheet(context, ref, serverId, c),
               ),
-            if (owner && c.onDevice && (c.pathLabel?.isNotEmpty ?? false))
+            if (owner && traceHopsTo(c) != null)
               OutlinedButton.icon(
                 icon: const Icon(Icons.route),
                 label: Text(l10n.traceTitle),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => TracePage(serverId: serverId, initialPath: c.pathLabel!, target: c.name),
-                )),
+                onPressed: () => openTraceTo(context, serverId, c),
               ),
           ]),
         ),
@@ -171,38 +169,36 @@ class ContactDetailsPage extends ConsumerWidget {
         ],
         if (owner && c.onDevice) ...[
           const Divider(),
-          _Header(l10n.telemetryPermissions),
+          _Header(l10n.contactPermissions),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Text(l10n.telemetryPermissionsHint, style: Theme.of(context).textTheme.bodySmall),
           ),
-          for (final f in const ['base', 'location', 'environment'])
+          for (final (f, title, on) in [
+            (ContactPermission.telemetryBase, l10n.telemetryBase, c.telemetryPermissions.base),
+            (ContactPermission.telemetryLocation, l10n.telemetryLocation, c.telemetryPermissions.location),
+            (ContactPermission.telemetryEnvironment, l10n.telemetryEnvironment, c.telemetryPermissions.environment),
+          ])
             SwitchListTile(
-              title: Text(switch (f) {
-                'base' => l10n.telemetryBase,
-                'location' => l10n.telemetryLocation,
-                _ => l10n.telemetryEnvironment,
-              }),
-              value: switch (f) {
-                'base' => c.telemetryPermissions.base,
-                'location' => c.telemetryPermissions.location,
-                _ => c.telemetryPermissions.environment,
-              },
-              onChanged: (v) {
-                final p = c.telemetryPermissions;
-                runAction(
-                  context,
-                  () async => (await backend()).setTelemetryPermissions(
-                    publicKey,
-                    TelemetryPermissions(
-                      base: f == 'base' ? v : p.base,
-                      location: f == 'location' ? v : p.location,
-                      environment: f == 'environment' ? v : p.environment,
-                    ),
-                  ),
-                );
-              },
+              title: Text(title),
+              value: on,
+              onChanged: (v) => runAction(context, () async => (await backend()).setContactPermission(publicKey, f, v)),
             ),
+          SwitchListTile(
+            title: Text(l10n.permissionRemoteCli),
+            subtitle: Text(l10n.permissionRemoteCliHint),
+            value: c.telemetryPermissions.remoteCli,
+            onChanged: (v) async {
+              if (v && !await confirm(context, l10n.permissionRemoteCli, l10n.permissionRemoteCliConfirm(c.name), l10n.allow)) {
+                return;
+              }
+              if (!context.mounted) return;
+              await runAction(
+                context,
+                () async => (await backend()).setContactPermission(publicKey, ContactPermission.remoteCli, v),
+              );
+            },
+          ),
         ],
         const SizedBox(height: 24),
       ]),

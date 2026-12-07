@@ -51,11 +51,29 @@ class _PositionPickerPageState extends State<PositionPickerPage> {
     if (move) _map.move(p, 14);
   }
 
-  void _typed() {
+  /// The typed numbers, when they are a valid position.
+  LatLng? _typedPosition() {
     final lat = double.tryParse(_latCtl.text.trim().replaceAll(',', '.'));
     final lon = double.tryParse(_lonCtl.text.trim().replaceAll(',', '.'));
-    if (validPosition(lat, lon)) {
-      setState(() => _picked = LatLng(lat!, lon!));
+    return validPosition(lat, lon) ? LatLng(lat!, lon!) : null;
+  }
+
+  /// What the fields say is saved (typed without Enter too); the map point
+  /// only fills the fields.
+  void _save() {
+    final p = _typedPosition();
+    if (p == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).positionInvalid)));
+      return;
+    }
+    Navigator.pop(context, PickedPosition(p.latitude, p.longitude));
+  }
+
+  void _typed() {
+    final typed = _typedPosition();
+    if (typed != null) {
+      setState(() => _picked = typed);
       _map.move(_picked!, _map.camera.zoom < 10 ? 13 : _map.camera.zoom);
     } else {
       setState(() => _picked = null);
@@ -87,7 +105,7 @@ class _PositionPickerPageState extends State<PositionPickerPage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title), actions: [
         TextButton(
-          onPressed: p == null ? null : () => Navigator.pop(context, PickedPosition(p.latitude, p.longitude)),
+          onPressed: p == null && _typedPosition() == null ? null : _save,
           child: Text(l10n.save),
         ),
       ]),
@@ -106,6 +124,7 @@ class _PositionPickerPageState extends State<PositionPickerPage> {
                 decoration: InputDecoration(labelText: l10n.latitude, isDense: true),
                 onSubmitted: (_) => _typed(),
                 onEditingComplete: _typed,
+                onChanged: (_) => setState(() {}),
               ),
             ),
             const SizedBox(width: 8),
@@ -116,6 +135,7 @@ class _PositionPickerPageState extends State<PositionPickerPage> {
                 decoration: InputDecoration(labelText: l10n.longitude, isDense: true),
                 onSubmitted: (_) => _typed(),
                 onEditingComplete: _typed,
+                onChanged: (_) => setState(() {}),
               ),
             ),
             IconButton(

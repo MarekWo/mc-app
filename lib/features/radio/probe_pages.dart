@@ -19,6 +19,34 @@ List<String> traceHopsOf(String pathLabel) {
   return [for (final h in hops) h.length == 6 ? h.substring(0, 4) : h];
 }
 
+/// Nodes that forward a trace (a companion only with client repeat on).
+bool forwardsTrace(NodeType t) => t == NodeType.repeater || t == NodeType.room || t == NodeType.sensor;
+
+/// Hops of a trace to contact [c]: its path on the radio (the repeaters in
+/// between) and, for a node that forwards, the node itself; null when the
+/// path is not known (flood) or there is nothing to trace.
+List<String>? traceHopsTo(Contact c) {
+  final path = c.pathLabel;
+  if (!c.onDevice || path == null) return null;
+  final hops = traceHopsOf(path);
+  if (forwardsTrace(c.type)) {
+    final width = hops.isNotEmpty ? hops.first.length : 2 * (c.hashSize == 3 ? 2 : (c.hashSize ?? 1));
+    hops.add(c.publicKey.substring(0, width));
+  }
+  return hops.isEmpty ? null : hops;
+}
+
+/// Opens the trace page for contact [c] (see [traceHopsTo]).
+void openTraceTo(BuildContext context, String serverId, Contact c) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => TracePage(
+        serverId: serverId,
+        initialPath: traceHopsTo(c)!.join(','),
+        target: c.name,
+        endsBeforeTarget: !forwardsTrace(c.type),
+      ),
+    ));
+
 /// Checks typed hops: hex, one size of 1, 2, 4 or 8 bytes, at most 64.
 /// Returns the error key or null.
 String? traceHopsError(List<String> hops) {
@@ -50,7 +78,13 @@ List<Contact> contactsForHash(List<Contact> all, String hash) {
 String snrText(double? snr) => snr == null ? '—' : '${snr.toStringAsFixed(2)} dB';
 
 class TracePage extends ConsumerStatefulWidget {
-  const TracePage({super.key, required this.serverId, this.initialPath = '', this.target});
+  const TracePage({
+    super.key,
+    required this.serverId,
+    this.initialPath = '',
+    this.target,
+    this.endsBeforeTarget = false,
+  });
   final String serverId;
 
   /// Hops as `a1,b2`.
@@ -58,6 +92,10 @@ class TracePage extends ConsumerStatefulWidget {
 
   /// Name of the contact the path leads to.
   final String? target;
+
+  /// The target does not forward (a companion): the trace ends at the last
+  /// repeater before it.
+  final bool endsBeforeTarget;
 
   @override
   ConsumerState<TracePage> createState() => _TracePageState();
@@ -96,6 +134,10 @@ class _TracePageState extends ConsumerState<TracePage> {
       appBar: AppBar(title: Text(widget.target == null ? l10n.traceTitle : l10n.traceTitleTo(widget.target!))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(l10n.traceHint, style: theme.textTheme.bodySmall),
+        if (widget.endsBeforeTarget) ...[
+          const SizedBox(height: 8),
+          Text(l10n.traceEndsBefore(widget.target ?? ''), style: theme.textTheme.bodySmall),
+        ],
         const SizedBox(height: 12),
         TextField(
           controller: _path,

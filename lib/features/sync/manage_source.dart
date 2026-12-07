@@ -271,22 +271,27 @@ Future<Object?> followOperation(
   Duration every = const Duration(seconds: 1),
   Duration limit = const Duration(seconds: 90),
   bool readOnly = false,
+  int maxFailedPolls = 5,
 }) async {
   var op = started;
   final until = DateTime.now().add(limit);
+  var failedPolls = 0;
   while (op.state == OperationWithResultStateEnum.running) {
     if (DateTime.now().isAfter(until)) throw ActionFailed('operation_timeout', maybeDone: !readOnly);
     await Future<void>.delayed(every);
     try {
       op = await api.operation(op.id);
+      failedPolls = 0;
     } on DioException catch (e) {
       if (e.response?.statusCode == 404 && errorCode(e) != null) {
         throw ActionFailed('operation_lost', maybeDone: !readOnly);
       }
-      rethrow;
+      // A network change while it runs: the server goes on; ask again.
+      if (++failedPolls >= maxFailedPolls) rethrow;
     }
   }
   if (op.state == OperationWithResultStateEnum.succeeded) return op.result;
+  if (op.state == OperationWithResultStateEnum.cancelled) throw const ActionFailed('cancelled');
   final type = op.errorType ?? op.state.value;
   throw ActionFailed(type, maybeDone: !readOnly && _maybeDoneCodes.contains(type));
 }

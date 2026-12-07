@@ -66,6 +66,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
     if (mounted) _reload();
   }
 
+
   Future<void> _editName(RadioDetails r) async {
     final l10n = AppLocalizations.of(context);
     final ctl = TextEditingController(text: r.name ?? '');
@@ -265,10 +266,11 @@ class _RadioPageState extends ConsumerState<RadioPage> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _statsBusy = true);
+    final container = ProviderScope.containerOf(context);
     try {
       final b = await _backend();
       await b.radioStats(fresh: true);
-      ref.invalidate(radioStatsProvider(_id));
+      container.invalidate(radioStatsProvider(_id));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(actionErrorText(l10n, e))));
     } finally {

@@ -10,6 +10,7 @@ import 'package:mc_app/features/radio/lpp_view.dart';
 import 'package:mc_app/features/radio/op_runner.dart';
 import 'package:mc_app/features/radio/probe_pages.dart';
 import 'package:mc_app/features/radio/radio_params_page.dart';
+import 'package:mc_app/features/radio/repeaters_page.dart';
 import 'package:mc_app/features/sync/db/data_db.dart';
 import 'package:mc_app/features/sync/manage_source.dart';
 import 'package:mc_app/features/sync/remote_backend.dart';
@@ -53,6 +54,9 @@ class FakeManage implements ManageSource {
   /// Operation ids that answer 404 (server restarted) on GET.
   final lost = <String>{};
 
+  /// GETs that fail with a network error before the script goes on.
+  int networkErrors = 0;
+
   @override
   Future<v1.OperationWithResult> startOperation(String kind, Map<String, Object?> params, String? radio) async {
     started.add((kind, params));
@@ -65,6 +69,10 @@ class FakeManage implements ManageSource {
   @override
   Future<v1.OperationWithResult> operation(String id) async {
     if (lost.contains(id)) throw notFound();
+    if (networkErrors > 0) {
+      networkErrors--;
+      throw httpError(502, null);
+    }
     if (cancelled.contains(id)) {
       return v1.OperationWithResult.fromJson(opJson(id, _kinds[id]!, 'cancelled'));
     }
@@ -176,6 +184,24 @@ void main() {
       await expectLater(op.result, throwsA(isA<ActionFailed>().having((e) => e.code, 'code', 'operation_lost')));
     });
 
+    test('a few failed polls (network change) do not end the follow', () async {
+      manage.script['device.time'] = [
+        (id) => opJson(id, 'device.time', 'succeeded', cancellable: false,
+            result: {'radio_time': 100, 'server_time': 90, 'offset': 10}),
+      ];
+      manage.networkErrors = 2;
+      final c = await backend.radioClock();
+      expect(c.offset, 10);
+    });
+
+    test('a cancel the server reports as OperationCancelled is "cancelled"', () async {
+      manage.script['path.trace'] = [
+        (id) => opJson(id, 'path.trace', 'cancelled', errorType: 'OperationCancelled'),
+      ];
+      final op = await backend.trace('a1');
+      await expectLater(op.result, throwsA(isA<ActionFailed>().having((e) => e.code, 'code', 'cancelled')));
+    });
+
     test('repeater status and telemetry results are parsed', () async {
       manage.script['repeater.status'] = [
         (id) => opJson(id, 'repeater.status', 'succeeded',
@@ -256,6 +282,10 @@ void main() {
       expect(ok.errors, isEmpty);
       expect(ok.params, const RadioParams(freq: 869.618, bw: 62.5, sf: 8, cr: 8));
       expect(ok.params!.label, '869.618 MHz · BW 62.5 · SF8 · CR 8');
+      // A radio that never said its power: an empty field is no error and no change.
+      final noTx = RadioParamsInput.check(l10n, freq: '869.618', bw: 62.5, sf: 8, cr: 8, tx: '');
+      expect(noTx.errors, isEmpty);
+      expect(noTx.txPower, isNull);
     });
   });
 
@@ -263,16 +293,16 @@ void main() {
     test('flags bits and the contact.flags write', () async {
       expect(const Contact(publicKey: kChat, name: 'x', type: NodeType.chat, flags: 0x0B).telemetryPermissions.location,
           isFalse);
-      final p = TelemetryPermissions.ofFlags(0x0D);
-      expect((p.base, p.location, p.environment), (false, true, true));
+      final p = TelemetryPermissions.ofFlags(0x1D);
+      expect((p.base, p.location, p.environment, p.remoteCli), (false, true, true, true));
       manage.script['contact.flags'] = [(id) => opJson(id, 'contact.flags', 'succeeded', result: {'flags': 2})];
-      await backend.setTelemetryPermissions(kChat, const TelemetryPermissions(base: true));
-      expect(manage.started.single.$2, {
-        'contact': kChat,
-        'telemetry_base': true,
-        'telemetry_location': false,
-        'telemetry_environment': false,
-      });
+      // Only the flag that changed: a second quick tap cannot undo the first.
+      await backend.setContactPermission(kChat, ContactPermission.telemetryBase, true);
+      await backend.setContactPermission(kChat, ContactPermission.telemetryLocation, true);
+      expect([for (final s in manage.started) s.$2], [
+        {'contact': kChat, 'telemetry_base': true},
+        {'contact': kChat, 'telemetry_location': true},
+      ]);
     });
   });
 
@@ -299,6 +329,9 @@ void main() {
       expect(manage.started.last.$2, {'public_key': kRep, 'save': false});
       expect(r.isAdmin, isTrue);
       expect(r.warning, 'not_saved');
+      expect(repeaterPasswordError('hasło-długie12'), 'long'); // 14 characters, 16 bytes
+      expect(repeaterPasswordError('abc '), 'blank');
+      expect(repeaterPasswordError(''), isNull);
       await backend.loginRepeater(kRep, '', save: true);
       expect(manage.started.last.$2, {'public_key': kRep, 'password': '', 'save': true});
     });
@@ -314,6 +347,19 @@ void main() {
       expect(traceHopsError(['a1b2c3']), 'size');
       expect(traceHopsError([for (var i = 0; i < 65; i++) 'a1']), 'long');
       expect(traceHopsError(['a1', 'b2']), isNull);
+    });
+
+    test('a trace to a node that forwards ends at the node; to a companion at its last repeater', () {
+      final rep = Contact(publicKey: kRep, name: 'R', type: NodeType.repeater, onDevice: true, path: 'c1d2', hashSize: 1);
+      expect(traceHopsTo(rep), ['c1', 'd2', 'ab']);
+      final direct = Contact(publicKey: kRep, name: 'R', type: NodeType.repeater, onDevice: true, path: '', hashSize: 3);
+      expect(traceHopsTo(direct), ['ab00']);
+      final wide = Contact(publicKey: kRep, name: 'R', type: NodeType.room, onDevice: true, path: 'c1c1c1', hashSize: 3);
+      expect(traceHopsTo(wide), ['c1c1', 'ab00']);
+      final chat = Contact(publicKey: kChat, name: 'C', type: NodeType.chat, onDevice: true, path: 'c1', hashSize: 1);
+      expect(traceHopsTo(chat), ['c1']);
+      expect(traceHopsTo(Contact(publicKey: kChat, name: 'C', type: NodeType.chat, onDevice: true, path: '')), isNull);
+      expect(traceHopsTo(Contact(publicKey: kRep, name: 'R', type: NodeType.repeater, onDevice: true)), isNull);
     });
 
     test('hop names: repeaters first, several matches counted', () {

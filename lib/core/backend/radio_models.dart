@@ -419,16 +419,30 @@ class RepeaterClock {
   }
 }
 
-/// Telemetry permissions of one contact (flag bits 0x02, 0x04, 0x08).
+/// A permission flag of a contact (contact.flags field names).
+enum ContactPermission {
+  telemetryBase('telemetry_base'),
+  telemetryLocation('telemetry_location'),
+  telemetryEnvironment('telemetry_environment'),
+  remoteCli('remote_cli');
+
+  const ContactPermission(this.field);
+  final String field;
+}
+
+/// What one contact may ask of our radio: telemetry (flag bits 0x02, 0x04,
+/// 0x08) and remote commands (0x10, firmware 1.18).
 class TelemetryPermissions {
-  const TelemetryPermissions({this.base = false, this.location = false, this.environment = false});
+  const TelemetryPermissions({this.base = false, this.location = false, this.environment = false, this.remoteCli = false});
   final bool base;
   final bool location;
   final bool environment;
+  final bool remoteCli;
 
   static TelemetryPermissions ofFlags(int flags) => TelemetryPermissions(
         base: flags & 0x02 != 0,
         location: flags & 0x04 != 0,
         environment: flags & 0x08 != 0,
+        remoteCli: flags & 0x10 != 0,
       );
 }

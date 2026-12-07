@@ -868,7 +868,6 @@
   },
   "telemetryMcuTemp": "MCU temperature",
   "contactTelemetry": "Telemetry",
-  "telemetryPermissions": "May ask this radio for telemetry",
   "telemetryPermissionsHint": "Counts only where the radio's telemetry setting is \"Contacts with permission\" (My radio).",
   "radioStatus": "Status",
   "statsReadAt": "Read",
@@ -1131,5 +1130,29 @@
     }
   },
   "repeaterPassword": "Password",
-  "repeaterPasswordHint": "Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone."
+  "repeaterPasswordHint": "Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone.",
+  "permissionRemoteCli": "Remote commands (CLI)",
+  "permissionRemoteCliHint": "May run command-line commands on this radio (firmware 1.18+).",
+  "permissionRemoteCliConfirm": "{name} will be able to run commands on the server's radio over the mesh, also ones that change its settings. Allow?",
+  "@permissionRemoteCliConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactPermissions": "Permissions on this radio",
+  "allow": "Allow",
+  "repeaterSessionUnknown": "Not in the server's list: the session is not known here. Log in, or just request (it answers if you are logged in).",
+  "repeaterPasswordTooLong": "At most 15 bytes (letters with accents count twice)",
+  "repeaterPasswordBlanks": "No spaces at the start or the end",
+  "traceEndsBefore": "{name} does not forward traces (a companion): the trace ends at the last repeater before it.",
+  "@traceEndsBefore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "positionInvalid": "Enter a valid latitude and longitude"
 }

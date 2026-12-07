@@ -424,7 +424,6 @@
   "telemetryChannelSelf": "Kanał {n} · sam węzeł",
   "telemetryMcuTemp": "Temperatura procesora",
   "contactTelemetry": "Telemetria",
-  "telemetryPermissions": "Może pytać to radio o telemetrię",
   "telemetryPermissionsHint": "Działa tylko tam, gdzie ustawienie telemetrii radia to \"Kontakty z uprawnieniem\" (Moje radio).",
   "radioStatus": "Stan",
   "statsReadAt": "Odczyt",
@@ -556,5 +555,15 @@
   "repeaterClockBehind": "Jego zegar spóźnia się o {d}: zsynchronizuj go w interfejsie WWW.",
   "repeaterClockAhead": "Jego zegar śpieszy się o {d}.",
   "repeaterPassword": "Hasło",
-  "repeaterPasswordHint": "Hasło administratora lub gościa, najwyżej 15 znaków. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie."
+  "repeaterPasswordHint": "Hasło administratora lub gościa, najwyżej 15 znaków. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.",
+  "permissionRemoteCli": "Zdalne polecenia (CLI)",
+  "permissionRemoteCliHint": "Może uruchamiać polecenia wiersza poleceń w tym radiu (firmware 1.18+).",
+  "permissionRemoteCliConfirm": "Kontakt {name} uzyska możliwość uruchamiania poleceń w radiu serwera przez sieć, także takich, które zmieniają jego ustawienia. Zezwolić?",
+  "contactPermissions": "Uprawnienia w tym radiu",
+  "allow": "Zezwól",
+  "repeaterSessionUnknown": "Nie ma go na liście serwera: sesja nie jest tu znana. Zaloguj się albo po prostu zapytaj (odpowie, jeśli sesja trwa).",
+  "repeaterPasswordTooLong": "Najwyżej 15 bajtów (litery z ogonkami liczą się podwójnie)",
+  "repeaterPasswordBlanks": "Bez spacji na początku i na końcu",
+  "traceEndsBefore": "{name} nie przekazuje śledzenia (companion): śledzenie kończy się na ostatnim repeaterze przed nim.",
+  "positionInvalid": "Wpisz poprawną szerokość i długość geograficzną"
 }

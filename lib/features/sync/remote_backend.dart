@@ -854,7 +854,7 @@ class RemoteBackend implements MeshBackend {
   /// Starts an operation that only waits for the mesh and hands back its
   /// follower: the result, and a cancel when the kind allows it.
   Future<MeshOp<T>> _track<T>(String kind, Map<String, Object?> params, T Function(Object?) parse,
-          {Duration limit = const Duration(seconds: 150)}) =>
+          {Duration limit = const Duration(seconds: 200)}) =>
       _write(() async {
         final started = await _m.startOperation(kind, params, _radio);
         final result = () async {
@@ -894,13 +894,9 @@ class RemoteBackend implements MeshBackend {
       _track('contact.telemetry', {'contact': publicKey}, lppOf);
 
   @override
-  Future<void> setTelemetryPermissions(String publicKey, TelemetryPermissions p) => _write(() async {
-        final op = await _m.startOperation('contact.flags', {
-          'contact': publicKey,
-          'telemetry_base': p.base,
-          'telemetry_location': p.location,
-          'telemetry_environment': p.environment,
-        }, _radio);
+  Future<void> setContactPermission(String publicKey, ContactPermission flag, bool on) => _write(() async {
+        // Only this flag: two quick taps never undo each other.
+        final op = await _m.startOperation('contact.flags', {'contact': publicKey, flag.field: on}, _radio);
         await followOperation(_m, op);
         final c = await source.contact(publicKey);
         if (c != null) await _storeContact(c);

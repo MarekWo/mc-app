@@ -1476,9 +1476,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactTelemetry => 'Telemetry';
 
   @override
-  String get telemetryPermissions => 'May ask this radio for telemetry';
-
-  @override
   String get telemetryPermissionsHint =>
       'Counts only where the radio\'s telemetry setting is \"Contacts with permission\" (My radio).';
 
@@ -1930,4 +1927,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get repeaterPasswordHint =>
       'Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone.';
+
+  @override
+  String get permissionRemoteCli => 'Remote commands (CLI)';
+
+  @override
+  String get permissionRemoteCliHint =>
+      'May run command-line commands on this radio (firmware 1.18+).';
+
+  @override
+  String permissionRemoteCliConfirm(String name) {
+    return '$name will be able to run commands on the server\'s radio over the mesh, also ones that change its settings. Allow?';
+  }
+
+  @override
+  String get contactPermissions => 'Permissions on this radio';
+
+  @override
+  String get allow => 'Allow';
+
+  @override
+  String get repeaterSessionUnknown =>
+      'Not in the server\'s list: the session is not known here. Log in, or just request (it answers if you are logged in).';
+
+  @override
+  String get repeaterPasswordTooLong =>
+      'At most 15 bytes (letters with accents count twice)';
+
+  @override
+  String get repeaterPasswordBlanks => 'No spaces at the start or the end';
+
+  @override
+  String traceEndsBefore(String name) {
+    return '$name does not forward traces (a companion): the trace ends at the last repeater before it.';
+  }
+
+  @override
+  String get positionInvalid => 'Enter a valid latitude and longitude';
 }

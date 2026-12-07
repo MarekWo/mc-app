@@ -101,9 +101,10 @@ class _OpRunnerState<T> extends State<OpRunner<T>> {
       });
     } catch (e) {
       if (!mounted) return;
+      final cancelled = e is ActionFailed && (e.code == 'cancelled' || e.code == 'OperationCancelled');
       setState(() {
         _error = e;
-        _failures++;
+        if (!cancelled) _failures++;
       });
     } finally {
       _tick?.cancel();
@@ -180,7 +181,7 @@ class _OpRunnerState<T> extends State<OpRunner<T>> {
 String opErrorText(AppLocalizations l10n, Object e) {
   if (e is ActionFailed) {
     switch (e.code) {
-      case 'cancelled':
+      case 'cancelled' || 'OperationCancelled':
         return l10n.opCancelled;
       case 'RadioTimeout' || 'radio_timeout' || 'operation_timeout':
         return l10n.opNoReply;

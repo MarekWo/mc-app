@@ -1482,9 +1482,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get contactTelemetry => 'Telemetria';
 
   @override
-  String get telemetryPermissions => 'Może pytać to radio o telemetrię';
-
-  @override
   String get telemetryPermissionsHint =>
       'Działa tylko tam, gdzie ustawienie telemetrii radia to \"Kontakty z uprawnieniem\" (Moje radio).';
 
@@ -1935,4 +1932,42 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get repeaterPasswordHint =>
       'Hasło administratora lub gościa, najwyżej 15 znaków. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.';
+
+  @override
+  String get permissionRemoteCli => 'Zdalne polecenia (CLI)';
+
+  @override
+  String get permissionRemoteCliHint =>
+      'Może uruchamiać polecenia wiersza poleceń w tym radiu (firmware 1.18+).';
+
+  @override
+  String permissionRemoteCliConfirm(String name) {
+    return 'Kontakt $name uzyska możliwość uruchamiania poleceń w radiu serwera przez sieć, także takich, które zmieniają jego ustawienia. Zezwolić?';
+  }
+
+  @override
+  String get contactPermissions => 'Uprawnienia w tym radiu';
+
+  @override
+  String get allow => 'Zezwól';
+
+  @override
+  String get repeaterSessionUnknown =>
+      'Nie ma go na liście serwera: sesja nie jest tu znana. Zaloguj się albo po prostu zapytaj (odpowie, jeśli sesja trwa).';
+
+  @override
+  String get repeaterPasswordTooLong =>
+      'Najwyżej 15 bajtów (litery z ogonkami liczą się podwójnie)';
+
+  @override
+  String get repeaterPasswordBlanks => 'Bez spacji na początku i na końcu';
+
+  @override
+  String traceEndsBefore(String name) {
+    return '$name nie przekazuje śledzenia (companion): śledzenie kończy się na ostatnim repeaterze przed nim.';
+  }
+
+  @override
+  String get positionInvalid =>
+      'Wpisz poprawną szerokość i długość geograficzną';
 }

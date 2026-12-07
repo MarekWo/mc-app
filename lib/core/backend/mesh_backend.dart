@@ -442,7 +442,8 @@ abstract interface class MeshBackend {
   /// One-hop trace to a direct neighbour.
   Future<MeshOp<PingResult>> ping(String publicKey);
   Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey);
-  Future<void> setTelemetryPermissions(String publicKey, TelemetryPermissions p);
+  /// Sets one permission flag of a contact on the radio.
+  Future<void> setContactPermission(String publicKey, ContactPermission flag, bool on);
 
   /// The server's "My Repeaters" list plus repeaters and rooms on the radio.
   Future<List<RepeaterInfo>> repeaters();

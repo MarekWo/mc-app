@@ -197,12 +197,14 @@ class _MapPageState extends ConsumerState<MapPage> {
                     showPingSheet(context, ref, widget.serverId, c);
                   },
                 ),
-                if (c.pathLabel?.isNotEmpty ?? false)
+                if (traceHopsTo(c) != null)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.route),
                     label: Text(l10n.traceTitle),
-                    onPressed: () => open(
-                        s, TracePage(serverId: widget.serverId, initialPath: c.pathLabel!, target: c.name)),
+                    onPressed: () {
+                      Navigator.pop(s);
+                      openTraceTo(context, widget.serverId, c);
+                    },
                   ),
                 if (c.type == NodeType.repeater)
                   OutlinedButton.icon(

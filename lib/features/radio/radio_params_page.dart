@@ -32,9 +32,10 @@ class RadioParamsInput {
     if (f == null || !f.isFinite || f < RadioLimitsFw.freqMin || f > RadioLimitsFw.freqMax) {
       errors['freq'] = l10n.paramsFreqInvalid(RadioLimitsFw.freqMin.toInt(), RadioLimitsFw.freqMax.toInt());
     }
-    final t = int.tryParse(tx.trim());
+    // Empty: not changed (a radio that never said its power).
+    final t = tx.trim().isEmpty ? null : int.tryParse(tx.trim());
     final hi = maxTx ?? 30;
-    if (t == null || t < RadioLimitsFw.txMin || t > hi) {
+    if (tx.trim().isNotEmpty && (t == null || t < RadioLimitsFw.txMin || t > hi)) {
       errors['tx'] = l10n.paramsTxInvalid(RadioLimitsFw.txMin, hi);
     }
     return RadioParamsInput(
@@ -54,6 +55,10 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
   late final _tx = TextEditingController(text: widget.current.txPower?.toString() ?? '');
   RadioPreset? _preset;
   bool _busy = false;
+
+  /// The user changed a LoRa field: only then are they sent (a value the
+  /// lists do not have is never "fixed" behind the user's back).
+  bool _paramsTouched = false;
 
   static double _nearestBw(double v) =>
       radioBandwidths.reduce((a, b) => (a - v).abs() <= (b - v).abs() ? a : b);
@@ -76,8 +81,8 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
       return;
     }
     final newParams = input.params!;
-    final paramsChanged = newParams != _was;
-    final txChanged = input.txPower != widget.current.txPower;
+    final paramsChanged = _paramsTouched && newParams != _was;
+    final txChanged = input.txPower != null && input.txPower != widget.current.txPower;
     if (!paramsChanged && !txChanged) {
       Navigator.pop(context, false);
       return;
@@ -174,6 +179,7 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
             if (p == null) return;
             setState(() {
               _preset = p;
+              _paramsTouched = true;
               _freq.text = trimNum(p.params.freq, 3);
               _bw = p.params.bw;
               _sf = p.params.sf;
@@ -186,7 +192,10 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
           controller: _freq,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: l10n.paramsFreq, suffixText: 'MHz', errorText: input.errors['freq']),
-          onChanged: (_) => setState(() => _preset = null),
+          onChanged: (_) => setState(() {
+            _preset = null;
+            _paramsTouched = true;
+          }),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<double>(
@@ -196,6 +205,7 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
           onChanged: (v) => setState(() {
             _bw = v ?? _bw;
             _preset = null;
+            _paramsTouched = true;
           }),
         ),
         const SizedBox(height: 12),
@@ -211,6 +221,7 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
               onChanged: (v) => setState(() {
                 _sf = v ?? _sf;
                 _preset = null;
+            _paramsTouched = true;
               }),
             ),
           ),
@@ -226,6 +237,7 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
               onChanged: (v) => setState(() {
                 _cr = v ?? _cr;
                 _preset = null;
+            _paramsTouched = true;
               }),
             ),
           ),

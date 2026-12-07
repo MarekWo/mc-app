@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // Repeaters (baseline section 8, the 1.0 part): list, login, status,
 // telemetry, clock, logout. Everything else (settings, regions, neighbours,
 // command line, passwords) opens the server's web UI on that repeater.
@@ -109,6 +111,9 @@ class RepeaterPage extends ConsumerStatefulWidget {
 class _RepeaterPageState extends ConsumerState<RepeaterPage> {
   bool _loggingIn = false;
   RepeaterLogin? _login;
+
+  /// Logged out on this page (the server's list may not have the node).
+  bool _loggedOut = false;
   Object? _loginError;
   int _loginFailures = 0;
 
@@ -130,12 +135,15 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
       _loggingIn = true;
       _loginError = null;
     });
+    // The login can take a minute: the page may be gone by then.
+    final container = ProviderScope.containerOf(context);
     try {
       final b = await _backend();
       final res = await b.loginRepeater(widget.publicKey, input.$1, save: input.$2);
       if (!mounted) return;
       setState(() {
         _login = res;
+        _loggedOut = false;
         _loginFailures = 0;
       });
     } catch (e) {
@@ -146,7 +154,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
       });
     } finally {
       if (mounted) setState(() => _loggingIn = false);
-      ref.invalidate(repeatersProvider(_id));
+      container.invalidate(repeatersProvider(_id));
     }
   }
 
@@ -154,11 +162,17 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final l10n = AppLocalizations.of(context);
     if (!await confirm(context, l10n.logoutTitle(widget.name), l10n.repeaterLogoutBody, l10n.logout)) return;
     if (!mounted) return;
+    final container = ProviderScope.containerOf(context);
     final b = await _backend();
     if (!mounted) return;
-    await runAction(context, () => b.logoutRepeater(widget.publicKey), done: l10n.loggedOut);
-    setState(() => _login = null);
-    ref.invalidate(repeatersProvider(_id));
+    final ok = await runAction(context, () => b.logoutRepeater(widget.publicKey), done: l10n.loggedOut);
+    container.invalidate(repeatersProvider(_id));
+    if (ok && mounted) {
+      setState(() {
+        _login = null;
+        _loggedOut = true;
+      });
+    }
   }
 
   Future<void> _webUi() async {
@@ -175,7 +189,10 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final r = _info(list.value);
     final owner = ref.watch(roleProvider(_id)).value == DeviceRole.owner;
     final contact = ref.watch(contactProvider((_id, widget.publicKey))).value;
-    final loggedIn = r?.loggedIn ?? false;
+    // The server lists sessions of saved repeaters only; for the others
+    // this page knows what it did itself.
+    final known = r?.listed ?? false;
+    final loggedIn = known ? r!.loggedIn : (_login != null && !_loggedOut);
     final locale = Localizations.localeOf(context).toLanguageTag();
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
@@ -202,7 +219,9 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
         ),
         header(l10n.repeaterSession),
         ListTile(
-          title: Text(r == null ? '…' : repeaterSessionText(l10n, r)),
+          title: Text(known
+              ? repeaterSessionText(l10n, r!)
+              : (_login != null && !_loggedOut ? l10n.repeaterLoggedIn(_login!.isAdmin ? l10n.roleAdmin : l10n.roleGuest) : l10n.repeaterSessionUnknown)),
           subtitle: r?.lastLoginAt == null
               ? null
               : Text(l10n.repeaterLastLogin(
@@ -263,7 +282,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           child: OpRunner<RepeaterStatus>(
             actionLabel: l10n.repeaterRequestStatus,
             icon: Icons.monitor_heart_outlined,
-            enabled: owner && loggedIn,
+            enabled: owner && (loggedIn || !known),
             disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
             start: () async => (await _backend()).repeaterStatus(widget.publicKey),
             resultBuilder: (context, s) => RepeaterStatusView(status: s),
@@ -275,7 +294,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           child: OpRunner<List<LppValue>>(
             actionLabel: l10n.telemetryRequest,
             icon: Icons.sensors,
-            enabled: owner && loggedIn,
+            enabled: owner && (loggedIn || !known),
             disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
             start: () async => (await _backend()).repeaterTelemetry(widget.publicKey),
             resultBuilder: (context, v) => LppView(values: v),
@@ -287,7 +306,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           child: OpRunner<RepeaterClock>(
             actionLabel: l10n.clockRead,
             icon: Icons.schedule,
-            enabled: owner && loggedIn,
+            enabled: owner && (loggedIn || !known),
             disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
             start: () async => (await _backend()).repeaterClock(widget.publicKey),
             resultBuilder: (context, c) {
@@ -323,15 +342,11 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
                 label: Text(l10n.pingStart),
                 onPressed: owner ? () => showPingSheet(context, ref, _id, contact) : null,
               ),
-            if (contact?.pathLabel?.isNotEmpty ?? false)
+            if (contact != null && traceHopsTo(contact) != null)
               OutlinedButton.icon(
                 icon: const Icon(Icons.route),
                 label: Text(l10n.traceTitle),
-                onPressed: owner
-                    ? () => Navigator.of(context).push(MaterialPageRoute<void>(
-                          builder: (_) => TracePage(serverId: _id, initialPath: contact!.pathLabel!, target: contact.name),
-                        ))
-                    : null,
+                onPressed: owner ? () => openTraceTo(context, _id, contact) : null,
               ),
           ]),
         ),
@@ -361,7 +376,9 @@ Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10
   final go = await showDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
-      builder: (c, set) => AlertDialog(
+      builder: (c, set) {
+        final err = useSaved ? null : repeaterPasswordError(pass.text);
+        return AlertDialog(
         title: Text(l10n.loginTitle(name)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -379,8 +396,14 @@ Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10
                 autofocus: true,
                 autocorrect: false,
                 enableSuggestions: false,
-                maxLength: 15,
+                onChanged: (_) => set(() {}),
                 decoration: InputDecoration(
+                  counterText: '${utf8.encode(pass.text).length} / 15',
+                  errorText: switch (err) {
+                    'long' => l10n.repeaterPasswordTooLong,
+                    'blank' => l10n.repeaterPasswordBlanks,
+                    _ => null,
+                  },
                   labelText: l10n.repeaterPassword,
                   helperText: l10n.repeaterPasswordHint,
                   helperMaxLines: 3,
@@ -393,23 +416,36 @@ Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.savePasswordOnServer),
-                value: save,
-                onChanged: (v) => set(() => save = v ?? false),
+                value: save && pass.text.isNotEmpty,
+                // The server keeps no empty password.
+                onChanged: pass.text.isEmpty ? null : (v) => set(() => save = v ?? false),
               ),
             ],
           ]),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l10n.login)),
+          FilledButton(
+            onPressed: err == 'long' || err == 'blank' ? null : () => Navigator.pop(c, true),
+            child: Text(l10n.login),
+          ),
         ],
-      ),
+      );
+      },
     ),
   );
   final password = useSaved ? null : pass.text;
   disposeLater(pass);
   if (go != true) return null;
-  return (password, save && !useSaved);
+  return (password, save && !useSaved && (password?.isNotEmpty ?? false));
+}
+
+/// What the server refuses in a repeater password (check_password): more
+/// than 15 UTF-8 bytes (the firmware keeps no more), blanks around it.
+String? repeaterPasswordError(String p) {
+  if (utf8.encode(p).length > 15) return 'long';
+  if (p != p.trim()) return 'blank';
+  return null;
 }
 
 class RepeaterStatusView extends StatelessWidget {
