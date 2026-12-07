@@ -153,6 +153,7 @@ Map<String, dynamic> _$DemoDeviceIssuedToJson(DemoDeviceIssued instance) =>
     };
 
 const _$DemoDeviceIssuedRoleEnumEnumMap = {
+  DemoDeviceIssuedRoleEnum.owner: 'owner',
   DemoDeviceIssuedRoleEnum.viewer: 'viewer',
   DemoDeviceIssuedRoleEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
 };

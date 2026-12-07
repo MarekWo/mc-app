@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Repository | MarekWo/mc-webui, branch `v3` |
-| Server commit pinned | see the mc-app commit that changed this file (api_revision 6) |
+| Server commit pinned | `88aedef` (api_revision 6) |
 | Last commit that changed the file | revision 6: `POST /api/v1/auth/demo-device` (feature `auth.demo_device`), `paired_via: demo` |
 | File | `docs/v3/openapi-v1.json` |
-| sha256 | `1703201c073014b8cc6e2c21cbf250660631177815eadd39379301dacbf754d1` |
+| sha256 | `aed9d4ff8ca5ed821f52f2686181686a8af5bfeddc3c928edb83c055ca713c7e` |
 | Generator | openapi-generator-cli v7.28.0 (Docker image `openapitools/openapi-generator-cli:v7.28.0`), generator `dart-dio`, `serializationLibrary=json_serializable`, `enumUnknownDefaultCase=true` (no enum name mappings since revision 3) |
 
 The client jumped from revision 3 to 6 at once. Revision 4 made `Message.sender_prefix` and

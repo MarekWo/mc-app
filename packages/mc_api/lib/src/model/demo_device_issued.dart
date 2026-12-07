@@ -68,6 +68,7 @@ class DemoDeviceIssued {
 
 
 
+      /// Always viewer
   @JsonKey(
     
     name: r'role',
@@ -123,7 +124,10 @@ class DemoDeviceIssued {
 
 }
 
+/// Always viewer
 enum DemoDeviceIssuedRoleEnum {
+@JsonValue(r'owner')
+owner(r'owner'),
 @JsonValue(r'viewer')
 viewer(r'viewer'),
 @JsonValue(r'unknown_default_open_api')
