@@ -21,6 +21,7 @@
   h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 4px; }
   h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
   h3 { font-size: 1.08rem; margin: 24px 0 8px; }
+  h4 { font-size: 1rem; margin: 18px 0 6px; }
   p, li { max-width: 72ch; }
   a { color: var(--accent); }
   .lead { color: var(--muted); margin: 0 0 24px; }
@@ -110,6 +111,14 @@
 </div>
 
 <h2 id="kto">2. Kto może testować</h2>
+<p>Są dwie drogi:</p>
+<ul>
+  <li><strong>Bez własnego serwera: publiczne demo.</strong> W aplikacji dotykasz <span class="ui">Wypróbuj demo</span>
+    i od razu jesteś na publicznym serwerze demo jako gość (szczegóły w <a href="#parowanie">kroku 3</a>).
+    Pomijasz krok 1. Dobre na pierwsze spojrzenie, ale z ograniczeniami (patrz niżej).</li>
+  <li><strong>Z własnym serwerem v3:</strong> pełne możliwości, Twoje radio i Twoje dane (kroki 1-4).</li>
+</ul>
+<p>Potrzebujesz (pierwszy punkt tylko przy własnym serwerze):</p>
 <ul>
   <li>Masz własny serwer mc-webui (Docker, instalacja z <code>git</code>) i <strong>zgadzasz się przejść na wersję v3</strong> (3.0.0-dev). Aplikacja nie działa natywnie z wersjami 2.x, także z gałęzią <code>dev</code>.</li>
   <li>Masz telefon z Androidem 7 lub nowszym. Usługi Google nie są potrzebne do działania aplikacji (tylko Sklep Play do instalacji).</li>
@@ -121,6 +130,10 @@
 </div>
 
 <h2 id="serwer">3. Krok 1: serwer mc-webui w wersji v3</h2>
+
+<div class="note">
+  <strong>Testujesz tylko na demo?</strong> Ten krok Cię nie dotyczy: przejdź do <a href="#play">kroku 2</a>.
+</div>
 
 <div class="warn">
   <strong>Uwaga: to duża aktualizacja bazy danych, w jedną stronę.</strong> Wersja 3.0 nie jest jeszcze wydana.
@@ -194,14 +207,38 @@ git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker 
 </div>
 
 <h2 id="parowanie">5. Krok 3: parowanie telefonu z serwerem</h2>
+
+<h3>Bez własnego serwera: Wypróbuj demo</h3>
+<ol class="steps">
+  <li>Otwórz mc-app i dotknij <span class="ui">Dodaj serwer</span>. Na górze ekranu jest karta
+    <span class="ui">Nie masz własnego serwera?</span> z przyciskiem <span class="ui">Wypróbuj demo</span>.
+    Karta pokazuje się tylko wtedy, gdy serwer demo działa i przyjmuje gości.</li>
+  <li>Dotknij <span class="ui">Wypróbuj demo</span>. Bez kodu i bez hasła: telefon dostaje własny dostęp gościa.
+    Na liście serwerów demo ma dopisek <span class="ui">demo · widz</span>.</li>
+</ol>
+<div class="warn">
+  <strong>Ograniczenia demo:</strong>
+  <ul>
+    <li>Jesteś gościem (rola <em>widz</em>): czytasz kanały i rozmowy i piszesz na kanałach, ale nie zmieniasz ustawień
+      radia, kontaktów ani kanałów, nie logujesz się do repeaterów i pokoi. Takich przycisków aplikacja Ci nie pokaże.</li>
+    <li>To <strong>jedno, wspólne radio</strong> w publicznej sieci MeshCore. To, co napiszesz, widzą wszyscy w zasięgu
+      i wszyscy inni testerzy demo.</li>
+    <li>Znaczniki przeczytania są <strong>wspólne dla wszystkich gości demo</strong>: gdy ktoś inny przeczyta
+      rozmowę, u Ciebie też może zniknąć licznik nieprzeczytanych.</li>
+    <li>Dostęp wygasa po 14 dniach nieużywania (albo gdy demo zostanie wyczyszczone). Wtedy aplikacja pokaże, że
+      dostęp odebrano: dotknij serwera na liście i <span class="ui">Dołącz do demo ponownie</span>.</li>
+  </ul>
+</div>
+
+<h3>Z własnym serwerem</h3>
 <p>Telefon nie zna Twojego hasła właściciela. Dostaje własny klucz dostępu, który możesz w każdej chwili odwołać.</p>
-<h3>Na serwerze (w przeglądarce, np. na komputerze)</h3>
+<h4>Na serwerze (w przeglądarce, np. na komputerze)</h4>
 <ol class="steps">
   <li>Zaloguj się do mc-webui hasłem właściciela.</li>
   <li><span class="ui">Menu → Urządzenia → Sparuj urządzenie</span>.</li>
   <li>Wpisz nazwę (np. „Telefon Ani”), wybierz rolę <span class="ui">Właściciel (pełny dostęp)</span> i dotknij <span class="ui">Utwórz kod</span>. Pojawi się kod QR i kod do wpisania. Działa jeden raz i wygasa po kilku minutach.</li>
 </ol>
-<h3>W aplikacji</h3>
+<h4>W aplikacji</h4>
 <ol class="steps">
   <li>Otwórz mc-app i dotknij <span class="ui">Dodaj serwer</span>.</li>
   <li>Dotknij <span class="ui">Skanuj kod QR</span> i zeskanuj kod z ekranu komputera. Adres i kod uzupełnią się same. Bez skanera: wpisz <span class="ui">Adres serwera</span> i <span class="ui">Kod parowania</span> ręcznie.</li>
@@ -242,7 +279,11 @@ git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker 
 <h3>Zapomniałem hasła właściciela.</h3>
 <pre><code>docker exec -it mc-webui python -m app.auth reset-password</code></pre>
 <h3>Czy aplikacja wysyła gdzieś moje dane?</h3>
-<p>Nie. Łączy się tylko z Twoim serwerem. Wyjątek: kafelki mapy pobierane z OpenStreetMap (bez danych o kontaktach) przy otwartej mapie.</p>
+<p>Nie. Łączy się tylko z Twoim serwerem. Wyjątki: kafelki mapy pobierane z OpenStreetMap (bez danych o kontaktach) przy otwartej mapie
+oraz serwer demo: ekran <span class="ui">Dodaj serwer</span> pyta go, czy przyjmuje gości, a po dotknięciu
+<span class="ui">Wypróbuj demo</span> dostaje nazwę urządzenia z pola <span class="ui">Nazwa urządzenia</span>.</p>
+<h3>Czy mogę mieć jednocześnie demo i własny serwer?</h3>
+<p>Tak. To dwa osobne wpisy na liście serwerów; przełączasz się między nimi na liście.</p>
 <h3>Kod źródłowy?</h3>
 <p>Otwarty, licencja MIT: <a href="https://github.com/MarekWo/mc-app">github.com/MarekWo/mc-app</a>.</p>
 
