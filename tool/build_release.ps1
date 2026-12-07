@@ -38,6 +38,11 @@ if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
     else { throw 'flutter is not on PATH: add <flutter SDK>\bin to Path' }
 }
 try {
+    # Resolve packages in this shell first: .dart_tool/package_config.json may come from
+    # a shell with another view of %LOCALAPPDATA% (the Claude app redirects its children
+    # to its own package folder), and then names a pub cache this shell cannot see.
+    flutter pub get
+    if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed' }
     flutter build appbundle --flavor prod --release
     if ($LASTEXITCODE -ne 0) {
         # Flutter 3.50 on Windows can fail its own "debug symbols stripped" check
