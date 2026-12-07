@@ -200,9 +200,8 @@ class _TracePageState extends ConsumerState<TracePage> {
             icon: const Icon(Icons.map_outlined),
             label: Text(l10n.hopAddMap),
             onPressed: () async {
-              final own = ref.read(ownRadioProvider(widget.serverId)).value;
               final c = await Navigator.of(context).push<Contact>(MaterialPageRoute(
-                builder: (_) => RepeaterMapPicker(all: contacts, own: own),
+                builder: (_) => RepeaterMapPicker(serverId: widget.serverId, all: contacts),
               ));
               _addHop(c);
             },

@@ -1,13 +1,18 @@
 // Picking trace hops among the repeaters the app knows (on the radio and in
 // the server's cache): by a piece of the name or the key, or on a map.
+import 'dart:math' as math;
+
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../../app_providers.dart';
 import '../common/ui_helpers.dart';
+import '../map/clusters.dart';
 import '../map/map_page.dart' show osmTileUrl, tileUserAgent;
 
 /// Repeaters whose name contains [query] (any case) or whose key contains
@@ -103,19 +108,22 @@ class _RepeaterSearchState extends State<_RepeaterSearch> {
   }
 }
 
-/// Repeaters with a position on a map; a tap on one returns it.
-class RepeaterMapPicker extends StatefulWidget {
-  const RepeaterMapPicker({super.key, required this.all, this.own});
+/// Repeaters with a position on a map, opened around the own radio; a tap
+/// on one returns it. Grouped like the contact map; names only up close.
+class RepeaterMapPicker extends ConsumerStatefulWidget {
+  const RepeaterMapPicker({super.key, required this.serverId, required this.all});
+  final String serverId;
   final List<Contact> all;
-  final OwnRadio? own;
 
   @override
-  State<RepeaterMapPicker> createState() => _RepeaterMapPickerState();
+  ConsumerState<RepeaterMapPicker> createState() => _RepeaterMapPickerState();
 }
 
-class _RepeaterMapPickerState extends State<RepeaterMapPicker> {
+class _RepeaterMapPickerState extends ConsumerState<RepeaterMapPicker> {
   final _map = MapController();
   late final TileProvider _tiles = NetworkTileProvider(headers: {'User-Agent': tileUserAgent()});
+  late final List<Contact> _reps = [for (final c in filterRepeaters(widget.all, '')) if (c.hasPosition) c];
+  double _zoom = 11;
 
   @override
   void dispose() {
@@ -127,47 +135,53 @@ class _RepeaterMapPickerState extends State<RepeaterMapPicker> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final reps = [for (final c in filterRepeaters(widget.all, '')) if (c.hasPosition) c];
-    final own = widget.own;
-    final start = startCameraFor(reps, own);
+    final ownAsync = ref.watch(ownRadioProvider(widget.serverId));
+    // The start view needs the own position: wait for it (cached, quick).
+    if (ownAsync.isLoading && !ownAsync.hasValue) {
+      return Scaffold(appBar: AppBar(title: Text(l10n.hopPickOnMap)), body: const Center(child: CircularProgressIndicator()));
+    }
+    final own = ownAsync.value;
+    final home = own != null && own.hasPosition ? LatLng(own.lat!, own.lon!) : null;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.hopPickOnMap)),
       body: Stack(children: [
         FlutterMap(
           mapController: _map,
           options: MapOptions(
-            initialCenter: own != null && own.hasPosition ? LatLng(own.lat!, own.lon!) : const LatLng(52.0, 19.0),
-            initialZoom: 10,
-            initialCameraFit: start,
+            initialCenter: home ?? const LatLng(52.0, 19.0),
+            initialZoom: home == null ? 6 : 11,
+            initialCameraFit: home == null ? startCameraFor(_reps, null) : null,
             minZoom: 2,
+            onPositionChanged: (camera, _) {
+              if (camera.zoom.floor() != _zoom.floor()) setState(() => _zoom = camera.zoom);
+            },
           ),
           children: [
             TileLayer(urlTemplate: osmTileUrl, userAgentPackageName: 'it.wojtaszek.mcapp', tileProvider: _tiles),
             MarkerLayer(markers: [
-              if (own != null && own.hasPosition)
-                Marker(
-                  point: LatLng(own.lat!, own.lon!),
-                  width: 28,
-                  height: 28,
-                  child: Icon(Icons.home, color: scheme.error),
-                ),
-              for (final c in reps)
-                Marker(
-                  point: LatLng(c.lat!, c.lon!),
-                  width: 120,
-                  height: 48,
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(context, c),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.cell_tower, color: c.onDevice ? Colors.deepPurple : Colors.grey.shade700, size: 26),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        color: scheme.surface.withValues(alpha: 0.8),
-                        child: Text(c.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
+              if (home != null)
+                Marker(point: home, width: 28, height: 28, child: Icon(Icons.home, color: scheme.error)),
+              for (final cl in clusterPoints<Contact>(_reps, (c) => LatLng(c.lat!, c.lon!), zoom: _zoom))
+                if (cl.items.length == 1 || _zoom >= 15)
+                  for (final c in cl.items) _marker(c, scheme)
+                else
+                  Marker(
+                    point: cl.center,
+                    width: 40,
+                    height: 40,
+                    child: GestureDetector(
+                      onTap: () => _map.move(cl.center, math.min(_zoom + 2, 18)),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.deepPurple.withValues(alpha: 0.85),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text('${cl.items.length}', style: const TextStyle(color: Colors.white)),
                       ),
-                    ]),
+                    ),
                   ),
-                ),
             ]),
             SimpleAttributionLayer.singleLink(
               alignment: Alignment.bottomLeft,
@@ -186,6 +200,27 @@ class _RepeaterMapPickerState extends State<RepeaterMapPicker> {
           ),
         ),
       ]),
+    );
+  }
+
+  Marker _marker(Contact c, ColorScheme scheme) {
+    final label = _zoom >= 12;
+    return Marker(
+      point: LatLng(c.lat!, c.lon!),
+      width: label ? 120 : 32,
+      height: label ? 48 : 32,
+      child: GestureDetector(
+        onTap: () => Navigator.pop(context, c),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.cell_tower, color: c.onDevice ? Colors.deepPurple : Colors.grey.shade700, size: 26),
+          if (label)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              color: scheme.surface.withValues(alpha: 0.8),
+              child: Text(c.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
+            ),
+        ]),
+      ),
     );
   }
 }
