@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../contacts/add_contact.dart' show disposeLater;
 import 'server_config.dart';
 
 /// Asks for the name a server is shown under on this phone and saves it.
@@ -31,7 +32,7 @@ Future<void> renameServer(BuildContext context, WidgetRef ref, ServerConfig serv
       ],
     ),
   );
-  WidgetsBinding.instance.addPostFrameCallback((_) => ctl.dispose());
+  disposeLater(ctl);
   if (name == null || name.trim() == server.name) return;
   await ref.read(configProvider.notifier).renameServer(server.id, name);
 }

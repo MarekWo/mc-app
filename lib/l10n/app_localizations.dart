@@ -3593,7 +3593,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverNameHelper.
   ///
   /// In en, this message translates to:
-  /// **'Shown on this phone only. Leave it empty for the default.'**
+  /// **'Shown on this phone only. Leave it empty for the name from the address.'**
   String get serverNameHelper;
 
   /// No description provided for @jumpToLatest.

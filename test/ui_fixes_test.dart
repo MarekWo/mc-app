@@ -1,6 +1,7 @@
 // beta.9 feedback: server names, the "newest messages" button, the repeater
 // count in own bubbles, the theme selector on a narrow phone.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +12,11 @@ import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/features/conversations/chat_bubble.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
+import 'package:mc_app/core/storage/config_store.dart';
+import 'package:mc_app/core/storage/secret_store.dart';
 import 'package:mc_app/features/servers/server_config.dart';
+import 'package:mc_app/features/servers/servers_page.dart';
+import 'package:mc_app/features/servers/wrapper_import.dart';
 import 'package:mc_app/features/settings/settings_page.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
 
@@ -45,6 +50,16 @@ Widget app(Widget home, {List overrides = const [], Locale locale = const Locale
       ),
     );
 
+/// File I/O completes only in the real zone: alternate real time and frames
+/// until [done].
+Future<void> settleIo(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('server names', () {
     test('the generic name gives way to the host', () {
@@ -65,6 +80,65 @@ void main() {
       expect(load('Home').name, 'Home');
       expect(load('Home').toJson()['name'], 'Home');
     });
+  });
+
+  testWidgets('a server is renamed from the list; the name is saved', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('mcapp_rename');
+    addTearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows: a handle may still be open; the temp folder is cleaned later.
+      }
+    });
+    final container = ProviderContainer(overrides: [
+      appDirProvider.overrideWith((ref) async => dir),
+      secretStoreProvider.overrideWithValue(MemorySecretStore()),
+      wrapperOffersProvider.overrideWith((ref) async => const <WrapperServer>[]),
+    ]);
+    addTearDown(container.dispose);
+    await tester.runAsync(() async {
+      await container.read(configProvider.future);
+      for (final (id, url) in [('a', 'https://mc-marwoj.marwoj.net'), ('b', 'https://demo-mc-webui.marwoj.net')]) {
+        await container.read(configProvider.notifier).putServer(
+            ServerConfig(id: id, name: serverDisplayName('mc-webui', url), baseUrl: url), const ServerSecrets());
+      }
+    });
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: McApp.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const ServersPage(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('mc-marwoj'), findsOneWidget);
+    expect(find.text('demo-mc-webui'), findsOneWidget);
+
+    await tester.longPress(find.text('mc-marwoj'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename server'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '  Home  ');
+    await tester.tap(find.text('Save'));
+    await settleIo(tester, () => find.text('Home').evaluate().isNotEmpty);
+    expect(find.text('Home'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final saved = await tester.runAsync(() => ConfigStore(dir).load());
+    expect(saved!.server('a')!.name, 'Home');
+
+    // Empty: back to the name from the address.
+    await tester.tap(find.byType(PopupMenuButton<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '');
+    await tester.tap(find.text('Save'));
+    await settleIo(tester, () => find.text('mc-marwoj').evaluate().isNotEmpty);
+    expect(find.text('mc-marwoj'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1)); // disposeLater
+    await tester.pumpWidget(const SizedBox());
   });
 
   group('newest messages button', () {
@@ -175,30 +249,42 @@ void main() {
   });
 
   for (final locale in const [Locale('pl'), Locale('en')]) {
-    testWidgets('theme selector: one line per label at 320 dp (${locale.languageCode})', (tester) async {
-      tester.view.physicalSize = const Size(320 * 3, 640 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      String? picked;
-      await tester.pumpWidget(app(
-        Scaffold(
-          body: Padding(
-            padding: const EdgeInsets.all(16),
-            child: ThemeSelector(value: 'dark', onChanged: (v) => picked = v),
+    for (final scale in const [1.0, 1.3]) {
+      testWidgets('theme selector fits at 320 dp (${locale.languageCode}, text x$scale)', (tester) async {
+        tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+        tester.view.devicePixelRatio = 3;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        String? picked;
+        await tester.pumpWidget(app(
+          Scaffold(
+            body: ListView(children: [
+              ListTile(
+                leading: const Icon(Icons.brightness_6),
+                title: const Text('Theme'),
+                trailing: ThemeSelector(value: 'system', onChanged: (v) => picked = v),
+              ),
+            ]),
           ),
-        ),
-        locale: locale,
-      ));
-      await tester.pumpAndSettle();
-      final l10n = AppLocalizations.of(tester.element(find.byType(ThemeSelector)));
-      for (final label in [l10n.themeSystem, l10n.themeLight, l10n.themeDark]) {
-        final para = tester.renderObject<RenderParagraph>(find.text(label));
-        expect(para.didExceedMaxLines, isFalse, reason: label);
-        expect(tester.getSize(find.text(label)).height, lessThan(24), reason: label);
-      }
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.text(l10n.themeSystem));
-      expect(picked, 'system');
-    });
+          locale: locale,
+        ));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final l10n = AppLocalizations.of(tester.element(find.byType(ThemeSelector)));
+        // The chosen one on one line, unscaled, inside the screen.
+        final shown = find.text(l10n.themeSystem).hitTestable();
+        expect(tester.renderObject<RenderParagraph>(shown).didExceedMaxLines, isFalse);
+        expect(tester.getRect(shown).right, lessThanOrEqualTo(320));
+        expect(tester.getRect(shown).width, tester.getSize(shown).width);
+
+        await tester.tap(find.byType(ThemeSelector));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l10n.themeDark).last);
+        await tester.pumpAndSettle();
+        expect(picked, 'dark');
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }

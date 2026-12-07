@@ -56,7 +56,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
 
   /// Scrolled this far from the newest message: the "newest messages" button
   /// shows (the web UI's scroll-to-bottom button).
-  static const _jumpThreshold = 400.0;
+  static const _jumpThreshold = 100.0; // the web UI: 100 px
   bool _showJump = false;
 
   /// Newest message the user had at the bottom of the screen; incoming ones

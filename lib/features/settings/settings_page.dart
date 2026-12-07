@@ -100,10 +100,7 @@ class SettingsPage extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.brightness_6),
           title: Text(l10n.themeTitle),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: ThemeSelector(
+          trailing: ThemeSelector(
             value: cfg?.theme ?? 'system',
             onChanged: cfg == null ? null : (v) => ref.read(configProvider.notifier).setTheme(v),
           ),
@@ -140,9 +137,9 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
-/// System / light / dark, full width and without the check mark: in Polish
-/// "Systemowy" broke in two on a narrow phone (beta.9). A label that still
-/// does not fit shrinks rather than wraps.
+/// System / light / dark as a drop-down: the segmented buttons broke
+/// "Systemowy" in two on a narrow phone (beta.9); a menu fits any width and
+/// text size.
 class ThemeSelector extends StatelessWidget {
   const ThemeSelector({super.key, required this.value, required this.onChanged});
   final String value;
@@ -151,26 +148,26 @@ class ThemeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SegmentedButton<String>(
-      expandedInsets: EdgeInsets.zero,
-      showSelectedIcon: false,
-      segments: [
+    return DropdownButton<String>(
+      value: value,
+      underline: const SizedBox.shrink(),
+      borderRadius: BorderRadius.circular(12),
+      onChanged: onChanged == null ? null : (v) => v == null ? null : onChanged!(v),
+      items: [
         for (final (v, icon, label) in [
           ('system', Icons.brightness_auto_outlined, l10n.themeSystem),
           ('light', Icons.light_mode_outlined, l10n.themeLight),
           ('dark', Icons.dark_mode_outlined, l10n.themeDark),
         ])
-          ButtonSegment(
+          DropdownMenuItem(
             value: v,
-            icon: Icon(icon),
-            label: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(label, maxLines: 1, softWrap: false),
-            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 20),
+              const SizedBox(width: 8),
+              Text(label, maxLines: 1, softWrap: false),
+            ]),
           ),
       ],
-      selected: {value},
-      onSelectionChanged: onChanged == null ? null : (v) => onChanged!(v.first),
     );
   }
 }

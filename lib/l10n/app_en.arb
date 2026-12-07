@@ -1178,6 +1178,6 @@
   "hopPickOnMapHint": "Tap a repeater to add it as the next hop. Only repeaters with a position are shown.",
   "renameServer": "Rename server",
   "serverNameLabel": "Name",
-  "serverNameHelper": "Shown on this phone only. Leave it empty for the default.",
+  "serverNameHelper": "Shown on this phone only. Leave it empty for the name from the address.",
   "jumpToLatest": "Newest messages"
 }

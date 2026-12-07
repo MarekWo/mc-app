@@ -2027,7 +2027,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get serverNameHelper =>
-      'Widoczna tylko na tym telefonie. Puste pole przywraca domyślną.';
+      'Widoczna tylko na tym telefonie. Puste pole: nazwa z adresu serwera.';
 
   @override
   String get jumpToLatest => 'Najnowsze wiadomości';

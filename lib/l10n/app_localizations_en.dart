@@ -2021,7 +2021,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverNameHelper =>
-      'Shown on this phone only. Leave it empty for the default.';
+      'Shown on this phone only. Leave it empty for the name from the address.';
 
   @override
   String get jumpToLatest => 'Newest messages';

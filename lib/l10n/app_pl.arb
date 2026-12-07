@@ -582,6 +582,6 @@
   "hopPickOnMapHint": "Dotknij repeatera, żeby dodać go jako następny skok. Widać tylko repeatery z pozycją.",
   "renameServer": "Zmień nazwę serwera",
   "serverNameLabel": "Nazwa",
-  "serverNameHelper": "Widoczna tylko na tym telefonie. Puste pole przywraca domyślną.",
+  "serverNameHelper": "Widoczna tylko na tym telefonie. Puste pole: nazwa z adresu serwera.",
   "jumpToLatest": "Najnowsze wiadomości"
 }
