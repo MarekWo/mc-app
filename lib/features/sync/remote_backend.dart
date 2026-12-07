@@ -119,6 +119,10 @@ class RemoteBackend implements MeshBackend {
       _emit(_current.copyWith(syncing: false, clearError: true));
       // The server answers: sends left over (restart, network back) go on.
       unawaited(_outbox?.resume());
+      // Stored messages from before schema 4 get their new fields, once.
+      unawaited(_engine?.backfillMessageMeta().catchError((Object e) {
+        _log.i('backfill_failed', {'reason': describeError(e)});
+      }));
       // Contacts shown in this run but gone (resync, new radio database):
       // read them again; a failure here is no sync failure.
       final db = _db;
@@ -307,6 +311,7 @@ class RemoteBackend implements MeshBackend {
         lastText: r.lastText,
         lastSender: r.lastSender,
         lastTs: r.lastTs,
+        readTs: r.readTs,
       );
 
   static ChatMessage _message(MessageRow r) => ChatMessage(
@@ -320,7 +325,83 @@ class RemoteBackend implements MeshBackend {
         hops: r.hops,
         canResend: r.canResend,
         echoes: r.echoes,
+        snr: r.snr,
+        hashSize: r.hashSize,
+        region: r.region,
+        packetHash: r.packetHash,
+        txtType: r.txtType,
+        deliveryAttempt: r.deliveryAttempt,
+        deliveryMaxAttempts: r.deliveryMaxAttempts,
+        deliveryPath: r.deliveryPath,
+        deliveryHashSize: r.deliveryHashSize,
       );
+
+  // ------------------------------------------------------- message details
+
+  @override
+  Future<MessageDetails> messageDetails(String messageId) => _write(() async {
+        final results = await Future.wait([
+          _m.message(messageId),
+          messageId.startsWith('cm:') ? _m.echoes(messageId) : Future<v1.EchoList?>.value(null),
+        ]);
+        final m = results[0] as v1.Message;
+        final echoes = results[1] as v1.EchoList?;
+        // What the list shows is refreshed too (the echo count moves on).
+        final db = _db;
+        final row = messageRow(m);
+        if (db != null && row != null) await db.upsertMessages([row]);
+        return MessageDetails(
+          message: row == null ? chatMessageFromApi(m) : _message(_rowOf(row)),
+          echoes: [for (final e in echoes?.echoes ?? const <v1.Echo>[]) echoFromApi(e)],
+          senderTs: m.senderTs,
+          hasMore: echoes?.hasMore ?? false,
+        );
+      });
+
+  List<AnalyzerLink>? _analyzers;
+  DateTime? _analyzersAt;
+
+  @override
+  Future<List<AnalyzerLink>> analyzers() async {
+    // Changes rarely; read again after 10 minutes.
+    final at = _analyzersAt;
+    if (_analyzers != null && at != null && DateTime.now().difference(at) < const Duration(minutes: 10)) {
+      return _analyzers!;
+    }
+    return _write(() async {
+      final list = [
+        for (final a in await _m.analyzers())
+          AnalyzerLink(name: a.name, urlTemplate: a.urlTemplate, isDefault: a.isDefault),
+      ];
+      _analyzers = list;
+      _analyzersAt = DateTime.now();
+      return list;
+    });
+  }
+
+  @override
+  Future<String?> channelRegion(String conversationId) => _write(() async {
+        if (!conversationId.startsWith('c:')) return null;
+        final c = await _m.channel(conversationId.substring(2));
+        final r = c.region;
+        return (r == null || r.isEmpty) ? null : r;
+      });
+
+  @override
+  Future<void> blockSender({String? name, String? publicKey}) => _write(() async {
+        final db = _db;
+        if (publicKey != null) {
+          final c = await _m.updateContact(publicKey, v1.ContactUpdate(blocked: true), _radio);
+          await _storeContact(c);
+          if (db != null) {
+            await db.deleteBlocked({c.name, ?name}, {'d:${publicKey.toLowerCase()}'});
+          }
+        } else if (name != null) {
+          final b = await _m.blockName(name, _radio);
+          if (db != null) await deleteBlockedMessages(db, b);
+        }
+        unawaited(refresh());
+      });
 
   // ---------------------------------------------------------------- contacts
 
@@ -679,6 +760,61 @@ class RemoteBackend implements MeshBackend {
     await _db?.close();
   }
 }
+
+MessageRow _rowOf(MessagesCompanion c) => MessageRow(
+      id: c.id.value,
+      conversationId: c.conversationId.value,
+      seq: c.seq.value,
+      body: c.body.value,
+      ts: c.ts.value,
+      own: c.own.value,
+      sender: c.sender.value,
+      deliveryStatus: c.deliveryStatus.value,
+      hops: c.hops.value,
+      canResend: c.canResend.value,
+      echoes: c.echoes.value,
+      snr: c.snr.value,
+      hashSize: c.hashSize.value,
+      region: c.region.value,
+      packetHash: c.packetHash.value,
+      txtType: c.txtType.value,
+      deliveryAttempt: c.deliveryAttempt.value,
+      deliveryMaxAttempts: c.deliveryMaxAttempts.value,
+      deliveryPath: c.deliveryPath.value,
+      deliveryHashSize: c.deliveryHashSize.value,
+    );
+
+/// A message of no conversation (DM of an unknown contact) as the UI's model.
+ChatMessage chatMessageFromApi(v1.Message m) => ChatMessage(
+      id: m.id,
+      conversationId: m.conversation ?? '',
+      text: m.text,
+      ts: m.ts,
+      own: m.own,
+      sender: senderOf(m),
+      deliveryStatus: m.delivery?.status,
+      hops: m.hops,
+      canResend: m.canResend,
+      echoes: m.echoes,
+      snr: m.snr?.toDouble(),
+      hashSize: m.hashSize,
+      region: m.region,
+      packetHash: m.packetHash,
+      txtType: m.txtType,
+      deliveryAttempt: m.delivery?.attempt,
+      deliveryMaxAttempts: m.delivery?.maxAttempts,
+      deliveryPath: m.delivery?.path,
+      deliveryHashSize: m.delivery?.hashSize,
+    );
+
+EchoInfo echoFromApi(v1.Echo e) => EchoInfo(
+      path: e.path,
+      snr: e.snr?.toDouble(),
+      hops: e.hops,
+      hashSize: e.hashSize,
+      ts: e.ts,
+      sent: e.direction == v1.EchoDirectionEnum.sent,
+    );
 
 Contact contactOf(ContactRow r) => Contact(
       publicKey: r.publicKey,

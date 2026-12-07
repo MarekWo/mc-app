@@ -130,6 +130,16 @@ class $ConversationsTable extends Conversations
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _readTsMeta = const VerificationMeta('readTs');
+  @override
+  late final GeneratedColumn<int> readTs = GeneratedColumn<int>(
+    'read_ts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -143,6 +153,7 @@ class $ConversationsTable extends Conversations
     lastText,
     lastSender,
     lastTs,
+    readTs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -234,6 +245,12 @@ class $ConversationsTable extends Conversations
         lastTs.isAcceptableOrUnknown(data['last_ts']!, _lastTsMeta),
       );
     }
+    if (data.containsKey('read_ts')) {
+      context.handle(
+        _readTsMeta,
+        readTs.isAcceptableOrUnknown(data['read_ts']!, _readTsMeta),
+      );
+    }
     return context;
   }
 
@@ -287,6 +304,10 @@ class $ConversationsTable extends Conversations
         DriftSqlType.int,
         data['${effectivePrefix}last_ts'],
       ),
+      readTs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}read_ts'],
+      )!,
     );
   }
 
@@ -311,6 +332,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
   final String? lastText;
   final String? lastSender;
   final int? lastTs;
+
+  /// Read up to (unix seconds), 0 = never (schema 4).
+  final int readTs;
   const ConversationRow({
     required this.id,
     required this.kind,
@@ -323,6 +347,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     this.lastText,
     this.lastSender,
     this.lastTs,
+    required this.readTs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -346,6 +371,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     if (!nullToAbsent || lastTs != null) {
       map['last_ts'] = Variable<int>(lastTs);
     }
+    map['read_ts'] = Variable<int>(readTs);
     return map;
   }
 
@@ -370,6 +396,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       lastTs: lastTs == null && nullToAbsent
           ? const Value.absent()
           : Value(lastTs),
+      readTs: Value(readTs),
     );
   }
 
@@ -390,6 +417,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       lastText: serializer.fromJson<String?>(json['lastText']),
       lastSender: serializer.fromJson<String?>(json['lastSender']),
       lastTs: serializer.fromJson<int?>(json['lastTs']),
+      readTs: serializer.fromJson<int>(json['readTs']),
     );
   }
   @override
@@ -407,6 +435,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       'lastText': serializer.toJson<String?>(lastText),
       'lastSender': serializer.toJson<String?>(lastSender),
       'lastTs': serializer.toJson<int?>(lastTs),
+      'readTs': serializer.toJson<int>(readTs),
     };
   }
 
@@ -422,6 +451,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     Value<String?> lastText = const Value.absent(),
     Value<String?> lastSender = const Value.absent(),
     Value<int?> lastTs = const Value.absent(),
+    int? readTs,
   }) => ConversationRow(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -436,6 +466,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     lastText: lastText.present ? lastText.value : this.lastText,
     lastSender: lastSender.present ? lastSender.value : this.lastSender,
     lastTs: lastTs.present ? lastTs.value : this.lastTs,
+    readTs: readTs ?? this.readTs,
   );
   ConversationRow copyWithCompanion(ConversationsCompanion data) {
     return ConversationRow(
@@ -458,6 +489,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           ? data.lastSender.value
           : this.lastSender,
       lastTs: data.lastTs.present ? data.lastTs.value : this.lastTs,
+      readTs: data.readTs.present ? data.readTs.value : this.readTs,
     );
   }
 
@@ -474,7 +506,8 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           ..write('lastMessageId: $lastMessageId, ')
           ..write('lastText: $lastText, ')
           ..write('lastSender: $lastSender, ')
-          ..write('lastTs: $lastTs')
+          ..write('lastTs: $lastTs, ')
+          ..write('readTs: $readTs')
           ..write(')'))
         .toString();
   }
@@ -492,6 +525,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     lastText,
     lastSender,
     lastTs,
+    readTs,
   );
   @override
   bool operator ==(Object other) =>
@@ -507,7 +541,8 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           other.lastMessageId == this.lastMessageId &&
           other.lastText == this.lastText &&
           other.lastSender == this.lastSender &&
-          other.lastTs == this.lastTs);
+          other.lastTs == this.lastTs &&
+          other.readTs == this.readTs);
 }
 
 class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
@@ -522,6 +557,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
   final Value<String?> lastText;
   final Value<String?> lastSender;
   final Value<int?> lastTs;
+  final Value<int> readTs;
   final Value<int> rowid;
   const ConversationsCompanion({
     this.id = const Value.absent(),
@@ -535,6 +571,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     this.lastText = const Value.absent(),
     this.lastSender = const Value.absent(),
     this.lastTs = const Value.absent(),
+    this.readTs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ConversationsCompanion.insert({
@@ -549,6 +586,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     this.lastText = const Value.absent(),
     this.lastSender = const Value.absent(),
     this.lastTs = const Value.absent(),
+    this.readTs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        kind = Value(kind),
@@ -565,6 +603,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     Expression<String>? lastText,
     Expression<String>? lastSender,
     Expression<int>? lastTs,
+    Expression<int>? readTs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -579,6 +618,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
       if (lastText != null) 'last_text': lastText,
       if (lastSender != null) 'last_sender': lastSender,
       if (lastTs != null) 'last_ts': lastTs,
+      if (readTs != null) 'read_ts': readTs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -595,6 +635,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     Value<String?>? lastText,
     Value<String?>? lastSender,
     Value<int?>? lastTs,
+    Value<int>? readTs,
     Value<int>? rowid,
   }) {
     return ConversationsCompanion(
@@ -609,6 +650,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
       lastText: lastText ?? this.lastText,
       lastSender: lastSender ?? this.lastSender,
       lastTs: lastTs ?? this.lastTs,
+      readTs: readTs ?? this.readTs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -649,6 +691,9 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     if (lastTs.present) {
       map['last_ts'] = Variable<int>(lastTs.value);
     }
+    if (readTs.present) {
+      map['read_ts'] = Variable<int>(readTs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -669,6 +714,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
           ..write('lastText: $lastText, ')
           ..write('lastSender: $lastSender, ')
           ..write('lastTs: $lastTs, ')
+          ..write('readTs: $readTs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -794,6 +840,100 @@ class $MessagesTable extends Messages
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _snrMeta = const VerificationMeta('snr');
+  @override
+  late final GeneratedColumn<double> snr = GeneratedColumn<double>(
+    'snr',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hashSizeMeta = const VerificationMeta(
+    'hashSize',
+  );
+  @override
+  late final GeneratedColumn<int> hashSize = GeneratedColumn<int>(
+    'hash_size',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _regionMeta = const VerificationMeta('region');
+  @override
+  late final GeneratedColumn<String> region = GeneratedColumn<String>(
+    'region',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _packetHashMeta = const VerificationMeta(
+    'packetHash',
+  );
+  @override
+  late final GeneratedColumn<String> packetHash = GeneratedColumn<String>(
+    'packet_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _txtTypeMeta = const VerificationMeta(
+    'txtType',
+  );
+  @override
+  late final GeneratedColumn<int> txtType = GeneratedColumn<int>(
+    'txt_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deliveryAttemptMeta = const VerificationMeta(
+    'deliveryAttempt',
+  );
+  @override
+  late final GeneratedColumn<int> deliveryAttempt = GeneratedColumn<int>(
+    'delivery_attempt',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deliveryMaxAttemptsMeta =
+      const VerificationMeta('deliveryMaxAttempts');
+  @override
+  late final GeneratedColumn<int> deliveryMaxAttempts = GeneratedColumn<int>(
+    'delivery_max_attempts',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deliveryPathMeta = const VerificationMeta(
+    'deliveryPath',
+  );
+  @override
+  late final GeneratedColumn<String> deliveryPath = GeneratedColumn<String>(
+    'delivery_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deliveryHashSizeMeta = const VerificationMeta(
+    'deliveryHashSize',
+  );
+  @override
+  late final GeneratedColumn<int> deliveryHashSize = GeneratedColumn<int>(
+    'delivery_hash_size',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -807,6 +947,15 @@ class $MessagesTable extends Messages
     hops,
     canResend,
     echoes,
+    snr,
+    hashSize,
+    region,
+    packetHash,
+    txtType,
+    deliveryAttempt,
+    deliveryMaxAttempts,
+    deliveryPath,
+    deliveryHashSize,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -896,6 +1045,72 @@ class $MessagesTable extends Messages
         echoes.isAcceptableOrUnknown(data['echoes']!, _echoesMeta),
       );
     }
+    if (data.containsKey('snr')) {
+      context.handle(
+        _snrMeta,
+        snr.isAcceptableOrUnknown(data['snr']!, _snrMeta),
+      );
+    }
+    if (data.containsKey('hash_size')) {
+      context.handle(
+        _hashSizeMeta,
+        hashSize.isAcceptableOrUnknown(data['hash_size']!, _hashSizeMeta),
+      );
+    }
+    if (data.containsKey('region')) {
+      context.handle(
+        _regionMeta,
+        region.isAcceptableOrUnknown(data['region']!, _regionMeta),
+      );
+    }
+    if (data.containsKey('packet_hash')) {
+      context.handle(
+        _packetHashMeta,
+        packetHash.isAcceptableOrUnknown(data['packet_hash']!, _packetHashMeta),
+      );
+    }
+    if (data.containsKey('txt_type')) {
+      context.handle(
+        _txtTypeMeta,
+        txtType.isAcceptableOrUnknown(data['txt_type']!, _txtTypeMeta),
+      );
+    }
+    if (data.containsKey('delivery_attempt')) {
+      context.handle(
+        _deliveryAttemptMeta,
+        deliveryAttempt.isAcceptableOrUnknown(
+          data['delivery_attempt']!,
+          _deliveryAttemptMeta,
+        ),
+      );
+    }
+    if (data.containsKey('delivery_max_attempts')) {
+      context.handle(
+        _deliveryMaxAttemptsMeta,
+        deliveryMaxAttempts.isAcceptableOrUnknown(
+          data['delivery_max_attempts']!,
+          _deliveryMaxAttemptsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('delivery_path')) {
+      context.handle(
+        _deliveryPathMeta,
+        deliveryPath.isAcceptableOrUnknown(
+          data['delivery_path']!,
+          _deliveryPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('delivery_hash_size')) {
+      context.handle(
+        _deliveryHashSizeMeta,
+        deliveryHashSize.isAcceptableOrUnknown(
+          data['delivery_hash_size']!,
+          _deliveryHashSizeMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -949,6 +1164,42 @@ class $MessagesTable extends Messages
         DriftSqlType.int,
         data['${effectivePrefix}echoes'],
       ),
+      snr: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}snr'],
+      ),
+      hashSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hash_size'],
+      ),
+      region: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}region'],
+      ),
+      packetHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}packet_hash'],
+      ),
+      txtType: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}txt_type'],
+      ),
+      deliveryAttempt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}delivery_attempt'],
+      ),
+      deliveryMaxAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}delivery_max_attempts'],
+      ),
+      deliveryPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}delivery_path'],
+      ),
+      deliveryHashSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}delivery_hash_size'],
+      ),
     );
   }
 
@@ -977,6 +1228,22 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
 
   /// Copies heard of a channel message (schema 2).
   final int? echoes;
+  final double? snr;
+
+  /// Bytes per hop of the path, 1 to 3.
+  final int? hashSize;
+  final String? region;
+  final String? packetHash;
+
+  /// 0 plain, 2 room post, 3 a remote CLI command (shown verbatim).
+  final int? txtType;
+
+  /// Own direct messages: the attempt that was delivered, of how many, and
+  /// the route it took.
+  final int? deliveryAttempt;
+  final int? deliveryMaxAttempts;
+  final String? deliveryPath;
+  final int? deliveryHashSize;
   const MessageRow({
     required this.id,
     required this.conversationId,
@@ -989,6 +1256,15 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     this.hops,
     required this.canResend,
     this.echoes,
+    this.snr,
+    this.hashSize,
+    this.region,
+    this.packetHash,
+    this.txtType,
+    this.deliveryAttempt,
+    this.deliveryMaxAttempts,
+    this.deliveryPath,
+    this.deliveryHashSize,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1012,6 +1288,33 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     if (!nullToAbsent || echoes != null) {
       map['echoes'] = Variable<int>(echoes);
     }
+    if (!nullToAbsent || snr != null) {
+      map['snr'] = Variable<double>(snr);
+    }
+    if (!nullToAbsent || hashSize != null) {
+      map['hash_size'] = Variable<int>(hashSize);
+    }
+    if (!nullToAbsent || region != null) {
+      map['region'] = Variable<String>(region);
+    }
+    if (!nullToAbsent || packetHash != null) {
+      map['packet_hash'] = Variable<String>(packetHash);
+    }
+    if (!nullToAbsent || txtType != null) {
+      map['txt_type'] = Variable<int>(txtType);
+    }
+    if (!nullToAbsent || deliveryAttempt != null) {
+      map['delivery_attempt'] = Variable<int>(deliveryAttempt);
+    }
+    if (!nullToAbsent || deliveryMaxAttempts != null) {
+      map['delivery_max_attempts'] = Variable<int>(deliveryMaxAttempts);
+    }
+    if (!nullToAbsent || deliveryPath != null) {
+      map['delivery_path'] = Variable<String>(deliveryPath);
+    }
+    if (!nullToAbsent || deliveryHashSize != null) {
+      map['delivery_hash_size'] = Variable<int>(deliveryHashSize);
+    }
     return map;
   }
 
@@ -1034,6 +1337,31 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       echoes: echoes == null && nullToAbsent
           ? const Value.absent()
           : Value(echoes),
+      snr: snr == null && nullToAbsent ? const Value.absent() : Value(snr),
+      hashSize: hashSize == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hashSize),
+      region: region == null && nullToAbsent
+          ? const Value.absent()
+          : Value(region),
+      packetHash: packetHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(packetHash),
+      txtType: txtType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(txtType),
+      deliveryAttempt: deliveryAttempt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deliveryAttempt),
+      deliveryMaxAttempts: deliveryMaxAttempts == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deliveryMaxAttempts),
+      deliveryPath: deliveryPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deliveryPath),
+      deliveryHashSize: deliveryHashSize == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deliveryHashSize),
     );
   }
 
@@ -1054,6 +1382,17 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       hops: serializer.fromJson<int?>(json['hops']),
       canResend: serializer.fromJson<bool>(json['canResend']),
       echoes: serializer.fromJson<int?>(json['echoes']),
+      snr: serializer.fromJson<double?>(json['snr']),
+      hashSize: serializer.fromJson<int?>(json['hashSize']),
+      region: serializer.fromJson<String?>(json['region']),
+      packetHash: serializer.fromJson<String?>(json['packetHash']),
+      txtType: serializer.fromJson<int?>(json['txtType']),
+      deliveryAttempt: serializer.fromJson<int?>(json['deliveryAttempt']),
+      deliveryMaxAttempts: serializer.fromJson<int?>(
+        json['deliveryMaxAttempts'],
+      ),
+      deliveryPath: serializer.fromJson<String?>(json['deliveryPath']),
+      deliveryHashSize: serializer.fromJson<int?>(json['deliveryHashSize']),
     );
   }
   @override
@@ -1071,6 +1410,15 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       'hops': serializer.toJson<int?>(hops),
       'canResend': serializer.toJson<bool>(canResend),
       'echoes': serializer.toJson<int?>(echoes),
+      'snr': serializer.toJson<double?>(snr),
+      'hashSize': serializer.toJson<int?>(hashSize),
+      'region': serializer.toJson<String?>(region),
+      'packetHash': serializer.toJson<String?>(packetHash),
+      'txtType': serializer.toJson<int?>(txtType),
+      'deliveryAttempt': serializer.toJson<int?>(deliveryAttempt),
+      'deliveryMaxAttempts': serializer.toJson<int?>(deliveryMaxAttempts),
+      'deliveryPath': serializer.toJson<String?>(deliveryPath),
+      'deliveryHashSize': serializer.toJson<int?>(deliveryHashSize),
     };
   }
 
@@ -1086,6 +1434,15 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     Value<int?> hops = const Value.absent(),
     bool? canResend,
     Value<int?> echoes = const Value.absent(),
+    Value<double?> snr = const Value.absent(),
+    Value<int?> hashSize = const Value.absent(),
+    Value<String?> region = const Value.absent(),
+    Value<String?> packetHash = const Value.absent(),
+    Value<int?> txtType = const Value.absent(),
+    Value<int?> deliveryAttempt = const Value.absent(),
+    Value<int?> deliveryMaxAttempts = const Value.absent(),
+    Value<String?> deliveryPath = const Value.absent(),
+    Value<int?> deliveryHashSize = const Value.absent(),
   }) => MessageRow(
     id: id ?? this.id,
     conversationId: conversationId ?? this.conversationId,
@@ -1100,6 +1457,21 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     hops: hops.present ? hops.value : this.hops,
     canResend: canResend ?? this.canResend,
     echoes: echoes.present ? echoes.value : this.echoes,
+    snr: snr.present ? snr.value : this.snr,
+    hashSize: hashSize.present ? hashSize.value : this.hashSize,
+    region: region.present ? region.value : this.region,
+    packetHash: packetHash.present ? packetHash.value : this.packetHash,
+    txtType: txtType.present ? txtType.value : this.txtType,
+    deliveryAttempt: deliveryAttempt.present
+        ? deliveryAttempt.value
+        : this.deliveryAttempt,
+    deliveryMaxAttempts: deliveryMaxAttempts.present
+        ? deliveryMaxAttempts.value
+        : this.deliveryMaxAttempts,
+    deliveryPath: deliveryPath.present ? deliveryPath.value : this.deliveryPath,
+    deliveryHashSize: deliveryHashSize.present
+        ? deliveryHashSize.value
+        : this.deliveryHashSize,
   );
   MessageRow copyWithCompanion(MessagesCompanion data) {
     return MessageRow(
@@ -1118,6 +1490,25 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       hops: data.hops.present ? data.hops.value : this.hops,
       canResend: data.canResend.present ? data.canResend.value : this.canResend,
       echoes: data.echoes.present ? data.echoes.value : this.echoes,
+      snr: data.snr.present ? data.snr.value : this.snr,
+      hashSize: data.hashSize.present ? data.hashSize.value : this.hashSize,
+      region: data.region.present ? data.region.value : this.region,
+      packetHash: data.packetHash.present
+          ? data.packetHash.value
+          : this.packetHash,
+      txtType: data.txtType.present ? data.txtType.value : this.txtType,
+      deliveryAttempt: data.deliveryAttempt.present
+          ? data.deliveryAttempt.value
+          : this.deliveryAttempt,
+      deliveryMaxAttempts: data.deliveryMaxAttempts.present
+          ? data.deliveryMaxAttempts.value
+          : this.deliveryMaxAttempts,
+      deliveryPath: data.deliveryPath.present
+          ? data.deliveryPath.value
+          : this.deliveryPath,
+      deliveryHashSize: data.deliveryHashSize.present
+          ? data.deliveryHashSize.value
+          : this.deliveryHashSize,
     );
   }
 
@@ -1134,7 +1525,16 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           ..write('deliveryStatus: $deliveryStatus, ')
           ..write('hops: $hops, ')
           ..write('canResend: $canResend, ')
-          ..write('echoes: $echoes')
+          ..write('echoes: $echoes, ')
+          ..write('snr: $snr, ')
+          ..write('hashSize: $hashSize, ')
+          ..write('region: $region, ')
+          ..write('packetHash: $packetHash, ')
+          ..write('txtType: $txtType, ')
+          ..write('deliveryAttempt: $deliveryAttempt, ')
+          ..write('deliveryMaxAttempts: $deliveryMaxAttempts, ')
+          ..write('deliveryPath: $deliveryPath, ')
+          ..write('deliveryHashSize: $deliveryHashSize')
           ..write(')'))
         .toString();
   }
@@ -1152,6 +1552,15 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     hops,
     canResend,
     echoes,
+    snr,
+    hashSize,
+    region,
+    packetHash,
+    txtType,
+    deliveryAttempt,
+    deliveryMaxAttempts,
+    deliveryPath,
+    deliveryHashSize,
   );
   @override
   bool operator ==(Object other) =>
@@ -1167,7 +1576,16 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           other.deliveryStatus == this.deliveryStatus &&
           other.hops == this.hops &&
           other.canResend == this.canResend &&
-          other.echoes == this.echoes);
+          other.echoes == this.echoes &&
+          other.snr == this.snr &&
+          other.hashSize == this.hashSize &&
+          other.region == this.region &&
+          other.packetHash == this.packetHash &&
+          other.txtType == this.txtType &&
+          other.deliveryAttempt == this.deliveryAttempt &&
+          other.deliveryMaxAttempts == this.deliveryMaxAttempts &&
+          other.deliveryPath == this.deliveryPath &&
+          other.deliveryHashSize == this.deliveryHashSize);
 }
 
 class MessagesCompanion extends UpdateCompanion<MessageRow> {
@@ -1182,6 +1600,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
   final Value<int?> hops;
   final Value<bool> canResend;
   final Value<int?> echoes;
+  final Value<double?> snr;
+  final Value<int?> hashSize;
+  final Value<String?> region;
+  final Value<String?> packetHash;
+  final Value<int?> txtType;
+  final Value<int?> deliveryAttempt;
+  final Value<int?> deliveryMaxAttempts;
+  final Value<String?> deliveryPath;
+  final Value<int?> deliveryHashSize;
   final Value<int> rowid;
   const MessagesCompanion({
     this.id = const Value.absent(),
@@ -1195,6 +1622,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     this.hops = const Value.absent(),
     this.canResend = const Value.absent(),
     this.echoes = const Value.absent(),
+    this.snr = const Value.absent(),
+    this.hashSize = const Value.absent(),
+    this.region = const Value.absent(),
+    this.packetHash = const Value.absent(),
+    this.txtType = const Value.absent(),
+    this.deliveryAttempt = const Value.absent(),
+    this.deliveryMaxAttempts = const Value.absent(),
+    this.deliveryPath = const Value.absent(),
+    this.deliveryHashSize = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MessagesCompanion.insert({
@@ -1209,6 +1645,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     this.hops = const Value.absent(),
     this.canResend = const Value.absent(),
     this.echoes = const Value.absent(),
+    this.snr = const Value.absent(),
+    this.hashSize = const Value.absent(),
+    this.region = const Value.absent(),
+    this.packetHash = const Value.absent(),
+    this.txtType = const Value.absent(),
+    this.deliveryAttempt = const Value.absent(),
+    this.deliveryMaxAttempts = const Value.absent(),
+    this.deliveryPath = const Value.absent(),
+    this.deliveryHashSize = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        conversationId = Value(conversationId),
@@ -1227,6 +1672,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Expression<int>? hops,
     Expression<bool>? canResend,
     Expression<int>? echoes,
+    Expression<double>? snr,
+    Expression<int>? hashSize,
+    Expression<String>? region,
+    Expression<String>? packetHash,
+    Expression<int>? txtType,
+    Expression<int>? deliveryAttempt,
+    Expression<int>? deliveryMaxAttempts,
+    Expression<String>? deliveryPath,
+    Expression<int>? deliveryHashSize,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1241,6 +1695,16 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
       if (hops != null) 'hops': hops,
       if (canResend != null) 'can_resend': canResend,
       if (echoes != null) 'echoes': echoes,
+      if (snr != null) 'snr': snr,
+      if (hashSize != null) 'hash_size': hashSize,
+      if (region != null) 'region': region,
+      if (packetHash != null) 'packet_hash': packetHash,
+      if (txtType != null) 'txt_type': txtType,
+      if (deliveryAttempt != null) 'delivery_attempt': deliveryAttempt,
+      if (deliveryMaxAttempts != null)
+        'delivery_max_attempts': deliveryMaxAttempts,
+      if (deliveryPath != null) 'delivery_path': deliveryPath,
+      if (deliveryHashSize != null) 'delivery_hash_size': deliveryHashSize,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1257,6 +1721,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Value<int?>? hops,
     Value<bool>? canResend,
     Value<int?>? echoes,
+    Value<double?>? snr,
+    Value<int?>? hashSize,
+    Value<String?>? region,
+    Value<String?>? packetHash,
+    Value<int?>? txtType,
+    Value<int?>? deliveryAttempt,
+    Value<int?>? deliveryMaxAttempts,
+    Value<String?>? deliveryPath,
+    Value<int?>? deliveryHashSize,
     Value<int>? rowid,
   }) {
     return MessagesCompanion(
@@ -1271,6 +1744,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
       hops: hops ?? this.hops,
       canResend: canResend ?? this.canResend,
       echoes: echoes ?? this.echoes,
+      snr: snr ?? this.snr,
+      hashSize: hashSize ?? this.hashSize,
+      region: region ?? this.region,
+      packetHash: packetHash ?? this.packetHash,
+      txtType: txtType ?? this.txtType,
+      deliveryAttempt: deliveryAttempt ?? this.deliveryAttempt,
+      deliveryMaxAttempts: deliveryMaxAttempts ?? this.deliveryMaxAttempts,
+      deliveryPath: deliveryPath ?? this.deliveryPath,
+      deliveryHashSize: deliveryHashSize ?? this.deliveryHashSize,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1311,6 +1793,33 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     if (echoes.present) {
       map['echoes'] = Variable<int>(echoes.value);
     }
+    if (snr.present) {
+      map['snr'] = Variable<double>(snr.value);
+    }
+    if (hashSize.present) {
+      map['hash_size'] = Variable<int>(hashSize.value);
+    }
+    if (region.present) {
+      map['region'] = Variable<String>(region.value);
+    }
+    if (packetHash.present) {
+      map['packet_hash'] = Variable<String>(packetHash.value);
+    }
+    if (txtType.present) {
+      map['txt_type'] = Variable<int>(txtType.value);
+    }
+    if (deliveryAttempt.present) {
+      map['delivery_attempt'] = Variable<int>(deliveryAttempt.value);
+    }
+    if (deliveryMaxAttempts.present) {
+      map['delivery_max_attempts'] = Variable<int>(deliveryMaxAttempts.value);
+    }
+    if (deliveryPath.present) {
+      map['delivery_path'] = Variable<String>(deliveryPath.value);
+    }
+    if (deliveryHashSize.present) {
+      map['delivery_hash_size'] = Variable<int>(deliveryHashSize.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1331,6 +1840,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
           ..write('hops: $hops, ')
           ..write('canResend: $canResend, ')
           ..write('echoes: $echoes, ')
+          ..write('snr: $snr, ')
+          ..write('hashSize: $hashSize, ')
+          ..write('region: $region, ')
+          ..write('packetHash: $packetHash, ')
+          ..write('txtType: $txtType, ')
+          ..write('deliveryAttempt: $deliveryAttempt, ')
+          ..write('deliveryMaxAttempts: $deliveryMaxAttempts, ')
+          ..write('deliveryPath: $deliveryPath, ')
+          ..write('deliveryHashSize: $deliveryHashSize, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3121,6 +3639,7 @@ typedef $$ConversationsTableCreateCompanionBuilder =
       Value<String?> lastText,
       Value<String?> lastSender,
       Value<int?> lastTs,
+      Value<int> readTs,
       Value<int> rowid,
     });
 typedef $$ConversationsTableUpdateCompanionBuilder =
@@ -3136,6 +3655,7 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
       Value<String?> lastText,
       Value<String?> lastSender,
       Value<int?> lastTs,
+      Value<int> readTs,
       Value<int> rowid,
     });
 
@@ -3200,6 +3720,11 @@ class $$ConversationsTableFilterComposer
 
   ColumnFilters<int> get lastTs => $composableBuilder(
     column: $table.lastTs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get readTs => $composableBuilder(
+    column: $table.readTs,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3267,6 +3792,11 @@ class $$ConversationsTableOrderingComposer
     column: $table.lastTs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get readTs => $composableBuilder(
+    column: $table.readTs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ConversationsTableAnnotationComposer
@@ -3318,6 +3848,9 @@ class $$ConversationsTableAnnotationComposer
 
   GeneratedColumn<int> get lastTs =>
       $composableBuilder(column: $table.lastTs, builder: (column) => column);
+
+  GeneratedColumn<int> get readTs =>
+      $composableBuilder(column: $table.readTs, builder: (column) => column);
 }
 
 class $$ConversationsTableTableManager
@@ -3362,6 +3895,7 @@ class $$ConversationsTableTableManager
                 Value<String?> lastText = const Value.absent(),
                 Value<String?> lastSender = const Value.absent(),
                 Value<int?> lastTs = const Value.absent(),
+                Value<int> readTs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion(
                 id: id,
@@ -3375,6 +3909,7 @@ class $$ConversationsTableTableManager
                 lastText: lastText,
                 lastSender: lastSender,
                 lastTs: lastTs,
+                readTs: readTs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3390,6 +3925,7 @@ class $$ConversationsTableTableManager
                 Value<String?> lastText = const Value.absent(),
                 Value<String?> lastSender = const Value.absent(),
                 Value<int?> lastTs = const Value.absent(),
+                Value<int> readTs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion.insert(
                 id: id,
@@ -3403,6 +3939,7 @@ class $$ConversationsTableTableManager
                 lastText: lastText,
                 lastSender: lastSender,
                 lastTs: lastTs,
+                readTs: readTs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3451,6 +3988,15 @@ typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
   Value<int?> hops,
   Value<bool> canResend,
   Value<int?> echoes,
+  Value<double?> snr,
+  Value<int?> hashSize,
+  Value<String?> region,
+  Value<String?> packetHash,
+  Value<int?> txtType,
+  Value<int?> deliveryAttempt,
+  Value<int?> deliveryMaxAttempts,
+  Value<String?> deliveryPath,
+  Value<int?> deliveryHashSize,
   Value<int> rowid,
 });
 typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
@@ -3465,6 +4011,15 @@ typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
   Value<int?> hops,
   Value<bool> canResend,
   Value<int?> echoes,
+  Value<double?> snr,
+  Value<int?> hashSize,
+  Value<String?> region,
+  Value<String?> packetHash,
+  Value<int?> txtType,
+  Value<int?> deliveryAttempt,
+  Value<int?> deliveryMaxAttempts,
+  Value<String?> deliveryPath,
+  Value<int?> deliveryHashSize,
   Value<int> rowid,
 });
 
@@ -3528,6 +4083,51 @@ class $$MessagesTableFilterComposer extends Composer<_$DataDb, $MessagesTable> {
 
   ColumnFilters<int> get echoes => $composableBuilder(
     column: $table.echoes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get snr => $composableBuilder(
+    column: $table.snr,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hashSize => $composableBuilder(
+    column: $table.hashSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get region => $composableBuilder(
+    column: $table.region,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get packetHash => $composableBuilder(
+    column: $table.packetHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get txtType => $composableBuilder(
+    column: $table.txtType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deliveryAttempt => $composableBuilder(
+    column: $table.deliveryAttempt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deliveryMaxAttempts => $composableBuilder(
+    column: $table.deliveryMaxAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deliveryPath => $composableBuilder(
+    column: $table.deliveryPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deliveryHashSize => $composableBuilder(
+    column: $table.deliveryHashSize,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3595,6 +4195,51 @@ class $$MessagesTableOrderingComposer
     column: $table.echoes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get snr => $composableBuilder(
+    column: $table.snr,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hashSize => $composableBuilder(
+    column: $table.hashSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get region => $composableBuilder(
+    column: $table.region,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get packetHash => $composableBuilder(
+    column: $table.packetHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get txtType => $composableBuilder(
+    column: $table.txtType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deliveryAttempt => $composableBuilder(
+    column: $table.deliveryAttempt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deliveryMaxAttempts => $composableBuilder(
+    column: $table.deliveryMaxAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deliveryPath => $composableBuilder(
+    column: $table.deliveryPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deliveryHashSize => $composableBuilder(
+    column: $table.deliveryHashSize,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MessagesTableAnnotationComposer
@@ -3642,6 +4287,43 @@ class $$MessagesTableAnnotationComposer
 
   GeneratedColumn<int> get echoes =>
       $composableBuilder(column: $table.echoes, builder: (column) => column);
+
+  GeneratedColumn<double> get snr =>
+      $composableBuilder(column: $table.snr, builder: (column) => column);
+
+  GeneratedColumn<int> get hashSize =>
+      $composableBuilder(column: $table.hashSize, builder: (column) => column);
+
+  GeneratedColumn<String> get region =>
+      $composableBuilder(column: $table.region, builder: (column) => column);
+
+  GeneratedColumn<String> get packetHash => $composableBuilder(
+    column: $table.packetHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get txtType =>
+      $composableBuilder(column: $table.txtType, builder: (column) => column);
+
+  GeneratedColumn<int> get deliveryAttempt => $composableBuilder(
+    column: $table.deliveryAttempt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deliveryMaxAttempts => $composableBuilder(
+    column: $table.deliveryMaxAttempts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deliveryPath => $composableBuilder(
+    column: $table.deliveryPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deliveryHashSize => $composableBuilder(
+    column: $table.deliveryHashSize,
+    builder: (column) => column,
+  );
 }
 
 class $$MessagesTableTableManager
@@ -3683,6 +4365,15 @@ class $$MessagesTableTableManager
                 Value<int?> hops = const Value.absent(),
                 Value<bool> canResend = const Value.absent(),
                 Value<int?> echoes = const Value.absent(),
+                Value<double?> snr = const Value.absent(),
+                Value<int?> hashSize = const Value.absent(),
+                Value<String?> region = const Value.absent(),
+                Value<String?> packetHash = const Value.absent(),
+                Value<int?> txtType = const Value.absent(),
+                Value<int?> deliveryAttempt = const Value.absent(),
+                Value<int?> deliveryMaxAttempts = const Value.absent(),
+                Value<String?> deliveryPath = const Value.absent(),
+                Value<int?> deliveryHashSize = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion(
                 id: id,
@@ -3696,6 +4387,15 @@ class $$MessagesTableTableManager
                 hops: hops,
                 canResend: canResend,
                 echoes: echoes,
+                snr: snr,
+                hashSize: hashSize,
+                region: region,
+                packetHash: packetHash,
+                txtType: txtType,
+                deliveryAttempt: deliveryAttempt,
+                deliveryMaxAttempts: deliveryMaxAttempts,
+                deliveryPath: deliveryPath,
+                deliveryHashSize: deliveryHashSize,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3711,6 +4411,15 @@ class $$MessagesTableTableManager
                 Value<int?> hops = const Value.absent(),
                 Value<bool> canResend = const Value.absent(),
                 Value<int?> echoes = const Value.absent(),
+                Value<double?> snr = const Value.absent(),
+                Value<int?> hashSize = const Value.absent(),
+                Value<String?> region = const Value.absent(),
+                Value<String?> packetHash = const Value.absent(),
+                Value<int?> txtType = const Value.absent(),
+                Value<int?> deliveryAttempt = const Value.absent(),
+                Value<int?> deliveryMaxAttempts = const Value.absent(),
+                Value<String?> deliveryPath = const Value.absent(),
+                Value<int?> deliveryHashSize = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion.insert(
                 id: id,
@@ -3724,6 +4433,15 @@ class $$MessagesTableTableManager
                 hops: hops,
                 canResend: canResend,
                 echoes: echoes,
+                snr: snr,
+                hashSize: hashSize,
+                region: region,
+                packetHash: packetHash,
+                txtType: txtType,
+                deliveryAttempt: deliveryAttempt,
+                deliveryMaxAttempts: deliveryMaxAttempts,
+                deliveryPath: deliveryPath,
+                deliveryHashSize: deliveryHashSize,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

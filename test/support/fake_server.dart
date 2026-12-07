@@ -104,6 +104,15 @@ class FakeSyncSource implements SyncSource {
   /// Throw once on the next messagesByIds call.
   bool failNextIds = false;
 
+  Map<String, dynamic> blocked = {'names': <Object>[], 'contacts': <Object>[]};
+  int blocklistCalls = 0;
+
+  @override
+  Future<Blocklist> blocklist() async {
+    blocklistCalls++;
+    return Blocklist.fromJson(blocked);
+  }
+
   @override
   Future<SyncPage> sync(String? since, {int limit = 500}) async {
     syncCalls.add(since);

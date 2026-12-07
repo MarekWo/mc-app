@@ -26,6 +26,9 @@ class Conversations extends Table {
   TextColumn get lastSender => text().nullable()();
   IntColumn get lastTs => integer().nullable()();
 
+  /// Read up to (unix seconds), 0 = never (schema 4).
+  IntColumn get readTs => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -51,6 +54,24 @@ class Messages extends Table {
 
   /// Copies heard of a channel message (schema 2).
   IntColumn get echoes => integer().nullable()();
+
+  // Schema 4: what the web UI shows under a message.
+  RealColumn get snr => real().nullable()();
+
+  /// Bytes per hop of the path, 1 to 3.
+  IntColumn get hashSize => integer().nullable()();
+  TextColumn get region => text().nullable()();
+  TextColumn get packetHash => text().nullable()();
+
+  /// 0 plain, 2 room post, 3 a remote CLI command (shown verbatim).
+  IntColumn get txtType => integer().nullable()();
+
+  /// Own direct messages: the attempt that was delivered, of how many, and
+  /// the route it took.
+  IntColumn get deliveryAttempt => integer().nullable()();
+  IntColumn get deliveryMaxAttempts => integer().nullable()();
+  TextColumn get deliveryPath => text().nullable()();
+  IntColumn get deliveryHashSize => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -143,7 +164,7 @@ class DataDb extends _$DataDb {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -155,6 +176,25 @@ class DataDb extends _$DataDb {
           }
           if (from < 3) {
             await m.createTable(contacts);
+          }
+          if (from < 4) {
+            for (final c in [
+              messages.snr,
+              messages.hashSize,
+              messages.region,
+              messages.packetHash,
+              messages.txtType,
+              messages.deliveryAttempt,
+              messages.deliveryMaxAttempts,
+              messages.deliveryPath,
+              messages.deliveryHashSize,
+            ]) {
+              await m.addColumn(messages, c);
+            }
+            await m.addColumn(conversations, conversations.readTs);
+            // Stored messages lack the new fields: read them again once.
+            await customStatement(
+                "INSERT OR REPLACE INTO sync_state (key, value) VALUES ('meta_backfill', '1')");
           }
         },
       );
@@ -281,6 +321,29 @@ class DataDb extends _$DataDb {
         ])
         ..limit(1))
       .getSingleOrNull();
+
+  /// Ids of every stored message, oldest first (the schema 4 backfill).
+  Future<List<String>> allMessageIds() async {
+    final q = selectOnly(messages)
+      ..addColumns([messages.id])
+      ..orderBy([OrderingTerm(expression: messages.ts)]);
+    return [for (final r in await q.get()) r.read(messages.id)!];
+  }
+
+  /// Drops channel messages of blocked senders and the messages of blocked
+  /// contacts' conversations (the server leaves them out of every list).
+  Future<int> deleteBlocked(Set<String> names, Set<String> contactConversations) async {
+    var n = 0;
+    if (names.isNotEmpty) {
+      n += await (delete(messages)
+            ..where((t) => t.own.equals(false) & t.conversationId.like('c:%') & t.sender.isIn(names)))
+          .go();
+    }
+    if (contactConversations.isNotEmpty) {
+      n += await (delete(messages)..where((t) => t.conversationId.isIn(contactConversations))).go();
+    }
+    return n;
+  }
 
   Future<int> messageCount(String conversationId) async {
     final c = messages.id.count();

@@ -160,6 +160,7 @@ class SyncEngine {
     final contactKeys = <String>{};
     var allContacts = false;
     var conversationsDirty = false;
+    var blocklistDirty = false;
     for (final e in page.events) {
       switch (e.type) {
         case 'contact.changed' || 'contact.deleted' || 'contact.pending_changed':
@@ -168,6 +169,8 @@ class SyncEngine {
             conversationsDirty = true;
           } else {
             contactKeys.add(e.id.toLowerCase());
+            // Its blocked flag may have changed (no event of its own).
+            if (e.type == 'contact.changed') blocklistDirty = true;
             // A DM's name follows its contact; decided below once the
             // contact is read (unknown when contacts are not loaded).
             if (e.type == 'contact.deleted') conversationsDirty = true;
@@ -175,9 +178,12 @@ class SyncEngine {
         case 'contacts.changed':
           allContacts = true;
           conversationsDirty = true;
-        case 'message.added' || 'message.updated':
+        case 'message.added' || 'message.updated' || 'message.echoes_changed':
           final id = messageIdOf(e);
           if (id != null) ids.add(id);
+          conversationsDirty = true;
+        case 'blocklist.changed':
+          blocklistDirty = true;
           conversationsDirty = true;
         case 'channel.messages_cleared':
           if (!e.id.startsWith('slot:')) cleared.add('c:${e.id}');
@@ -236,6 +242,8 @@ class SyncEngine {
       conversationsDirty = true;
     }
     final convs = conversationsDirty ? await api.conversations() : null;
+    // Blocked senders are in no list: drop what is stored of them.
+    final blocked = blocklistDirty ? await api.blocklist() : null;
     await db.transaction(() async {
       if (allContactRows != null) {
         await db.replaceContacts(allContactRows);
@@ -250,9 +258,25 @@ class SyncEngine {
       if (convs != null) {
         await db.replaceConversations(convs.map(conversationRow).toList());
       }
+      if (blocked != null) await deleteBlockedMessages(db, blocked);
       await db.setState('cursor', page.cursor);
     });
   }
+
+  /// Reads every stored message again (schema 4 added fields the old rows
+  /// lack). Runs once, between sync runs; messages the server no longer has
+  /// stay as they are.
+  Future<void> backfillMessageMeta() => _serial(() async {
+        if (await db.getState('meta_backfill') != '1') return;
+        final ids = await db.allMessageIds();
+        for (var i = 0; i < ids.length; i += 200) {
+          final end = i + 200 > ids.length ? ids.length : i + 200;
+          final got = await api.messagesByIds(ids.sublist(i, end));
+          await db.upsertMessages(got.map(messageRow).nonNulls.toList());
+        }
+        await db.setState('meta_backfill', null);
+        _log.i('meta_backfill', {'messages': ids.length});
+      });
 
   /// Stores the newest page of one conversation.
   Future<void> loadLatest(String conversationId, {int limit = 50}) async {
@@ -323,8 +347,15 @@ ConversationsCompanion conversationRow(Conversation c) {
     lastText: Value(last?.text),
     lastSender: Value(last == null ? null : senderOf(last)),
     lastTs: Value(last?.ts),
+    readTs: Value(c.readTs),
   );
 }
+
+/// Drops stored messages the [Blocklist] hides on the server.
+Future<int> deleteBlockedMessages(DataDb db, Blocklist b) => db.deleteBlocked(
+      {for (final n in b.names) n.name, for (final c in b.contacts) c.name},
+      {for (final c in b.contacts) 'd:${c.publicKey.toLowerCase()}'},
+    );
 
 /// Null for a message that belongs to no conversation (DM of an unknown
 /// contact): it cannot be shown anywhere yet.
@@ -343,6 +374,15 @@ MessagesCompanion? messageRow(Message m) {
     hops: Value(m.hops),
     canResend: Value(m.canResend),
     echoes: Value(m.echoes),
+    snr: Value(m.snr?.toDouble()),
+    hashSize: Value(m.hashSize),
+    region: Value(m.region),
+    packetHash: Value(m.packetHash),
+    txtType: Value(m.txtType),
+    deliveryAttempt: Value(m.delivery?.attempt),
+    deliveryMaxAttempts: Value(m.delivery?.maxAttempts),
+    deliveryPath: Value(m.delivery?.path),
+    deliveryHashSize: Value(m.delivery?.hashSize),
   );
 }
 

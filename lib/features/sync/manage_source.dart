@@ -38,6 +38,12 @@ abstract interface class ManageSource {
   Future<Settings> updateSettings(SettingsUpdate body);
 
   Future<List<Room>> rooms();
+
+  Future<Message> message(String id);
+  Future<EchoList> echoes(String id);
+  Future<List<Analyzer>> analyzers();
+  Future<Channel> channel(String channelId);
+  Future<Blocklist> blockName(String name, String? radio);
   Future<Operation> loginRoom(String key, String? password, bool save, String? radio);
   Future<Room> logoutRoom(String key, String? radio);
 
@@ -150,6 +156,26 @@ class RemoteManageSource implements ManageSource {
 
   @override
   Future<List<Room>> rooms() async => (await api.getRoomsApi().listRooms()).data!.rooms;
+
+  @override
+  Future<Message> message(String id) async =>
+      (await api.getConversationsApi().getMessage(messageId: id)).data!.message;
+
+  @override
+  Future<EchoList> echoes(String id) async =>
+      (await api.getConversationsApi().listMessageEchoes(messageId: id)).data!;
+
+  @override
+  Future<List<Analyzer>> analyzers() async =>
+      (await api.getConversationsApi().listAnalyzers()).data!.analyzers;
+
+  @override
+  Future<Channel> channel(String channelId) async =>
+      (await api.getChannelsApi().getChannel(channelId: channelId)).data!.channel;
+
+  @override
+  Future<Blocklist> blockName(String name, String? radio) async =>
+      (await _c.blockName(blockName: BlockName(name: name), xMCRadio: radio)).data!;
 
   @override
   Future<Operation> loginRoom(String key, String? password, bool save, String? radio) async =>

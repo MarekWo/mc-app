@@ -16,6 +16,9 @@ abstract interface class SyncSource {
 
   /// One contact; null when the server does not know it (404).
   Future<Contact?> contact(String publicKey);
+
+  /// Blocked sender names and contacts.
+  Future<Blocklist> blocklist();
 }
 
 class RemoteSyncSource implements SyncSource {
@@ -56,6 +59,9 @@ class RemoteSyncSource implements SyncSource {
       rethrow;
     }
   }
+
+  @override
+  Future<Blocklist> blocklist() async => (await api.getContactsApi().getBlocklist()).data!;
 }
 
 /// The writes and extra reads of a conversation view. Behind an interface so

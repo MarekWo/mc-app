@@ -21,6 +21,7 @@ class ConversationSummary {
     this.lastText,
     this.lastSender,
     this.lastTs,
+    this.readTs = 0,
   });
 
   /// `c:<channel id>` or `d:<public key>`.
@@ -36,6 +37,9 @@ class ConversationSummary {
 
   /// Unix seconds of the last message.
   final int? lastTs;
+
+  /// Read up to (unix seconds, server clock), 0 = never.
+  final int readTs;
 }
 
 class ChatMessage {
@@ -50,6 +54,15 @@ class ChatMessage {
     this.hops,
     this.canResend = false,
     this.echoes,
+    this.snr,
+    this.hashSize,
+    this.region,
+    this.packetHash,
+    this.txtType,
+    this.deliveryAttempt,
+    this.deliveryMaxAttempts,
+    this.deliveryPath,
+    this.deliveryHashSize,
   });
 
   /// `cm:<n>` or `dm:<n>`.
@@ -73,6 +86,73 @@ class ChatMessage {
 
   /// Copies heard of a channel message.
   final int? echoes;
+
+  /// Of the copy the radio decoded (incoming).
+  final double? snr;
+
+  /// Bytes per hop of the path, 1 to 3.
+  final int? hashSize;
+
+  /// Region the packet was flood-scoped to (a region this server knows).
+  final String? region;
+
+  /// For analyzer links; null when the packet is not known.
+  final String? packetHash;
+
+  /// 0 plain, 2 room post, 3 a remote CLI command (shown verbatim).
+  final int? txtType;
+
+  /// Own direct messages: which attempt was delivered, of how many, and the
+  /// route (hex) it took.
+  final int? deliveryAttempt;
+  final int? deliveryMaxAttempts;
+  final String? deliveryPath;
+  final int? deliveryHashSize;
+
+  bool get isChannel => id.startsWith('cm:');
+}
+
+/// One copy of a channel message the radio heard (GET /messages/{id}/echoes).
+class EchoInfo {
+  const EchoInfo({this.path, this.snr, this.hops, this.hashSize, this.ts, this.sent = false});
+
+  /// Repeaters it came through (hex, [hashSize] bytes each); '' straight
+  /// from the sender; null when the stored one is damaged.
+  final String? path;
+  final double? snr;
+  final int? hops;
+  final int? hashSize;
+
+  /// Unix seconds it was heard.
+  final int? ts;
+
+  /// A repeat of a message from this radio.
+  final bool sent;
+}
+
+/// A message as the server has it now, with the copies heard.
+class MessageDetails {
+  const MessageDetails({required this.message, required this.echoes, this.senderTs, this.hasMore = false});
+  final ChatMessage message;
+  final List<EchoInfo> echoes;
+
+  /// Unix seconds on the sender's clock (may be far off).
+  final int? senderTs;
+
+  /// More than the server lists (it stops at 200).
+  final bool hasMore;
+}
+
+/// A packet analyzer link of the server (GET /analyzers).
+class AnalyzerLink {
+  const AnalyzerLink({required this.name, required this.urlTemplate, this.isDefault = false});
+  final String name;
+
+  /// `{packetHash}` is replaced with the message's packet hash.
+  final String urlTemplate;
+  final bool isDefault;
+
+  String urlFor(String packetHash) => urlTemplate.replaceAll('{packetHash}', packetHash);
 }
 
 /// Where an own message is that the server has not confirmed yet.
@@ -228,6 +308,20 @@ abstract interface class MeshBackend {
 
   /// Marks a conversation read up to [messageId] (the newest message shown).
   Future<void> markRead(String conversationId, String messageId);
+
+  /// The message as the server has it now and the copies heard.
+  Future<MessageDetails> messageDetails(String messageId);
+
+  /// The server's packet analyzer links.
+  Future<List<AnalyzerLink>> analyzers();
+
+  /// Region scope of a channel's sends; null: none. Throws when the server
+  /// cannot be asked.
+  Future<String?> channelRegion(String conversationId);
+
+  /// Blocks a sender: the contact [publicKey] when known, else the [name]
+  /// (owner only). Their stored messages are dropped.
+  Future<void> blockSender({String? name, String? publicKey});
 
   /// Text limits of the current radio; cached for offline use.
   Future<SendLimits?> sendLimits();
