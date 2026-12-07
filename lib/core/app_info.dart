@@ -2,7 +2,7 @@
 ///
 /// [appVersion] must match `version:` in pubspec.yaml (a test checks it): the
 /// server's `min_app` is compared against it.
-const appVersion = '1.0.0-beta.6';
+const appVersion = '1.0.0-beta.7';
 
 /// The /api/v1 major version this client speaks.
 const supportedApiVersion = 1;
