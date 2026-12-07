@@ -233,7 +233,12 @@ class ShareCard extends ConsumerWidget {
             ]),
           ),
         ]),
-        if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
+        // One row: the first action takes what is left, icon buttons beside.
+        if (actions.isNotEmpty)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: actions.first),
+            ...actions.skip(1),
+          ]),
       ]),
     );
   }
