@@ -3577,6 +3577,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a repeater to add it as the next hop. Only repeaters with a position are shown.'**
   String get hopPickOnMapHint;
+
+  /// No description provided for @renameServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename server'**
+  String get renameServer;
+
+  /// No description provided for @serverNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get serverNameLabel;
+
+  /// No description provided for @serverNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on this phone only. Leave it empty for the default.'**
+  String get serverNameHelper;
+
+  /// No description provided for @jumpToLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest messages'**
+  String get jumpToLatest;
 }
 
 class _AppLocalizationsDelegate

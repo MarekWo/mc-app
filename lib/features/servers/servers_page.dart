@@ -7,6 +7,7 @@ import '../home/server_home_page.dart';
 import '../settings/settings_page.dart';
 import '../webui/open_web_ui.dart';
 import 'add_server_page.dart';
+import 'rename_server.dart';
 import 'server_config.dart';
 import 'wrapper_import.dart';
 
@@ -72,6 +73,22 @@ class ServersPage extends ConsumerWidget {
                 if (s.demo) l10n.demoBadge,
                 if (s.role == 'viewer') l10n.roleViewer,
               ].join(' · ')),
+              trailing: PopupMenuButton<String>(
+                onSelected: (v) {
+                  if (v == 'rename') renameServer(context, ref, s);
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'rename',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.edit_outlined),
+                      title: Text(l10n.renameServer),
+                    ),
+                  ),
+                ],
+              ),
+              onLongPress: () => renameServer(context, ref, s),
               onTap: () {
                 if (s.webOnly) {
                   openWebUi(context, ref, s);

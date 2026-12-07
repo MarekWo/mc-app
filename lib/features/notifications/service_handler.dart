@@ -79,6 +79,7 @@ class McTaskHandler extends TaskHandler {
   final _linkKeys = <String, int>{};
   final _secrets = SecureSecretStore();
   late ConfigStore _config;
+  final _names = <String, String>{};
   late NotifyDb _db;
   late AlertPoster _poster;
   late AppLocalizations _l10n;
@@ -144,6 +145,10 @@ class McTaskHandler extends TaskHandler {
       for (final s in cfg.servers)
         if (s.active) s.id: s,
     };
+    // A renamed server keeps its link: its alerts read the name from here.
+    _names
+      ..clear()
+      ..addAll({for (final s in cfg.servers) s.id: s.name});
     for (final id in _links.keys.toList()) {
       if (!wanted.containsKey(id)) {
         await _links.remove(id)!.stop();
@@ -198,7 +203,7 @@ class McTaskHandler extends TaskHandler {
           } catch (e) {
             _log.i('read_ts_failed', {'err': e.runtimeType});
           }
-          await _poster.show(s.id, s.name, frame, live: live);
+          await _poster.show(s.id, _names[s.id] ?? s.name, frame, live: live);
           // Awake anyway: drop the alerts of conversations read elsewhere
           // (notify mode does not send read markers).
           if (live) _reconcileSoon(s.id, api);

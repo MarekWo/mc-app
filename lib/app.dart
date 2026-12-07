@@ -179,7 +179,8 @@ class _RootState extends ConsumerState<_Root> {
       String sig(AppConfig c) => [
             c.notificationsEnabled,
             c.diagnosticLog,
-            for (final s in c.servers) '${s.id}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}/${s.webOnly}',
+            // The name: the service shows it under each alert.
+            for (final s in c.servers) '${s.id}/${s.name}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}/${s.webOnly}',
           ].join('|');
       if (before == null || sig(before) != sig(cfg)) {
         _applyService(cfg,

@@ -52,6 +52,16 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
   int? _anchorReadTs;
   final _dividerKey = GlobalKey();
   bool _scrolledToDivider = false;
+  bool _dividerPending = false;
+
+  /// Scrolled this far from the newest message: the "newest messages" button
+  /// shows (the web UI's scroll-to-bottom button).
+  static const _jumpThreshold = 400.0;
+  bool _showJump = false;
+
+  /// Newest message the user had at the bottom of the screen; incoming ones
+  /// after it are counted on the button.
+  int _seenTs = 0;
 
   (String, String) get _key => (widget.serverId, widget.conversationId);
 
@@ -137,6 +147,23 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     // reverse: true, so the oldest messages are at the end of the extent.
     // After a failure only the button tries again (no snackbar per scroll).
     if (_scroll.position.extentAfter < 400 && !_olderFailed) _loadOlder();
+    final away = _scroll.offset > _jumpThreshold;
+    if (!away && !_dividerPending) _markSeen();
+    if (away != _showJump) setState(() => _showJump = away);
+  }
+
+  /// The newest message is (about) on screen: nothing below is new any more.
+  void _markSeen() {
+    final list = ref.read(messagesProvider(_key)).value;
+    if (list != null && list.isNotEmpty && list.last.ts > _seenTs) _seenTs = list.last.ts;
+  }
+
+  void _jumpToLatest() {
+    if (!_scroll.hasClients) return;
+    // A long way up: jump most of it, animate only the last screen.
+    final far = _scroll.position.viewportDimension * 2;
+    if (_scroll.offset > far) _scroll.jumpTo(far);
+    _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
   }
 
   Future<void> _loadOlder() async {
@@ -302,6 +329,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
   /// Brings the "New messages" line into view, once, after the first build
   /// (scrollToUnreadDivider). Stops when the user scrolled meanwhile.
   void _scrollToDivider(int attempt, [double? expected]) {
+    _dividerPending = false;
     if (!mounted || !_scroll.hasClients) return;
     final pos = _scroll.position;
     // Moved by the user (not by this loop): leave them where they are.
@@ -314,6 +342,9 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     if (attempt >= 60 || pos.pixels >= pos.maxScrollExtent) return;
     // Not built yet (lazy list): one screen up, then look again.
     final next = (pos.pixels + pos.viewportDimension * 0.8).clamp(0.0, pos.maxScrollExtent);
+    // Set first: the jump calls _onScroll, which must not take the way up
+    // for "seen at the bottom".
+    _dividerPending = true;
     _scroll.jumpTo(next);
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(attempt + 1, next));
   }
@@ -326,7 +357,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     final outgoing = ref.watch(outgoingProvider(_key)).value ?? const <OutgoingMessage>[];
     final limits = ref.watch(limitsProvider(widget.serverId)).value;
     // New messages while on screen: move the read marker along.
-    ref.listen(messagesProvider(_key), (_, _) => _scheduleRead());
+    ref.listen(messagesProvider(_key), (_, _) {
+      _scheduleRead();
+      // At the bottom (and not on the way to the "New messages" line): what
+      // just came is seen.
+      if (_scrolledToDivider && !_dividerPending && !_showJump) _markSeen();
+    });
     ref.listen(conversationProvider(_key), (prev, next) {
       if ((next?.unreadCount ?? 0) > 0 && (prev?.unreadCount ?? 0) != next!.unreadCount) _scheduleRead();
     });
@@ -357,13 +393,19 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
               if (!_scrolledToDivider && list.isNotEmpty) {
                 _scrolledToDivider = true;
                 if (showDivider && divider > 0) {
+                  _dividerPending = true;
+                  // Everything below the line is new until scrolled to.
+                  _seenTs = _anchorReadTs ?? 0;
                   WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(0));
+                } else {
+                  _seenTs = list.last.ts;
                 }
               }
+              final unseen = _showJump ? list.where((m) => !m.own && m.ts > _seenTs).length : 0;
               // reverse: index 0 is the newest; unconfirmed sends come first,
               // the divider right after (above) the first unread message.
               final total = outgoing.length + list.length + (showDivider ? 1 : 0) + 1;
-              return ListView.builder(
+              final listView = ListView.builder(
                 controller: _scroll,
                 reverse: true,
                 padding: const EdgeInsets.all(8),
@@ -399,6 +441,21 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                   );
                 },
               );
+              return Stack(children: [
+                listView,
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: AnimatedScale(
+                    scale: _showJump ? 1 : 0,
+                    duration: const Duration(milliseconds: 150),
+                    child: JumpToLatestButton(
+                      unseen: unseen,
+                      onPressed: _showJump ? _jumpToLatest : null,
+                    ),
+                  ),
+                ),
+              ]);
             },
           ),
         ),

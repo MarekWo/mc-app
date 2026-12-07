@@ -1175,5 +1175,9 @@
   "hopSearchHint": "A piece of the name or of the key (hex). Repeaters on the radio and in the server's cache.",
   "hopNoMatch": "No known repeater matches",
   "hopPickOnMap": "Pick a repeater",
-  "hopPickOnMapHint": "Tap a repeater to add it as the next hop. Only repeaters with a position are shown."
+  "hopPickOnMapHint": "Tap a repeater to add it as the next hop. Only repeaters with a position are shown.",
+  "renameServer": "Rename server",
+  "serverNameLabel": "Name",
+  "serverNameHelper": "Shown on this phone only. Leave it empty for the default.",
+  "jumpToLatest": "Newest messages"
 }

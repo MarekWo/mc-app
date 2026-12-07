@@ -53,6 +53,17 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
         ]));
   }
 
+  /// The name shown for a server on this phone only (the server keeps its
+  /// own). Empty: back to the default ([serverDisplayName]).
+  Future<void> renameServer(String id, String name) async {
+    await _update((c) => c.copyWith(servers: [
+          for (final s in c.servers)
+            s.id == id
+                ? s.copyWith(name: name.trim().isEmpty ? serverDisplayName('', s.baseUrl) : name.trim())
+                : s,
+        ]));
+  }
+
   Future<void> removeServer(String id) async {
     await ref.read(sessionsProvider).close(id);
     await ref.read(secretStoreProvider).delete(id);

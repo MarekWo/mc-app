@@ -163,7 +163,8 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
         }
         final server = ServerConfig(
           id: old?.id ?? const Uuid().v4(),
-          name: probe.info.name,
+          // A pair again keeps the name the user gave (or saw) so far.
+          name: old?.name ?? serverDisplayName(probe.info.name, endpoint.baseUrl),
           baseUrl: endpoint.baseUrl,
           proxyUser: endpoint.proxyUser,
           role: issued.role.value,

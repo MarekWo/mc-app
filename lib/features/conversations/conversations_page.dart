@@ -6,6 +6,7 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/battery_banner.dart';
+import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
 import '../webui/open_web_ui.dart';
 import 'conversation_title.dart';
@@ -31,8 +32,17 @@ class ConversationsPage extends ConsumerWidget {
             PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'web') openWebUi(context, ref, server);
+                if (v == 'rename') renameServer(context, ref, server);
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'rename',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.edit_outlined),
+                    title: Text(l10n.renameServer),
+                  ),
+                ),
                 PopupMenuItem(
                   value: 'web',
                   child: ListTile(

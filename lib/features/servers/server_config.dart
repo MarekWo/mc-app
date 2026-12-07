@@ -97,7 +97,9 @@ class ServerConfig {
 
   factory ServerConfig.fromJson(Map<String, Object?> j) => ServerConfig(
         id: j['id'] as String,
-        name: j['name'] as String,
+        // Saved before servers could be renamed: every v3 server said
+        // "mc-webui", so two servers looked the same. The host reads better.
+        name: serverDisplayName(j['name'] as String, j['baseUrl'] as String),
         baseUrl: j['baseUrl'] as String,
         proxyUser: j['proxyUser'] as String?,
         role: j['role'] as String?,
@@ -109,6 +111,23 @@ class ServerConfig {
         legacyVersion: j['legacyVersion'] as String?,
         demo: (j['demo'] as bool?) ?? false,
       );
+}
+
+/// The name every mc-webui server gives in GET /server unless its owner
+/// changed it: it tells two servers apart no better than nothing.
+const genericServerName = 'mc-webui';
+
+/// The name a server is listed under when the user did not name it: the
+/// server's own name, unless that is the generic one; then the first label of
+/// the host (`mc-home` of `mc-home.example.net`; an IP address stays whole).
+String serverDisplayName(String serverName, String baseUrl) {
+  final name = serverName.trim();
+  if (name.isNotEmpty && name != genericServerName) return name;
+  final host = Uri.tryParse(baseUrl)?.host ?? '';
+  if (host.isEmpty) return name.isEmpty ? genericServerName : name;
+  final ipv4 = RegExp(r'^\d+(\.\d+){3}$').hasMatch(host);
+  if (ipv4 || host.contains(':') || !host.contains('.')) return host;
+  return host.substring(0, host.indexOf('.'));
 }
 
 /// Credentials of one server, kept in secure storage only.

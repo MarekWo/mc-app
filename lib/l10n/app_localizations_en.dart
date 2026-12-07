@@ -2012,4 +2012,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hopPickOnMapHint =>
       'Tap a repeater to add it as the next hop. Only repeaters with a position are shown.';
+
+  @override
+  String get renameServer => 'Rename server';
+
+  @override
+  String get serverNameLabel => 'Name';
+
+  @override
+  String get serverNameHelper =>
+      'Shown on this phone only. Leave it empty for the default.';
+
+  @override
+  String get jumpToLatest => 'Newest messages';
 }

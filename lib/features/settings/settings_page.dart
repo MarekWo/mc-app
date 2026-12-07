@@ -11,6 +11,7 @@ import '../notifications/notify_switch.dart';
 import '../notifications/battery_banner.dart';
 import '../notifications/service_control.dart';
 import '../servers/pairing.dart';
+import '../servers/rename_server.dart';
 import '../servers/server_config.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -99,19 +100,12 @@ class SettingsPage extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.brightness_6),
           title: Text(l10n.themeTitle),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'system', label: Text(l10n.themeSystem)),
-                ButtonSegment(value: 'light', label: Text(l10n.themeLight)),
-                ButtonSegment(value: 'dark', label: Text(l10n.themeDark)),
-              ],
-              selected: {cfg?.theme ?? 'system'},
-              onSelectionChanged: cfg == null
-                  ? null
-                  : (v) => ref.read(configProvider.notifier).setTheme(v.first),
-            ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: ThemeSelector(
+            value: cfg?.theme ?? 'system',
+            onChanged: cfg == null ? null : (v) => ref.read(configProvider.notifier).setTheme(v),
           ),
         ),
         const Divider(),
@@ -123,11 +117,18 @@ class SettingsPage extends ConsumerWidget {
               Uri.parse(s.baseUrl).host,
               if (s.webOnly) l10n.legacyServerSubtitle(s.legacyVersion ?? '2.x'),
             ].join(' · ')),
-            trailing: IconButton(
-              tooltip: l10n.removeServer,
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _remove(context, ref, s),
-            ),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                tooltip: l10n.renameServer,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => renameServer(context, ref, s),
+              ),
+              IconButton(
+                tooltip: l10n.removeServer,
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _remove(context, ref, s),
+              ),
+            ]),
           ),
         const Divider(),
         ListTile(
@@ -135,6 +136,41 @@ class SettingsPage extends ConsumerWidget {
           title: Text(l10n.version(appVersion)),
         ),
       ]),
+    );
+  }
+}
+
+/// System / light / dark, full width and without the check mark: in Polish
+/// "Systemowy" broke in two on a narrow phone (beta.9). A label that still
+/// does not fit shrinks rather than wraps.
+class ThemeSelector extends StatelessWidget {
+  const ThemeSelector({super.key, required this.value, required this.onChanged});
+  final String value;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SegmentedButton<String>(
+      expandedInsets: EdgeInsets.zero,
+      showSelectedIcon: false,
+      segments: [
+        for (final (v, icon, label) in [
+          ('system', Icons.brightness_auto_outlined, l10n.themeSystem),
+          ('light', Icons.light_mode_outlined, l10n.themeLight),
+          ('dark', Icons.dark_mode_outlined, l10n.themeDark),
+        ])
+          ButtonSegment(
+            value: v,
+            icon: Icon(icon),
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1, softWrap: false),
+            ),
+          ),
+      ],
+      selected: {value},
+      onSelectionChanged: onChanged == null ? null : (v) => onChanged!(v.first),
     );
   }
 }

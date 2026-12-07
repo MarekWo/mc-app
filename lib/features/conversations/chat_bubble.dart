@@ -153,7 +153,12 @@ class MessageBubble extends ConsumerWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          // Own bubbles sit on the right: their footer (repeater count,
+          // delivery line) goes to the right edge too (Marek, beta.9).
+          child: Column(
+              crossAxisAlignment: own ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
             body,
             ...footer,
           ]),
@@ -346,6 +351,29 @@ class UnreadDivider extends StatelessWidget {
         ),
         line,
       ]),
+    );
+  }
+}
+
+/// The round "newest messages" button over a scrolled-up chat, with the
+/// number of messages that came below meanwhile.
+class JumpToLatestButton extends StatelessWidget {
+  const JumpToLatestButton({super.key, required this.unseen, required this.onPressed});
+  final int unseen;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      isLabelVisible: unseen > 0,
+      label: Text(unseen > 99 ? '99+' : '$unseen'),
+      offset: const Offset(-2, -2),
+      child: FloatingActionButton.small(
+        heroTag: null,
+        tooltip: AppLocalizations.of(context).jumpToLatest,
+        onPressed: onPressed,
+        child: const Icon(Icons.keyboard_arrow_down),
+      ),
     );
   }
 }
