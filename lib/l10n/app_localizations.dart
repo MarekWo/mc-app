@@ -4279,6 +4279,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} is in two slots of the radio: one was emptied, the channel stays.'**
   String channelDeletedOneSlot(Object name);
+
+  /// No description provided for @channelNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio already has a channel called {name}. Pick another name.'**
+  String channelNameExists(Object name);
 }
 
 class _AppLocalizationsDelegate

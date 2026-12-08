@@ -2433,4 +2433,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String channelDeletedOneSlot(Object name) {
     return '$name is in two slots of the radio: one was emptied, the channel stays.';
   }
+
+  @override
+  String channelNameExists(Object name) {
+    return 'The radio already has a channel called $name. Pick another name.';
+  }
 }

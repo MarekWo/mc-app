@@ -1366,5 +1366,7 @@
   "chatSortName": "A-Z",
   "noChatMatches": "No chat matches.",
   "channelDeletedOneSlot": "{name} is in two slots of the radio: one was emptied, the channel stays.",
-  "@channelDeletedOneSlot": {"placeholders": {"name": {}}}
+  "@channelDeletedOneSlot": {"placeholders": {"name": {}}},
+  "channelNameExists": "The radio already has a channel called {name}. Pick another name.",
+  "@channelNameExists": {"placeholders": {"name": {}}}
 }

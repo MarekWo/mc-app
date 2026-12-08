@@ -629,7 +629,7 @@
   "channelScanQr": "Zeskanuj kod QR",
   "channelPasteLink": "Dołącz przez link",
   "channelJoinByKey": "Dołącz podając nazwę i klucz",
-  "channelJoinByKeyHint": "Kanał prywatny, którego klucz od kogoś dostałeś",
+  "channelJoinByKeyHint": "Kanał prywatny, którego klucz masz od kogoś",
   "channelCreatePrivate": "Nowy kanał prywatny",
   "channelCreatePrivateHint": "Nowy losowy klucz; udostępnij go osobom, które mają czytać kanał",
   "channelCreate": "Utwórz",
@@ -696,5 +696,6 @@
   "chatSortRecent": "Najnowsze najpierw",
   "chatSortName": "A-Z",
   "noChatMatches": "Żaden czat nie pasuje.",
-  "channelDeletedOneSlot": "Kanał {name} zajmuje dwa miejsca w radiu: jedno zwolniono, kanał zostaje."
+  "channelDeletedOneSlot": "Kanał {name} zajmuje dwa miejsca w radiu: jedno zwolniono, kanał zostaje.",
+  "channelNameExists": "W radiu jest już kanał o nazwie {name}. Wybierz inną nazwę."
 }

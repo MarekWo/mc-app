@@ -181,7 +181,7 @@ Future<void> showAddChannelSheet(BuildContext context, WidgetRef ref, String ser
       final taken = nameTakenBy(list, ChannelInvite(name: name));
       // The server would answer channel_exists and the old channel (whose
       // key others may have) would open instead of a new one.
-      if (taken != null) return _say(context, l10n.channelNameTaken(taken.name));
+      if (taken != null) return _say(context, l10n.channelNameExists(taken.name));
       await _add(context, ref, serverId, ChannelInvite(name: name), created: true);
   }
 }

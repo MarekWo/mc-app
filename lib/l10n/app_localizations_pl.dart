@@ -2195,7 +2195,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get channelJoinByKeyHint =>
-      'Kanał prywatny, którego klucz od kogoś dostałeś';
+      'Kanał prywatny, którego klucz masz od kogoś';
 
   @override
   String get channelCreatePrivate => 'Nowy kanał prywatny';
@@ -2437,5 +2437,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String channelDeletedOneSlot(Object name) {
     return 'Kanał $name zajmuje dwa miejsca w radiu: jedno zwolniono, kanał zostaje.';
+  }
+
+  @override
+  String channelNameExists(Object name) {
+    return 'W radiu jest już kanał o nazwie $name. Wybierz inną nazwę.';
   }
 }
