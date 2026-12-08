@@ -350,7 +350,8 @@ abstract interface class MeshBackend {
   Future<void> unblockName(String name);
 
   /// The meshcore://channel/add link of a channel with its key and region
-  /// scope (owner; never stored). Throws [ActionFailed] `key_unknown`.
+  /// scope (owner; not cached: it is kept only as text the user puts in a
+  /// draft or a message). Throws [ActionFailed] `key_unknown`.
   Future<String> channelShareUri(String conversationId);
 
   /// Text limits of the current radio; cached for offline use.

@@ -173,10 +173,14 @@ void main() {
     late _Manage manage;
     late FakeSyncSource sync;
     late RemoteBackend backend;
+    late DataDb db;
 
     setUp(() async {
+      db = DataDb.memory();
       manage = _Manage();
-      sync = FakeSyncSource();
+      // No sync runs in these tests (the writes' refresh fails at once), so
+      // what a write leaves in the database stays to be looked at.
+      sync = _Offline();
       backend = RemoteBackend(
         serverId: 's1',
         dataDir: Directory.systemTemp,
@@ -185,11 +189,23 @@ void main() {
         sink: _Sink(),
         manage: manage,
         lastRadio: 'aa11',
-        openDb: (_, _, _) => DataDb.memory(),
+        openDb: (_, _, _) => db,
       );
       await backend.start();
     });
     tearDown(() => backend.dispose());
+
+    test('every block or unblock written here flags the blocklist for the sync', () async {
+      await backend.blockSender(publicKey: kKey, name: 'Bad');
+      final first = await db.getState('blocklist_check');
+      expect(first, isNotNull);
+      await db.setState('blocklist_check', null);
+      await backend.setContactState(kKey, blocked: false);
+      expect(await db.getState('blocklist_check'), isNotNull);
+      await db.setState('blocklist_check', null);
+      await backend.unblockName('Spammer');
+      expect(await db.getState('blocklist_check'), isNotNull);
+    });
 
     test('drafts are kept per conversation', () async {
       await backend.saveDraft('c:pub', 'one');
@@ -309,6 +325,20 @@ void main() {
       expect((await db.watchMessageRows('d:$kKey').first).single.body, 'back');
       expect(await db.getState('blocklist_check'), isNull);
     });
+
+    test('a flag set while a sync runs survives that run', () async {
+      final db = DataDb.memory();
+      addTearDown(db.close);
+      final server = _FlagDuringBlocklist(db);
+      final engine = SyncEngine(db: db, api: server, radio: 'aa11');
+      await db.setState('cursor', 'r.1');
+      await db.setState('radio', 'aa11');
+      await db.setState('blocklist_check', 'w1');
+      server.pages['r.1'] = pageJson(cursor: 'r.2');
+      await engine.syncOnce();
+      expect(server.blocklistCalls, 1);
+      expect(await db.getState('blocklist_check'), 'w2');
+    });
   });
 
   group('widgets', () {
@@ -336,6 +366,24 @@ void main() {
       expect(find.text('value 7'), findsOneWidget);
     });
   });
+}
+
+class _Offline extends FakeSyncSource {
+  @override
+  Future<v1.SyncPage> sync(String? since, {int limit = 500}) async => throw StateError('offline');
+}
+
+/// A server whose blocklist read coincides with another block written here.
+class _FlagDuringBlocklist extends FakeSyncSource {
+  _FlagDuringBlocklist(this.db);
+  final DataDb db;
+
+  @override
+  Future<v1.Blocklist> blocklist() async {
+    final b = await super.blocklist();
+    await db.setState('blocklist_check', 'w2');
+    return b;
+  }
 }
 
 /// A bare drift database over a raw executor (builds the old file).

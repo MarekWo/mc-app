@@ -277,9 +277,9 @@ class _ChannelPickPage extends ConsumerWidget {
                     title: Text(c.name),
                     subtitle: Text(c.name.startsWith('#') ? l10n.shareChannelHashtag : l10n.shareChannelPrivate),
                     onTap: () async {
-                      final backend = await ref.read(backendProvider(serverId).future);
+                      final pending = ref.read(backendProvider(serverId).future);
                       try {
-                        final uri = await backend.channelShareUri(c.id);
+                        final uri = await (await pending).channelShareUri(c.id);
                         if (context.mounted) Navigator.pop(context, uri);
                       } catch (e) {
                         if (!context.mounted) return;

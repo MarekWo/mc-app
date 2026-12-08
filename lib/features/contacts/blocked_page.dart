@@ -53,9 +53,8 @@ class _BlockedPageState extends ConsumerState<BlockedPage> {
     final ok = await confirm(context, l10n.unblockTitle(name), l10n.unblockBody(name), l10n.unblock);
     if (!ok || !mounted) return;
     setState(() => _busy.add(id));
-    final b = await ref.read(backendProvider(widget.serverId).future);
-    if (!mounted) return;
-    final done = await runAction(context, () => call(b), done: l10n.unblocked(name));
+    final pending = ref.read(backendProvider(widget.serverId).future);
+    final done = await runAction(context, () async => call(await pending), done: l10n.unblocked(name));
     if (!mounted) return;
     setState(() => _busy.remove(id));
     if (done) await _load();

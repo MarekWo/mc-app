@@ -397,6 +397,7 @@ class RemoteBackend implements MeshBackend {
   @override
   Future<void> blockSender({String? name, String? publicKey}) => _write(() async {
         final db = _db;
+        await _flagBlocklist();
         if (publicKey != null) {
           final c = await _m.updateContact(publicKey, v1.ContactUpdate(blocked: true), _radio);
           await _storeContact(c);
@@ -444,6 +445,14 @@ class RemoteBackend implements MeshBackend {
         return true;
       });
 
+  /// A block or unblock written here stores the contact row at once, so the
+  /// sync could not tell from it that the blocklist moved: this asks it to
+  /// read the blocklist again (an unblock brings the conversation back, a
+  /// block drops it). A new value each time, so a run that started before
+  /// clears only what it saw.
+  Future<void> _flagBlocklist() async =>
+      _db?.setState('blocklist_check', '${DateTime.now().microsecondsSinceEpoch}');
+
   @override
   Future<BlockedList> blocklist() => _write(() async {
         final b = await source.blocklist();
@@ -455,6 +464,7 @@ class RemoteBackend implements MeshBackend {
 
   @override
   Future<void> unblockName(String name) => _write(() async {
+        await _flagBlocklist();
         await _m.unblockName(name, _radio);
         // The sync sees the blocklist change and reads the conversations of
         // that name again (its stored snapshot is what tells it what came back).
@@ -597,10 +607,7 @@ class RemoteBackend implements MeshBackend {
           _radio,
         );
         if (blocked != null) {
-          // The stored row changes now, so the sync could not tell from it
-          // that the blocklist moved: let it read the blocklist again (an
-          // unblock brings the conversation back, a block drops it).
-          await _db?.setState('blocklist_check', '1');
+          await _flagBlocklist();
           await _storeContact(c);
           unawaited(refresh());
           return;

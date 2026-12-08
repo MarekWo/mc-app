@@ -254,6 +254,11 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       final backend = await ref.read(backendProvider(widget.serverId).future);
       // Stored in the outbox first; only then is the text taken away.
       await backend.send(widget.conversationId, text);
+      if (!mounted) {
+        // Left while it was being stored: dispose kept the text as a draft.
+        if (_savedDraft.trim() == text) await backend.saveDraft(widget.conversationId, '');
+        return;
+      }
       if (_text.text.trim() == text) {
         _text.clear();
         // Sent: the draft goes now, not after the debounce.
