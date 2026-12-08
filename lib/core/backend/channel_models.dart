@@ -144,10 +144,11 @@ String channelIdForKey(String keyHex) {
   return 'k${_hex(sha256.convert(bytes).bytes).substring(0, 16)}';
 }
 
-/// The registry name of [scope] (`#pl` or `pl`) among [names], compared as
-/// the web UI does (leading # dropped, any case); null when it is not there.
+/// The registry name of [scope] (`#pl` or `pl`) among [names]. A leading #
+/// does not count (the scope key is the same), case does: `PL` has another
+/// key than `pl`, so it is not the sender's region. Null when not there.
 String? matchRegion(String scope, Iterable<String> names) {
-  String norm(String s) => s.trim().replaceFirst(RegExp(r'^#'), '').toLowerCase();
+  String norm(String s) => s.trim().replaceFirst(RegExp(r'^#'), '');
   final want = norm(scope);
   if (want.isEmpty) return null;
   for (final n in names) {

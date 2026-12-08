@@ -34,6 +34,12 @@ class ChannelInfoPage extends ConsumerWidget {
     final info = ref.watch(channelInfoProvider(key));
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     final conv = ref.watch(conversationProvider(key));
+    // Deleted elsewhere (or the radio switched): nothing left to show.
+    ref.listen(conversationProvider(key), (prev, next) {
+      if (prev == null || next != null || !context.mounted) return;
+      final route = ModalRoute.of(context);
+      if (route != null && route.isActive) Navigator.of(context).removeRoute(route);
+    });
     return Scaffold(
       appBar: AppBar(title: Text(info.value?.name ?? conv?.name ?? l10n.channelInfo)),
       body: RefreshIndicator(
@@ -117,14 +123,23 @@ class ChannelInfoPage extends ConsumerWidget {
     if (!context.mounted) return;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final bool gone;
     try {
-      await _spin(context, () => backend.deleteChannel(conversationId));
+      gone = await _spin(context, () => backend.deleteChannel(conversationId));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(channelErrorText(l10n, e))));
       return;
     }
+    if (!gone) {
+      // It was in two slots: one is empty now, the channel stays.
+      messenger.showSnackBar(SnackBar(content: Text(l10n.channelDeletedOneSlot(c.name))));
+      ref.invalidate(channelInfoProvider((serverId, conversationId)));
+      return;
+    }
     messenger.showSnackBar(SnackBar(content: Text(l10n.channelDeleted(c.name))));
-    nav.pop(channelDeleted);
+    // The sync took it out of the list already and this page closed with it
+    // (the listener above); close it here only if it is still showing.
+    if (context.mounted && ModalRoute.of(context)?.isCurrent == true) nav.pop(channelDeleted);
   }
 
   Future<void> _pickRegion(BuildContext context, WidgetRef ref, ChannelInfo c) async {
@@ -146,6 +161,7 @@ class ChannelInfoPage extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(channelErrorText(l10n, e))));
       return;
     }
+    if (!context.mounted) return;
     ref.invalidate(channelInfoProvider((serverId, conversationId)));
     ref.invalidate(channelRegionProvider((serverId, conversationId)));
     messenger.showSnackBar(SnackBar(

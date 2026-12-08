@@ -2281,11 +2281,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String channelRegionNotSet(Object region) {
-    return 'Region $region was not set.';
-  }
-
-  @override
   String channelNameTaken(Object name) {
     return 'The radio has another channel called $name (another key). Delete or rename it first.';
   }
@@ -2433,4 +2428,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noChatMatches => 'No chat matches.';
+
+  @override
+  String channelDeletedOneSlot(Object name) {
+    return '$name is in two slots of the radio: one was emptied, the channel stays.';
+  }
 }

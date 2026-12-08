@@ -234,7 +234,9 @@ class ShareCard extends ConsumerWidget {
   (IconData, String, List<String>, List<Widget>) _channel(
       BuildContext context, WidgetRef ref, AppLocalizations l10n, ChannelShare s) {
     final id = serverId;
-    final invite = ChannelInvite(name: s.name, key: s.secret, regionScope: s.regionScope);
+    // As strict as a pasted or scanned link: what the card offers to join is
+    // what the link says, or nothing.
+    final invite = ChannelInvite.parseLink(s.raw);
     final subs = [
       s.hashtag ? l10n.shareChannelHashtag : l10n.shareChannelPrivate,
       if (s.regionScope != null) l10n.shareChannelRegion(s.regionScope!.replaceFirst('#', '')),
@@ -244,7 +246,7 @@ class ShareCard extends ConsumerWidget {
       icon: const Icon(Icons.copy, size: 16),
       label: Text(l10n.shareCopyLink),
     );
-    if (id == null) return (Icons.tag, s.name, subs, [copy]);
+    if (id == null || invite == null) return (Icons.tag, s.name, subs, [copy]);
     final list = ref.watch(conversationsProvider(id)).value ?? const <ConversationSummary>[];
     final owner = ref.watch(roleProvider(id)).value == DeviceRole.owner;
     final joined = joinedConversation(list, invite);

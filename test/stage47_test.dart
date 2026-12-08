@@ -1,5 +1,6 @@
 // Stage 4.7: channel management (add, join by link / QR / #name / key,
 // share, delete, region per channel, chats list search and sort).
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -9,6 +10,7 @@ import 'package:mc_api/mc_api.dart' as v1;
 import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/features/channels/channel_actions.dart';
+import 'package:mc_app/features/channels/channel_info_page.dart';
 import 'package:mc_app/features/conversations/chat_format.dart' as fmt;
 import 'package:mc_app/features/conversations/conversations_page.dart' show shownChats;
 import 'package:mc_app/features/conversations/message_text.dart';
@@ -112,11 +114,28 @@ class _ChannelBackend extends FakeBackend {
   Future<List<RegionInfo>> regions() async => [
         for (final (i, n) in regionNames.indexed) RegionInfo(id: i + 1, name: n),
       ];
+  final regionsAdded = <String>[];
+  @override
+  Future<RegionInfo> addRegion(String name) async {
+    regionsAdded.add(name);
+    return RegionInfo(id: 9, name: name);
+  }
+
   @override
   Future<String> addChannel(ChannelInvite invite, {String? region}) async {
     joined.add((invite.name, invite.key, region));
     return 'c:${invite.channelId ?? kPrivId}';
   }
+}
+
+class _StreamBackend extends _ChannelBackend {
+  _StreamBackend(this.lists);
+  final Stream<List<ConversationSummary>> lists;
+  @override
+  Stream<List<ConversationSummary>> watchConversations() => lists;
+  @override
+  Future<ChannelInfo> channelInfo(String conversationId) async =>
+      ChannelInfo(id: conversationId.substring(2), conversationId: conversationId, name: '#bot', slot: 3);
 }
 
 void main() {
@@ -198,7 +217,9 @@ void main() {
     });
 
     test('a shared scope matches the registry as the web UI does', () {
-      expect(matchRegion('#pl', ['de', 'PL']), 'PL');
+      expect(matchRegion('#pl', ['de', 'pl']), 'pl');
+      // Another case is another scope key: not the sender's region.
+      expect(matchRegion('#pl', ['de', 'PL']), isNull);
       expect(matchRegion('pl-ma', ['pl', 'pl-ma']), 'pl-ma');
       expect(matchRegion('#cz', ['pl']), isNull);
       expect(matchRegion('#', ['pl']), isNull);
@@ -217,6 +238,11 @@ void main() {
       expect(joinedConversation(list, const ChannelInvite(name: '#test')), 'c:$kTestId');
       expect(joinedConversation(list, const ChannelInvite(name: '#Test')), isNull);
       expect(joinedConversation(list, const ChannelInvite(name: 'Team', key: kPrivKey)), isNull);
+    });
+
+    test('a channel known by name only (n id) is left to the server', () {
+      final l = [conv('c:n0123456789abcdef', 'Team')];
+      expect(nameTakenBy(l, const ChannelInvite(name: 'Team', key: kPrivKey)), isNull);
     });
 
     test('a name taken by another key is a conflict, a DM of that name is not', () {
@@ -346,11 +372,24 @@ void main() {
         ]);
       };
       final status = backend.watchStatus();
-      await backend.deleteChannel('c:kbot');
+      await db.setDraft('c:kbot', 'unsent');
+      expect(await backend.deleteChannel('c:kbot'), isTrue);
       expect(manage.deleted, ['kbot']);
+      expect(await db.draft('c:kbot'), isNull);
       expect(await convIds(), ['c:pub']);
       expect(await db.getState('cursor'), 'r.2');
       expect((await status.first).lastSyncError, isNull);
+    });
+
+    test('delete of a channel in two slots: it stays, and so does its draft', () async {
+      // The server empties the highest slot only (channel.changed).
+      manage.onDelete = (id) => sync.pages['r.1'] = pageJson(cursor: 'r.2', events: [
+            eventJson('channel.changed', 'channel', id, 'r.2', data: {'slot': 4}),
+          ]);
+      await db.setDraft('c:kbot', 'unsent');
+      expect(await backend.deleteChannel('c:kbot'), isFalse);
+      expect(await convIds(), contains('c:kbot'));
+      expect(await db.draft('c:kbot'), 'unsent');
     });
 
     test('region: a name, or an empty string to clear it', () async {
@@ -388,13 +427,13 @@ void main() {
     }
 
     testWidgets('join sheet: slots, a known shared region, join', (tester) async {
-      final b = _ChannelBackend(regionNames: ['PL']);
+      final b = _ChannelBackend(regionNames: ['pl']);
       await openJoin(tester, b, const ChannelInvite(name: 'Team', key: kPrivKey, regionScope: '#pl'));
       expect(find.text('Free channel slots on the radio: 35 of 40.'), findsOneWidget);
-      expect(find.text('Send in region PL'), findsOneWidget);
+      expect(find.text('Send in region pl'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Join'));
       await tester.pumpAndSettle();
-      expect(b.joined.single, ('Team', kPrivKey, 'PL'));
+      expect(b.joined.single, ('Team', kPrivKey, 'pl'));
     });
 
     testWidgets('join sheet: the radio is full, Join is off', (tester) async {
@@ -409,6 +448,21 @@ void main() {
       final b = _ChannelBackend(regionNames: ['de']);
       await openJoin(tester, b, const ChannelInvite(name: '#test', regionScope: '#pl'));
       expect(find.text('Add region pl and send in it'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+      await tester.pumpAndSettle();
+      expect(b.regionsAdded, ['pl']);
+      expect(b.joined.single, ('#test', null, 'pl'));
+    });
+
+    testWidgets('join sheet: the region left out when unticked', (tester) async {
+      final b = _ChannelBackend(regionNames: ['de']);
+      await openJoin(tester, b, const ChannelInvite(name: '#test', regionScope: '#pl'));
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+      await tester.pumpAndSettle();
+      expect(b.regionsAdded, isEmpty);
+      expect(b.joined.single, ('#test', null, null));
     });
 
     testWidgets('join sheet: a name taken by another key cannot be joined', (tester) async {
@@ -442,9 +496,18 @@ void main() {
 
     const shared = fmt.ChannelShare('meshcore://channel/add?name=%23test', name: '#test');
 
-    testWidgets('share card: Join for the owner', (tester) async {
+    testWidgets('share card: Join for the owner opens the join sheet', (tester) async {
       await card(tester, _ChannelBackend(), shared);
-      expect(find.text('Join'), findsOneWidget);
+      await tester.tap(find.text('Join'));
+      await tester.pumpAndSettle();
+      expect(find.text('Join a channel'), findsOneWidget);
+    });
+
+    testWidgets('share card: a link the parser refuses offers no Join', (tester) async {
+      await card(tester, _ChannelBackend(),
+          fmt.ChannelShare('meshcore://channel/add?name=T&secret=${'0' * 32}', name: 'T', secret: '0' * 32));
+      expect(find.text('Join'), findsNothing);
+      expect(find.text('Copy link'), findsOneWidget);
     });
 
     testWidgets('share card: a viewer can only copy', (tester) async {
@@ -492,6 +555,30 @@ void main() {
       await tapTag(tester, _ChannelBackend(myRole: DeviceRole.viewer), '#test');
       expect(find.text('Join a channel'), findsNothing);
       expect(find.text('#test is not on this radio.'), findsOneWidget);
+    });
+
+    testWidgets('the channel page closes when the channel leaves the list', (tester) async {
+      final lists = StreamController<List<ConversationSummary>>();
+      final b = _StreamBackend(lists.stream);
+      await tester.pumpWidget(app(
+        Builder(builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ChannelInfoPage(serverId: 's1', conversationId: 'c:kbot'))),
+              child: const Text('open'),
+            )),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      lists.add([conv('c:kbot', '#bot')]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Slot on the radio'), findsOneWidget);
+      // Deleted (here or on another device): the sync drops it.
+      lists.add([]);
+      await tester.pumpAndSettle();
+      expect(find.text('Slot on the radio'), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+      unawaited(lists.close());
     });
   });
 }

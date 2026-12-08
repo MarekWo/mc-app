@@ -531,14 +531,19 @@ class RemoteBackend implements MeshBackend {
       });
 
   @override
-  Future<void> deleteChannel(String conversationId) => _write(() async {
+  Future<bool> deleteChannel(String conversationId) => _write(() async {
         await _m.deleteChannel(_channelOf(conversationId), _radio);
         _log.i('channel_deleted');
-        // Its unsent text has nowhere to go any more.
-        await _db?.setDraft(conversationId, '');
         // channel.messages_cleared + channel.removed: the sync drops it (a
         // channel in two slots stays, so nothing is removed here by hand).
         await refresh();
+        final db = _db;
+        if (db == null) return true;
+        final rows = await db.watchConversationRows().first;
+        if (rows.any((r) => r.id == conversationId)) return false;
+        // Its unsent text has nowhere to go any more.
+        await db.setDraft(conversationId, '');
+        return true;
       });
 
   @override

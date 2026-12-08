@@ -655,7 +655,6 @@
   "channelAddRegion": "Dodaj region {region} i wysyłaj w nim",
   "channelRegionUnknown": "Ten serwer nie zna jeszcze regionu {region}. Bez niego Twoje wiadomości na tym kanale wyjdą bez regionu.",
   "channelRegionsUnreadable": "Nie udało się odczytać regionów: kanał zostanie dodany bez regionu {region}.",
-  "channelRegionNotSet": "Nie ustawiono regionu {region}.",
   "channelNameTaken": "W radiu jest już inny kanał o nazwie {name} (z innym kluczem). Najpierw go usuń.",
   "channelAlreadyJoined": "Kanał {name} już jest w radiu.",
   "channelJoined": "Dołączono do kanału {name}.",
@@ -696,5 +695,6 @@
   "chatSort": "Sortowanie",
   "chatSortRecent": "Najnowsze najpierw",
   "chatSortName": "A-Z",
-  "noChatMatches": "Żaden czat nie pasuje."
+  "noChatMatches": "Żaden czat nie pasuje.",
+  "channelDeletedOneSlot": "Kanał {name} zajmuje dwa miejsca w radiu: jedno zwolniono, kanał zostaje."
 }

@@ -372,9 +372,10 @@ abstract interface class MeshBackend {
   /// [ActionFailed.channel].
   Future<String> addChannel(ChannelInvite invite, {String? region});
 
-  /// Takes a channel off the radio; the server deletes its history. The
-  /// conversation leaves the list with the next sync.
-  Future<void> deleteChannel(String conversationId);
+  /// Takes a channel off the radio; the server deletes its history. True
+  /// when the conversation is gone after the sync; false when the channel
+  /// stayed (it was in two slots: the server emptied one).
+  Future<bool> deleteChannel(String conversationId);
 
   /// Region scope of a channel's sends: a registry name, or null for none.
   Future<void> setChannelRegion(String conversationId, String? region);

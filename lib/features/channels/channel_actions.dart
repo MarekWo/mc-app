@@ -55,6 +55,9 @@ ConversationSummary? nameTakenBy(List<ConversationSummary> list, ChannelInvite i
   for (final c in list) {
     if (c.kind != ConversationKind.channel) continue;
     if (id != null && c.id == 'c:$id') return null;
+    // An id from the name (`n…`): the server does not know its key, so it
+    // may be this very channel; the server tells (channel_exists opens it).
+    if (c.id.startsWith('c:n')) continue;
     if (c.name.trim().toLowerCase() == name) return c;
   }
   return null;
@@ -88,13 +91,14 @@ Future<void> showAddChannelSheet(BuildContext context, WidgetRef ref, String ser
   final l10n = AppLocalizations.of(context);
   final backend = await ref.read(backendProvider(serverId).future);
   if (!context.mounted) return;
+  final slotsRead = channelSlots(backend);
   final choice = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (ctx) => SafeArea(
       child: FutureBuilder<ChannelSlots?>(
-        future: channelSlots(backend),
+        future: slotsRead,
         builder: (ctx, snap) {
           final slots = snap.data;
           final full = slots?.full ?? false;
@@ -173,6 +177,11 @@ Future<void> showAddChannelSheet(BuildContext context, WidgetRef ref, String ser
     case 'new':
       final name = await _askName(context, hashtag: false);
       if (name == null || !context.mounted) return;
+      final list = ref.read(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
+      final taken = nameTakenBy(list, ChannelInvite(name: name));
+      // The server would answer channel_exists and the old channel (whose
+      // key others may have) would open instead of a new one.
+      if (taken != null) return _say(context, l10n.channelNameTaken(taken.name));
       await _add(context, ref, serverId, ChannelInvite(name: name), created: true);
   }
 }
@@ -380,9 +389,15 @@ class _JoinChoice {
 /// and joins it on the user's word, then opens it.
 Future<void> confirmJoinChannel(BuildContext context, WidgetRef ref, String serverId, ChannelInvite invite) async {
   final l10n = AppLocalizations.of(context);
-  if (ref.read(roleProvider(serverId)).value == DeviceRole.viewer) {
-    return _say(context, l10n.errForbidden);
+  final DeviceRole role;
+  try {
+    role = await ref.read(roleProvider(serverId).future);
+  } catch (e) {
+    if (context.mounted) _say(context, channelErrorText(l10n, e));
+    return;
   }
+  if (!context.mounted) return;
+  if (role != DeviceRole.owner) return _say(context, l10n.errForbidden);
   final list = ref.read(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
   final joined = joinedConversation(list, invite);
   if (joined != null) {
@@ -408,7 +423,6 @@ Future<void> _add(BuildContext context, WidgetRef ref, String serverId, ChannelI
   if (!context.mounted) return;
   String conv;
   var already = false;
-  String? regionNote;
   try {
     conv = await _busy(context, () async {
       var r = region;
@@ -423,14 +437,11 @@ Future<void> _add(BuildContext context, WidgetRef ref, String serverId, ChannelI
       try {
         return await backend.addChannel(invite, region: r);
       } on ActionFailed catch (e) {
-        if (e.code == 'channel_exists' && e.channel != null) {
+        // Joining a channel the radio has (also a repeat after a lost
+        // answer): open it. A new private channel never opens an old one.
+        if (e.code == 'channel_exists' && e.channel != null && !created) {
           already = true;
           return 'c:${e.channel}';
-        }
-        // The region refused (deleted meanwhile): join without it, say so.
-        if (r != null && e.code == 'invalid_request' && (e.message ?? '').contains('region')) {
-          regionNote = l10n.channelRegionNotSet(r);
-          return await backend.addChannel(invite);
         }
         rethrow;
       }
@@ -448,7 +459,6 @@ Future<void> _add(BuildContext context, WidgetRef ref, String serverId, ChannelI
           : created
               ? l10n.channelCreated(invite.name)
               : l10n.channelJoined(invite.name),
-      ?regionNote,
     ].join(' '),
   );
   _open(context, serverId, conv);

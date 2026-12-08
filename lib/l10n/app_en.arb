@@ -1315,8 +1315,6 @@
   "@channelRegionUnknown": {"placeholders": {"region": {}}},
   "channelRegionsUnreadable": "The regions could not be read: the channel is joined without region {region}.",
   "@channelRegionsUnreadable": {"placeholders": {"region": {}}},
-  "channelRegionNotSet": "Region {region} was not set.",
-  "@channelRegionNotSet": {"placeholders": {"region": {}}},
   "channelNameTaken": "The radio has another channel called {name} (another key). Delete or rename it first.",
   "@channelNameTaken": {"placeholders": {"name": {}}},
   "channelAlreadyJoined": "{name} is already on the radio.",
@@ -1366,5 +1364,7 @@
   "chatSort": "Sort",
   "chatSortRecent": "Recent first",
   "chatSortName": "A-Z",
-  "noChatMatches": "No chat matches."
+  "noChatMatches": "No chat matches.",
+  "channelDeletedOneSlot": "{name} is in two slots of the radio: one was emptied, the channel stays.",
+  "@channelDeletedOneSlot": {"placeholders": {"name": {}}}
 }

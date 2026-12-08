@@ -4028,12 +4028,6 @@ abstract class AppLocalizations {
   /// **'The regions could not be read: the channel is joined without region {region}.'**
   String channelRegionsUnreadable(Object region);
 
-  /// No description provided for @channelRegionNotSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Region {region} was not set.'**
-  String channelRegionNotSet(Object region);
-
   /// No description provided for @channelNameTaken.
   ///
   /// In en, this message translates to:
@@ -4279,6 +4273,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No chat matches.'**
   String get noChatMatches;
+
+  /// No description provided for @channelDeletedOneSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is in two slots of the radio: one was emptied, the channel stays.'**
+  String channelDeletedOneSlot(Object name);
 }
 
 class _AppLocalizationsDelegate

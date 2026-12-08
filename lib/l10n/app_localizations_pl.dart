@@ -2286,11 +2286,6 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String channelRegionNotSet(Object region) {
-    return 'Nie ustawiono regionu $region.';
-  }
-
-  @override
   String channelNameTaken(Object name) {
     return 'W radiu jest już inny kanał o nazwie $name (z innym kluczem). Najpierw go usuń.';
   }
@@ -2438,4 +2433,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get noChatMatches => 'Żaden czat nie pasuje.';
+
+  @override
+  String channelDeletedOneSlot(Object name) {
+    return 'Kanał $name zajmuje dwa miejsca w radiu: jedno zwolniono, kanał zostaje.';
+  }
 }
