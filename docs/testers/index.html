@@ -49,7 +49,7 @@
 <main>
 
 <h1>mc-app: instrukcja dla testerów</h1>
-<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui. Wersja testowa 1.0.0-beta.10, grudzień 2026.</p>
+<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui. Wersja testowa 1.0.0-beta.11, grudzień 2026.</p>
 
 <div class="warn">
   <strong>To wczesna wersja.</strong> Działa podstawa: czaty, powiadomienia, kontakty, mapa, pokoje i narzędzia radia.
@@ -80,10 +80,12 @@
     <ul>
       <li>Parowanie z serwerem kodem QR (także za proxy z logowaniem HTTP Basic); własna nazwa serwera na telefonie.</li>
       <li>Czaty: kanały, wiadomości prywatne (DM) i pokoje (room servery) w jednej liście, z licznikami nieprzeczytanych.</li>
-      <li>Wysyłanie z bezpiecznym ponawianiem (wiadomość nie pójdzie dwa razy), status doręczenia DM, licznik bajtów, ponowne nadanie wiadomości na kanale.</li>
+      <li>Wysyłanie z bezpiecznym ponawianiem (wiadomość nie pójdzie dwa razy), status doręczenia DM, przerwanie ponawiania DM, licznik bajtów, ponowne nadanie wiadomości na kanale.</li>
+      <li>Szkice: niewysłany tekst zostaje w każdej rozmowie (także po zamknięciu aplikacji), na liście czatów widać „Szkic”.</li>
+      <li>Przycisk <span class="ui">+</span> przy polu pisania: udostępnianie swojego kontaktu, dowolnego kontaktu, kanału albo pozycji (radia lub z mapy) jako karty, jak w oficjalnej aplikacji.</li>
       <li>Historia dostępna bez sieci (pamięć w telefonie), starsze wiadomości przy przewijaniu; przycisk przewijania do najnowszych z licznikiem nowych.</li>
       <li>Powiadomienia w tle: jedno na rozmowę, z kilkoma ostatnimi wiadomościami; dotknięcie otwiera rozmowę.</li>
-      <li>Kontakty: wyszukiwanie, filtry (ulubione, typ, w radiu / w pamięci serwera), szczegóły, ulubione, ochrona, ignorowanie, blokada.</li>
+      <li>Kontakty: wyszukiwanie, filtry (ulubione, typ, w radiu / w pamięci serwera), szczegóły, ulubione, ochrona, ignorowanie, blokada; lista zablokowanych z odblokowaniem (menu w Kontaktach).</li>
       <li>Dodawanie kontaktów kodem QR, linkiem <code>meshcore://</code> albo kluczem; udostępnianie swojego i cudzych kontaktów (QR, link).</li>
       <li>Kontakty czekające na zatwierdzenie i zasady automatycznego dodawania.</li>
       <li>Ścieżki: podgląd, ustawienie, reset do flood, zapisane ścieżki.</li>
@@ -91,7 +93,7 @@
       <li>Pokoje: logowanie (hasło trafia tylko do Twojego serwera), wylogowanie, pisanie.</li>
       <li>Czat jak w interfejsie WWW: wzmianki <code>@nazwa</code> z podpowiadaniem, odpowiedź i cytat, awatary, szczegóły wiadomości (echa, trasy, SNR, region); akcje pod krótkim dotknięciem dymka.</li>
       <li>Zakładka <span class="ui">Radio</span>: ustawienia własnego radia (nazwa, pozycja, parametry radiowe, ogłoszenia, telemetria), stan, zegar, restart.</li>
-      <li>Trace (śledzenie ścieżki) i ping; telemetria kontaktów i własnego radia; uprawnienia kontaktów do Twojego radia.</li>
+      <li>Trace (śledzenie ścieżki) i ping; telemetria kontaktów (ostatnia odpowiedź zostaje zapamiętana) i własnego radia; uprawnienia kontaktów do Twojego radia.</li>
       <li>Repeatery: logowanie, stan, telemetria, zegar (resztę otwiera interfejs WWW).</li>
       <li>Publiczne demo bez własnego serwera: <span class="ui">Wypróbuj demo</span>.</li>
       <li>Motyw jasny, ciemny albo systemowy; język polski i angielski.</li>
@@ -105,8 +107,7 @@
       <li>Ustawiania regionu kanału (aplikacja go tylko pokazuje).</li>
       <li>Wyszukiwania w wiadomościach.</li>
       <li>Ustawień powiadomień dla kanałów (profile, wyciszanie) w aplikacji.</li>
-      <li>Szkiców wiadomości, udostępniania kontaktu, kanału lub pozycji z pola pisania.</li>
-      <li>Anulowania ponawiania DM, listy zablokowanych (odblokowanie), narzędzia do czyszczenia kontaktów.</li>
+      <li>Narzędzia do czyszczenia kontaktów; numeru bieżącej próby podczas ponawiania DM (widać go po zakończeniu).</li>
       <li>Ścieżek i trace na mapie (na razie jako tekst i lista).</li>
       <li>Pełnej administracji repeaterów (ustawienia, regiony, sąsiedzi, konsola).</li>
       <li>Pobierania i wysyłania plików w widoku WWW (np. kopii zapasowych): użyj przeglądarki.</li>
@@ -293,7 +294,7 @@ oraz serwer demo: ekran <span class="ui">Dodaj serwer</span> pyta go, czy przyjm
 <h3>Kod źródłowy?</h3>
 <p>Otwarty, licencja MIT: <a href="https://github.com/MarekWo/mc-app">github.com/MarekWo/mc-app</a>.</p>
 
-<footer>mc-app: aplikacja dla serwera mc-webui (MeshCore). Instrukcja dla testerów wewnętrznych, wersja 1.0.0-beta.10.</footer>
+<footer>mc-app: aplikacja dla serwera mc-webui (MeshCore). Instrukcja dla testerów wewnętrznych, wersja 1.0.0-beta.11.</footer>
 </main>
 </body>
 </html>
