@@ -305,6 +305,7 @@ void main() {
       final b = FakeBackend(conversation: dm, messages: [
         const ChatMessage(id: 'dm:7', conversationId: 'd:$key', text: 'are you there', ts: 1000, own: true, deliveryStatus: 'pending'),
       ]);
+      b.contacts.add(const Contact(publicKey: key, name: 'Bob', type: NodeType.chat));
       await tester.pumpWidget(app(
         const MessagesPage(serverId: 's', conversationId: 'd:$key'),
         overrides: [backendProvider.overrideWith((ref, id) async => b)],
@@ -319,6 +320,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('both of you have each other'), findsNothing);
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a room server listed as a DM gets no "both sides" hint', (tester) async {
+      const key = 'af000000000000000000000000000000000000000000000000000000000000a5';
+      const dm = ConversationSummary(
+          id: 'd:$key', kind: ConversationKind.direct, name: 'Room', unreadCount: 0, attentionCount: 0, muted: false, favorite: false);
+      final b = FakeBackend(conversation: dm, messages: const []);
+      b.contacts.add(const Contact(publicKey: key, name: 'Room', type: NodeType.room));
+      await tester.pumpWidget(app(
+        const MessagesPage(serverId: 's', conversationId: 'd:$key'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('both of you have each other'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('a share token in the composer is previewed as a card', (tester) async {

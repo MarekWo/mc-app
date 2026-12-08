@@ -435,6 +435,19 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(attempt + 1, next));
   }
 
+  /// The hint is about two companions adding each other: a room server or a
+  /// repeater (a DM to one is a login or a command) needs no such thing. An
+  /// unknown contact (not loaded yet) shows no hint either.
+  bool _isChatContact(List<Contact>? contacts) {
+    final id = widget.conversationId;
+    if (contacts == null || !id.startsWith('d:')) return false;
+    final key = id.substring(2).toLowerCase();
+    for (final c in contacts) {
+      if (c.publicKey == key) return c.type == NodeType.chat;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -549,7 +562,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
           ),
         ),
         if (kind == ConversationKind.room) _RoomBanner(serverId: widget.serverId, conversationId: widget.conversationId),
-        if (kind == ConversationKind.direct && !_mutualHintClosed && needsMutualHint(msgs.value))
+        if (kind == ConversationKind.direct &&
+            !_mutualHintClosed &&
+            ref.watch(contactsProvider(widget.serverId).select((a) => _isChatContact(a.value))) &&
+            needsMutualHint(msgs.value))
           MaterialBanner(
             leading: const Icon(Icons.people_outline),
             content: Text(l10n.dmMutualHint),
