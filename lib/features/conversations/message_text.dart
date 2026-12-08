@@ -11,9 +11,11 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import '../channels/channel_actions.dart';
 import '../contacts/add_contact.dart';
 import 'chat_colors.dart';
 import 'chat_format.dart';
+import 'messages_page.dart';
 
 /// How links in messages are opened (tests replace it).
 Future<void> Function(BuildContext context, Uri uri) linkOpener = openExternal;
@@ -191,21 +193,7 @@ class ShareCard extends ConsumerWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     final (IconData icon, String title, List<String> subs, List<Widget> actions) = switch (share) {
       ContactShare s => _contact(context, ref, l10n, s),
-      ChannelShare s => (
-          Icons.tag,
-          s.name,
-          [
-            s.hashtag ? l10n.shareChannelHashtag : l10n.shareChannelPrivate,
-            if (s.regionScope != null) l10n.shareChannelRegion(s.regionScope!.replaceFirst('#', '')),
-          ],
-          [
-            TextButton.icon(
-              onPressed: () => copyText(context, s.raw),
-              icon: const Icon(Icons.copy, size: 16),
-              label: Text(l10n.shareCopyLink),
-            ),
-          ],
-        ),
+      ChannelShare s => _channel(context, ref, l10n, s),
       LocationShare s => _location(context, ref, l10n, s),
     };
     return Container(
@@ -241,6 +229,48 @@ class ShareCard extends ConsumerWidget {
           ]),
       ]),
     );
+  }
+
+  (IconData, String, List<String>, List<Widget>) _channel(
+      BuildContext context, WidgetRef ref, AppLocalizations l10n, ChannelShare s) {
+    final id = serverId;
+    final invite = ChannelInvite(name: s.name, key: s.secret, regionScope: s.regionScope);
+    final subs = [
+      s.hashtag ? l10n.shareChannelHashtag : l10n.shareChannelPrivate,
+      if (s.regionScope != null) l10n.shareChannelRegion(s.regionScope!.replaceFirst('#', '')),
+    ];
+    final copy = TextButton.icon(
+      onPressed: () => copyText(context, s.raw),
+      icon: const Icon(Icons.copy, size: 16),
+      label: Text(l10n.shareCopyLink),
+    );
+    if (id == null) return (Icons.tag, s.name, subs, [copy]);
+    final list = ref.watch(conversationsProvider(id)).value ?? const <ConversationSummary>[];
+    final owner = ref.watch(roleProvider(id)).value == DeviceRole.owner;
+    final joined = joinedConversation(list, invite);
+    final Widget? main;
+    if (joined != null) {
+      subs.add(l10n.shareChannelJoined);
+      main = TextButton.icon(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => MessagesPage(serverId: id, conversationId: joined),
+        )),
+        icon: const Icon(Icons.chat_outlined, size: 16),
+        label: Text(l10n.channelOpen),
+      );
+    } else if (nameTakenBy(list, invite) != null) {
+      subs.add(l10n.shareChannelConflict);
+      main = null;
+    } else if (owner) {
+      main = TextButton.icon(
+        onPressed: () => confirmJoinChannel(context, ref, id, invite),
+        icon: const Icon(Icons.add, size: 16),
+        label: Text(l10n.channelJoin),
+      );
+    } else {
+      main = null;
+    }
+    return (Icons.tag, s.name, subs, [?main, copy]);
   }
 
   (IconData, String, List<String>, List<Widget>) _contact(

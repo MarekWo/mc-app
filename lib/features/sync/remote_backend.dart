@@ -477,6 +477,82 @@ class RemoteBackend implements MeshBackend {
         return (await _m.shareChannel(conversationId.substring(2))).uri;
       });
 
+  // ---------------------------------------------------------------- channels
+
+  static String _channelOf(String conversationId) {
+    if (!conversationId.startsWith('c:') || conversationId.length < 3) {
+      throw const ActionFailed('not_a_channel');
+    }
+    return conversationId.substring(2);
+  }
+
+  @override
+  Future<ChannelInfo> channelInfo(String conversationId) => _write(() async {
+        final c = await _m.channel(_channelOf(conversationId));
+        final r = c.region;
+        return ChannelInfo(
+          id: c.id,
+          conversationId: c.conversation,
+          name: c.name,
+          slot: c.slot,
+          region: (r == null || r.isEmpty) ? null : r,
+          isPublic: c.isPublic,
+        );
+      });
+
+  @override
+  Future<ChannelShareInfo> channelShare(String conversationId) => _write(() async {
+        final s = await _m.shareChannel(_channelOf(conversationId));
+        final r = s.region;
+        return ChannelShareInfo(name: s.name, key: s.key, uri: s.uri, region: (r == null || r.isEmpty) ? null : r);
+      });
+
+  @override
+  Future<String> addChannel(ChannelInvite invite, {String? region}) => _write(() async {
+        // A #name goes without its key: the server derives the same one, and
+        // refuses any other (the user then reads why).
+        final key = invite.hashtag && invite.key == hashtagKeyHex(invite.name) ? null : invite.key;
+        final v1.Channel c;
+        try {
+          c = await _m.createChannel(
+              v1.ChannelCreate(name: invite.name.trim(), key: key, region: region), _radio);
+        } catch (e) {
+          final a = actionFailedOf(e);
+          // Already on the radio (also: a repeat after a lost answer):
+          // the caller opens it. The sync may not have it yet.
+          if (a.code == 'channel_exists') unawaited(refresh());
+          rethrow;
+        }
+        _log.i('channel_added', {'hashtag': invite.hashtag, 'region': region != null});
+        // The conversation is stored by the sync: wait for it, so the caller
+        // can open it.
+        await refresh();
+        return c.conversation;
+      });
+
+  @override
+  Future<void> deleteChannel(String conversationId) => _write(() async {
+        await _m.deleteChannel(_channelOf(conversationId), _radio);
+        _log.i('channel_deleted');
+        // Its unsent text has nowhere to go any more.
+        await _db?.setDraft(conversationId, '');
+        // channel.messages_cleared + channel.removed: the sync drops it (a
+        // channel in two slots stays, so nothing is removed here by hand).
+        await refresh();
+      });
+
+  @override
+  Future<void> setChannelRegion(String conversationId, String? region) => _write(() async {
+        // An empty string clears it (null would be "unchanged").
+        await _m.updateChannel(_channelOf(conversationId), v1.ChannelUpdate(region: region ?? ''), _radio);
+      });
+
+  @override
+  Future<RegionInfo> addRegion(String name) => _write(() async {
+        final r = await _m.createRegion(name.trim(), _radio);
+        return RegionInfo(id: r.id, name: r.name, isDefault: r.isDefault);
+      });
+
   // ---------------------------------------------------------------- contacts
 
   ManageSource get _m => manage ?? (throw const ActionFailed('no_server'));

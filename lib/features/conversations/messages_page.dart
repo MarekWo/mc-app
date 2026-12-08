@@ -9,6 +9,8 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import '../channels/channel_actions.dart';
+import '../channels/channel_info_page.dart';
 import '../rooms/rooms_page.dart';
 import '../notifications/notification_ui.dart';
 import 'chat_bubble.dart';
@@ -146,11 +148,14 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     _draftTimer = Timer(const Duration(milliseconds: 600), _saveDraft);
   }
 
+  /// The conversation left the list (channel deleted): keep no draft.
+  bool _gone = false;
+
   void _saveDraft() {
     _draftTimer?.cancel();
     final b = _backend;
     final t = _text.text;
-    if (!_draftLoaded || b == null || t == _savedDraft) return;
+    if (!_draftLoaded || b == null || t == _savedDraft || _gone) return;
     _savedDraft = t;
     try {
       b.saveDraft(widget.conversationId, t).catchError((Object _) {});
@@ -396,21 +401,8 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
         ),
       );
 
-  /// A #channel link: the conversation of that channel, when this radio has it.
-  void _openChannel(String name) {
-    final l10n = AppLocalizations.of(context);
-    final list = ref.read(conversationsProvider(widget.serverId)).value ?? const <ConversationSummary>[];
-    for (final c in list) {
-      if (c.kind == ConversationKind.channel && c.name.toLowerCase() == name.toLowerCase()) {
-        Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => MessagesPage(serverId: widget.serverId, conversationId: c.id),
-        ));
-        return;
-      }
-    }
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.channelNotHere(name.replaceFirst('#', '')))));
-  }
+  /// A #channel link: opens that channel, or offers to join it (owner).
+  void _openChannel(String name) => openOrJoinHashtag(context, ref, widget.serverId, name);
 
   /// Brings the "New messages" line into view, once, after the first build
   /// (scrollToUnreadDivider). Stops when the user scrolled meanwhile.
@@ -472,10 +464,31 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     // rebuilding the page on every contact change.
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
     ref.listen(contactsProvider(widget.serverId), (_, _) {});
+    // A channel deleted (here or elsewhere) or the radio switched: the
+    // conversation left the list, so this page has nothing left to show.
+    if (widget.conversationId.startsWith('c:')) {
+      ref.listen(conversationProvider((widget.serverId, widget.conversationId)), (prev, next) {
+        if (prev == null || next != null || !mounted) return;
+        _gone = true;
+        // Not necessarily on top (the channel page may be): remove this one.
+        final route = ModalRoute.of(context);
+        if (route != null && route.isActive) Navigator.of(context).removeRoute(route);
+      });
+    }
     _anchorReadTs ??= conv?.readTs;
     final name = conv?.name;
     return Scaffold(
-      appBar: AppBar(title: Text(conv == null ? '' : conversationTitle(l10n, conv))),
+      appBar: AppBar(
+        title: Text(conv == null ? '' : conversationTitle(l10n, conv)),
+        actions: [
+          if (widget.conversationId.startsWith('c:'))
+            IconButton(
+              tooltip: l10n.channelInfo,
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => openChannelInfo(context, widget.serverId, widget.conversationId),
+            ),
+        ],
+      ),
       body: Column(children: [
         Expanded(
           child: msgs.when(
@@ -880,12 +893,15 @@ class _ComposerState2 extends ConsumerWidget {
         if (region != null && region.hasValue)
           Tooltip(
             message: l10n.regionTitle,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: InkWell(
+              onTap: () => openChannelInfo(context, serverId, conversationId),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.place_outlined, size: 14, color: regionName == null ? colors.meta : scheme.primary),
               const SizedBox(width: 3),
               Text(regionName ?? l10n.regionNone,
                   style: style?.copyWith(color: regionName == null ? colors.meta : scheme.primary)),
-            ]),
+              ]),
+            ),
           ),
       ]),
     );
@@ -943,3 +959,10 @@ class _OutgoingBubble extends StatelessWidget {
     );
   }
 }
+
+/// The channel page of [conversationId]. A deleted channel leaves the list
+/// with the sync, and its open conversation pages close then.
+Future<void> openChannelInfo(BuildContext context, String serverId, String conversationId) =>
+    Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => ChannelInfoPage(serverId: serverId, conversationId: conversationId),
+    ));

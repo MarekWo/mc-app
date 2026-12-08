@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../channels/channel_actions.dart' show confirmJoinChannel;
 import '../common/ui_helpers.dart';
 import 'contact_details_page.dart';
 
@@ -19,6 +20,9 @@ Future<void> scanAndAddContact(BuildContext context, WidgetRef ref, String serve
   if (code == null || !context.mounted) return;
   final invite = ContactInvite.parse(code.text);
   if (invite == null) {
+    // A channel's code scanned here: join it instead.
+    final channel = ChannelInvite.parseLink(code.text);
+    if (channel != null) return confirmJoinChannel(context, ref, serverId, channel);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
     return;
   }
@@ -58,6 +62,8 @@ Future<void> pasteAndAddContact(BuildContext context, WidgetRef ref, String serv
   if (text == null || !context.mounted) return;
   final invite = ContactInvite.parse(text);
   if (invite == null) {
+    final channel = ChannelInvite.parseLink(text);
+    if (channel != null) return confirmJoinChannel(context, ref, serverId, channel);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
     return;
   }

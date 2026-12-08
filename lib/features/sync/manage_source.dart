@@ -46,6 +46,10 @@ abstract interface class ManageSource {
   Future<Blocklist> blockName(String name, String? radio);
   Future<Blocklist> unblockName(String name, String? radio);
   Future<ChannelShare> shareChannel(String channelId);
+  Future<Channel> createChannel(ChannelCreate body, String? radio);
+  Future<void> deleteChannel(String channelId, String? radio);
+  Future<void> updateChannel(String channelId, ChannelUpdate body, String? radio);
+  Future<Region> createRegion(String name, String? radio);
   Future<Operation> loginRoom(String key, String? password, bool save, String? radio);
   Future<Room> logoutRoom(String key, String? radio);
 
@@ -197,6 +201,24 @@ class RemoteManageSource implements ManageSource {
       (await api.getChannelsApi().shareChannel(channelId: channelId)).data!;
 
   @override
+  Future<Channel> createChannel(ChannelCreate body, String? radio) async =>
+      (await api.getChannelsApi().createChannel(channelCreate: body, xMCRadio: radio)).data!.channel;
+
+  @override
+  Future<void> deleteChannel(String channelId, String? radio) async =>
+      api.getChannelsApi().deleteChannel(channelId: channelId, xMCRadio: radio);
+
+  @override
+  Future<void> updateChannel(String channelId, ChannelUpdate body, String? radio) async =>
+      api.getChannelsApi().updateChannel(channelId: channelId, channelUpdate: body, xMCRadio: radio);
+
+  @override
+  Future<Region> createRegion(String name, String? radio) async =>
+      (await api.getRegionsApi().createRegion(regionCreate: RegionCreate(name: name), xMCRadio: radio))
+          .data!
+          .region;
+
+  @override
   Future<Operation> loginRoom(String key, String? password, bool save, String? radio) async =>
       (await api.getRoomsApi().loginRoom(
         publicKey: key,
@@ -264,7 +286,13 @@ ActionFailed actionFailedOf(Object e) {
       return ActionFailed(describeError(e), maybeDone: e.type != DioExceptionType.connectionError);
     }
     if (code != null) {
-      return ActionFailed(code, maybeDone: status == 504 || _maybeDoneCodes.contains(code));
+      final err = (e.response?.data as Map)['error'] as Map;
+      final msg = err['message'];
+      final ch = err['channel'];
+      return ActionFailed(code,
+          maybeDone: status == 504 || _maybeDoneCodes.contains(code),
+          message: msg is String && msg.trim().isNotEmpty ? msg.trim() : null,
+          channel: ch is String && ch.isNotEmpty ? ch : null);
     }
     return ActionFailed('http_$status', maybeDone: status == 502 || status == 504);
   }

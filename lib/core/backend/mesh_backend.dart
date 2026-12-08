@@ -2,9 +2,11 @@
 // interface and these models only, never on HTTP, the generated API client
 // or the radio protocol. 1.0 ships one implementation, RemoteBackend (a
 // client of mc-server); direct mode will add a second one.
+import 'channel_models.dart';
 import 'mesh_models.dart';
 import 'radio_models.dart';
 
+export 'channel_models.dart';
 export 'mesh_models.dart';
 export 'radio_models.dart';
 
@@ -353,6 +355,32 @@ abstract interface class MeshBackend {
   /// scope (owner; not cached: it is kept only as text the user puts in a
   /// draft or a message). Throws [ActionFailed] `key_unknown`.
   Future<String> channelShareUri(String conversationId);
+
+  // ---- channels (stage 4.7). Writes are the owner's and throw [ActionFailed].
+
+  /// The channel of a `c:` conversation as the server has it now.
+  Future<ChannelInfo> channelInfo(String conversationId);
+
+  /// The link, key and region scope of a channel (owner; never stored).
+  /// Throws [ActionFailed] `key_unknown`.
+  Future<ChannelShareInfo> channelShare(String conversationId);
+
+  /// Puts a channel on the radio: [invite] with a key or a #name joins it, a
+  /// plain name without a key makes a new private one. [region]: a name of
+  /// the server's registry. Returns the conversation id once the sync has
+  /// stored it. 409 `channel_exists` comes back as [ActionFailed] with
+  /// [ActionFailed.channel].
+  Future<String> addChannel(ChannelInvite invite, {String? region});
+
+  /// Takes a channel off the radio; the server deletes its history. The
+  /// conversation leaves the list with the next sync.
+  Future<void> deleteChannel(String conversationId);
+
+  /// Region scope of a channel's sends: a registry name, or null for none.
+  Future<void> setChannelRegion(String conversationId, String? region);
+
+  /// Adds a region to the server's registry (its key comes from the name).
+  Future<RegionInfo> addRegion(String name);
 
   /// Text limits of the current radio; cached for offline use.
   Future<SendLimits?> sendLimits();

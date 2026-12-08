@@ -90,6 +90,9 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
 
   Future<void> setTheme(String theme) => _update((c) => c.copyWith(theme: theme));
 
+  /// recent or name.
+  Future<void> setChatSort(String sort) => _update((c) => c.copyWith(chatSort: sort));
+
   /// The offer of the old app's addresses is done (used up or dismissed).
   Future<void> finishWrapperImport() async {
     await _update((c) => c.copyWith(wrapperImportDone: true));

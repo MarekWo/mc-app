@@ -7,6 +7,7 @@ import 'app_providers.dart';
 import 'core/backend/mesh_backend.dart';
 import 'core/diag_log.dart';
 import 'core/storage/config_store.dart';
+import 'features/channels/channel_actions.dart';
 import 'features/contacts/add_contact.dart';
 import 'features/contacts/contact_links.dart';
 import 'features/home/server_home_page.dart';
@@ -119,11 +120,13 @@ class _RootState extends ConsumerState<_Root> {
     if (nav == null || ctx == null || !ctx.mounted) return;
     final l10n = AppLocalizations.of(ctx);
     final invite = ContactInvite.parse(link);
-    if (invite == null) {
+    final channel = invite == null ? ChannelInvite.parseLink(link) : null;
+    if (invite == null && channel == null) {
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
       return;
     }
-    // Adding a contact is the owner's: a viewer token (e.g. the demo) cannot.
+    // Adding a contact or a channel is the owner's: a viewer token (e.g. the
+    // demo) cannot.
     final servers = cfg.servers.where((s) => s.active && s.role != 'viewer').toList();
     if (servers.isEmpty) return;
     var id = servers.first.id;
@@ -143,7 +146,19 @@ class _RootState extends ConsumerState<_Root> {
     }
     final c2 = navigatorKey.currentContext;
     if (c2 == null || !c2.mounted) return;
-    await confirmAddContact(c2, ref, id, invite);
+    if (channel != null) {
+      // The chats of that server first, so the joined channel opens over them.
+      nav.popUntil((r) => r.isFirst);
+      unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => ServerHomePage(serverId: id))));
+      // The role and the channel list are read before the sheet decides.
+      await ref.read(roleProvider(id).future);
+      await ref.read(conversationsProvider(id).future);
+      final c3 = navigatorKey.currentContext;
+      if (c3 == null || !c3.mounted) return;
+      await confirmJoinChannel(c3, ref, id, channel);
+      return;
+    }
+    await confirmAddContact(c2, ref, id, invite!);
   }
 
   @override

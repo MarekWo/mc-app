@@ -6,28 +6,99 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/battery_banner.dart';
+import '../channels/channel_actions.dart';
 import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
 import '../webui/open_web_ui.dart';
 import 'conversation_title.dart';
 import 'messages_page.dart';
 
-/// Channels and direct conversations of one server, with unread counts.
-class ConversationsPage extends ConsumerWidget {
+/// The chats list as shown: [query] narrows it by the shown name (any
+/// case, a leading # not needed); [sort] `name` orders it A-Z (a leading #
+/// ignored), else it keeps the newest-first order of [list].
+List<ConversationSummary> shownChats(
+  List<ConversationSummary> list,
+  String query,
+  String sort,
+  String Function(ConversationSummary) title,
+) {
+  String key(String s) => s.trim().toLowerCase().replaceFirst(RegExp(r'^#'), '');
+  final q = key(query);
+  final out = [
+    for (final c in list)
+      if (q.isEmpty || key(title(c)).contains(q)) c,
+  ];
+  if (sort == 'name') {
+    // Dart's sort is not stable: ties go by id so the order never jumps.
+    out.sort((a, b) {
+      final n = key(title(a)).compareTo(key(title(b)));
+      return n != 0 ? n : a.id.compareTo(b.id);
+    });
+  }
+  return out;
+}
+
+/// Channels and direct conversations of one server, with unread counts,
+/// search and sort; the owner adds channels here.
+class ConversationsPage extends ConsumerStatefulWidget {
   const ConversationsPage({super.key, required this.serverId});
 
   final String serverId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ConversationsPage> createState() => _ConversationsPageState();
+}
+
+class _ConversationsPageState extends ConsumerState<ConversationsPage> {
+  bool _searching = false;
+  final _search = TextEditingController();
+
+  String get serverId => widget.serverId;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final server = ref.watch(configProvider).value?.server(serverId);
+    final cfg = ref.watch(configProvider).value;
+    final server = cfg?.server(serverId);
+    final sort = cfg?.chatSort ?? 'recent';
     final convs = ref.watch(conversationsProvider(serverId));
     final status = ref.watch(statusProvider(serverId)).value;
+    final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     return Scaffold(
       appBar: AppBar(
-        title: Text(server?.name ?? ''),
+        title: _searching
+            ? TextField(
+                controller: _search,
+                autofocus: true,
+                decoration: InputDecoration(hintText: l10n.searchChats, border: InputBorder.none),
+                onChanged: (_) => setState(() {}),
+              )
+            : Text(server?.name ?? ''),
         actions: [
+          IconButton(
+            tooltip: l10n.searchChats,
+            icon: Icon(_searching ? Icons.close : Icons.search),
+            onPressed: () => setState(() {
+              _searching = !_searching;
+              if (!_searching) _search.clear();
+            }),
+          ),
+          PopupMenuButton<String>(
+            tooltip: l10n.chatSort,
+            icon: const Icon(Icons.sort),
+            initialValue: sort,
+            onSelected: (v) => ref.read(configProvider.notifier).setChatSort(v),
+            itemBuilder: (_) => [
+              CheckedPopupMenuItem(value: 'recent', checked: sort == 'recent', child: Text(l10n.chatSortRecent)),
+              CheckedPopupMenuItem(value: 'name', checked: sort == 'name', child: Text(l10n.chatSortName)),
+            ],
+          ),
           if (server != null)
             PopupMenuButton<String>(
               onSelected: (v) {
@@ -55,6 +126,13 @@ class ConversationsPage extends ConsumerWidget {
             ),
         ],
       ),
+      floatingActionButton: owner
+          ? FloatingActionButton(
+              tooltip: l10n.channelAdd,
+              onPressed: () => showAddChannelSheet(context, ref, serverId),
+              child: const Icon(Icons.add),
+            )
+          : null,
       body: Column(children: [
         if (status != null) _StatusBar(status: status, serverId: serverId),
         const BatteryBanner(),
@@ -65,17 +143,23 @@ class ConversationsPage extends ConsumerWidget {
             child: convs.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => ListView(children: [ListTile(title: Text('$e'))]),
-              data: (list) => list.isEmpty
-                  ? ListView(children: [
-                      Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(l10n.noConversations, textAlign: TextAlign.center),
-                      ),
-                    ])
-                  : ListView.builder(
-                      itemCount: list.length,
-                      itemBuilder: (_, i) => _ConversationTile(serverId: serverId, c: list[i]),
+              data: (all) {
+                final list = shownChats(all, _searching ? _search.text : '', sort, (c) => conversationTitle(l10n, c));
+                if (list.isEmpty) {
+                  return ListView(children: [
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(all.isEmpty ? l10n.noConversations : l10n.noChatMatches, textAlign: TextAlign.center),
                     ),
+                  ]);
+                }
+                return ListView.builder(
+                  // Room for the "+" over the last row.
+                  padding: EdgeInsets.only(bottom: owner ? 88 : 0),
+                  itemCount: list.length,
+                  itemBuilder: (_, i) => _ConversationTile(serverId: serverId, c: list[i]),
+                );
+              },
             ),
           ),
         ),
@@ -189,6 +273,7 @@ class _ConversationTile extends ConsumerWidget {
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => MessagesPage(serverId: serverId, conversationId: c.id),
       )),
+      onLongPress: c.kind == ConversationKind.channel ? () => openChannelInfo(context, serverId, c.id) : null,
     );
   }
 

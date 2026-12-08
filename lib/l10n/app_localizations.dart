@@ -2231,7 +2231,7 @@ abstract class AppLocalizations {
   /// No description provided for @regionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Region of this channel\'s sends (set it in the web UI)'**
+  /// **'Region of this channel\'s sends (tap to see or change it)'**
   String get regionTitle;
 
   /// No description provided for @mentionsNone.
@@ -3805,6 +3805,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} unblocked.'**
   String unblocked(String name);
+
+  /// No description provided for @channelInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get channelInfo;
+
+  /// No description provided for @channelAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel'**
+  String get channelAddTitle;
+
+  /// No description provided for @channelSlotsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the radio\'s channel slots…'**
+  String get channelSlotsLoading;
+
+  /// No description provided for @channelSlotsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Free channel slots on the radio: not known.'**
+  String get channelSlotsUnknown;
+
+  /// No description provided for @channelSlotsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free channel slots on the radio: {free} of {max}.'**
+  String channelSlotsFree(Object free, Object max);
+
+  /// No description provided for @channelSlotsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'All {max} channel slots of the radio are taken. Delete a channel first.'**
+  String channelSlotsFull(Object max);
+
+  /// No description provided for @channelJoinHashtag.
+  ///
+  /// In en, this message translates to:
+  /// **'Hashtag channel'**
+  String get channelJoinHashtag;
+
+  /// No description provided for @channelJoinHashtagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A public #name channel: its key comes from the name'**
+  String get channelJoinHashtagHint;
+
+  /// No description provided for @channelScanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code'**
+  String get channelScanQr;
+
+  /// No description provided for @channelPasteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Join by link'**
+  String get channelPasteLink;
+
+  /// No description provided for @channelJoinByKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Join by name and key'**
+  String get channelJoinByKey;
+
+  /// No description provided for @channelJoinByKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A private channel someone gave you the key of'**
+  String get channelJoinByKeyHint;
+
+  /// No description provided for @channelCreatePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'New private channel'**
+  String get channelCreatePrivate;
+
+  /// No description provided for @channelCreatePrivateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A new random key; share it with the people who should read it'**
+  String get channelCreatePrivateHint;
+
+  /// No description provided for @channelCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get channelCreate;
+
+  /// No description provided for @channelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel name'**
+  String get channelName;
+
+  /// No description provided for @channelNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get channelNameEmpty;
+
+  /// No description provided for @channelNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 31 bytes (fewer with Polish letters or emoji).'**
+  String get channelNameTooLong;
+
+  /// No description provided for @channelNameChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Only letters, digits, _ and - (no spaces).'**
+  String get channelNameChars;
+
+  /// No description provided for @channelNameControl.
+  ///
+  /// In en, this message translates to:
+  /// **'The name has characters that cannot be used.'**
+  String get channelNameControl;
+
+  /// No description provided for @channelNameCharsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters, digits, _ and -'**
+  String get channelNameCharsHint;
+
+  /// No description provided for @channelHashtagCaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Case matters: #Krakow and #krakow are different channels.'**
+  String get channelHashtagCaseHint;
+
+  /// No description provided for @channelKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel key'**
+  String get channelKeyLabel;
+
+  /// No description provided for @channelKeyOptionalHashtag.
+  ///
+  /// In en, this message translates to:
+  /// **'32 hex characters; leave it empty for a #name channel'**
+  String get channelKeyOptionalHashtag;
+
+  /// No description provided for @channelKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel without # needs its key.'**
+  String get channelKeyRequired;
+
+  /// No description provided for @channelKeyFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is 32 hex characters (0-9, a-f).'**
+  String get channelKeyFormat;
+
+  /// No description provided for @channelKeyZero.
+  ///
+  /// In en, this message translates to:
+  /// **'An all-zero key is not allowed.'**
+  String get channelKeyZero;
+
+  /// No description provided for @channelLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'meshcore://channel/add?… or #name'**
+  String get channelLinkHint;
+
+  /// No description provided for @channelNotALink.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a channel link.'**
+  String get channelNotALink;
+
+  /// No description provided for @channelScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a channel\'s QR code'**
+  String get channelScanHint;
+
+  /// No description provided for @channelJoinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a channel'**
+  String get channelJoinTitle;
+
+  /// No description provided for @channelJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get channelJoin;
+
+  /// No description provided for @channelUseRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in region {region}'**
+  String channelUseRegion(Object region);
+
+  /// No description provided for @channelRegionShared.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who shared it scoped the channel to this region.'**
+  String get channelRegionShared;
+
+  /// No description provided for @channelAddRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Add region {region} and send in it'**
+  String channelAddRegion(Object region);
+
+  /// No description provided for @channelRegionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not know region {region} yet. Without it your messages in this channel go out without a region.'**
+  String channelRegionUnknown(Object region);
+
+  /// No description provided for @channelRegionsUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The regions could not be read: the channel is joined without region {region}.'**
+  String channelRegionsUnreadable(Object region);
+
+  /// No description provided for @channelRegionNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {region} was not set.'**
+  String channelRegionNotSet(Object region);
+
+  /// No description provided for @channelNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio has another channel called {name} (another key). Delete or rename it first.'**
+  String channelNameTaken(Object name);
+
+  /// No description provided for @channelAlreadyJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already on the radio.'**
+  String channelAlreadyJoined(Object name);
+
+  /// No description provided for @channelJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined {name}.'**
+  String channelJoined(Object name);
+
+  /// No description provided for @channelCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel {name} created.'**
+  String channelCreated(Object name);
+
+  /// No description provided for @channelPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public channel (cannot be deleted)'**
+  String get channelPublic;
+
+  /// No description provided for @channelSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot on the radio'**
+  String get channelSlot;
+
+  /// No description provided for @channelRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get channelRegion;
+
+  /// No description provided for @channelRegionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None (the radio\'s default)'**
+  String get channelRegionNone;
+
+  /// No description provided for @channelRegionFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Region of {name}'**
+  String channelRegionFor(Object name);
+
+  /// No description provided for @channelRegionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only repeaters that allow the chosen region will pass on this channel\'s messages.'**
+  String get channelRegionHint;
+
+  /// No description provided for @channelRegionCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'The channel has no region now.'**
+  String get channelRegionCleared;
+
+  /// No description provided for @channelRegionSetTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Region set to {region}.'**
+  String channelRegionSetTo(Object region);
+
+  /// No description provided for @channelShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share (QR code and link)'**
+  String get channelShare;
+
+  /// No description provided for @channelShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Others scan it to join'**
+  String get channelShareHint;
+
+  /// No description provided for @channelShareWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this code or link can read and write in the channel.'**
+  String get channelShareWarning;
+
+  /// No description provided for @channelCopyKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the key'**
+  String get channelCopyKey;
+
+  /// No description provided for @channelDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the channel'**
+  String get channelDelete;
+
+  /// No description provided for @channelDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String channelDeleteTitle(Object name);
+
+  /// No description provided for @channelDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The channel is removed from the radio and the server deletes its messages. This cannot be undone; you can join it again later if you have its key.'**
+  String get channelDeleteBody;
+
+  /// No description provided for @channelDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} deleted.'**
+  String channelDeleted(Object name);
+
+  /// No description provided for @channelViewerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the server\'s owner can change, share or delete channels.'**
+  String get channelViewerHint;
+
+  /// No description provided for @channelOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get channelOpen;
+
+  /// No description provided for @channelAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add channel'**
+  String get channelAdd;
+
+  /// No description provided for @shareChannelJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Already on the radio'**
+  String get shareChannelJoined;
+
+  /// No description provided for @shareChannelConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Name taken by another key'**
+  String get shareChannelConflict;
+
+  /// No description provided for @errNoFreeSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio has no free channel slot. Delete a channel first.'**
+  String get errNoFreeSlot;
+
+  /// No description provided for @errChannelExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This channel is already on the radio.'**
+  String get errChannelExists;
+
+  /// No description provided for @errChannelChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio has another channel in that slot now. Pull to refresh and try again.'**
+  String get errChannelChanged;
+
+  /// No description provided for @errChannelProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'The Public channel cannot be deleted.'**
+  String get errChannelProtected;
+
+  /// No description provided for @errRadioStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio is starting (reading its channels). Try again in a moment.'**
+  String get errRadioStarting;
+
+  /// No description provided for @errInvalidRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused it: {reason}'**
+  String errInvalidRequest(Object reason);
+
+  /// No description provided for @regionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a region'**
+  String get regionAdd;
+
+  /// No description provided for @regionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Region name'**
+  String get regionName;
+
+  /// No description provided for @regionNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 30 bytes: letters, digits, -, \$, # and _ (e.g. pl, pl-ma).'**
+  String get regionNameHint;
+
+  /// No description provided for @regionIsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s default'**
+  String get regionIsDefault;
+
+  /// No description provided for @regionListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no regions yet.'**
+  String get regionListEmpty;
+
+  /// No description provided for @searchChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get searchChats;
+
+  /// No description provided for @chatSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get chatSort;
+
+  /// No description provided for @chatSortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent first'**
+  String get chatSortRecent;
+
+  /// No description provided for @chatSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'A-Z'**
+  String get chatSortName;
+
+  /// No description provided for @noChatMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No chat matches.'**
+  String get noChatMatches;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,7 @@ class AppConfig {
     this.diagnosticLog = false,
     this.wrapperImportDone = false,
     this.theme = 'system',
+    this.chatSort = 'recent',
   });
 
   final List<ServerConfig> servers;
@@ -33,12 +34,16 @@ class AppConfig {
   /// system, light or dark.
   final String theme;
 
+  /// The chats list order: recent (newest message first) or name (A-Z).
+  final String chatSort;
+
   AppConfig copyWith({
     List<ServerConfig>? servers,
     bool? notificationsEnabled,
     bool? diagnosticLog,
     bool? wrapperImportDone,
     String? theme,
+    String? chatSort,
   }) =>
       AppConfig(
         servers: servers ?? this.servers,
@@ -46,6 +51,7 @@ class AppConfig {
         diagnosticLog: diagnosticLog ?? this.diagnosticLog,
         wrapperImportDone: wrapperImportDone ?? this.wrapperImportDone,
         theme: theme ?? this.theme,
+        chatSort: chatSort ?? this.chatSort,
       );
 
   ServerConfig? server(String id) {
@@ -62,6 +68,7 @@ class AppConfig {
         'diagnosticLog': diagnosticLog,
         'wrapperImportDone': wrapperImportDone,
         'theme': theme,
+        'chatSort': chatSort,
       };
 
   factory AppConfig.fromJson(Map<String, Object?> j) => AppConfig(
@@ -73,6 +80,7 @@ class AppConfig {
         diagnosticLog: (j['diagnosticLog'] as bool?) ?? false,
         wrapperImportDone: (j['wrapperImportDone'] as bool?) ?? false,
         theme: switch (j['theme']) { 'light' => 'light', 'dark' => 'dark', _ => 'system' },
+        chatSort: j['chatSort'] == 'name' ? 'name' : 'recent',
       );
 }
 

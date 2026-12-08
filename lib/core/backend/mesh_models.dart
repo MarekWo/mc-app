@@ -361,9 +361,16 @@ class BlockedList {
 /// A write the server refused or that did not finish. [maybeDone]: the
 /// radio may have carried it out (timeout after it was given the command).
 class ActionFailed implements Exception {
-  const ActionFailed(this.code, {this.maybeDone = false});
+  const ActionFailed(this.code, {this.maybeDone = false, this.message, this.channel});
   final String code;
   final bool maybeDone;
+
+  /// The server's own words (`error.message`), for a 400 that explains
+  /// what was wrong; null when it gave none.
+  final String? message;
+
+  /// 409 channel_exists: the id of the channel that is there already.
+  final String? channel;
 
   @override
   String toString() => 'ActionFailed($code${maybeDone ? ', maybe done' : ''})';

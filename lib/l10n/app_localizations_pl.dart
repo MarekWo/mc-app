@@ -1252,7 +1252,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get regionTitle =>
-      'Region wysyłek tego kanału (ustawiany w interfejsie WWW)';
+      'Region wysyłek tego kanału (dotknij, aby zobaczyć lub zmienić)';
 
   @override
   String get mentionsNone => 'Brak pasujących nazw';
@@ -2153,4 +2153,289 @@ class AppLocalizationsPl extends AppLocalizations {
   String unblocked(String name) {
     return 'Odblokowano $name.';
   }
+
+  @override
+  String get channelInfo => 'Kanał';
+
+  @override
+  String get channelAddTitle => 'Dodaj kanał';
+
+  @override
+  String get channelSlotsLoading => 'Odczytuję miejsca na kanały w radiu…';
+
+  @override
+  String get channelSlotsUnknown =>
+      'Wolne miejsca na kanały w radiu: nieznane.';
+
+  @override
+  String channelSlotsFree(Object free, Object max) {
+    return 'Wolne miejsca na kanały w radiu: $free z $max.';
+  }
+
+  @override
+  String channelSlotsFull(Object max) {
+    return 'Wszystkie miejsca na kanały w radiu ($max) są zajęte. Najpierw usuń jakiś kanał.';
+  }
+
+  @override
+  String get channelJoinHashtag => 'Kanał hashtagowy';
+
+  @override
+  String get channelJoinHashtagHint =>
+      'Publiczny kanał #nazwa: klucz wynika z nazwy';
+
+  @override
+  String get channelScanQr => 'Zeskanuj kod QR';
+
+  @override
+  String get channelPasteLink => 'Dołącz przez link';
+
+  @override
+  String get channelJoinByKey => 'Dołącz podając nazwę i klucz';
+
+  @override
+  String get channelJoinByKeyHint =>
+      'Kanał prywatny, którego klucz od kogoś dostałeś';
+
+  @override
+  String get channelCreatePrivate => 'Nowy kanał prywatny';
+
+  @override
+  String get channelCreatePrivateHint =>
+      'Nowy losowy klucz; udostępnij go osobom, które mają czytać kanał';
+
+  @override
+  String get channelCreate => 'Utwórz';
+
+  @override
+  String get channelName => 'Nazwa kanału';
+
+  @override
+  String get channelNameEmpty => 'Wpisz nazwę.';
+
+  @override
+  String get channelNameTooLong =>
+      'Najwyżej 31 bajtów (mniej z polskimi literami lub emoji).';
+
+  @override
+  String get channelNameChars => 'Tylko litery, cyfry, _ i - (bez spacji).';
+
+  @override
+  String get channelNameControl => 'Nazwa zawiera niedozwolone znaki.';
+
+  @override
+  String get channelNameCharsHint => 'Litery, cyfry, _ i -';
+
+  @override
+  String get channelHashtagCaseHint =>
+      'Wielkość liter ma znaczenie: #Krakow i #krakow to różne kanały.';
+
+  @override
+  String get channelKeyLabel => 'Klucz kanału';
+
+  @override
+  String get channelKeyOptionalHashtag =>
+      '32 znaki szesnastkowe; zostaw puste dla kanału #nazwa';
+
+  @override
+  String get channelKeyRequired => 'Kanał bez # wymaga klucza.';
+
+  @override
+  String get channelKeyFormat => 'Klucz to 32 znaki szesnastkowe (0-9, a-f).';
+
+  @override
+  String get channelKeyZero => 'Klucz z samych zer jest niedozwolony.';
+
+  @override
+  String get channelLinkHint => 'meshcore://channel/add?… albo #nazwa';
+
+  @override
+  String get channelNotALink => 'To nie jest link do kanału.';
+
+  @override
+  String get channelScanHint => 'Skieruj aparat na kod QR kanału';
+
+  @override
+  String get channelJoinTitle => 'Dołącz do kanału';
+
+  @override
+  String get channelJoin => 'Dołącz';
+
+  @override
+  String channelUseRegion(Object region) {
+    return 'Wysyłaj w regionie $region';
+  }
+
+  @override
+  String get channelRegionShared =>
+      'Osoba, która go udostępniła, ustawiła kanałowi ten region.';
+
+  @override
+  String channelAddRegion(Object region) {
+    return 'Dodaj region $region i wysyłaj w nim';
+  }
+
+  @override
+  String channelRegionUnknown(Object region) {
+    return 'Ten serwer nie zna jeszcze regionu $region. Bez niego Twoje wiadomości na tym kanale wyjdą bez regionu.';
+  }
+
+  @override
+  String channelRegionsUnreadable(Object region) {
+    return 'Nie udało się odczytać regionów: kanał zostanie dodany bez regionu $region.';
+  }
+
+  @override
+  String channelRegionNotSet(Object region) {
+    return 'Nie ustawiono regionu $region.';
+  }
+
+  @override
+  String channelNameTaken(Object name) {
+    return 'W radiu jest już inny kanał o nazwie $name (z innym kluczem). Najpierw go usuń.';
+  }
+
+  @override
+  String channelAlreadyJoined(Object name) {
+    return 'Kanał $name już jest w radiu.';
+  }
+
+  @override
+  String channelJoined(Object name) {
+    return 'Dołączono do kanału $name.';
+  }
+
+  @override
+  String channelCreated(Object name) {
+    return 'Utworzono kanał $name.';
+  }
+
+  @override
+  String get channelPublic => 'Kanał publiczny (nie da się go usunąć)';
+
+  @override
+  String get channelSlot => 'Miejsce w radiu';
+
+  @override
+  String get channelRegion => 'Region';
+
+  @override
+  String get channelRegionNone => 'Brak (domyślny radia)';
+
+  @override
+  String channelRegionFor(Object name) {
+    return 'Region kanału $name';
+  }
+
+  @override
+  String get channelRegionHint =>
+      'Tylko repeatery zezwalające na wybrany region będą przekazywać wiadomości z tego kanału.';
+
+  @override
+  String get channelRegionCleared => 'Kanał nie ma już regionu.';
+
+  @override
+  String channelRegionSetTo(Object region) {
+    return 'Ustawiono region $region.';
+  }
+
+  @override
+  String get channelShare => 'Udostępnij (kod QR i link)';
+
+  @override
+  String get channelShareHint => 'Inni skanują go, żeby dołączyć';
+
+  @override
+  String get channelShareWarning =>
+      'Każdy, kto ma ten kod albo link, może czytać i pisać na kanale.';
+
+  @override
+  String get channelCopyKey => 'Kopiuj klucz';
+
+  @override
+  String get channelDelete => 'Usuń kanał';
+
+  @override
+  String channelDeleteTitle(Object name) {
+    return 'Usunąć kanał $name?';
+  }
+
+  @override
+  String get channelDeleteBody =>
+      'Kanał zostanie usunięty z radia, a serwer skasuje jego wiadomości. Tego nie da się cofnąć; możesz dołączyć ponownie, jeśli masz jego klucz.';
+
+  @override
+  String channelDeleted(Object name) {
+    return 'Usunięto kanał $name.';
+  }
+
+  @override
+  String get channelViewerHint =>
+      'Kanały zmienia, udostępnia i usuwa tylko właściciel serwera.';
+
+  @override
+  String get channelOpen => 'Otwórz';
+
+  @override
+  String get channelAdd => 'Dodaj kanał';
+
+  @override
+  String get shareChannelJoined => 'Już jest w radiu';
+
+  @override
+  String get shareChannelConflict => 'Nazwa zajęta przez inny klucz';
+
+  @override
+  String get errNoFreeSlot =>
+      'W radiu nie ma wolnego miejsca na kanał. Najpierw usuń jakiś kanał.';
+
+  @override
+  String get errChannelExists => 'Ten kanał już jest w radiu.';
+
+  @override
+  String get errChannelChanged =>
+      'W tym miejscu radia jest teraz inny kanał. Odśwież i spróbuj ponownie.';
+
+  @override
+  String get errChannelProtected => 'Kanału publicznego nie da się usunąć.';
+
+  @override
+  String get errRadioStarting =>
+      'Radio się uruchamia (odczytuje kanały). Spróbuj za chwilę.';
+
+  @override
+  String errInvalidRequest(Object reason) {
+    return 'Serwer odmówił: $reason';
+  }
+
+  @override
+  String get regionAdd => 'Dodaj region';
+
+  @override
+  String get regionName => 'Nazwa regionu';
+
+  @override
+  String get regionNameHint =>
+      'Najwyżej 30 bajtów: litery, cyfry, -, \$, # i _ (np. pl, pl-ma).';
+
+  @override
+  String get regionIsDefault => 'Domyślny radia';
+
+  @override
+  String get regionListEmpty => 'Ten serwer nie ma jeszcze regionów.';
+
+  @override
+  String get searchChats => 'Szukaj czatów';
+
+  @override
+  String get chatSort => 'Sortowanie';
+
+  @override
+  String get chatSortRecent => 'Najnowsze najpierw';
+
+  @override
+  String get chatSortName => 'A-Z';
+
+  @override
+  String get noChatMatches => 'Żaden czat nie pasuje.';
 }
