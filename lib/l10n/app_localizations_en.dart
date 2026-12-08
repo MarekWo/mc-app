@@ -1096,7 +1096,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String msgBlockBody(Object name) {
-    return 'Messages from $name will be hidden on every device of this server. You can unblock in the web UI.';
+    return 'Messages from $name will be hidden on every device of this server. Contacts > menu > Blocked lists them, with an unblock.';
   }
 
   @override
@@ -2025,4 +2025,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jumpToLatest => 'Newest messages';
+
+  @override
+  String get draftLabel => 'Draft';
+
+  @override
+  String get shareTitle => 'Share in the message';
+
+  @override
+  String get shareMyContact => 'My contact';
+
+  @override
+  String get shareContact => 'A contact';
+
+  @override
+  String get shareChannel => 'A channel';
+
+  @override
+  String get shareMyPosition => 'My radio\'s position';
+
+  @override
+  String get shareNoPosition => 'The radio has no position set';
+
+  @override
+  String get sharePositionFromMap => 'A position from the map';
+
+  @override
+  String get shareInsert => 'Insert';
+
+  @override
+  String get shareUnshareable =>
+      'This contact cannot be shared (no name or a damaged key).';
+
+  @override
+  String get shareSearchHint => 'Name or key';
+
+  @override
+  String get shareMe => 'me';
+
+  @override
+  String get shareNothingFound => 'Nothing found';
+
+  @override
+  String shareTruncated(int shown, int total) {
+    return 'Showing $shown of $total: type to narrow down';
+  }
+
+  @override
+  String get shareChannelNoKey =>
+      'The server does not know this channel\'s key, so it cannot be shared.';
+
+  @override
+  String shareTooLong(int bytes, int max) {
+    return 'It takes $bytes bytes and a message can have $max: it cannot be shortened without breaking it.';
+  }
+
+  @override
+  String shareOverBudget(int bytes, int max) {
+    return 'The message is now $bytes of $max bytes: shorten the rest of the text.';
+  }
+
+  @override
+  String get sharePreview => 'Shown to others as:';
+
+  @override
+  String get dmStopRetry => 'Stop retrying';
+
+  @override
+  String get dmStopRetryHint =>
+      'The server stops sending it again; it shows as not delivered.';
+
+  @override
+  String get dmRetryStopped => 'Retrying stopped.';
+
+  @override
+  String get dmRetryNotRunning =>
+      'Nothing to stop: the retries are over (it is only waiting for a late confirmation).';
+
+  @override
+  String get dmMutualHint =>
+      'Direct messages reach the other side only when both of you have each other as contacts. Nothing has come back from this contact yet.';
+
+  @override
+  String get hideHint => 'Hide';
+
+  @override
+  String get blockedTitle => 'Blocked';
+
+  @override
+  String get blockedHint =>
+      'Messages of blocked senders are hidden on every device of this server.';
+
+  @override
+  String get blockedNone => 'Nobody is blocked.';
+
+  @override
+  String get blockedContacts => 'Contacts';
+
+  @override
+  String get blockedNames => 'Sender names';
+
+  @override
+  String blockedSince(String time) {
+    return 'since $time';
+  }
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String unblockTitle(String name) {
+    return 'Unblock $name?';
+  }
+
+  @override
+  String unblockBody(String name) {
+    return 'Messages from $name will show again, also the ones stored while blocked.';
+  }
+
+  @override
+  String unblocked(String name) {
+    return '$name unblocked.';
+  }
 }

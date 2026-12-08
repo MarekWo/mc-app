@@ -1985,7 +1985,7 @@ abstract class AppLocalizations {
   /// No description provided for @msgBlockBody.
   ///
   /// In en, this message translates to:
-  /// **'Messages from {name} will be hidden on every device of this server. You can unblock in the web UI.'**
+  /// **'Messages from {name} will be hidden on every device of this server. Contacts > menu > Blocked lists them, with an unblock.'**
   String msgBlockBody(Object name);
 
   /// No description provided for @msgBlocked.
@@ -3601,6 +3601,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Newest messages'**
   String get jumpToLatest;
+
+  /// No description provided for @draftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get draftLabel;
+
+  /// No description provided for @shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share in the message'**
+  String get shareTitle;
+
+  /// No description provided for @shareMyContact.
+  ///
+  /// In en, this message translates to:
+  /// **'My contact'**
+  String get shareMyContact;
+
+  /// No description provided for @shareContact.
+  ///
+  /// In en, this message translates to:
+  /// **'A contact'**
+  String get shareContact;
+
+  /// No description provided for @shareChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel'**
+  String get shareChannel;
+
+  /// No description provided for @shareMyPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'My radio\'s position'**
+  String get shareMyPosition;
+
+  /// No description provided for @shareNoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio has no position set'**
+  String get shareNoPosition;
+
+  /// No description provided for @sharePositionFromMap.
+  ///
+  /// In en, this message translates to:
+  /// **'A position from the map'**
+  String get sharePositionFromMap;
+
+  /// No description provided for @shareInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get shareInsert;
+
+  /// No description provided for @shareUnshareable.
+  ///
+  /// In en, this message translates to:
+  /// **'This contact cannot be shared (no name or a damaged key).'**
+  String get shareUnshareable;
+
+  /// No description provided for @shareSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or key'**
+  String get shareSearchHint;
+
+  /// No description provided for @shareMe.
+  ///
+  /// In en, this message translates to:
+  /// **'me'**
+  String get shareMe;
+
+  /// No description provided for @shareNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get shareNothingFound;
+
+  /// No description provided for @shareTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}: type to narrow down'**
+  String shareTruncated(int shown, int total);
+
+  /// No description provided for @shareChannelNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not know this channel\'s key, so it cannot be shared.'**
+  String get shareChannelNoKey;
+
+  /// No description provided for @shareTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'It takes {bytes} bytes and a message can have {max}: it cannot be shortened without breaking it.'**
+  String shareTooLong(int bytes, int max);
+
+  /// No description provided for @shareOverBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'The message is now {bytes} of {max} bytes: shorten the rest of the text.'**
+  String shareOverBudget(int bytes, int max);
+
+  /// No description provided for @sharePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to others as:'**
+  String get sharePreview;
+
+  /// No description provided for @dmStopRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop retrying'**
+  String get dmStopRetry;
+
+  /// No description provided for @dmStopRetryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server stops sending it again; it shows as not delivered.'**
+  String get dmStopRetryHint;
+
+  /// No description provided for @dmRetryStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Retrying stopped.'**
+  String get dmRetryStopped;
+
+  /// No description provided for @dmRetryNotRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to stop: the retries are over (it is only waiting for a late confirmation).'**
+  String get dmRetryNotRunning;
+
+  /// No description provided for @dmMutualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct messages reach the other side only when both of you have each other as contacts. Nothing has come back from this contact yet.'**
+  String get dmMutualHint;
+
+  /// No description provided for @hideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hideHint;
+
+  /// No description provided for @blockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get blockedTitle;
+
+  /// No description provided for @blockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages of blocked senders are hidden on every device of this server.'**
+  String get blockedHint;
+
+  /// No description provided for @blockedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is blocked.'**
+  String get blockedNone;
+
+  /// No description provided for @blockedContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get blockedContacts;
+
+  /// No description provided for @blockedNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender names'**
+  String get blockedNames;
+
+  /// No description provided for @blockedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {time}'**
+  String blockedSince(String time);
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @unblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}?'**
+  String unblockTitle(String name);
+
+  /// No description provided for @unblockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from {name} will show again, also the ones stored while blocked.'**
+  String unblockBody(String name);
+
+  /// No description provided for @unblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} unblocked.'**
+  String unblocked(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -206,6 +206,12 @@ final messagesProvider = StreamProvider.family<List<ChatMessage>, (String, Strin
   yield* backend.watchMessages(key.$2);
 });
 
+/// Unsent drafts by conversation id (local).
+final draftsProvider = StreamProvider.family<Map<String, String>, String>((ref, serverId) async* {
+  final backend = await ref.watch(backendProvider(serverId).future);
+  yield* backend.watchDrafts();
+});
+
 final statusProvider = StreamProvider.family<BackendStatus, String>((ref, serverId) async* {
   final backend = await ref.watch(backendProvider(serverId).future);
   yield* backend.watchStatus();

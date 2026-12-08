@@ -44,6 +44,8 @@ abstract interface class ManageSource {
   Future<List<Analyzer>> analyzers();
   Future<Channel> channel(String channelId);
   Future<Blocklist> blockName(String name, String? radio);
+  Future<Blocklist> unblockName(String name, String? radio);
+  Future<ChannelShare> shareChannel(String channelId);
   Future<Operation> loginRoom(String key, String? password, bool save, String? radio);
   Future<Room> logoutRoom(String key, String? radio);
 
@@ -185,6 +187,14 @@ class RemoteManageSource implements ManageSource {
   @override
   Future<Blocklist> blockName(String name, String? radio) async =>
       (await _c.blockName(blockName: BlockName(name: name), xMCRadio: radio)).data!;
+
+  @override
+  Future<Blocklist> unblockName(String name, String? radio) async =>
+      (await _c.unblockName(unblockName: UnblockName(name: name), xMCRadio: radio)).data!;
+
+  @override
+  Future<ChannelShare> shareChannel(String channelId) async =>
+      (await api.getChannelsApi().shareChannel(channelId: channelId)).data!;
 
   @override
   Future<Operation> loginRoom(String key, String? password, bool save, String? radio) async =>

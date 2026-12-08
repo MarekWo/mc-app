@@ -647,7 +647,7 @@
       "name": {}
     }
   },
-  "msgBlockBody": "Messages from {name} will be hidden on every device of this server. You can unblock in the web UI.",
+  "msgBlockBody": "Messages from {name} will be hidden on every device of this server. Contacts > menu > Blocked lists them, with an unblock.",
   "@msgBlockBody": {
     "placeholders": {
       "name": {}
@@ -1179,5 +1179,97 @@
   "renameServer": "Rename server",
   "serverNameLabel": "Name",
   "serverNameHelper": "Shown on this phone only. Leave it empty for the name from the address.",
-  "jumpToLatest": "Newest messages"
+  "jumpToLatest": "Newest messages",
+  "draftLabel": "Draft",
+  "shareTitle": "Share in the message",
+  "shareMyContact": "My contact",
+  "shareContact": "A contact",
+  "shareChannel": "A channel",
+  "shareMyPosition": "My radio's position",
+  "shareNoPosition": "The radio has no position set",
+  "sharePositionFromMap": "A position from the map",
+  "shareInsert": "Insert",
+  "shareUnshareable": "This contact cannot be shared (no name or a damaged key).",
+  "shareSearchHint": "Name or key",
+  "shareMe": "me",
+  "shareNothingFound": "Nothing found",
+  "shareTruncated": "Showing {shown} of {total}: type to narrow down",
+  "@shareTruncated": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shareChannelNoKey": "The server does not know this channel's key, so it cannot be shared.",
+  "shareTooLong": "It takes {bytes} bytes and a message can have {max}: it cannot be shortened without breaking it.",
+  "@shareTooLong": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shareOverBudget": "The message is now {bytes} of {max} bytes: shorten the rest of the text.",
+  "@shareOverBudget": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "sharePreview": "Shown to others as:",
+  "dmStopRetry": "Stop retrying",
+  "dmStopRetryHint": "The server stops sending it again; it shows as not delivered.",
+  "dmRetryStopped": "Retrying stopped.",
+  "dmRetryNotRunning": "Nothing to stop: the retries are over (it is only waiting for a late confirmation).",
+  "dmMutualHint": "Direct messages reach the other side only when both of you have each other as contacts. Nothing has come back from this contact yet.",
+  "hideHint": "Hide",
+  "blockedTitle": "Blocked",
+  "blockedHint": "Messages of blocked senders are hidden on every device of this server.",
+  "blockedNone": "Nobody is blocked.",
+  "blockedContacts": "Contacts",
+  "blockedNames": "Sender names",
+  "blockedSince": "since {time}",
+  "@blockedSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "unblock": "Unblock",
+  "unblockTitle": "Unblock {name}?",
+  "@unblockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unblockBody": "Messages from {name} will show again, also the ones stored while blocked.",
+  "@unblockBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unblocked": "{name} unblocked.",
+  "@unblocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -8,6 +8,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import 'add_contact.dart';
+import 'blocked_page.dart';
 import 'contact_details_page.dart';
 import 'contact_filter_sheet.dart';
 import 'pending_page.dart';
@@ -152,6 +153,9 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               'paste' => pasteAndAddContact(context, ref, widget.serverId),
               'key' => openManualAdd(context, widget.serverId),
               'mine' => shareOwnContact(context, ref, widget.serverId),
+              'blocked' => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => BlockedPage(serverId: widget.serverId),
+                )),
               _ => null,
             },
             itemBuilder: (_) => [
@@ -161,6 +165,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
                 _item('key', Icons.keyboard, l10n.addByKey),
               ],
               _item('mine', Icons.qr_code, l10n.myContact),
+              _item('blocked', Icons.block, l10n.blockedTitle),
             ],
           ),
         ],

@@ -132,6 +132,39 @@ class Contacts extends Table {
   Set<Column> get primaryKey => {publicKey};
 }
 
+/// Unsent text of a conversation (schema 5). Local only: no sync, no
+/// resync touches it; a row leaves when the text is sent or emptied.
+@DataClassName('DraftRow')
+class Drafts extends Table {
+  TextColumn get conversationId => text()();
+  TextColumn get body => text()();
+
+  /// Unix milliseconds of the last change.
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {conversationId};
+}
+
+/// The last telemetry a contact answered (schema 5), shown on the next
+/// visit with its time. Local only.
+@DataClassName('TelemetryRow')
+class ContactTelemetry extends Table {
+  @override
+  String get tableName => 'contact_telemetry';
+
+  TextColumn get publicKey => text()();
+
+  /// The LPP values as JSON ([{channel, type, value}]).
+  TextColumn get lpp => text()();
+
+  /// Unix milliseconds the answer came.
+  IntColumn get receivedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {publicKey};
+}
+
 /// Key/value state of the sync: `cursor`, `radio`.
 class SyncState extends Table {
   TextColumn get key => text()();
@@ -141,7 +174,7 @@ class SyncState extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Conversations, Messages, SyncState, OutboxItems, Contacts])
+@DriftDatabase(tables: [Conversations, Messages, SyncState, OutboxItems, Contacts, Drafts, ContactTelemetry])
 class DataDb extends _$DataDb {
   DataDb(super.e);
 
@@ -164,7 +197,7 @@ class DataDb extends _$DataDb {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -195,6 +228,10 @@ class DataDb extends _$DataDb {
             // Stored messages lack the new fields: read them again once.
             await customStatement(
                 "INSERT OR REPLACE INTO sync_state (key, value) VALUES ('meta_backfill', '1')");
+          }
+          if (from < 5) {
+            await m.createTable(drafts);
+            await m.createTable(contactTelemetry);
           }
         },
       );
@@ -263,6 +300,8 @@ class DataDb extends _$DataDb {
     return n;
   }
 
+  /// Wiped on a resync; drafts, the outbox and cached telemetry are local
+  /// and stay.
   Future<void> clearData() async {
     await batch((b) {
       b.deleteAll(conversations);
@@ -370,4 +409,37 @@ class DataDb extends _$DataDb {
       ..where(messages.conversationId.equals(conversationId));
     return (await q.getSingle()).read(c) ?? 0;
   }
+
+  // ---- drafts (schema 5)
+
+  Future<String?> draft(String conversationId) async =>
+      (await (select(drafts)..where((t) => t.conversationId.equals(conversationId))).getSingleOrNull())?.body;
+
+  /// Stores [body]; blank text removes the draft.
+  Future<void> setDraft(String conversationId, String body, {int? now}) async {
+    if (body.trim().isEmpty) {
+      await (delete(drafts)..where((t) => t.conversationId.equals(conversationId))).go();
+      return;
+    }
+    await into(drafts).insertOnConflictUpdate(DraftsCompanion.insert(
+      conversationId: conversationId,
+      body: body,
+      updatedAt: now ?? DateTime.now().millisecondsSinceEpoch,
+    ));
+  }
+
+  Stream<Map<String, String>> watchDrafts() =>
+      select(drafts).watch().map((rows) => {for (final r in rows) r.conversationId: r.body});
+
+  // ---- contact telemetry (schema 5)
+
+  Future<TelemetryRow?> telemetry(String publicKey) =>
+      (select(contactTelemetry)..where((t) => t.publicKey.equals(publicKey.toLowerCase()))).getSingleOrNull();
+
+  Future<void> putTelemetry(String publicKey, String lppJson, int receivedAt) =>
+      into(contactTelemetry).insertOnConflictUpdate(TelemetryRow(
+        publicKey: publicKey.toLowerCase(),
+        lpp: lppJson,
+        receivedAt: receivedAt,
+      ));
 }

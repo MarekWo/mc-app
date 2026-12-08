@@ -328,6 +328,31 @@ abstract interface class MeshBackend {
   /// (owner only). Their stored messages are dropped.
   Future<void> blockSender({String? name, String? publicKey});
 
+  /// Unsent text of a conversation, kept on the phone; null: none.
+  Future<String?> draft(String conversationId);
+
+  /// Keeps [text] as the conversation's draft; blank text removes it.
+  Future<void> saveDraft(String conversationId, String text);
+
+  /// Drafts by conversation id (for the conversation list).
+  Stream<Map<String, String>> watchDrafts();
+
+  /// Stops the retries of an own direct message (owner). True: stopped (it
+  /// turns failed); false: no retry was running any more (delivered, given
+  /// up, or only waiting for a late acknowledgement).
+  Future<bool> cancelDmRetry(String messageId);
+
+  /// Blocked sender names and contacts (needs the server).
+  Future<BlockedList> blocklist();
+
+  /// Unblocks a name (owner); contacts are unblocked with [setContactState].
+  /// Their messages come back with the next sync.
+  Future<void> unblockName(String name);
+
+  /// The meshcore://channel/add link of a channel with its key and region
+  /// scope (owner; never stored). Throws [ActionFailed] `key_unknown`.
+  Future<String> channelShareUri(String conversationId);
+
   /// Text limits of the current radio; cached for offline use.
   Future<SendLimits?> sendLimits();
 
@@ -441,7 +466,12 @@ abstract interface class MeshBackend {
 
   /// One-hop trace to a direct neighbour.
   Future<MeshOp<PingResult>> ping(String publicKey);
+  /// Asks the contact for its telemetry; an answer is kept on the phone
+  /// ([cachedTelemetry]).
   Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey);
+
+  /// The last telemetry the contact answered; null: none kept.
+  Future<CachedTelemetry?> cachedTelemetry(String publicKey);
   /// Sets one permission flag of a contact on the radio.
   Future<void> setContactPermission(String publicKey, ContactPermission flag, bool on);
 

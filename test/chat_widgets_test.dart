@@ -54,6 +54,27 @@ class FakeBackend implements MeshBackend {
   @override
   Future<void> blockSender({String? name, String? publicKey}) async => blocked.add((name, publicKey));
 
+  final drafts = <String, String>{};
+  final stopped = <String>[];
+  @override
+  Future<String?> draft(String conversationId) async => drafts[conversationId];
+  @override
+  Future<void> saveDraft(String conversationId, String text) async {
+    if (text.trim().isEmpty) {
+      drafts.remove(conversationId);
+    } else {
+      drafts[conversationId] = text;
+    }
+  }
+
+  @override
+  Stream<Map<String, String>> watchDrafts() => Stream.value(drafts);
+  @override
+  Future<bool> cancelDmRetry(String messageId) async {
+    stopped.add(messageId);
+    return true;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
@@ -258,6 +279,65 @@ void main() {
       await tester.pumpAndSettle();
       expect(b.blocked, [('Spammer', null)]);
       unawaited(Future<void>.value());
+    });
+    testWidgets('a draft comes back on open and is kept while typing', (tester) async {
+      final b = FakeBackend(conversation: conv, messages: [chMsg(1, 'hi', ts: 1000)]);
+      b.drafts['c:pub'] = 'half a thought';
+      await tester.pumpWidget(app(
+        const MessagesPage(serverId: 's', conversationId: 'c:pub'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'half a thought');
+      await tester.enterText(find.byType(TextField), 'a whole thought');
+      await tester.pump(const Duration(seconds: 1));
+      expect(b.drafts['c:pub'], 'a whole thought');
+      await tester.enterText(find.byType(TextField), '');
+      // Leaving the page saves at once (no debounce).
+      await tester.pumpWidget(app(const SizedBox(), overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      expect(b.drafts.containsKey('c:pub'), isFalse);
+    });
+
+    testWidgets('a DM being retried offers a stop; nothing came back: the "both sides" hint', (tester) async {
+      const key = 'ae000000000000000000000000000000000000000000000000000000000000a4';
+      const dm = ConversationSummary(
+          id: 'd:$key', kind: ConversationKind.direct, name: 'Bob', unreadCount: 0, attentionCount: 0, muted: false, favorite: false);
+      final b = FakeBackend(conversation: dm, messages: [
+        const ChatMessage(id: 'dm:7', conversationId: 'd:$key', text: 'are you there', ts: 1000, own: true, deliveryStatus: 'pending'),
+      ]);
+      await tester.pumpWidget(app(
+        const MessagesPage(serverId: 's', conversationId: 'd:$key'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('both of you have each other'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Stop retrying'));
+      await tester.pumpAndSettle();
+      expect(b.stopped, ['dm:7']);
+      expect(find.text('Retrying stopped.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Hide'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('both of you have each other'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a share token in the composer is previewed as a card', (tester) async {
+      final b = FakeBackend(conversation: conv, messages: [chMsg(1, 'hi', ts: 1000)]);
+      await tester.pumpWidget(app(
+        const MessagesPage(serverId: 's', conversationId: 'c:pub'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Shown to others as:'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'meet at 50.061400,19.936600');
+      await tester.pumpAndSettle();
+      expect(find.text('Shown to others as:'), findsOneWidget);
+      await tester.tap(find.byTooltip('Share in the message'));
+      await tester.pumpAndSettle();
+      expect(find.text('My contact'), findsOneWidget);
+      expect(find.text('A channel'), findsOneWidget);
+      expect(find.text('A position from the map'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 }

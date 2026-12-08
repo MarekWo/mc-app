@@ -262,6 +262,18 @@ class LppValue {
   final Object? value;
 }
 
+/// The last telemetry a contact answered, kept on the phone.
+class CachedTelemetry {
+  const CachedTelemetry({required this.values, required this.receivedAt});
+  final List<LppValue> values;
+  final DateTime receivedAt;
+}
+
+/// [values] as stored ([{channel, type, value}]); the inverse of [lppOf].
+List<Map<String, Object?>> lppToJson(List<LppValue> values) => [
+      for (final v in values) {'channel': v.channel, 'type': v.type, 'value': v.value},
+    ];
+
 /// LPP values of a server answer ({lpp: [{channel, type, value}]}).
 List<LppValue> lppOf(Object? res) {
   final raw = res is Map ? res['lpp'] : res;

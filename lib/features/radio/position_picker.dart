@@ -17,9 +17,13 @@ class PickedPosition {
 }
 
 class PositionPickerPage extends StatefulWidget {
-  const PositionPickerPage({super.key, required this.serverId, required this.title, this.lat, this.lon});
+  const PositionPickerPage(
+      {super.key, required this.serverId, required this.title, this.lat, this.lon, this.saveLabel});
   final String serverId;
   final String title;
+
+  /// The button's text; null: "Save".
+  final String? saveLabel;
   final double? lat;
   final double? lon;
 
@@ -106,7 +110,7 @@ class _PositionPickerPageState extends State<PositionPickerPage> {
       appBar: AppBar(title: Text(widget.title), actions: [
         TextButton(
           onPressed: p == null && _typedPosition() == null ? null : _save,
-          child: Text(l10n.save),
+          child: Text(widget.saveLabel ?? l10n.save),
         ),
       ]),
       body: Column(children: [

@@ -333,6 +333,31 @@ class OwnRadio {
 /// Who this device is on the server.
 enum DeviceRole { owner, viewer, unknown }
 
+/// A sender name blocked as such (GET /blocklist).
+class BlockedName {
+  const BlockedName({required this.name, this.since});
+  final String name;
+
+  /// Unix seconds it was blocked; null: not known.
+  final int? since;
+}
+
+/// A contact blocked by its key.
+class BlockedContact {
+  const BlockedContact({required this.name, required this.publicKey});
+  final String name;
+  final String publicKey;
+}
+
+/// Who is blocked on the server: names and contacts.
+class BlockedList {
+  const BlockedList({this.names = const [], this.contacts = const []});
+  final List<BlockedName> names;
+  final List<BlockedContact> contacts;
+
+  bool get isEmpty => names.isEmpty && contacts.isEmpty;
+}
+
 /// A write the server refused or that did not finish. [maybeDone]: the
 /// radio may have carried it out (timeout after it was given the command).
 class ActionFailed implements Exception {

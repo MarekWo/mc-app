@@ -1100,7 +1100,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String msgBlockBody(Object name) {
-    return 'Wiadomości od $name będą ukryte na wszystkich urządzeniach tego serwera. Odblokować można w interfejsie WWW.';
+    return 'Wiadomości od $name będą ukryte na wszystkich urządzeniach tego serwera. Lista z odblokowaniem: Kontakty > menu > Zablokowani.';
   }
 
   @override
@@ -2031,4 +2031,126 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get jumpToLatest => 'Najnowsze wiadomości';
+
+  @override
+  String get draftLabel => 'Szkic';
+
+  @override
+  String get shareTitle => 'Udostępnij w wiadomości';
+
+  @override
+  String get shareMyContact => 'Mój kontakt';
+
+  @override
+  String get shareContact => 'Kontakt';
+
+  @override
+  String get shareChannel => 'Kanał';
+
+  @override
+  String get shareMyPosition => 'Pozycja mojego radia';
+
+  @override
+  String get shareNoPosition => 'Radio nie ma ustawionej pozycji';
+
+  @override
+  String get sharePositionFromMap => 'Pozycja z mapy';
+
+  @override
+  String get shareInsert => 'Wstaw';
+
+  @override
+  String get shareUnshareable =>
+      'Tego kontaktu nie da się udostępnić (brak nazwy albo uszkodzony klucz).';
+
+  @override
+  String get shareSearchHint => 'Nazwa lub klucz';
+
+  @override
+  String get shareMe => 'ja';
+
+  @override
+  String get shareNothingFound => 'Nic nie znaleziono';
+
+  @override
+  String shareTruncated(int shown, int total) {
+    return 'Pokazano $shown z $total: wpisz, aby zawęzić';
+  }
+
+  @override
+  String get shareChannelNoKey =>
+      'Serwer nie zna klucza tego kanału, więc nie da się go udostępnić.';
+
+  @override
+  String shareTooLong(int bytes, int max) {
+    return 'Zajmuje $bytes bajtów, a wiadomość może mieć $max: nie da się go skrócić bez uszkodzenia.';
+  }
+
+  @override
+  String shareOverBudget(int bytes, int max) {
+    return 'Wiadomość ma teraz $bytes z $max bajtów: skróć resztę tekstu.';
+  }
+
+  @override
+  String get sharePreview => 'Inni zobaczą to jako:';
+
+  @override
+  String get dmStopRetry => 'Przerwij ponawianie';
+
+  @override
+  String get dmStopRetryHint =>
+      'Serwer przestanie wysyłać ją ponownie; zostanie oznaczona jako niedostarczona.';
+
+  @override
+  String get dmRetryStopped => 'Ponawianie przerwane.';
+
+  @override
+  String get dmRetryNotRunning =>
+      'Nie ma czego przerywać: ponawianie już się skończyło (czeka tylko na spóźnione potwierdzenie).';
+
+  @override
+  String get dmMutualHint =>
+      'Wiadomości prywatne docierają tylko wtedy, gdy obie strony mają się nawzajem w kontaktach. Od tego kontaktu nic jeszcze nie przyszło.';
+
+  @override
+  String get hideHint => 'Ukryj';
+
+  @override
+  String get blockedTitle => 'Zablokowani';
+
+  @override
+  String get blockedHint =>
+      'Wiadomości zablokowanych nadawców są ukryte na wszystkich urządzeniach tego serwera.';
+
+  @override
+  String get blockedNone => 'Nikt nie jest zablokowany.';
+
+  @override
+  String get blockedContacts => 'Kontakty';
+
+  @override
+  String get blockedNames => 'Nazwy nadawców';
+
+  @override
+  String blockedSince(String time) {
+    return 'od $time';
+  }
+
+  @override
+  String get unblock => 'Odblokuj';
+
+  @override
+  String unblockTitle(String name) {
+    return 'Odblokować $name?';
+  }
+
+  @override
+  String unblockBody(String name) {
+    return 'Wiadomości od $name znów będą widoczne, także te zapisane w czasie blokady.';
+  }
+
+  @override
+  String unblocked(String name) {
+    return 'Odblokowano $name.';
+  }
 }

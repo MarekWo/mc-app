@@ -75,6 +75,7 @@ Future<void> showMessageActions(
   final canBlock = !m.own && owner && !protected && senderName != null &&
       (kind == ConversationKind.channel || kind == ConversationKind.direct);
   final small = Theme.of(context).textTheme.bodySmall;
+  final retrying = owner && m.own && kind == ConversationKind.direct && m.deliveryStatus == 'pending';
 
   final action = await showModalBottomSheet<String>(
     context: context,
@@ -106,6 +107,13 @@ Future<void> showMessageActions(
               title: Text(l10n.msgEdit),
               subtitle: Text(l10n.msgEditHint),
               onTap: () => Navigator.pop(ctx, 'edit'),
+            ),
+          if (retrying)
+            ListTile(
+              leading: const Icon(Icons.stop_circle_outlined),
+              title: Text(l10n.dmStopRetry),
+              subtitle: Text(l10n.dmStopRetryHint),
+              onTap: () => Navigator.pop(ctx, 'stop_retry'),
             ),
           if (m.own && m.canResend)
             ListTile(
@@ -152,6 +160,8 @@ Future<void> showMessageActions(
       handlers.replaceWith(m.text);
     case 'resend':
       await _resend(context, ref, serverId, m);
+    case 'stop_retry':
+      await stopDmRetry(context, ref, serverId, m);
     case 'details':
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => MessageDetailsPage(serverId: serverId, initial: m, kind: kind, senderName: senderName),
@@ -181,6 +191,20 @@ Future<void> showMessageActions(
         done: l10n.msgBlocked(name),
       );
       if (done && kind == ConversationKind.direct) handlers.onBlockedConversation?.call();
+  }
+}
+
+/// Stops the retries of an own direct message (the server's dm.cancel_retry).
+Future<void> stopDmRetry(BuildContext context, WidgetRef ref, String serverId, ChatMessage m) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final backend = await ref.read(backendProvider(serverId).future);
+    final stopped = await backend.cancelDmRetry(m.id);
+    messenger.showSnackBar(SnackBar(content: Text(stopped ? l10n.dmRetryStopped : l10n.dmRetryNotRunning)));
+  } catch (e) {
+    if (!context.mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(actionErrorText(l10n, e))));
   }
 }
 

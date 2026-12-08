@@ -183,7 +183,9 @@ class SyncEngine {
     final contactKeys = <String>{};
     var allContacts = false;
     var conversationsDirty = false;
-    var blocklistDirty = false;
+    // A block or unblock this app wrote stored the contact already, so the
+    // comparison below cannot see it: the backend leaves this flag.
+    var blocklistDirty = await db.getState('blocklist_check') == '1';
     for (final e in page.events) {
       switch (e.type) {
         case 'contact.changed' || 'contact.deleted' || 'contact.pending_changed':
@@ -338,6 +340,7 @@ class SyncEngine {
         await deleteBlockedMessages(db, blocked);
         await db.setState('blocklist', blockedSnap);
       }
+      if (blocklistDirty) await db.setState('blocklist_check', null);
       await db.setState('cursor', page.cursor);
     });
   }

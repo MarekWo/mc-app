@@ -85,10 +85,14 @@ class MessageBubble extends ConsumerWidget {
     this.onDetails,
     this.ownName,
     this.onChannelLink,
+    this.onStopRetry,
   });
 
   final String serverId;
   final ChatMessage m;
+
+  /// Own direct message still being sent: stops its retries (owner).
+  final VoidCallback? onStopRetry;
   final ConversationKind kind;
   final VoidCallback onTap;
 
@@ -140,6 +144,21 @@ class MessageBubble extends ConsumerWidget {
       if (!own) _StatusLine(m: m, channel: channel, onRouteTap: onDetails),
       if (own && channel && (m.echoes ?? 0) > 0) _EchoBadge(serverId: serverId, m: m),
       if (own && !channel) _DeliveryLine(m: m),
+      if (own && !channel && m.deliveryStatus == 'pending' && onStopRetry != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: onStopRetry,
+            icon: const Icon(Icons.stop_circle_outlined, size: 16),
+            label: Text(l10n.dmStopRetry, style: const TextStyle(fontSize: 12)),
+          ),
+        ),
     ];
 
     final bubble = Material(

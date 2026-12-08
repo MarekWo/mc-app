@@ -163,6 +163,10 @@ class ContactDetailsPage extends ConsumerWidget {
               actionLabel: l10n.telemetryRequest,
               icon: Icons.sensors,
               start: () async => (await backend()).contactTelemetry(publicKey),
+              cached: () async {
+                final c = await (await backend()).cachedTelemetry(publicKey);
+                return c == null ? null : (c.values, c.receivedAt);
+              },
               resultBuilder: (_, v) => LppView(values: v),
             ),
           ),

@@ -3600,6 +3600,546 @@ class ContactsCompanion extends UpdateCompanion<ContactRow> {
   }
 }
 
+class $DraftsTable extends Drafts with TableInfo<$DraftsTable, DraftRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<String> conversationId = GeneratedColumn<String>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [conversationId, body, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DraftRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {conversationId};
+  @override
+  DraftRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DraftRow(
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DraftsTable createAlias(String alias) {
+    return $DraftsTable(attachedDatabase, alias);
+  }
+}
+
+class DraftRow extends DataClass implements Insertable<DraftRow> {
+  final String conversationId;
+  final String body;
+
+  /// Unix milliseconds of the last change.
+  final int updatedAt;
+  const DraftRow({
+    required this.conversationId,
+    required this.body,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['conversation_id'] = Variable<String>(conversationId);
+    map['body'] = Variable<String>(body);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  DraftsCompanion toCompanion(bool nullToAbsent) {
+    return DraftsCompanion(
+      conversationId: Value(conversationId),
+      body: Value(body),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DraftRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DraftRow(
+      conversationId: serializer.fromJson<String>(json['conversationId']),
+      body: serializer.fromJson<String>(json['body']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'conversationId': serializer.toJson<String>(conversationId),
+      'body': serializer.toJson<String>(body),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  DraftRow copyWith({String? conversationId, String? body, int? updatedAt}) =>
+      DraftRow(
+        conversationId: conversationId ?? this.conversationId,
+        body: body ?? this.body,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  DraftRow copyWithCompanion(DraftsCompanion data) {
+    return DraftRow(
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      body: data.body.present ? data.body.value : this.body,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DraftRow(')
+          ..write('conversationId: $conversationId, ')
+          ..write('body: $body, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(conversationId, body, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DraftRow &&
+          other.conversationId == this.conversationId &&
+          other.body == this.body &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DraftsCompanion extends UpdateCompanion<DraftRow> {
+  final Value<String> conversationId;
+  final Value<String> body;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const DraftsCompanion({
+    this.conversationId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DraftsCompanion.insert({
+    required String conversationId,
+    required String body,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : conversationId = Value(conversationId),
+       body = Value(body),
+       updatedAt = Value(updatedAt);
+  static Insertable<DraftRow> custom({
+    Expression<String>? conversationId,
+    Expression<String>? body,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (body != null) 'body': body,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DraftsCompanion copyWith({
+    Value<String>? conversationId,
+    Value<String>? body,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DraftsCompanion(
+      conversationId: conversationId ?? this.conversationId,
+      body: body ?? this.body,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<String>(conversationId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DraftsCompanion(')
+          ..write('conversationId: $conversationId, ')
+          ..write('body: $body, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ContactTelemetryTable extends ContactTelemetry
+    with TableInfo<$ContactTelemetryTable, TelemetryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContactTelemetryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _publicKeyMeta = const VerificationMeta(
+    'publicKey',
+  );
+  @override
+  late final GeneratedColumn<String> publicKey = GeneratedColumn<String>(
+    'public_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lppMeta = const VerificationMeta('lpp');
+  @override
+  late final GeneratedColumn<String> lpp = GeneratedColumn<String>(
+    'lpp',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _receivedAtMeta = const VerificationMeta(
+    'receivedAt',
+  );
+  @override
+  late final GeneratedColumn<int> receivedAt = GeneratedColumn<int>(
+    'received_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [publicKey, lpp, receivedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contact_telemetry';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TelemetryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('public_key')) {
+      context.handle(
+        _publicKeyMeta,
+        publicKey.isAcceptableOrUnknown(data['public_key']!, _publicKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_publicKeyMeta);
+    }
+    if (data.containsKey('lpp')) {
+      context.handle(
+        _lppMeta,
+        lpp.isAcceptableOrUnknown(data['lpp']!, _lppMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lppMeta);
+    }
+    if (data.containsKey('received_at')) {
+      context.handle(
+        _receivedAtMeta,
+        receivedAt.isAcceptableOrUnknown(data['received_at']!, _receivedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_receivedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {publicKey};
+  @override
+  TelemetryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TelemetryRow(
+      publicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key'],
+      )!,
+      lpp: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lpp'],
+      )!,
+      receivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}received_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ContactTelemetryTable createAlias(String alias) {
+    return $ContactTelemetryTable(attachedDatabase, alias);
+  }
+}
+
+class TelemetryRow extends DataClass implements Insertable<TelemetryRow> {
+  final String publicKey;
+
+  /// The LPP values as JSON ([{channel, type, value}]).
+  final String lpp;
+
+  /// Unix milliseconds the answer came.
+  final int receivedAt;
+  const TelemetryRow({
+    required this.publicKey,
+    required this.lpp,
+    required this.receivedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['public_key'] = Variable<String>(publicKey);
+    map['lpp'] = Variable<String>(lpp);
+    map['received_at'] = Variable<int>(receivedAt);
+    return map;
+  }
+
+  ContactTelemetryCompanion toCompanion(bool nullToAbsent) {
+    return ContactTelemetryCompanion(
+      publicKey: Value(publicKey),
+      lpp: Value(lpp),
+      receivedAt: Value(receivedAt),
+    );
+  }
+
+  factory TelemetryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TelemetryRow(
+      publicKey: serializer.fromJson<String>(json['publicKey']),
+      lpp: serializer.fromJson<String>(json['lpp']),
+      receivedAt: serializer.fromJson<int>(json['receivedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'publicKey': serializer.toJson<String>(publicKey),
+      'lpp': serializer.toJson<String>(lpp),
+      'receivedAt': serializer.toJson<int>(receivedAt),
+    };
+  }
+
+  TelemetryRow copyWith({String? publicKey, String? lpp, int? receivedAt}) =>
+      TelemetryRow(
+        publicKey: publicKey ?? this.publicKey,
+        lpp: lpp ?? this.lpp,
+        receivedAt: receivedAt ?? this.receivedAt,
+      );
+  TelemetryRow copyWithCompanion(ContactTelemetryCompanion data) {
+    return TelemetryRow(
+      publicKey: data.publicKey.present ? data.publicKey.value : this.publicKey,
+      lpp: data.lpp.present ? data.lpp.value : this.lpp,
+      receivedAt: data.receivedAt.present
+          ? data.receivedAt.value
+          : this.receivedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TelemetryRow(')
+          ..write('publicKey: $publicKey, ')
+          ..write('lpp: $lpp, ')
+          ..write('receivedAt: $receivedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(publicKey, lpp, receivedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TelemetryRow &&
+          other.publicKey == this.publicKey &&
+          other.lpp == this.lpp &&
+          other.receivedAt == this.receivedAt);
+}
+
+class ContactTelemetryCompanion extends UpdateCompanion<TelemetryRow> {
+  final Value<String> publicKey;
+  final Value<String> lpp;
+  final Value<int> receivedAt;
+  final Value<int> rowid;
+  const ContactTelemetryCompanion({
+    this.publicKey = const Value.absent(),
+    this.lpp = const Value.absent(),
+    this.receivedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContactTelemetryCompanion.insert({
+    required String publicKey,
+    required String lpp,
+    required int receivedAt,
+    this.rowid = const Value.absent(),
+  }) : publicKey = Value(publicKey),
+       lpp = Value(lpp),
+       receivedAt = Value(receivedAt);
+  static Insertable<TelemetryRow> custom({
+    Expression<String>? publicKey,
+    Expression<String>? lpp,
+    Expression<int>? receivedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (publicKey != null) 'public_key': publicKey,
+      if (lpp != null) 'lpp': lpp,
+      if (receivedAt != null) 'received_at': receivedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContactTelemetryCompanion copyWith({
+    Value<String>? publicKey,
+    Value<String>? lpp,
+    Value<int>? receivedAt,
+    Value<int>? rowid,
+  }) {
+    return ContactTelemetryCompanion(
+      publicKey: publicKey ?? this.publicKey,
+      lpp: lpp ?? this.lpp,
+      receivedAt: receivedAt ?? this.receivedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (publicKey.present) {
+      map['public_key'] = Variable<String>(publicKey.value);
+    }
+    if (lpp.present) {
+      map['lpp'] = Variable<String>(lpp.value);
+    }
+    if (receivedAt.present) {
+      map['received_at'] = Variable<int>(receivedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContactTelemetryCompanion(')
+          ..write('publicKey: $publicKey, ')
+          ..write('lpp: $lpp, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$DataDb extends GeneratedDatabase {
   _$DataDb(QueryExecutor e) : super(e);
   $DataDbManager get managers => $DataDbManager(this);
@@ -3608,6 +4148,10 @@ abstract class _$DataDb extends GeneratedDatabase {
   late final $SyncStateTable syncState = $SyncStateTable(this);
   late final $OutboxItemsTable outboxItems = $OutboxItemsTable(this);
   late final $ContactsTable contacts = $ContactsTable(this);
+  late final $DraftsTable drafts = $DraftsTable(this);
+  late final $ContactTelemetryTable contactTelemetry = $ContactTelemetryTable(
+    this,
+  );
   late final Index messagesByConversation = Index(
     'messages_by_conversation',
     'CREATE INDEX messages_by_conversation ON messages (conversation_id, ts, seq)',
@@ -3622,6 +4166,8 @@ abstract class _$DataDb extends GeneratedDatabase {
     syncState,
     outboxItems,
     contacts,
+    drafts,
+    contactTelemetry,
     messagesByConversation,
   ];
 }
@@ -5331,6 +5877,341 @@ typedef $$ContactsTableProcessedTableManager =
       ContactRow,
       PrefetchHooks Function()
     >;
+typedef $$DraftsTableCreateCompanionBuilder = DraftsCompanion Function({
+  required String conversationId,
+  required String body,
+  required int updatedAt,
+  Value<int> rowid,
+});
+typedef $$DraftsTableUpdateCompanionBuilder = DraftsCompanion Function({
+  Value<String> conversationId,
+  Value<String> body,
+  Value<int> updatedAt,
+  Value<int> rowid,
+});
+
+class $$DraftsTableFilterComposer extends Composer<_$DataDb, $DraftsTable> {
+  $$DraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DraftsTableOrderingComposer extends Composer<_$DataDb, $DraftsTable> {
+  $$DraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DraftsTableAnnotationComposer extends Composer<_$DataDb, $DraftsTable> {
+  $$DraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DraftsTableTableManager
+    extends
+        RootTableManager<
+          _$DataDb,
+          $DraftsTable,
+          DraftRow,
+          $$DraftsTableFilterComposer,
+          $$DraftsTableOrderingComposer,
+          $$DraftsTableAnnotationComposer,
+          $$DraftsTableCreateCompanionBuilder,
+          $$DraftsTableUpdateCompanionBuilder,
+          (DraftRow, BaseReferences<_$DataDb, $DraftsTable, DraftRow>),
+          DraftRow,
+          PrefetchHooks Function()
+        > {
+  $$DraftsTableTableManager(_$DataDb db, $DraftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DraftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DraftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DraftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> conversationId = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsCompanion(
+                conversationId: conversationId,
+                body: body,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String conversationId,
+                required String body,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsCompanion.insert(
+                conversationId: conversationId,
+                body: body,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DraftsTable, DraftRow>(table),
+                  BaseReferences<_$DataDb, $DraftsTable, DraftRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DraftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$DataDb,
+      $DraftsTable,
+      DraftRow,
+      $$DraftsTableFilterComposer,
+      $$DraftsTableOrderingComposer,
+      $$DraftsTableAnnotationComposer,
+      $$DraftsTableCreateCompanionBuilder,
+      $$DraftsTableUpdateCompanionBuilder,
+      (DraftRow, BaseReferences<_$DataDb, $DraftsTable, DraftRow>),
+      DraftRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ContactTelemetryTableCreateCompanionBuilder =
+    ContactTelemetryCompanion Function({
+      required String publicKey,
+      required String lpp,
+      required int receivedAt,
+      Value<int> rowid,
+    });
+typedef $$ContactTelemetryTableUpdateCompanionBuilder =
+    ContactTelemetryCompanion Function({
+      Value<String> publicKey,
+      Value<String> lpp,
+      Value<int> receivedAt,
+      Value<int> rowid,
+    });
+
+class $$ContactTelemetryTableFilterComposer
+    extends Composer<_$DataDb, $ContactTelemetryTable> {
+  $$ContactTelemetryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lpp => $composableBuilder(
+    column: $table.lpp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ContactTelemetryTableOrderingComposer
+    extends Composer<_$DataDb, $ContactTelemetryTable> {
+  $$ContactTelemetryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lpp => $composableBuilder(
+    column: $table.lpp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ContactTelemetryTableAnnotationComposer
+    extends Composer<_$DataDb, $ContactTelemetryTable> {
+  $$ContactTelemetryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get publicKey =>
+      $composableBuilder(column: $table.publicKey, builder: (column) => column);
+
+  GeneratedColumn<String> get lpp =>
+      $composableBuilder(column: $table.lpp, builder: (column) => column);
+
+  GeneratedColumn<int> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$ContactTelemetryTableTableManager
+    extends
+        RootTableManager<
+          _$DataDb,
+          $ContactTelemetryTable,
+          TelemetryRow,
+          $$ContactTelemetryTableFilterComposer,
+          $$ContactTelemetryTableOrderingComposer,
+          $$ContactTelemetryTableAnnotationComposer,
+          $$ContactTelemetryTableCreateCompanionBuilder,
+          $$ContactTelemetryTableUpdateCompanionBuilder,
+          (
+            TelemetryRow,
+            BaseReferences<_$DataDb, $ContactTelemetryTable, TelemetryRow>,
+          ),
+          TelemetryRow,
+          PrefetchHooks Function()
+        > {
+  $$ContactTelemetryTableTableManager(_$DataDb db, $ContactTelemetryTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContactTelemetryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContactTelemetryTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContactTelemetryTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> publicKey = const Value.absent(),
+                Value<String> lpp = const Value.absent(),
+                Value<int> receivedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContactTelemetryCompanion(
+                publicKey: publicKey,
+                lpp: lpp,
+                receivedAt: receivedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String publicKey,
+                required String lpp,
+                required int receivedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ContactTelemetryCompanion.insert(
+                publicKey: publicKey,
+                lpp: lpp,
+                receivedAt: receivedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ContactTelemetryTable, TelemetryRow>(table),
+                  BaseReferences<
+                    _$DataDb,
+                    $ContactTelemetryTable,
+                    TelemetryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ContactTelemetryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$DataDb,
+      $ContactTelemetryTable,
+      TelemetryRow,
+      $$ContactTelemetryTableFilterComposer,
+      $$ContactTelemetryTableOrderingComposer,
+      $$ContactTelemetryTableAnnotationComposer,
+      $$ContactTelemetryTableCreateCompanionBuilder,
+      $$ContactTelemetryTableUpdateCompanionBuilder,
+      (
+        TelemetryRow,
+        BaseReferences<_$DataDb, $ContactTelemetryTable, TelemetryRow>,
+      ),
+      TelemetryRow,
+      PrefetchHooks Function()
+    >;
 
 class $DataDbManager {
   final _$DataDb _db;
@@ -5345,4 +6226,8 @@ class $DataDbManager {
       $$OutboxItemsTableTableManager(_db, _db.outboxItems);
   $$ContactsTableTableManager get contacts =>
       $$ContactsTableTableManager(_db, _db.contacts);
+  $$DraftsTableTableManager get drafts =>
+      $$DraftsTableTableManager(_db, _db.drafts);
+  $$ContactTelemetryTableTableManager get contactTelemetry =>
+      $$ContactTelemetryTableTableManager(_db, _db.contactTelemetry);
 }

@@ -21,7 +21,12 @@ class OpRunner<T> extends StatefulWidget {
     this.disabledHint,
     this.icon = Icons.send,
     this.autoStart = false,
+    this.cached,
   });
+
+  /// The last answer kept from an earlier visit, shown with its time until a
+  /// new one comes (nothing is sent for it).
+  final Future<(T, DateTime)?> Function()? cached;
 
   /// Runs once at once: the tap that opened it was the request.
   final bool autoStart;
@@ -56,6 +61,18 @@ class _OpRunnerState<T> extends State<OpRunner<T>> {
   void initState() {
     super.initState();
     if (widget.autoStart && widget.enabled) WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+    final cached = widget.cached;
+    if (cached != null) {
+      cached().then((c) {
+        // A fresh answer that came first wins.
+        if (c != null && mounted && _last == null) {
+          setState(() {
+            _last = c.$1;
+            _lastAt = c.$2;
+          });
+        }
+      }).catchError((Object _) {});
+    }
   }
 
   @override
@@ -161,13 +178,13 @@ class _OpRunnerState<T> extends State<OpRunner<T>> {
     }
     final last = _last;
     if (last != null) {
-      final at = _lastAt!;
+      final at = answerTime(context, _lastAt!);
       children.add(Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Text(
           (err != null || busy)
-              ? l10n.opShowingOlder(DateFormat.Hms().format(at))
-              : l10n.opReceivedAt(DateFormat.Hms().format(at)),
+              ? l10n.opShowingOlder(at)
+              : l10n.opReceivedAt(at),
           style: theme.textTheme.bodySmall,
         ),
       ));
@@ -175,6 +192,14 @@ class _OpRunnerState<T> extends State<OpRunner<T>> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
   }
+}
+
+/// When an answer came: the time today, else the date and time (a cached
+/// answer may be days old).
+String answerTime(BuildContext context, DateTime at, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  if (at.year == n.year && at.month == n.month && at.day == n.day) return DateFormat.Hms().format(at);
+  return DateFormat.yMd(Localizations.localeOf(context).toLanguageTag()).add_Hm().format(at);
 }
 
 /// The text of a failed mesh request.

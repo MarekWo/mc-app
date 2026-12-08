@@ -16,6 +16,8 @@ import 'chat_colors.dart';
 import 'chat_format.dart';
 import 'conversation_title.dart';
 import 'message_actions.dart';
+import 'message_text.dart';
+import 'share_composer.dart';
 
 /// Observes routes so a page knows when it is the one on top.
 final routeObserver = RouteObserver<ModalRoute<void>>();
@@ -44,6 +46,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
   bool _olderFailed = false;
   bool _hasOlder = true;
   bool _sending = false;
+  bool _mutualHintClosed = false;
   Timer? _readTimer;
   final _focus = FocusNode();
 
@@ -65,13 +68,25 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
 
   (String, String) get _key => (widget.serverId, widget.conversationId);
 
+  /// Drafts: the backend once known (dispose cannot use ref), whether the
+  /// stored draft was read (nothing is saved before, or it would be wiped),
+  /// and what is stored now.
+  MeshBackend? _backend;
+  bool _draftLoaded = false;
+  String _savedDraft = '';
+  Timer? _draftTimer;
+
   @override
   void initState() {
     super.initState();
     _life = AppLifecycleListener(onStateChange: (s) {
       _resumed = s == AppLifecycleState.resumed;
+      // Leaving the app may end it: keep the draft now.
+      if (!_resumed) _saveDraft();
       _visibilityChanged();
     });
+    _text.addListener(_draftChanged);
+    _loadDraft();
     _scroll.addListener(_onScroll);
     // Newest page from the server (when reachable); the list shows the local
     // database at once either way.
@@ -105,8 +120,49 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     _visibilityChanged();
   }
 
+  Future<void> _loadDraft() async {
+    try {
+      final b = await ref.read(backendProvider(widget.serverId).future);
+      _backend = b;
+      final d = await b.draft(widget.conversationId);
+      if (!mounted) return;
+      _savedDraft = d ?? '';
+      // Typed meanwhile (or a share link put in): that text wins.
+      if (d != null && _text.text.isEmpty) {
+        _text.value = TextEditingValue(text: d, selection: TextSelection.collapsed(offset: d.length));
+      }
+    } catch (_) {
+      // No database (yet): drafts are a convenience, the chat works.
+    } finally {
+      _draftLoaded = true;
+      // Text typed before the read is kept too.
+      if (mounted) _draftChanged();
+    }
+  }
+
+  void _draftChanged() {
+    if (!_draftLoaded || _text.text == _savedDraft) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 600), _saveDraft);
+  }
+
+  void _saveDraft() {
+    _draftTimer?.cancel();
+    final b = _backend;
+    final t = _text.text;
+    if (!_draftLoaded || b == null || t == _savedDraft) return;
+    _savedDraft = t;
+    try {
+      b.saveDraft(widget.conversationId, t).catchError((Object _) {});
+    } catch (_) {
+      // A draft that cannot be kept never breaks the chat.
+    }
+  }
+
   @override
   void dispose() {
+    _saveDraft();
+    _text.removeListener(_draftChanged);
     routeObserver.unsubscribe(this);
     _life.dispose();
     _readTimer?.cancel();
@@ -198,7 +254,11 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       final backend = await ref.read(backendProvider(widget.serverId).future);
       // Stored in the outbox first; only then is the text taken away.
       await backend.send(widget.conversationId, text);
-      if (_text.text.trim() == text) _text.clear();
+      if (_text.text.trim() == text) {
+        _text.clear();
+        // Sent: the draft goes now, not after the debounce.
+        _saveDraft();
+      }
       if (_scroll.hasClients) _scroll.jumpTo(0);
     } catch (e) {
       if (mounted) {
@@ -276,6 +336,27 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     final (t, cursor) = insertAt(_text.text, sel.start, sel.end, text);
     _text.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: cursor));
     _focus.requestFocus();
+  }
+
+  /// Puts a share token at the cursor (the web UI's insertShareToken). A
+  /// token over the limit on its own is refused: cutting a key or a secret
+  /// breaks it.
+  void _insertShare(String token, int? max) {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final bytes = byteLength(token);
+    if (max != null && bytes > max) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shareTooLong(bytes, max))));
+      return;
+    }
+    final sel = _text.selection;
+    final (t, cursor) = insertToken(_text.text, sel.isValid ? sel.start : -1, sel.isValid ? sel.end : -1, token);
+    _text.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: cursor));
+    _focus.requestFocus();
+    final total = byteLength(t.trim());
+    if (max != null && total > max) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shareOverBudget(total, max))));
+    }
   }
 
   void _replaceWith(String text) {
@@ -371,7 +452,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     final ownName = ref.watch(ownRadioProvider(widget.serverId)).value?.name;
     // Kept loaded for the actions (role, the sender's contact) without
     // rebuilding the page on every contact change.
-    ref.listen(roleProvider(widget.serverId), (_, _) {});
+    final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
     ref.listen(contactsProvider(widget.serverId), (_, _) {});
     _anchorReadTs ??= conv?.readTs;
     final name = conv?.name;
@@ -432,6 +513,9 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                       onTap: () => _messageActions(m, kind, name),
                       onDetails: () => _openDetails(m, kind, name),
                       onChannelLink: _openChannel,
+                      onStopRetry: owner && kind == ConversationKind.direct
+                          ? () => stopDmRetry(context, ref, widget.serverId, m)
+                          : null,
                     );
                   }
                   return _OlderFooter(
@@ -460,6 +544,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
           ),
         ),
         if (kind == ConversationKind.room) _RoomBanner(serverId: widget.serverId, conversationId: widget.conversationId),
+        if (kind == ConversationKind.direct && !_mutualHintClosed && needsMutualHint(msgs.value))
+          MaterialBanner(
+            leading: const Icon(Icons.people_outline),
+            content: Text(l10n.dmMutualHint),
+            actions: [TextButton(onPressed: () => setState(() => _mutualHintClosed = true), child: Text(l10n.hideHint))],
+          ),
         _Composer(
           serverId: widget.serverId,
           conversationId: widget.conversationId,
@@ -473,10 +563,22 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
             return [for (final m in l.reversed) if (!m.own && m.sender != null) m.sender!];
           },
           onSend: () => _send(max),
+          onShare: () async {
+            final token = await pickShare(context, ref, widget.serverId);
+            if (token != null && mounted) _insertShare(token, max);
+          },
         ),
       ]),
     );
   }
+}
+
+/// Whether a direct chat shows "both sides must add each other": nothing
+/// came from the contact yet and nothing of ours was delivered, so it is not
+/// known to work. Null (still loading): no.
+bool needsMutualHint(List<ChatMessage>? messages) {
+  if (messages == null) return false;
+  return !messages.any((m) => !m.own || m.deliveryStatus == 'delivered');
 }
 
 /// A room whose posts cannot be sent now (not logged in, stale session,
@@ -548,6 +650,7 @@ class _Composer extends ConsumerStatefulWidget {
     required this.busy,
     required this.recentSenders,
     required this.onSend,
+    required this.onShare,
   });
 
   final String serverId;
@@ -561,6 +664,7 @@ class _Composer extends ConsumerStatefulWidget {
   /// Senders of this conversation, newest first (first in @ suggestions).
   final List<String> Function() recentSenders;
   final VoidCallback onSend;
+  final VoidCallback onShare;
 
   @override
   ConsumerState<_Composer> createState() => _ComposerState();
@@ -618,6 +722,9 @@ class _ComposerState extends ConsumerState<_Composer> {
     final over = max != null && used > max;
     final small = Theme.of(context).textTheme.bodySmall;
     final q = _mention;
+    // What the message will show as cards (the web UI's share preview):
+    // edit a token and it stops being one, and the preview says so.
+    final shares = parseShares(widget.controller.text);
     List<String>? names;
     if (q != null) {
       final contacts = ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
@@ -650,6 +757,22 @@ class _ComposerState extends ConsumerState<_Composer> {
                       ),
               ),
             ),
+          if (shares.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l10n.sharePreview, style: small),
+                const SizedBox(height: 2),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  child: SingleChildScrollView(
+                    child: Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final (_, t) in shares) ShareCard(share: t, own: true, serverId: widget.serverId),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
           _ComposerState2(serverId: widget.serverId, conversationId: widget.conversationId, channel: widget.channel),
           if (over)
             Padding(
@@ -660,6 +783,14 @@ class _ComposerState extends ConsumerState<_Composer> {
               ),
             ),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: IconButton(
+                tooltip: l10n.shareTitle,
+                onPressed: widget.onShare,
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+            ),
             Expanded(
               child: TextField(
                 controller: widget.controller,

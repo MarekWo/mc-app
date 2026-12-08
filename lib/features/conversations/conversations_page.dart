@@ -136,14 +136,15 @@ class _StatusBar extends ConsumerWidget {
   }
 }
 
-class _ConversationTile extends StatelessWidget {
+class _ConversationTile extends ConsumerWidget {
   const _ConversationTile({required this.serverId, required this.c});
 
   final String serverId;
   final ConversationSummary c;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final draft = ref.watch(draftsProvider(serverId)).value?[c.id];
     final icon = switch (c.kind) {
       ConversationKind.channel => Icons.tag,
       ConversationKind.direct => Icons.person,
@@ -161,7 +162,17 @@ class _ConversationTile extends StatelessWidget {
       leading: Icon(icon, color: c.muted ? scheme.outline : null),
       title: Text(conversationTitle(AppLocalizations.of(context), c),
           maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: draft == null
+          ? Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                    text: '${AppLocalizations.of(context).draftLabel}: ',
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
+                TextSpan(text: draft.replaceAll(RegExp(r'\s+'), ' ')),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,

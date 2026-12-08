@@ -410,6 +410,63 @@ class RemoteBackend implements MeshBackend {
         unawaited(refresh());
       });
 
+  // ------------------------------------------------------------------ drafts
+
+  @override
+  Future<String?> draft(String conversationId) async => _db?.draft(conversationId);
+
+  @override
+  Future<void> saveDraft(String conversationId, String text) async {
+    final db = _db;
+    if (db == null || _disposed) return;
+    await db.setDraft(conversationId, text);
+  }
+
+  @override
+  Stream<Map<String, String>> watchDrafts() => _perDb((db) => db.watchDrafts(), const <String, String>{});
+
+  @override
+  Future<bool> cancelDmRetry(String messageId) => _write(() async {
+        final n = messageId.startsWith('dm:') ? int.tryParse(messageId.substring(3)) : null;
+        if (n == null) throw const ActionFailed('not_a_dm');
+        final op = await _m.startOperation('dm.cancel_retry', {'dm_id': n}, _radio);
+        try {
+          await followOperation(_m, op, limit: const Duration(seconds: 20));
+        } on ActionFailed catch (e) {
+          // No retry task any more: delivered meanwhile, given up, or only the
+          // grace period for a late ACK.
+          if (e.code == 'LookupError') return false;
+          rethrow;
+        } finally {
+          // The message turns failed (message.updated): read it now.
+          unawaited(refresh());
+        }
+        return true;
+      });
+
+  @override
+  Future<BlockedList> blocklist() => _write(() async {
+        final b = await source.blocklist();
+        return BlockedList(
+          names: [for (final n in b.names) BlockedName(name: n.name, since: n.since)],
+          contacts: [for (final c in b.contacts) BlockedContact(name: c.name, publicKey: c.publicKey.toLowerCase())],
+        );
+      });
+
+  @override
+  Future<void> unblockName(String name) => _write(() async {
+        await _m.unblockName(name, _radio);
+        // The sync sees the blocklist change and reads the conversations of
+        // that name again (its stored snapshot is what tells it what came back).
+        unawaited(refresh());
+      });
+
+  @override
+  Future<String> channelShareUri(String conversationId) => _write(() async {
+        if (!conversationId.startsWith('c:')) throw const ActionFailed('not_a_channel');
+        return (await _m.shareChannel(conversationId.substring(2))).uri;
+      });
+
   // ---------------------------------------------------------------- contacts
 
   ManageSource get _m => manage ?? (throw const ActionFailed('no_server'));
@@ -539,6 +596,15 @@ class RemoteBackend implements MeshBackend {
           v1.ContactUpdate(protected: protected, ignored: ignored, blocked: blocked),
           _radio,
         );
+        if (blocked != null) {
+          // The stored row changes now, so the sync could not tell from it
+          // that the blocklist moved: let it read the blocklist again (an
+          // unblock brings the conversation back, a block drops it).
+          await _db?.setState('blocklist_check', '1');
+          await _storeContact(c);
+          unawaited(refresh());
+          return;
+        }
         await _storeContact(c);
       });
 
@@ -890,8 +956,41 @@ class RemoteBackend implements MeshBackend {
       _track('node.ping', {'contact': publicKey}, PingResult.of, limit: const Duration(seconds: 60));
 
   @override
-  Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey) =>
-      _track('contact.telemetry', {'contact': publicKey}, lppOf);
+  Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey) async {
+    // The database of the radio that was asked (a swap meanwhile must not
+    // file the answer under another radio).
+    final db = _db;
+    final op = await _track('contact.telemetry', {'contact': publicKey}, lppOf);
+    return MeshOp<List<LppValue>>(
+      id: op.id,
+      cancellable: op.cancellable,
+      cancel: op.cancel,
+      result: op.result.then((values) async {
+        if (db != null && !_disposed) {
+          try {
+            await db.putTelemetry(publicKey, jsonEncode(lppToJson(values)), DateTime.now().millisecondsSinceEpoch);
+          } catch (e) {
+            _log.i('telemetry_cache_failed', {'reason': describeError(e)});
+          }
+        }
+        return values;
+      }),
+    );
+  }
+
+  @override
+  Future<CachedTelemetry?> cachedTelemetry(String publicKey) async {
+    final row = await _db?.telemetry(publicKey);
+    if (row == null) return null;
+    try {
+      return CachedTelemetry(
+        values: lppOf(jsonDecode(row.lpp)),
+        receivedAt: DateTime.fromMillisecondsSinceEpoch(row.receivedAt),
+      );
+    } on FormatException {
+      return null;
+    }
+  }
 
   @override
   Future<void> setContactPermission(String publicKey, ContactPermission flag, bool on) => _write(() async {
