@@ -138,6 +138,8 @@ class MessageBubble extends ConsumerWidget {
             channelLinks: channel,
             ownName: ownName,
             onChannelLink: onChannelLink,
+            imagePreviews: true,
+            onImageLongPress: onTap,
           );
 
     final footer = <Widget>[
@@ -170,6 +172,7 @@ class MessageBubble extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
+        onLongPress: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           // Own bubbles sit on the right: their footer (repeater count,

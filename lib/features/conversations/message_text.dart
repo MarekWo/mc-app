@@ -15,6 +15,7 @@ import '../channels/channel_actions.dart';
 import '../contacts/add_contact.dart';
 import 'chat_colors.dart';
 import 'chat_format.dart';
+import 'image_preview.dart';
 import 'messages_page.dart';
 
 /// How links in messages are opened (tests replace it).
@@ -40,6 +41,8 @@ class MessageText extends StatefulWidget {
     this.ownName,
     this.onChannelLink,
     this.style,
+    this.imagePreviews = false,
+    this.onImageLongPress,
   });
 
   final String text;
@@ -56,6 +59,11 @@ class MessageText extends StatefulWidget {
   final void Function(String name)? onChannelLink;
   final TextStyle? style;
 
+  /// Show previews of image links under the text (chat bubbles; the
+  /// Settings switch decides in the end).
+  final bool imagePreviews;
+  final VoidCallback? onImageLongPress;
+
   @override
   State<MessageText> createState() => _MessageTextState();
 }
@@ -63,6 +71,7 @@ class MessageText extends StatefulWidget {
 class _MessageTextState extends State<MessageText> {
   late List<ChatPart> _parts;
   late bool _emoji;
+  late List<String> _images;
   final _recognizers = <TapGestureRecognizer>[];
 
   @override
@@ -80,6 +89,11 @@ class _MessageTextState extends State<MessageText> {
   void _parse() {
     _parts = parseMessage(widget.text, channelLinks: widget.channelLinks);
     _emoji = isEmojiOnly(widget.text);
+    // Quoted links get none: a reply quoting an image would show it twice.
+    _images = {
+      for (final p in _parts)
+        if (p case UrlPart(:final url, quoted: false) when isImageUrl(url)) url,
+    }.toList();
   }
 
   @override
@@ -159,6 +173,9 @@ class _MessageTextState extends State<MessageText> {
       }
     }
     flush();
+    if (widget.imagePreviews && _images.isNotEmpty) {
+      blocks.add(ImagePreviews(urls: _images, onLongPress: widget.onImageLongPress));
+    }
     if (blocks.length == 1) return blocks.single;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: blocks);
   }

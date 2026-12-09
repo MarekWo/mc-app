@@ -10,6 +10,22 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get imagePreviewsSwitch => 'Podgląd obrazków w czatach';
+
+  @override
+  String get imagePreviewsSubtitle =>
+      'Pokazuje obrazek pod linkiem do obrazka (.jpg, .png, .gif, .webp). Obrazek jest pobierany prosto ze strony z linku, więc ta strona widzi adres IP telefonu, także przy wiadomościach od innych osób. Wyłączone: widać tylko link.';
+
+  @override
+  String get imagePreviewLabel => 'Podgląd obrazka';
+
+  @override
+  String get imageOpenBrowser => 'Otwórz w przeglądarce';
+
+  @override
+  String get imageLoadFailed => 'Nie udało się wczytać obrazka.';
+
+  @override
   String get appTitle => 'mc-app';
 
   @override

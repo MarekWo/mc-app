@@ -15,6 +15,7 @@ class AppConfig {
     this.wrapperImportDone = false,
     this.theme = 'system',
     this.chatSort = 'recent',
+    this.imagePreviews = true,
   });
 
   final List<ServerConfig> servers;
@@ -37,6 +38,10 @@ class AppConfig {
   /// The chats list order: recent (newest message first) or name (A-Z).
   final String chatSort;
 
+  /// Show previews of image links in messages. The image comes from its own
+  /// host, which then sees the phone's IP address. On by default (web UI).
+  final bool imagePreviews;
+
   AppConfig copyWith({
     List<ServerConfig>? servers,
     bool? notificationsEnabled,
@@ -44,6 +49,7 @@ class AppConfig {
     bool? wrapperImportDone,
     String? theme,
     String? chatSort,
+    bool? imagePreviews,
   }) =>
       AppConfig(
         servers: servers ?? this.servers,
@@ -52,6 +58,7 @@ class AppConfig {
         wrapperImportDone: wrapperImportDone ?? this.wrapperImportDone,
         theme: theme ?? this.theme,
         chatSort: chatSort ?? this.chatSort,
+        imagePreviews: imagePreviews ?? this.imagePreviews,
       );
 
   ServerConfig? server(String id) {
@@ -69,6 +76,7 @@ class AppConfig {
         'wrapperImportDone': wrapperImportDone,
         'theme': theme,
         'chatSort': chatSort,
+        'imagePreviews': imagePreviews,
       };
 
   factory AppConfig.fromJson(Map<String, Object?> j) => AppConfig(
@@ -81,6 +89,8 @@ class AppConfig {
         wrapperImportDone: (j['wrapperImportDone'] as bool?) ?? false,
         theme: switch (j['theme']) { 'light' => 'light', 'dark' => 'dark', _ => 'system' },
         chatSort: j['chatSort'] == 'name' ? 'name' : 'recent',
+        // Missing (configs before 4.8a): on.
+        imagePreviews: j['imagePreviews'] != false,
       );
 }
 

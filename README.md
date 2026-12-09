@@ -106,7 +106,8 @@ generated package.
 
 Only MIT, BSD and Apache-2.0 libraries, no Google Play services, Firebase or ML Kit (the QR scanner is `flutter_zxing`,
 zxing-cpp based). Main ones: flutter_riverpod, drift, dio, flutter_secure_storage, flutter_foreground_task,
-flutter_local_notifications, connectivity_plus, flutter_zxing, webview_flutter, url_launcher.
+flutter_local_notifications, connectivity_plus, flutter_zxing, webview_flutter, url_launcher, cached_network_image and
+flutter_cache_manager (image previews in chats; sqflite underneath).
 
 ## Privacy rules for this repository
 

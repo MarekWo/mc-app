@@ -10,6 +10,22 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get imagePreviewsSwitch => 'Image previews in chats';
+
+  @override
+  String get imagePreviewsSubtitle =>
+      'Shows a picture under a link to an image (.jpg, .png, .gif, .webp). The picture is downloaded straight from the site in the link, so that site sees your phone\'s IP address, also for messages from other people. Off: only the link is shown.';
+
+  @override
+  String get imagePreviewLabel => 'Image preview';
+
+  @override
+  String get imageOpenBrowser => 'Open in browser';
+
+  @override
+  String get imageLoadFailed => 'Could not load the image.';
+
+  @override
   String get appTitle => 'mc-app';
 
   @override

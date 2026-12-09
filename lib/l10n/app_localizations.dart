@@ -98,6 +98,36 @@ abstract class AppLocalizations {
     Locale('pl'),
   ];
 
+  /// No description provided for @imagePreviewsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Image previews in chats'**
+  String get imagePreviewsSwitch;
+
+  /// No description provided for @imagePreviewsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows a picture under a link to an image (.jpg, .png, .gif, .webp). The picture is downloaded straight from the site in the link, so that site sees your phone\'s IP address, also for messages from other people. Off: only the link is shown.'**
+  String get imagePreviewsSubtitle;
+
+  /// No description provided for @imagePreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Image preview'**
+  String get imagePreviewLabel;
+
+  /// No description provided for @imageOpenBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get imageOpenBrowser;
+
+  /// No description provided for @imageLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the image.'**
+  String get imageLoadFailed;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

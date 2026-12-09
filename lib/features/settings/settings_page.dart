@@ -7,6 +7,7 @@ import '../../app_providers.dart';
 import '../../core/app_info.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import '../conversations/image_preview.dart';
 import '../notifications/notify_switch.dart';
 import '../notifications/battery_banner.dart';
 import '../notifications/service_control.dart';
@@ -96,6 +97,18 @@ class SettingsPage extends ConsumerWidget {
           onChanged: cfg == null
               ? null
               : (v) => ref.read(configProvider.notifier).setDiagnosticLog(v),
+        ),
+        SwitchListTile(
+          title: Text(l10n.imagePreviewsSwitch),
+          subtitle: Text(l10n.imagePreviewsSubtitle),
+          value: cfg?.imagePreviews ?? true,
+          onChanged: cfg == null
+              ? null
+              : (v) async {
+                  await ref.read(configProvider.notifier).setImagePreviews(v);
+                  // Off: what was fetched before goes too.
+                  if (!v) await clearImagePreviewCache();
+                },
         ),
         ListTile(
           leading: const Icon(Icons.brightness_6),

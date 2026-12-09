@@ -1,4 +1,9 @@
 {
+  "imagePreviewsSwitch": "Image previews in chats",
+  "imagePreviewsSubtitle": "Shows a picture under a link to an image (.jpg, .png, .gif, .webp). The picture is downloaded straight from the site in the link, so that site sees your phone's IP address, also for messages from other people. Off: only the link is shown.",
+  "imagePreviewLabel": "Image preview",
+  "imageOpenBrowser": "Open in browser",
+  "imageLoadFailed": "Could not load the image.",
   "@@locale": "en",
   "appTitle": "mc-app",
   "serversTitle": "Servers",

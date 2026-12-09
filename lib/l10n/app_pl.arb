@@ -1,4 +1,9 @@
 {
+  "imagePreviewsSwitch": "Podgląd obrazków w czatach",
+  "imagePreviewsSubtitle": "Pokazuje obrazek pod linkiem do obrazka (.jpg, .png, .gif, .webp). Obrazek jest pobierany prosto ze strony z linku, więc ta strona widzi adres IP telefonu, także przy wiadomościach od innych osób. Wyłączone: widać tylko link.",
+  "imagePreviewLabel": "Podgląd obrazka",
+  "imageOpenBrowser": "Otwórz w przeglądarce",
+  "imageLoadFailed": "Nie udało się wczytać obrazka.",
   "@@locale": "pl",
   "appTitle": "mc-app",
   "serversTitle": "Serwery",
