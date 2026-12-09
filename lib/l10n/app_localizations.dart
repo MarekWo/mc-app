@@ -4315,6 +4315,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The radio already has a channel called {name}. Pick another name.'**
   String channelNameExists(Object name);
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @notifyChannelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifyChannelTitle;
+
+  /// No description provided for @notifyModeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Every message'**
+  String get notifyModeAll;
+
+  /// No description provided for @notifyModeAllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each new message alerts.'**
+  String get notifyModeAllHint;
+
+  /// No description provided for @notifyModeMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get notifyModeMuted;
+
+  /// No description provided for @notifyModeMutedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts; unread messages are still counted.'**
+  String get notifyModeMutedHint;
+
+  /// No description provided for @notifyModeProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile: {name}'**
+  String notifyModeProfile(Object name);
+
+  /// No description provided for @notifySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get notifySaved;
+
+  /// No description provided for @notifyProfilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification profiles'**
+  String get notifyProfilesTitle;
+
+  /// No description provided for @notifyProfilesManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage profiles'**
+  String get notifyProfilesManage;
+
+  /// No description provided for @notifyProfilesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile lets a busy channel alert only for some messages: ones that mention this radio, contain a word, or come from a sender. Profiles are kept on the server and shared by every device; pick one for a channel on its page. The server decides what alerts, so the phone, the web UI and the unread badges always agree.'**
+  String get notifyProfilesIntro;
+
+  /// No description provided for @notifyProfilesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No profiles yet.'**
+  String get notifyProfilesEmpty;
+
+  /// No description provided for @notifyProfilesViewerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the server\'s owner can change profiles and channel notifications.'**
+  String get notifyProfilesViewerHint;
+
+  /// No description provided for @notifyProfileAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile'**
+  String get notifyProfileAdd;
+
+  /// No description provided for @notifyProfileEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get notifyProfileEdit;
+
+  /// No description provided for @notifyProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get notifyProfileName;
+
+  /// No description provided for @notifyProfileNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Mentions only'**
+  String get notifyProfileNameHint;
+
+  /// No description provided for @notifyProfileMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when'**
+  String get notifyProfileMatch;
+
+  /// No description provided for @notifyMatchAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any rule matches'**
+  String get notifyMatchAny;
+
+  /// No description provided for @notifyMatchAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All rules match'**
+  String get notifyMatchAll;
+
+  /// No description provided for @notifyProfileRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get notifyProfileRules;
+
+  /// No description provided for @notifyRuleMention.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention'**
+  String get notifyRuleMention;
+
+  /// No description provided for @notifyRuleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get notifyRuleText;
+
+  /// No description provided for @notifyRuleSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender'**
+  String get notifyRuleSender;
+
+  /// No description provided for @notifyRuleMentionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The message contains this radio\'s name.'**
+  String get notifyRuleMentionHint;
+
+  /// No description provided for @notifyRuleTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Word or phrase in the message'**
+  String get notifyRuleTextHint;
+
+  /// No description provided for @notifyRuleSenderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the sender\'s name'**
+  String get notifyRuleSenderHint;
+
+  /// No description provided for @notifyRuleAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get notifyRuleAdd;
+
+  /// No description provided for @notifyRuleRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove rule'**
+  String get notifyRuleRemove;
+
+  /// No description provided for @notifyProfileHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter case and Polish accents do not matter (\"Krakow\" matches \"Kraków\").'**
+  String get notifyProfileHelp;
+
+  /// No description provided for @notifyRuleMentionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'mention'**
+  String get notifyRuleMentionShort;
+
+  /// No description provided for @notifyRuleTextShort.
+  ///
+  /// In en, this message translates to:
+  /// **'text \"{value}\"'**
+  String notifyRuleTextShort(Object value);
+
+  /// No description provided for @notifyRuleSenderShort.
+  ///
+  /// In en, this message translates to:
+  /// **'sender \"{value}\"'**
+  String notifyRuleSenderShort(Object value);
+
+  /// No description provided for @notifyJoinAny.
+  ///
+  /// In en, this message translates to:
+  /// **' or '**
+  String get notifyJoinAny;
+
+  /// No description provided for @notifyJoinAll.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get notifyJoinAll;
+
+  /// No description provided for @notifyProfileUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by {count, plural, =1{1 channel} other{{count} channels}}'**
+  String notifyProfileUsedBy(int count);
+
+  /// No description provided for @notifyProfileNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the profile a name.'**
+  String get notifyProfileNameMissing;
+
+  /// No description provided for @notifyProfileNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The name may have at most {max} characters.'**
+  String notifyProfileNameTooLong(int max);
+
+  /// No description provided for @notifyProfileNoRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one rule.'**
+  String get notifyProfileNoRules;
+
+  /// No description provided for @notifyRuleValueMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the text of every text and sender rule.'**
+  String get notifyRuleValueMissing;
+
+  /// No description provided for @notifyRuleValueTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule\'s text may have at most {max} characters.'**
+  String notifyRuleValueTooLong(int max);
+
+  /// No description provided for @notifyProfileExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Another profile has this name.'**
+  String get notifyProfileExists;
+
+  /// No description provided for @notifyProfilesTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'The server keeps at most {max} profiles.'**
+  String notifyProfilesTooMany(int max);
+
+  /// No description provided for @notifyProfileDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String notifyProfileDeleteTitle(Object name);
+
+  /// No description provided for @notifyProfileDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile is deleted on the server for every device.'**
+  String get notifyProfileDeleteBody;
+
+  /// No description provided for @notifyProfileDeleteUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 channel uses it and will} other{{count} channels use it and will}} alert for every message again.'**
+  String notifyProfileDeleteUsed(int count);
+
+  /// No description provided for @notifyProfileDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} deleted.'**
+  String notifyProfileDeleted(Object name);
+
+  /// No description provided for @roomSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Room settings'**
+  String get roomSettings;
+
+  /// No description provided for @roomMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get roomMute;
+
+  /// No description provided for @roomMuteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts do not alert (on every device of this server).'**
+  String get roomMuteHint;
+
+  /// No description provided for @roomAutoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in automatically'**
+  String get roomAutoLogin;
+
+  /// No description provided for @roomAutoLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server logs in again after the radio reconnects, and from time to time.'**
+  String get roomAutoLoginHint;
+
+  /// No description provided for @roomAutoLoginNeedsPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a saved password.'**
+  String get roomAutoLoginNeedsPassword;
+
+  /// No description provided for @roomSavedPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved password'**
+  String get roomSavedPassword;
+
+  /// No description provided for @roomPasswordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on the server'**
+  String get roomPasswordSaved;
+
+  /// No description provided for @roomPasswordNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get roomPasswordNone;
+
+  /// No description provided for @roomPasswordSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get roomPasswordSet;
+
+  /// No description provided for @roomPasswordChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get roomPasswordChange;
+
+  /// No description provided for @roomPasswordForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get roomPasswordForget;
+
+  /// No description provided for @roomPasswordForgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the password of {name}?'**
+  String roomPasswordForgetTitle(Object name);
+
+  /// No description provided for @roomPasswordForgetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server will no longer keep it.'**
+  String get roomPasswordForgetBody;
+
+  /// No description provided for @roomPasswordForgetAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic login stops working.'**
+  String get roomPasswordForgetAuto;
+
+  /// No description provided for @roomPasswordForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Password forgotten.'**
+  String get roomPasswordForgotten;
+
+  /// No description provided for @roomPasswordStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Password saved.'**
+  String get roomPasswordStored;
+
+  /// No description provided for @roomPasswordSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept by the server for logins; it is not checked now. The phone never stores it.'**
+  String get roomPasswordSaveHint;
+
+  /// No description provided for @roomViewers.
+  ///
+  /// In en, this message translates to:
+  /// **'What viewers may do'**
+  String get roomViewers;
+
+  /// No description provided for @roomViewersHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing (hidden from them)'**
+  String get roomViewersHidden;
+
+  /// No description provided for @roomViewersRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read posts'**
+  String get roomViewersRead;
+
+  /// No description provided for @roomViewersPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and post'**
+  String get roomViewersPost;
+
+  /// No description provided for @roomViewersPostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while the server lets viewers send at all.'**
+  String get roomViewersPostHint;
+
+  /// No description provided for @searchMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get searchMessages;
+
+  /// No description provided for @searchMessagesFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages for \"{query}\"'**
+  String searchMessagesFor(Object query);
+
+  /// No description provided for @searchInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in this chat'**
+  String get searchInChat;
+
+  /// No description provided for @searchMessagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get searchMessagesHint;
+
+  /// No description provided for @searchInChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in {name}'**
+  String searchInChatHint(Object name);
+
+  /// No description provided for @searchMessagesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Type words to find messages in every chat you can read. Every word must be in the message; the last one may be the start of a word. Letter case and accents do not matter.'**
+  String get searchMessagesIntro;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found.'**
+  String get searchNoResults;
+
+  /// No description provided for @searchMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More results'**
+  String get searchMore;
+
+  /// No description provided for @searchTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the messages was not searched (it took too long). More or longer words help.'**
+  String get searchTruncated;
+
+  /// No description provided for @searchBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy with other searches. Try again in a moment.'**
+  String get searchBusy;
+
+  /// No description provided for @searchInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot search for this. Try other words.'**
+  String get searchInvalid;
+
+  /// No description provided for @searchYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get searchYou;
+
+  /// No description provided for @searchUnknownChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown chat'**
+  String get searchUnknownChat;
+
+  /// No description provided for @searchNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is too far back to open here.'**
+  String get searchNotLoaded;
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps paired with this server. Revoking a device ends its access at once; it has to be paired again.'**
+  String get devicesIntro;
+
+  /// No description provided for @devicesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No paired devices.'**
+  String get devicesEmpty;
+
+  /// No description provided for @deviceThis.
+  ///
+  /// In en, this message translates to:
+  /// **'this app'**
+  String get deviceThis;
+
+  /// No description provided for @deviceRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get deviceRoleOwner;
+
+  /// No description provided for @deviceRoleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get deviceRoleViewer;
+
+  /// No description provided for @deviceRoleOwnerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Full control: sends, settings, the radio.'**
+  String get deviceRoleOwnerHint;
+
+  /// No description provided for @deviceRoleViewerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads; sends only when the server lets viewers send.'**
+  String get deviceRoleViewerHint;
+
+  /// No description provided for @devicePairedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'paired with a code'**
+  String get devicePairedCode;
+
+  /// No description provided for @devicePairedPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'paired with the password'**
+  String get devicePairedPassword;
+
+  /// No description provided for @devicePairedDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'joined the demo'**
+  String get devicePairedDemo;
+
+  /// No description provided for @deviceLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen: {when}'**
+  String deviceLastSeen(Object when);
+
+  /// No description provided for @devicePairedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired: {date}'**
+  String devicePairedOn(Object date);
+
+  /// No description provided for @deviceRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get deviceRevoke;
+
+  /// No description provided for @deviceRevokeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke {name}?'**
+  String deviceRevokeTitle(Object name);
+
+  /// No description provided for @deviceRevokeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The device loses access at once and has to be paired again.'**
+  String get deviceRevokeBody;
+
+  /// No description provided for @deviceRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} revoked.'**
+  String deviceRevoked(Object name);
+
+  /// No description provided for @devicePairNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a device'**
+  String get devicePairNew;
+
+  /// No description provided for @deviceNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Anna\'s phone (optional)'**
+  String get deviceNameHint;
+
+  /// No description provided for @deviceRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get deviceRole;
+
+  /// No description provided for @devicePairCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create code'**
+  String get devicePairCreate;
+
+  /// No description provided for @devicePairTitleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing code (owner)'**
+  String get devicePairTitleOwner;
+
+  /// No description provided for @devicePairTitleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing code (viewer)'**
+  String get devicePairTitleViewer;
+
+  /// No description provided for @devicePairCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get devicePairCode;
+
+  /// No description provided for @devicePairExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for {time}'**
+  String devicePairExpiresIn(Object time);
+
+  /// No description provided for @devicePairHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the new device: add a server and scan this QR, or type the code. It works once.'**
+  String get devicePairHint;
+
+  /// No description provided for @devicePairExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The code expired. Create a new one.'**
+  String get devicePairExpired;
+
+  /// No description provided for @devicePairCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the code'**
+  String get devicePairCancel;
+
+  /// No description provided for @devicePaired.
+  ///
+  /// In en, this message translates to:
+  /// **'The device is paired.'**
+  String get devicePaired;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@
 // MeshBackend boundary (ADR-002): screens use these, never generated types.
 import 'dart:math' as math;
 
+import 'notify_models.dart' show RoomViewers;
 import 'radio_models.dart';
 
 /// MeshCore node type.
@@ -297,6 +298,8 @@ class RoomInfo {
     this.autoLogin = false,
     this.lastLoginAt,
     this.lastHeard,
+    this.muted = false,
+    this.viewers,
   });
 
   final String publicKey;
@@ -318,6 +321,12 @@ class RoomInfo {
   final bool autoLogin;
   final int? lastLoginAt;
   final int? lastHeard;
+
+  /// Owners only: posts do not notify.
+  final bool muted;
+
+  /// Owners only: what viewers may do; null when not told.
+  final RoomViewers? viewers;
 }
 
 /// The radio of the server, as far as the app needs it.

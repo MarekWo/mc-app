@@ -4,10 +4,12 @@
 // client of mc-server); direct mode will add a second one.
 import 'channel_models.dart';
 import 'mesh_models.dart';
+import 'notify_models.dart';
 import 'radio_models.dart';
 
 export 'channel_models.dart';
 export 'mesh_models.dart';
+export 'notify_models.dart';
 export 'radio_models.dart';
 
 /// What kind of conversation a row is.
@@ -26,6 +28,7 @@ class ConversationSummary {
     this.lastSender,
     this.lastTs,
     this.readTs = 0,
+    this.notifyProfile,
   });
 
   /// `c:<channel id>` or `d:<public key>`.
@@ -44,6 +47,12 @@ class ConversationSummary {
 
   /// Read up to (unix seconds, server clock), 0 = never.
   final int readTs;
+
+  /// The channel's notification profile id; null: every message (or muted).
+  final String? notifyProfile;
+
+  /// How a channel notifies (also meaningful for rooms: muted or all).
+  ChannelNotify get notify => ChannelNotify.of(muted: muted, profile: notifyProfile);
 }
 
 class ChatMessage {
@@ -450,6 +459,58 @@ abstract interface class MeshBackend {
   /// wrong password or the room did not answer).
   Future<void> loginRoom(String publicKey, String? password, {bool save = false});
   Future<void> logoutRoom(String publicKey);
+
+  /// One room as the server has it now.
+  Future<RoomInfo> room(String publicKey);
+
+  /// Owner: the room's switches. [password]: a new saved password; ''
+  /// forgets the saved one; null leaves it.
+  Future<RoomInfo> updateRoom(
+    String publicKey, {
+    bool? autoLogin,
+    bool? muted,
+    RoomViewers? viewers,
+    String? password,
+  });
+
+  // ---- notifications and search (stage 4.8). The server decides which
+  // message alerts (one rule set for badges, the web UI and this app's
+  // notify frames); the app only edits the settings.
+
+  /// The server's shared notification profiles.
+  Future<List<NotifyProfile>> notifyProfiles();
+
+  /// Owner: a new profile ([id] null) or a changed one. Throws
+  /// [ActionFailed] profile_exists, too_many_profiles.
+  Future<NotifyProfile> saveNotifyProfile(NotifyProfile profile, {String? id});
+
+  /// Owner: deletes a profile; the channels that used it alert for every
+  /// message again. Returns their conversation ids.
+  Future<List<String>> deleteNotifyProfile(String id);
+
+  /// Owner: how a channel notifies. The conversation list follows after the
+  /// sync.
+  Future<void> setChannelNotify(String conversationId, ChannelNotify notify);
+
+  /// Searches the messages this device may read; [conversationId]: only
+  /// there. [before]: the [SearchResults.next] of the page before.
+  Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50});
+
+  /// Loads older pages of a conversation until [messageId] is stored, up to
+  /// [maxMessages]. True when it is stored now.
+  Future<bool> loadUntil(String conversationId, String messageId, {int maxMessages = 3000});
+
+  // ---- paired devices (stage 4.8, owner)
+
+  Future<List<PairedDevice>> pairedDevices();
+
+  /// Takes a device's token away (it must pair again).
+  Future<void> revokeDevice(int id);
+
+  /// A one-time code (and QR) for a new device.
+  Future<PairingCode> issuePairingCode({required bool owner, String? deviceName});
+  Future<PairingCodeState> pairingCodeState();
+  Future<void> cancelPairingCode();
 
   // ---- own radio, probes, telemetry, repeaters (stage 4.5). Owner only.
   // Every call that sends on air is started by the user; none retries by

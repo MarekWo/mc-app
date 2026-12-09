@@ -11,7 +11,9 @@ import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import '../channels/channel_actions.dart';
 import '../channels/channel_info_page.dart';
+import '../rooms/room_settings_page.dart';
 import '../rooms/rooms_page.dart';
+import '../search/search_page.dart';
 import '../notifications/notification_ui.dart';
 import 'chat_bubble.dart';
 import 'chat_colors.dart';
@@ -28,10 +30,13 @@ final routeObserver = RouteObserver<ModalRoute<void>>();
 /// on scroll), the sends not yet confirmed, and the composer. Opens from an
 /// id alone (a notification tap knows nothing else).
 class MessagesPage extends ConsumerStatefulWidget {
-  const MessagesPage({super.key, required this.serverId, required this.conversationId});
+  const MessagesPage({super.key, required this.serverId, required this.conversationId, this.focusMessageId});
 
   final String serverId;
   final String conversationId;
+
+  /// Opened from a search result: scroll to this message and mark it.
+  final String? focusMessageId;
 
   @override
   ConsumerState<MessagesPage> createState() => _MessagesPageState();
@@ -58,6 +63,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
   final _dividerKey = GlobalKey();
   bool _scrolledToDivider = false;
   bool _dividerPending = false;
+
+  /// A search result: loaded (older pages if needed), scrolled to and
+  /// highlighted for a moment.
+  final _focusKey = GlobalKey();
+  String? _highlightId;
+  Timer? _highlightTimer;
 
   /// Scrolled this far from the newest message: the "newest messages" button
   /// shows (the web UI's scroll-to-bottom button).
@@ -94,6 +105,13 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     // database at once either way.
     ref.read(backendProvider(widget.serverId).future).then((b) => b.loadConversation(widget.conversationId));
     _anchorReadTs = ref.read(conversationProvider(_key))?.readTs;
+    final focus = widget.focusMessageId;
+    if (focus != null) {
+      // The search result decides where the list stands, not the unread line.
+      _scrolledToDivider = true;
+      _dividerPending = true;
+      _locate(focus);
+    }
     _visibilityChanged();
     // Names for @ and the sender's contact: load the contacts once if this
     // run has none yet.
@@ -171,6 +189,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     routeObserver.unsubscribe(this);
     _life.dispose();
     _readTimer?.cancel();
+    _highlightTimer?.cancel();
     NotificationUi.instance.clearVisible(widget.serverId, widget.conversationId);
     _text.dispose();
     _scroll.dispose();
@@ -406,6 +425,52 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
 
   /// Brings the "New messages" line into view, once, after the first build
   /// (scrollToUnreadDivider). Stops when the user scrolled meanwhile.
+  /// Loads the pages down to a search result, then scrolls to it.
+  Future<void> _locate(String id) async {
+    var found = false;
+    try {
+      final backend = await ref.read(backendProvider(widget.serverId).future);
+      found = await backend.loadUntil(widget.conversationId, id);
+    } catch (_) {
+      found = false;
+    }
+    if (!mounted) return;
+    if (!found) {
+      _dividerPending = false;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.searchNotLoaded)));
+      return;
+    }
+    // What is below the result counts as seen (no number on the jump button).
+    final l = ref.read(messagesProvider(_key)).value;
+    if (l != null && l.isNotEmpty) _seenTs = l.last.ts;
+    setState(() => _highlightId = id);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToFocus(0));
+  }
+
+  void _scrollToFocus(int attempt, [double? expected]) {
+    _dividerPending = false;
+    if (!mounted || !_scroll.hasClients) return;
+    final pos = _scroll.position;
+    // Moved by the user (not by this loop): leave them where they are.
+    if ((expected ?? 0) != pos.pixels && (pos.pixels - (expected ?? 0)).abs() > 1) return;
+    final ctx = _focusKey.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(ctx, alignment: 0.5);
+      _highlightTimer?.cancel();
+      _highlightTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _highlightId = null);
+      });
+      return;
+    }
+    if (attempt >= 600 || pos.pixels >= pos.maxScrollExtent) return;
+    // Not built yet (lazy list): two screens up, then look again.
+    final next = (pos.pixels + pos.viewportDimension * 1.5).clamp(0.0, pos.maxScrollExtent);
+    _dividerPending = true;
+    _scroll.jumpTo(next);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToFocus(attempt + 1, next));
+  }
+
   void _scrollToDivider(int attempt, [double? expected]) {
     _dividerPending = false;
     if (!mounted || !_scroll.hasClients) return;
@@ -481,6 +546,21 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       appBar: AppBar(
         title: Text(conv == null ? '' : conversationTitle(l10n, conv)),
         actions: [
+          IconButton(
+            tooltip: l10n.searchInChat,
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => MessageSearchPage(serverId: widget.serverId, conversationId: widget.conversationId),
+            )),
+          ),
+          if (kind == ConversationKind.room && owner)
+            IconButton(
+              tooltip: l10n.roomSettings,
+              icon: const Icon(Icons.tune),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => RoomSettingsPage(serverId: widget.serverId, publicKey: widget.conversationId.substring(2)),
+              )),
+            ),
           if (widget.conversationId.startsWith('c:'))
             IconButton(
               tooltip: l10n.channelInfo,
@@ -535,7 +615,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                   if (showDivider && j > dividerAt) j--;
                   if (j < list.length) {
                     final m = list[list.length - 1 - j];
-                    return MessageBubble(
+                    final bubble = MessageBubble(
                       key: ValueKey(m.id),
                       serverId: widget.serverId,
                       m: m,
@@ -547,6 +627,20 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                       onStopRetry: owner && kind == ConversationKind.direct
                           ? () => stopDmRetry(context, ref, widget.serverId, m)
                           : null,
+                    );
+                    if (m.id != widget.focusMessageId) return bubble;
+                    return KeyedSubtree(
+                      key: _focusKey,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 600),
+                        decoration: BoxDecoration(
+                          color: _highlightId == m.id
+                              ? Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.6)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: bubble,
+                      ),
                     );
                   }
                   return _OlderFooter(

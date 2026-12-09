@@ -6,6 +6,9 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/battery_banner.dart';
+import '../notifications/notify_profiles_page.dart';
+import '../search/search_page.dart';
+import '../servers/devices_page.dart';
 import '../channels/channel_actions.dart';
 import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
@@ -54,6 +57,8 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
   final _search = TextEditingController();
 
   String get serverId => widget.serverId;
+
+  void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   void dispose() {
@@ -104,8 +109,36 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               onSelected: (v) {
                 if (v == 'web') openWebUi(context, ref, server);
                 if (v == 'rename') renameServer(context, ref, server);
+                if (v == 'search') _push(MessageSearchPage(serverId: serverId));
+                if (v == 'profiles') _push(NotifyProfilesPage(serverId: serverId));
+                if (v == 'devices') _push(DevicesPage(serverId: serverId));
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'search',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.manage_search),
+                    title: Text(l10n.searchMessages),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'profiles',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.filter_alt_outlined),
+                    title: Text(l10n.notifyProfilesTitle),
+                  ),
+                ),
+                if (owner)
+                  PopupMenuItem(
+                    value: 'devices',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.devices_outlined),
+                      title: Text(l10n.devicesTitle),
+                    ),
+                  ),
                 PopupMenuItem(
                   value: 'rename',
                   child: ListTile(
@@ -144,20 +177,32 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => ListView(children: [ListTile(title: Text('$e'))]),
               data: (all) {
-                final list = shownChats(all, _searching ? _search.text : '', sort, (c) => conversationTitle(l10n, c));
+                final query = _searching ? _search.text.trim() : '';
+                final list = shownChats(all, query, sort, (c) => conversationTitle(l10n, c));
+                // While searching chats: the same words in the messages.
+                final inMessages = query.isEmpty
+                    ? null
+                    : ListTile(
+                        leading: const Icon(Icons.manage_search),
+                        title: Text(l10n.searchMessagesFor(query)),
+                        onTap: () => _push(MessageSearchPage(serverId: serverId, initialQuery: query)),
+                      );
                 if (list.isEmpty) {
                   return ListView(children: [
+                    ?inMessages,
                     Padding(
                       padding: const EdgeInsets.all(32),
                       child: Text(all.isEmpty ? l10n.noConversations : l10n.noChatMatches, textAlign: TextAlign.center),
                     ),
                   ]);
                 }
+                final head = inMessages == null ? 0 : 1;
                 return ListView.builder(
                   // Room for the "+" over the last row.
                   padding: EdgeInsets.only(bottom: owner ? 88 : 0),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) => _ConversationTile(serverId: serverId, c: list[i]),
+                  itemCount: list.length + head,
+                  itemBuilder: (_, i) =>
+                      i < head ? inMessages! : _ConversationTile(serverId: serverId, c: list[i - head]),
                 );
               },
             ),
@@ -261,8 +306,16 @@ class _ConversationTile extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (c.lastTs != null)
-            Text(_when(context, c.lastTs!), style: Theme.of(context).textTheme.bodySmall),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            if (c.muted)
+              Icon(Icons.notifications_off_outlined, size: 14, color: scheme.outline)
+            else if (c.notifyProfile != null && c.kind == ConversationKind.channel)
+              Icon(Icons.filter_alt_outlined, size: 14, color: scheme.outline),
+            if (c.lastTs != null) ...[
+              const SizedBox(width: 4),
+              Text(_when(context, c.lastTs!), style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ]),
           if (unread > 0)
             Badge(
               label: Text('$unread'),

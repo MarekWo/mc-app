@@ -91,7 +91,7 @@ void main() {
       await db.putTelemetry(kKey.toUpperCase(), '[]', 7);
       expect((await db.telemetry(kKey))!.receivedAt, 7);
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.data.values.single, 5);
+      expect(v.data.values.single, 6); // upgraded all the way (schema 6: stage 4.8)
     });
 
     test('a new database has every table', () async {

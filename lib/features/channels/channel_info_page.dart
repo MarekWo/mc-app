@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show disposeLater;
 import '../conversations/messages_page.dart' show channelRegionProvider;
+import '../notifications/notify_profiles_page.dart' show ChannelNotifyTile;
 import 'channel_actions.dart' show channelErrorText;
 
 final channelInfoProvider = FutureProvider.autoDispose.family<ChannelInfo, (String, String)>((ref, key) async {
@@ -74,6 +75,7 @@ class ChannelInfoPage extends ConsumerWidget {
               trailing: owner ? const Icon(Icons.edit_outlined) : null,
               onTap: owner ? () => _pickRegion(context, ref, c) : null,
             ),
+            ChannelNotifyTile(serverId: serverId, conversationId: conversationId),
             const Divider(),
             if (owner)
               ListTile(

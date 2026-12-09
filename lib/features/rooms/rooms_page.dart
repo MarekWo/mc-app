@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show disposeLater;
 import '../conversations/messages_page.dart';
+import 'room_settings_page.dart';
 
 /// Room servers on the radio: their session, login and logout. Posts are a
 /// conversation (MessagesPage).
@@ -43,6 +44,14 @@ class RoomsPage extends ConsumerWidget {
                       subtitle: Text(roomStateText(l10n, r)),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         if ((unread[r.conversationId] ?? 0) > 0) Badge(label: Text('${unread[r.conversationId]}')),
+                        if (owner)
+                          IconButton(
+                            tooltip: l10n.roomSettings,
+                            icon: Icon(r.muted ? Icons.notifications_off_outlined : Icons.tune),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                              builder: (_) => RoomSettingsPage(serverId: serverId, publicKey: r.publicKey),
+                            )),
+                          ),
                         if (owner)
                           r.loggedIn && !r.stale
                               ? TextButton(onPressed: () => _logout(context, ref, r), child: Text(l10n.logout))

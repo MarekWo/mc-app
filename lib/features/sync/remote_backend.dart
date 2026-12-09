@@ -312,6 +312,7 @@ class RemoteBackend implements MeshBackend {
         lastSender: r.lastSender,
         lastTs: r.lastTs,
         readTs: r.readTs,
+        notifyProfile: r.notifyProfile,
       );
 
   static ChatMessage _message(MessageRow r) => ChatMessage(
@@ -878,22 +879,204 @@ class RemoteBackend implements MeshBackend {
   // ------------------------------------------------------------------- rooms
 
   @override
-  Future<List<RoomInfo>> rooms() => _write(() async => [
-        for (final r in await _m.rooms())
-          RoomInfo(
-            publicKey: r.publicKey.toLowerCase(),
-            name: r.name,
-            conversationId: r.conversation,
-            canPost: r.canPost,
-            loggedIn: r.session?.loggedIn ?? false,
-            role: r.session?.role?.value ?? r.lastLoginRole?.value,
-            stale: r.session?.stale ?? false,
-            hasPassword: r.hasPassword ?? false,
-            autoLogin: r.autoLogin ?? false,
-            lastLoginAt: r.lastLoginAt,
-            lastHeard: r.session?.lastHeard?.toInt(),
+  Future<List<RoomInfo>> rooms() => _write(() async => [for (final r in await _m.rooms()) roomInfoOf(r)]);
+
+  @override
+  Future<RoomInfo> room(String publicKey) => _write(() async => roomInfoOf(await _m.room(publicKey)));
+
+  @override
+  Future<RoomInfo> updateRoom(
+    String publicKey, {
+    bool? autoLogin,
+    bool? muted,
+    RoomViewers? viewers,
+    String? password,
+  }) =>
+      _write(() async {
+        final r = await _m.updateRoom(
+          publicKey,
+          v1.RoomUpdate(
+            autoLogin: autoLogin,
+            muted: muted,
+            viewers: switch (viewers) {
+              null => null,
+              RoomViewers.hidden => v1.RoomUpdateViewersEnum.hidden,
+              RoomViewers.read => v1.RoomUpdateViewersEnum.read,
+              RoomViewers.post => v1.RoomUpdateViewersEnum.post,
+            },
+            password: password,
           ),
-      ]);
+          _radio,
+        );
+        // Never the password itself.
+        _log.i('room_updated', {
+          'auto_login': ?autoLogin,
+          'muted': ?muted,
+          'viewers': ?viewers?.name,
+          'password': ?(password == null ? null : (password.isEmpty ? 'forgotten' : 'set')),
+        });
+        // Mute changes the room's conversation row.
+        if (muted != null) unawaited(refresh());
+        return roomInfoOf(r);
+      });
+
+  // ------------------------------------------- notifications and search (4.8)
+
+  @override
+  Future<List<NotifyProfile>> notifyProfiles() =>
+      _write(() async => [for (final p in await _m.notifyProfiles()) notifyProfileOf(p)]);
+
+  @override
+  Future<NotifyProfile> saveNotifyProfile(NotifyProfile profile, {String? id}) => _write(() async {
+        final body = v1.NotificationProfileWrite(
+          name: profile.name.trim(),
+          match: profile.matchAll ? v1.NotificationProfileWriteMatchEnum.all : v1.NotificationProfileWriteMatchEnum.any,
+          rules: [
+            for (final r in profile.rules)
+              v1.NotificationProfileWriteRulesInner(
+                type: switch (r.type) {
+                  NotifyRuleType.mention => v1.NotificationProfileWriteRulesInnerTypeEnum.mention,
+                  NotifyRuleType.text => v1.NotificationProfileWriteRulesInnerTypeEnum.text,
+                  NotifyRuleType.sender => v1.NotificationProfileWriteRulesInnerTypeEnum.sender,
+                },
+                value: r.type == NotifyRuleType.mention ? null : r.value?.trim(),
+              ),
+          ],
+        );
+        final saved = id == null
+            ? await _m.createNotifyProfile(body, _radio)
+            : await _m.updateNotifyProfile(id, body, _radio);
+        _log.i('profile_saved', {'new': id == null, 'rules': profile.rules.length});
+        return notifyProfileOf(saved);
+      });
+
+  @override
+  Future<List<String>> deleteNotifyProfile(String id) => _write(() async {
+        final d = await _m.deleteNotifyProfile(id, _radio);
+        _log.i('profile_deleted', {'channels': d.channels.length});
+        // Those channels alert for every message now: their rows change.
+        unawaited(refresh());
+        return [for (final c in d.channels) 'c:$c'];
+      });
+
+  @override
+  Future<void> setChannelNotify(String conversationId, ChannelNotify notify) => _write(() async {
+        // A mute clears the profile on the server; a profile unmutes; ''
+        // clears the profile (null would be "unchanged").
+        final body = switch (notify.mode) {
+          ChannelNotifyMode.muted => v1.ChannelUpdate(muted: true),
+          ChannelNotifyMode.all => v1.ChannelUpdate(muted: false, notifyProfile: ''),
+          ChannelNotifyMode.profile => v1.ChannelUpdate(notifyProfile: notify.profileId),
+        };
+        await _m.updateChannel(_channelOf(conversationId), body, _radio);
+        _log.i('channel_notify', {'mode': notify.mode.name});
+        await refresh();
+      });
+
+  @override
+  Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50}) =>
+      _write(() async {
+        final page = await _m.search(query, conversation: conversationId, before: before, limit: limit);
+        return SearchResults(
+          hits: [
+            for (final r in page.results)
+              SearchHit(
+                messageId: r.message.id,
+                conversationId: r.message.conversation,
+                ts: r.message.ts,
+                own: r.message.own,
+                sender: senderOf(r.message),
+                snippet: r.snippet.text,
+                ranges: [
+                  for (final g in r.snippet.ranges)
+                    if (g.length == 2) (g[0], g[1]),
+                ],
+              ),
+          ],
+          next: page.next,
+          truncated: page.truncated,
+        );
+      });
+
+  @override
+  Future<bool> loadUntil(String conversationId, String messageId, {int maxMessages = 3000}) async {
+    final db = _db;
+    if (db == null) return false;
+    Future<bool> stored() async => (await db.messageById(messageId))?.conversationId == conversationId;
+    if (await stored()) return true;
+    if (await db.oldestMessage(conversationId) == null) await loadConversation(conversationId);
+    var loaded = 0;
+    while (loaded < maxMessages) {
+      if (await stored()) return true;
+      if (!identical(db, _db)) return false;
+      final oldest = await db.oldestMessage(conversationId);
+      if (oldest == null) return false;
+      final page = await writes.olderMessages(conversationId, oldest.id, limit: 200);
+      if (!identical(db, _db)) return false;
+      await db.upsertMessages(page.messages.map(messageRow).nonNulls.toList());
+      loaded += page.messages.length;
+      final more = _hasOlder[conversationId] = page.hasOlder || page.hasMore;
+      if (!more || page.messages.isEmpty) return stored();
+    }
+    return stored();
+  }
+
+  // ------------------------------------------------------- paired devices
+
+  @override
+  Future<List<PairedDevice>> pairedDevices() => _write(() async {
+        final me = await _m.me();
+        return [
+          for (final d in await _m.devices())
+            PairedDevice(
+              id: d.id,
+              name: d.name,
+              owner: d.role == v1.DeviceRoleEnum.owner,
+              pairedVia: d.pairedVia.value,
+              createdAt: d.createdAt,
+              lastSeenAt: d.lastSeenAt,
+              isThis: me.deviceId == d.id,
+            ),
+        ];
+      });
+
+  @override
+  Future<void> revokeDevice(int id) => _write(() async {
+        await _m.revokeDevice(id);
+        _log.i('device_revoked');
+      });
+
+  @override
+  Future<PairingCode> issuePairingCode({required bool owner, String? deviceName}) => _write(() async {
+        final name = deviceName?.trim();
+        final c = await _m.createPairingCode(v1.PairingCodeRequest(
+          role: owner ? v1.PairingCodeRequestRoleEnum.owner : v1.PairingCodeRequestRoleEnum.viewer,
+          deviceName: (name == null || name.isEmpty) ? null : name,
+        ));
+        // The code is shown once: never logged.
+        _log.i('pairing_code', {'owner': owner});
+        return PairingCode(
+          code: c.code,
+          qrPayload: c.qrPayload,
+          expiresAt: c.expiresAt,
+          owner: c.role == v1.PairingCodeIssuedRoleEnum.owner,
+          deviceName: c.deviceName,
+        );
+      });
+
+  @override
+  Future<PairingCodeState> pairingCodeState() => _write(() async {
+        final s = await _m.pairingStatus();
+        return switch (s?.state) {
+          null => PairingCodeState.none,
+          v1.PairingStateStateEnum.pending => PairingCodeState.pending,
+          v1.PairingStateStateEnum.used => PairingCodeState.used,
+          _ => PairingCodeState.expired,
+        };
+      });
+
+  @override
+  Future<void> cancelPairingCode() => _write(() async => _m.cancelPairingCode());
 
   @override
   Future<void> loginRoom(String publicKey, String? password, {bool save = false}) =>
@@ -1377,4 +1560,42 @@ RepeaterInfo repeaterInfoOf(v1.Repeater r) => RepeaterInfo(
       isAdmin: r.session.isAdmin,
       stale: r.session.stale,
       loggedInAt: r.session.loggedInAt?.toInt(),
+    );
+
+RoomInfo roomInfoOf(v1.Room r) => RoomInfo(
+      publicKey: r.publicKey.toLowerCase(),
+      name: r.name,
+      conversationId: r.conversation,
+      canPost: r.canPost,
+      loggedIn: r.session?.loggedIn ?? false,
+      role: r.session?.role?.value ?? r.lastLoginRole?.value,
+      stale: r.session?.stale ?? false,
+      hasPassword: r.hasPassword ?? false,
+      autoLogin: r.autoLogin ?? false,
+      lastLoginAt: r.lastLoginAt,
+      lastHeard: r.session?.lastHeard?.toInt(),
+      muted: r.muted ?? false,
+      viewers: switch (r.viewers) {
+        v1.RoomViewersEnum.hidden => RoomViewers.hidden,
+        v1.RoomViewersEnum.read => RoomViewers.read,
+        v1.RoomViewersEnum.post => RoomViewers.post,
+        _ => null,
+      },
+    );
+
+NotifyProfile notifyProfileOf(v1.NotificationProfile p) => NotifyProfile(
+      id: p.id,
+      name: p.name,
+      matchAll: p.match == v1.NotificationProfileMatchEnum.all,
+      rules: [
+        for (final r in p.rules)
+          if (switch (r.type) {
+            v1.NotificationProfileRulesInnerTypeEnum.mention => NotifyRuleType.mention,
+            v1.NotificationProfileRulesInnerTypeEnum.text => NotifyRuleType.text,
+            v1.NotificationProfileRulesInnerTypeEnum.sender => NotifyRuleType.sender,
+            _ => null,
+          }
+              case final t?)
+            NotifyRule(t, t == NotifyRuleType.mention ? null : r.value),
+      ],
     );

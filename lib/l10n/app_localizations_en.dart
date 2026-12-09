@@ -2454,4 +2454,413 @@ class AppLocalizationsEn extends AppLocalizations {
   String channelNameExists(Object name) {
     return 'The radio already has a channel called $name. Pick another name.';
   }
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get notifyChannelTitle => 'Notifications';
+
+  @override
+  String get notifyModeAll => 'Every message';
+
+  @override
+  String get notifyModeAllHint => 'Each new message alerts.';
+
+  @override
+  String get notifyModeMuted => 'Muted';
+
+  @override
+  String get notifyModeMutedHint =>
+      'No alerts; unread messages are still counted.';
+
+  @override
+  String notifyModeProfile(Object name) {
+    return 'Profile: $name';
+  }
+
+  @override
+  String get notifySaved => 'Saved.';
+
+  @override
+  String get notifyProfilesTitle => 'Notification profiles';
+
+  @override
+  String get notifyProfilesManage => 'Manage profiles';
+
+  @override
+  String get notifyProfilesIntro =>
+      'A profile lets a busy channel alert only for some messages: ones that mention this radio, contain a word, or come from a sender. Profiles are kept on the server and shared by every device; pick one for a channel on its page. The server decides what alerts, so the phone, the web UI and the unread badges always agree.';
+
+  @override
+  String get notifyProfilesEmpty => 'No profiles yet.';
+
+  @override
+  String get notifyProfilesViewerHint =>
+      'Only the server\'s owner can change profiles and channel notifications.';
+
+  @override
+  String get notifyProfileAdd => 'New profile';
+
+  @override
+  String get notifyProfileEdit => 'Edit profile';
+
+  @override
+  String get notifyProfileName => 'Name';
+
+  @override
+  String get notifyProfileNameHint => 'e.g. Mentions only';
+
+  @override
+  String get notifyProfileMatch => 'Alert when';
+
+  @override
+  String get notifyMatchAny => 'Any rule matches';
+
+  @override
+  String get notifyMatchAll => 'All rules match';
+
+  @override
+  String get notifyProfileRules => 'Rules';
+
+  @override
+  String get notifyRuleMention => 'Mention';
+
+  @override
+  String get notifyRuleText => 'Text';
+
+  @override
+  String get notifyRuleSender => 'Sender';
+
+  @override
+  String get notifyRuleMentionHint =>
+      'The message contains this radio\'s name.';
+
+  @override
+  String get notifyRuleTextHint => 'Word or phrase in the message';
+
+  @override
+  String get notifyRuleSenderHint => 'Part of the sender\'s name';
+
+  @override
+  String get notifyRuleAdd => 'Add rule';
+
+  @override
+  String get notifyRuleRemove => 'Remove rule';
+
+  @override
+  String get notifyProfileHelp =>
+      'Letter case and Polish accents do not matter (\"Krakow\" matches \"Kraków\").';
+
+  @override
+  String get notifyRuleMentionShort => 'mention';
+
+  @override
+  String notifyRuleTextShort(Object value) {
+    return 'text \"$value\"';
+  }
+
+  @override
+  String notifyRuleSenderShort(Object value) {
+    return 'sender \"$value\"';
+  }
+
+  @override
+  String get notifyJoinAny => ' or ';
+
+  @override
+  String get notifyJoinAll => ' and ';
+
+  @override
+  String notifyProfileUsedBy(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count channels',
+      one: '1 channel',
+    );
+    return 'Used by $_temp0';
+  }
+
+  @override
+  String get notifyProfileNameMissing => 'Give the profile a name.';
+
+  @override
+  String notifyProfileNameTooLong(int max) {
+    return 'The name may have at most $max characters.';
+  }
+
+  @override
+  String get notifyProfileNoRules => 'Add at least one rule.';
+
+  @override
+  String get notifyRuleValueMissing =>
+      'Fill in the text of every text and sender rule.';
+
+  @override
+  String notifyRuleValueTooLong(int max) {
+    return 'A rule\'s text may have at most $max characters.';
+  }
+
+  @override
+  String get notifyProfileExists => 'Another profile has this name.';
+
+  @override
+  String notifyProfilesTooMany(int max) {
+    return 'The server keeps at most $max profiles.';
+  }
+
+  @override
+  String notifyProfileDeleteTitle(Object name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get notifyProfileDeleteBody =>
+      'The profile is deleted on the server for every device.';
+
+  @override
+  String notifyProfileDeleteUsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count channels use it and will',
+      one: '1 channel uses it and will',
+    );
+    return '$_temp0 alert for every message again.';
+  }
+
+  @override
+  String notifyProfileDeleted(Object name) {
+    return '$name deleted.';
+  }
+
+  @override
+  String get roomSettings => 'Room settings';
+
+  @override
+  String get roomMute => 'Mute';
+
+  @override
+  String get roomMuteHint =>
+      'Posts do not alert (on every device of this server).';
+
+  @override
+  String get roomAutoLogin => 'Log in automatically';
+
+  @override
+  String get roomAutoLoginHint =>
+      'The server logs in again after the radio reconnects, and from time to time.';
+
+  @override
+  String get roomAutoLoginNeedsPassword => 'Needs a saved password.';
+
+  @override
+  String get roomSavedPassword => 'Saved password';
+
+  @override
+  String get roomPasswordSaved => 'Saved on the server';
+
+  @override
+  String get roomPasswordNone => 'None';
+
+  @override
+  String get roomPasswordSet => 'Save';
+
+  @override
+  String get roomPasswordChange => 'Change';
+
+  @override
+  String get roomPasswordForget => 'Forget';
+
+  @override
+  String roomPasswordForgetTitle(Object name) {
+    return 'Forget the password of $name?';
+  }
+
+  @override
+  String get roomPasswordForgetBody => 'The server will no longer keep it.';
+
+  @override
+  String get roomPasswordForgetAuto => 'Automatic login stops working.';
+
+  @override
+  String get roomPasswordForgotten => 'Password forgotten.';
+
+  @override
+  String get roomPasswordStored => 'Password saved.';
+
+  @override
+  String get roomPasswordSaveHint =>
+      'Kept by the server for logins; it is not checked now. The phone never stores it.';
+
+  @override
+  String get roomViewers => 'What viewers may do';
+
+  @override
+  String get roomViewersHidden => 'Nothing (hidden from them)';
+
+  @override
+  String get roomViewersRead => 'Read posts';
+
+  @override
+  String get roomViewersPost => 'Read and post';
+
+  @override
+  String get roomViewersPostHint =>
+      'Only while the server lets viewers send at all.';
+
+  @override
+  String get searchMessages => 'Search messages';
+
+  @override
+  String searchMessagesFor(Object query) {
+    return 'Search messages for \"$query\"';
+  }
+
+  @override
+  String get searchInChat => 'Search in this chat';
+
+  @override
+  String get searchMessagesHint => 'Search messages';
+
+  @override
+  String searchInChatHint(Object name) {
+    return 'Search in $name';
+  }
+
+  @override
+  String get searchMessagesIntro =>
+      'Type words to find messages in every chat you can read. Every word must be in the message; the last one may be the start of a word. Letter case and accents do not matter.';
+
+  @override
+  String get searchNoResults => 'Nothing found.';
+
+  @override
+  String get searchMore => 'More results';
+
+  @override
+  String get searchTruncated =>
+      'Part of the messages was not searched (it took too long). More or longer words help.';
+
+  @override
+  String get searchBusy =>
+      'The server is busy with other searches. Try again in a moment.';
+
+  @override
+  String get searchInvalid =>
+      'The server cannot search for this. Try other words.';
+
+  @override
+  String get searchYou => 'You';
+
+  @override
+  String get searchUnknownChat => 'Unknown chat';
+
+  @override
+  String get searchNotLoaded => 'This message is too far back to open here.';
+
+  @override
+  String get devicesTitle => 'Paired devices';
+
+  @override
+  String get devicesIntro =>
+      'Apps paired with this server. Revoking a device ends its access at once; it has to be paired again.';
+
+  @override
+  String get devicesEmpty => 'No paired devices.';
+
+  @override
+  String get deviceThis => 'this app';
+
+  @override
+  String get deviceRoleOwner => 'Owner';
+
+  @override
+  String get deviceRoleViewer => 'Viewer';
+
+  @override
+  String get deviceRoleOwnerHint => 'Full control: sends, settings, the radio.';
+
+  @override
+  String get deviceRoleViewerHint =>
+      'Reads; sends only when the server lets viewers send.';
+
+  @override
+  String get devicePairedCode => 'paired with a code';
+
+  @override
+  String get devicePairedPassword => 'paired with the password';
+
+  @override
+  String get devicePairedDemo => 'joined the demo';
+
+  @override
+  String deviceLastSeen(Object when) {
+    return 'Last seen: $when';
+  }
+
+  @override
+  String devicePairedOn(Object date) {
+    return 'Paired: $date';
+  }
+
+  @override
+  String get deviceRevoke => 'Revoke';
+
+  @override
+  String deviceRevokeTitle(Object name) {
+    return 'Revoke $name?';
+  }
+
+  @override
+  String get deviceRevokeBody =>
+      'The device loses access at once and has to be paired again.';
+
+  @override
+  String deviceRevoked(Object name) {
+    return '$name revoked.';
+  }
+
+  @override
+  String get devicePairNew => 'Pair a device';
+
+  @override
+  String get deviceNameHint => 'e.g. Anna\'s phone (optional)';
+
+  @override
+  String get deviceRole => 'Role';
+
+  @override
+  String get devicePairCreate => 'Create code';
+
+  @override
+  String get devicePairTitleOwner => 'Pairing code (owner)';
+
+  @override
+  String get devicePairTitleViewer => 'Pairing code (viewer)';
+
+  @override
+  String get devicePairCode => 'Code';
+
+  @override
+  String devicePairExpiresIn(Object time) {
+    return 'Valid for $time';
+  }
+
+  @override
+  String get devicePairHint =>
+      'On the new device: add a server and scan this QR, or type the code. It works once.';
+
+  @override
+  String get devicePairExpired => 'The code expired. Create a new one.';
+
+  @override
+  String get devicePairCancel => 'Cancel the code';
+
+  @override
+  String get devicePaired => 'The device is paired.';
 }

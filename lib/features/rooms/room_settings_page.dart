@@ -1,0 +1,172 @@
+// A room server's switches on the server (stage 4.8, owner): mute, auto
+// login, what viewers may do, the saved password (PATCH /rooms/{key}).
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
+import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
+import '../contacts/add_contact.dart' show disposeLater;
+import 'rooms_page.dart' show roomStateText;
+
+final roomProvider = FutureProvider.autoDispose.family<RoomInfo, (String, String)>((ref, key) async {
+  final backend = await ref.watch(backendProvider(key.$1).future);
+  return backend.room(key.$2);
+});
+
+class RoomSettingsPage extends ConsumerStatefulWidget {
+  const RoomSettingsPage({super.key, required this.serverId, required this.publicKey});
+  final String serverId;
+  final String publicKey;
+
+  @override
+  ConsumerState<RoomSettingsPage> createState() => _RoomSettingsPageState();
+}
+
+class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
+  bool _busy = false;
+
+  (String, String) get _key => (widget.serverId, widget.publicKey);
+
+  Future<void> _update({bool? autoLogin, bool? muted, RoomViewers? viewers, String? password, String? done}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final backend = await ref.read(backendProvider(widget.serverId).future);
+    if (!mounted) return;
+    await runAction(
+      context,
+      () => backend.updateRoom(widget.publicKey, autoLogin: autoLogin, muted: muted, viewers: viewers, password: password),
+      done: done,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ref.invalidate(roomProvider(_key));
+    ref.invalidate(roomsProvider(widget.serverId));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final room = ref.watch(roomProvider(_key));
+    return Scaffold(
+      appBar: AppBar(title: Text(room.value?.name ?? l10n.roomSettings)),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(roomProvider(_key).future),
+        child: room.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => ListView(children: [
+            ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e))),
+          ]),
+          data: (r) => ListView(children: [
+            ListTile(
+              leading: const Icon(Icons.forum),
+              title: Text(r.name),
+              subtitle: Text(roomStateText(l10n, r)),
+            ),
+            if (_busy) const LinearProgressIndicator(),
+            const Divider(),
+            SwitchListTile(
+              secondary: Icon(r.muted ? Icons.notifications_off_outlined : Icons.notifications_active_outlined),
+              title: Text(l10n.roomMute),
+              subtitle: Text(l10n.roomMuteHint),
+              value: r.muted,
+              onChanged: _busy ? null : (v) => _update(muted: v),
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.autorenew),
+              title: Text(l10n.roomAutoLogin),
+              subtitle: Text(r.hasPassword ? l10n.roomAutoLoginHint : l10n.roomAutoLoginNeedsPassword),
+              value: r.autoLogin && r.hasPassword,
+              // The server logs in again only with a saved password.
+              onChanged: _busy || !r.hasPassword ? null : (v) => _update(autoLogin: v),
+            ),
+            ListTile(
+              leading: const Icon(Icons.key_outlined),
+              title: Text(l10n.roomSavedPassword),
+              subtitle: Text(r.hasPassword ? l10n.roomPasswordSaved : l10n.roomPasswordNone),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (r.hasPassword)
+                  TextButton(onPressed: _busy ? null : () => _forget(r), child: Text(l10n.roomPasswordForget)),
+                TextButton(
+                  onPressed: _busy ? null : () => _setPassword(r),
+                  child: Text(r.hasPassword ? l10n.roomPasswordChange : l10n.roomPasswordSet),
+                ),
+              ]),
+            ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(l10n.roomViewers, style: Theme.of(context).textTheme.titleSmall),
+            ),
+            RadioGroup<RoomViewers>(
+              groupValue: r.viewers,
+              onChanged: (v) {
+                if (!_busy && v != null && v != r.viewers) _update(viewers: v);
+              },
+              child: Column(children: [
+                RadioListTile(value: RoomViewers.hidden, title: Text(l10n.roomViewersHidden), enabled: !_busy),
+                RadioListTile(value: RoomViewers.read, title: Text(l10n.roomViewersRead), enabled: !_busy),
+                RadioListTile(
+                  value: RoomViewers.post,
+                  title: Text(l10n.roomViewersPost),
+                  subtitle: Text(l10n.roomViewersPostHint),
+                  enabled: !_busy,
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _forget(RoomInfo r) async {
+    final l10n = AppLocalizations.of(context);
+    final body = r.autoLogin ? '${l10n.roomPasswordForgetBody} ${l10n.roomPasswordForgetAuto}' : l10n.roomPasswordForgetBody;
+    if (!await confirm(context, l10n.roomPasswordForgetTitle(r.name), body, l10n.roomPasswordForget)) return;
+    await _update(password: '', done: l10n.roomPasswordForgotten);
+  }
+
+  /// The password goes to the server only (never stored on the phone).
+  Future<void> _setPassword(RoomInfo r) async {
+    final l10n = AppLocalizations.of(context);
+    final pass = TextEditingController();
+    var hide = true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(l10n.roomSavedPassword),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: pass,
+              obscureText: hide,
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 64,
+              decoration: InputDecoration(
+                labelText: l10n.roomPassword,
+                helperText: l10n.roomPasswordSaveHint,
+                helperMaxLines: 3,
+                suffixIcon: IconButton(
+                  icon: Icon(hide ? Icons.visibility : Icons.visibility_off),
+                  onPressed: () => set(() => hide = !hide),
+                ),
+              ),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l10n.save)),
+          ],
+        ),
+      ),
+    );
+    final value = pass.text;
+    disposeLater(pass);
+    if (ok != true || value.isEmpty || !mounted) return;
+    await _update(password: value, done: l10n.roomPasswordStored);
+  }
+}

@@ -140,6 +140,17 @@ class $ConversationsTable extends Conversations
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _notifyProfileMeta = const VerificationMeta(
+    'notifyProfile',
+  );
+  @override
+  late final GeneratedColumn<String> notifyProfile = GeneratedColumn<String>(
+    'notify_profile',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -154,6 +165,7 @@ class $ConversationsTable extends Conversations
     lastSender,
     lastTs,
     readTs,
+    notifyProfile,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -251,6 +263,15 @@ class $ConversationsTable extends Conversations
         readTs.isAcceptableOrUnknown(data['read_ts']!, _readTsMeta),
       );
     }
+    if (data.containsKey('notify_profile')) {
+      context.handle(
+        _notifyProfileMeta,
+        notifyProfile.isAcceptableOrUnknown(
+          data['notify_profile']!,
+          _notifyProfileMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -308,6 +329,10 @@ class $ConversationsTable extends Conversations
         DriftSqlType.int,
         data['${effectivePrefix}read_ts'],
       )!,
+      notifyProfile: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notify_profile'],
+      ),
     );
   }
 
@@ -335,6 +360,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
 
   /// Read up to (unix seconds), 0 = never (schema 4).
   final int readTs;
+
+  /// The channel's notification profile id (schema 6).
+  final String? notifyProfile;
   const ConversationRow({
     required this.id,
     required this.kind,
@@ -348,6 +376,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     this.lastSender,
     this.lastTs,
     required this.readTs,
+    this.notifyProfile,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -372,6 +401,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       map['last_ts'] = Variable<int>(lastTs);
     }
     map['read_ts'] = Variable<int>(readTs);
+    if (!nullToAbsent || notifyProfile != null) {
+      map['notify_profile'] = Variable<String>(notifyProfile);
+    }
     return map;
   }
 
@@ -397,6 +429,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           ? const Value.absent()
           : Value(lastTs),
       readTs: Value(readTs),
+      notifyProfile: notifyProfile == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notifyProfile),
     );
   }
 
@@ -418,6 +453,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       lastSender: serializer.fromJson<String?>(json['lastSender']),
       lastTs: serializer.fromJson<int?>(json['lastTs']),
       readTs: serializer.fromJson<int>(json['readTs']),
+      notifyProfile: serializer.fromJson<String?>(json['notifyProfile']),
     );
   }
   @override
@@ -436,6 +472,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
       'lastSender': serializer.toJson<String?>(lastSender),
       'lastTs': serializer.toJson<int?>(lastTs),
       'readTs': serializer.toJson<int>(readTs),
+      'notifyProfile': serializer.toJson<String?>(notifyProfile),
     };
   }
 
@@ -452,6 +489,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     Value<String?> lastSender = const Value.absent(),
     Value<int?> lastTs = const Value.absent(),
     int? readTs,
+    Value<String?> notifyProfile = const Value.absent(),
   }) => ConversationRow(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -467,6 +505,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     lastSender: lastSender.present ? lastSender.value : this.lastSender,
     lastTs: lastTs.present ? lastTs.value : this.lastTs,
     readTs: readTs ?? this.readTs,
+    notifyProfile: notifyProfile.present
+        ? notifyProfile.value
+        : this.notifyProfile,
   );
   ConversationRow copyWithCompanion(ConversationsCompanion data) {
     return ConversationRow(
@@ -490,6 +531,9 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           : this.lastSender,
       lastTs: data.lastTs.present ? data.lastTs.value : this.lastTs,
       readTs: data.readTs.present ? data.readTs.value : this.readTs,
+      notifyProfile: data.notifyProfile.present
+          ? data.notifyProfile.value
+          : this.notifyProfile,
     );
   }
 
@@ -507,7 +551,8 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           ..write('lastText: $lastText, ')
           ..write('lastSender: $lastSender, ')
           ..write('lastTs: $lastTs, ')
-          ..write('readTs: $readTs')
+          ..write('readTs: $readTs, ')
+          ..write('notifyProfile: $notifyProfile')
           ..write(')'))
         .toString();
   }
@@ -526,6 +571,7 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
     lastSender,
     lastTs,
     readTs,
+    notifyProfile,
   );
   @override
   bool operator ==(Object other) =>
@@ -542,7 +588,8 @@ class ConversationRow extends DataClass implements Insertable<ConversationRow> {
           other.lastText == this.lastText &&
           other.lastSender == this.lastSender &&
           other.lastTs == this.lastTs &&
-          other.readTs == this.readTs);
+          other.readTs == this.readTs &&
+          other.notifyProfile == this.notifyProfile);
 }
 
 class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
@@ -558,6 +605,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
   final Value<String?> lastSender;
   final Value<int?> lastTs;
   final Value<int> readTs;
+  final Value<String?> notifyProfile;
   final Value<int> rowid;
   const ConversationsCompanion({
     this.id = const Value.absent(),
@@ -572,6 +620,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     this.lastSender = const Value.absent(),
     this.lastTs = const Value.absent(),
     this.readTs = const Value.absent(),
+    this.notifyProfile = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ConversationsCompanion.insert({
@@ -587,6 +636,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     this.lastSender = const Value.absent(),
     this.lastTs = const Value.absent(),
     this.readTs = const Value.absent(),
+    this.notifyProfile = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        kind = Value(kind),
@@ -604,6 +654,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     Expression<String>? lastSender,
     Expression<int>? lastTs,
     Expression<int>? readTs,
+    Expression<String>? notifyProfile,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -619,6 +670,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
       if (lastSender != null) 'last_sender': lastSender,
       if (lastTs != null) 'last_ts': lastTs,
       if (readTs != null) 'read_ts': readTs,
+      if (notifyProfile != null) 'notify_profile': notifyProfile,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -636,6 +688,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     Value<String?>? lastSender,
     Value<int?>? lastTs,
     Value<int>? readTs,
+    Value<String?>? notifyProfile,
     Value<int>? rowid,
   }) {
     return ConversationsCompanion(
@@ -651,6 +704,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
       lastSender: lastSender ?? this.lastSender,
       lastTs: lastTs ?? this.lastTs,
       readTs: readTs ?? this.readTs,
+      notifyProfile: notifyProfile ?? this.notifyProfile,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -694,6 +748,9 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
     if (readTs.present) {
       map['read_ts'] = Variable<int>(readTs.value);
     }
+    if (notifyProfile.present) {
+      map['notify_profile'] = Variable<String>(notifyProfile.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -715,6 +772,7 @@ class ConversationsCompanion extends UpdateCompanion<ConversationRow> {
           ..write('lastSender: $lastSender, ')
           ..write('lastTs: $lastTs, ')
           ..write('readTs: $readTs, ')
+          ..write('notifyProfile: $notifyProfile, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4186,6 +4244,7 @@ typedef $$ConversationsTableCreateCompanionBuilder =
       Value<String?> lastSender,
       Value<int?> lastTs,
       Value<int> readTs,
+      Value<String?> notifyProfile,
       Value<int> rowid,
     });
 typedef $$ConversationsTableUpdateCompanionBuilder =
@@ -4202,6 +4261,7 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
       Value<String?> lastSender,
       Value<int?> lastTs,
       Value<int> readTs,
+      Value<String?> notifyProfile,
       Value<int> rowid,
     });
 
@@ -4271,6 +4331,11 @@ class $$ConversationsTableFilterComposer
 
   ColumnFilters<int> get readTs => $composableBuilder(
     column: $table.readTs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notifyProfile => $composableBuilder(
+    column: $table.notifyProfile,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4343,6 +4408,11 @@ class $$ConversationsTableOrderingComposer
     column: $table.readTs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get notifyProfile => $composableBuilder(
+    column: $table.notifyProfile,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ConversationsTableAnnotationComposer
@@ -4397,6 +4467,11 @@ class $$ConversationsTableAnnotationComposer
 
   GeneratedColumn<int> get readTs =>
       $composableBuilder(column: $table.readTs, builder: (column) => column);
+
+  GeneratedColumn<String> get notifyProfile => $composableBuilder(
+    column: $table.notifyProfile,
+    builder: (column) => column,
+  );
 }
 
 class $$ConversationsTableTableManager
@@ -4442,6 +4517,7 @@ class $$ConversationsTableTableManager
                 Value<String?> lastSender = const Value.absent(),
                 Value<int?> lastTs = const Value.absent(),
                 Value<int> readTs = const Value.absent(),
+                Value<String?> notifyProfile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion(
                 id: id,
@@ -4456,6 +4532,7 @@ class $$ConversationsTableTableManager
                 lastSender: lastSender,
                 lastTs: lastTs,
                 readTs: readTs,
+                notifyProfile: notifyProfile,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4472,6 +4549,7 @@ class $$ConversationsTableTableManager
                 Value<String?> lastSender = const Value.absent(),
                 Value<int?> lastTs = const Value.absent(),
                 Value<int> readTs = const Value.absent(),
+                Value<String?> notifyProfile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion.insert(
                 id: id,
@@ -4486,6 +4564,7 @@ class $$ConversationsTableTableManager
                 lastSender: lastSender,
                 lastTs: lastTs,
                 readTs: readTs,
+                notifyProfile: notifyProfile,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

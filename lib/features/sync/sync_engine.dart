@@ -182,11 +182,13 @@ class SyncEngine {
     int? prunedDms;
     final contactKeys = <String>{};
     var allContacts = false;
-    var conversationsDirty = false;
     // A block or unblock this app wrote stored the contact already, so the
     // comparison below cannot see it: the backend leaves this flag.
     final blocklistFlag = await db.getState('blocklist_check');
     var blocklistDirty = blocklistFlag != null;
+    // Set by a schema upgrade that added a conversation field.
+    final reloadFlag = await db.getState('conversations_reload');
+    var conversationsDirty = reloadFlag != null;
     for (final e in page.events) {
       switch (e.type) {
         case 'contact.changed' || 'contact.deleted' || 'contact.pending_changed':
@@ -336,6 +338,7 @@ class SyncEngine {
       await db.upsertMessages([...messages.map(messageRow).nonNulls, ...refill]);
       if (convs != null) {
         await db.replaceConversations(convs.map(conversationRow).toList());
+        if (reloadFlag != null) await db.setState('conversations_reload', null);
       }
       if (blocked != null) {
         await deleteBlockedMessages(db, blocked);
@@ -476,6 +479,7 @@ ConversationsCompanion conversationRow(Conversation c) {
     lastSender: Value(last == null ? null : senderOf(last)),
     lastTs: Value(last?.ts),
     readTs: Value(c.readTs),
+    notifyProfile: Value(c.notifyProfile),
   );
 }
 

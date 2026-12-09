@@ -29,6 +29,9 @@ class Conversations extends Table {
   /// Read up to (unix seconds), 0 = never (schema 4).
   IntColumn get readTs => integer().withDefault(const Constant(0))();
 
+  /// The channel's notification profile id (schema 6).
+  TextColumn get notifyProfile => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -197,7 +200,7 @@ class DataDb extends _$DataDb {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -232,6 +235,12 @@ class DataDb extends _$DataDb {
           if (from < 5) {
             await m.createTable(drafts);
             await m.createTable(contactTelemetry);
+          }
+          if (from < 6) {
+            await m.addColumn(conversations, conversations.notifyProfile);
+            // Stored conversations lack it: the next sync reads them again.
+            await customStatement(
+                "INSERT OR REPLACE INTO sync_state (key, value) VALUES ('conversations_reload', '1')");
           }
         },
       );
@@ -370,6 +379,9 @@ class DataDb extends _$DataDb {
       });
 
   /// The oldest stored message of a conversation (for paging back).
+  Future<MessageRow?> messageById(String id) =>
+      (select(messages)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<MessageRow?> oldestMessage(String conversationId) => (select(messages)
         ..where((t) => t.conversationId.equals(conversationId))
         ..orderBy([

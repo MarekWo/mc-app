@@ -2459,4 +2459,417 @@ class AppLocalizationsPl extends AppLocalizations {
   String channelNameExists(Object name) {
     return 'W radiu jest już kanał o nazwie $name. Wybierz inną nazwę.';
   }
+
+  @override
+  String get clear => 'Wyczyść';
+
+  @override
+  String get close => 'Zamknij';
+
+  @override
+  String get notifyChannelTitle => 'Powiadomienia';
+
+  @override
+  String get notifyModeAll => 'Każda wiadomość';
+
+  @override
+  String get notifyModeAllHint => 'Powiadamia każda nowa wiadomość.';
+
+  @override
+  String get notifyModeMuted => 'Wyciszony';
+
+  @override
+  String get notifyModeMutedHint =>
+      'Bez powiadomień; nieprzeczytane nadal są liczone.';
+
+  @override
+  String notifyModeProfile(Object name) {
+    return 'Profil: $name';
+  }
+
+  @override
+  String get notifySaved => 'Zapisano.';
+
+  @override
+  String get notifyProfilesTitle => 'Profile powiadomień';
+
+  @override
+  String get notifyProfilesManage => 'Zarządzaj profilami';
+
+  @override
+  String get notifyProfilesIntro =>
+      'Profil sprawia, że ruchliwy kanał powiadamia tylko o niektórych wiadomościach: z nazwą tego radia, z danym słowem albo od danego nadawcy. Profile są zapisane na serwerze i wspólne dla wszystkich urządzeń; wybierasz je na stronie kanału. O powiadomieniu decyduje serwer, więc telefon, interfejs WWW i liczniki nieprzeczytanych zawsze się zgadzają.';
+
+  @override
+  String get notifyProfilesEmpty => 'Nie ma jeszcze profili.';
+
+  @override
+  String get notifyProfilesViewerHint =>
+      'Profile i powiadomienia kanałów zmienia tylko właściciel serwera.';
+
+  @override
+  String get notifyProfileAdd => 'Nowy profil';
+
+  @override
+  String get notifyProfileEdit => 'Edycja profilu';
+
+  @override
+  String get notifyProfileName => 'Nazwa';
+
+  @override
+  String get notifyProfileNameHint => 'np. Tylko wzmianki';
+
+  @override
+  String get notifyProfileMatch => 'Powiadamiaj, gdy';
+
+  @override
+  String get notifyMatchAny => 'Pasuje dowolna reguła';
+
+  @override
+  String get notifyMatchAll => 'Pasują wszystkie';
+
+  @override
+  String get notifyProfileRules => 'Reguły';
+
+  @override
+  String get notifyRuleMention => 'Wzmianka';
+
+  @override
+  String get notifyRuleText => 'Tekst';
+
+  @override
+  String get notifyRuleSender => 'Nadawca';
+
+  @override
+  String get notifyRuleMentionHint => 'Wiadomość zawiera nazwę tego radia.';
+
+  @override
+  String get notifyRuleTextHint => 'Słowo lub fraza w wiadomości';
+
+  @override
+  String get notifyRuleSenderHint => 'Fragment nazwy nadawcy';
+
+  @override
+  String get notifyRuleAdd => 'Dodaj regułę';
+
+  @override
+  String get notifyRuleRemove => 'Usuń regułę';
+
+  @override
+  String get notifyProfileHelp =>
+      'Wielkość liter i polskie znaki nie mają znaczenia („Krakow” pasuje do „Kraków”).';
+
+  @override
+  String get notifyRuleMentionShort => 'wzmianka';
+
+  @override
+  String notifyRuleTextShort(Object value) {
+    return 'tekst „$value”';
+  }
+
+  @override
+  String notifyRuleSenderShort(Object value) {
+    return 'nadawca „$value”';
+  }
+
+  @override
+  String get notifyJoinAny => ' lub ';
+
+  @override
+  String get notifyJoinAll => ' i ';
+
+  @override
+  String notifyProfileUsedBy(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kanałów',
+      few: '$count kanały',
+      one: '1 kanał',
+    );
+    return 'Używa $_temp0';
+  }
+
+  @override
+  String get notifyProfileNameMissing => 'Nadaj profilowi nazwę.';
+
+  @override
+  String notifyProfileNameTooLong(int max) {
+    return 'Nazwa może mieć najwyżej $max znaków.';
+  }
+
+  @override
+  String get notifyProfileNoRules => 'Dodaj co najmniej jedną regułę.';
+
+  @override
+  String get notifyRuleValueMissing =>
+      'Wpisz tekst w każdej regule typu tekst i nadawca.';
+
+  @override
+  String notifyRuleValueTooLong(int max) {
+    return 'Tekst reguły może mieć najwyżej $max znaków.';
+  }
+
+  @override
+  String get notifyProfileExists => 'Inny profil ma już tę nazwę.';
+
+  @override
+  String notifyProfilesTooMany(int max) {
+    return 'Serwer przechowuje najwyżej $max profili.';
+  }
+
+  @override
+  String notifyProfileDeleteTitle(Object name) {
+    return 'Usunąć $name?';
+  }
+
+  @override
+  String get notifyProfileDeleteBody =>
+      'Profil zostanie usunięty z serwera dla wszystkich urządzeń.';
+
+  @override
+  String notifyProfileDeleteUsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Używa go $count kanałów, które znów będą',
+      few: 'Używają go $count kanały, które znów będą',
+      one: 'Używa go 1 kanał, który znów będzie',
+    );
+    return '$_temp0 powiadamiać o każdej wiadomości.';
+  }
+
+  @override
+  String notifyProfileDeleted(Object name) {
+    return 'Usunięto $name.';
+  }
+
+  @override
+  String get roomSettings => 'Ustawienia pokoju';
+
+  @override
+  String get roomMute => 'Wycisz';
+
+  @override
+  String get roomMuteHint =>
+      'Posty nie powiadamiają (na żadnym urządzeniu tego serwera).';
+
+  @override
+  String get roomAutoLogin => 'Loguj automatycznie';
+
+  @override
+  String get roomAutoLoginHint =>
+      'Serwer loguje się ponownie po każdym połączeniu radia i co jakiś czas.';
+
+  @override
+  String get roomAutoLoginNeedsPassword => 'Wymaga zapisanego hasła.';
+
+  @override
+  String get roomSavedPassword => 'Zapisane hasło';
+
+  @override
+  String get roomPasswordSaved => 'Zapisane na serwerze';
+
+  @override
+  String get roomPasswordNone => 'Brak';
+
+  @override
+  String get roomPasswordSet => 'Zapisz';
+
+  @override
+  String get roomPasswordChange => 'Zmień';
+
+  @override
+  String get roomPasswordForget => 'Zapomnij';
+
+  @override
+  String roomPasswordForgetTitle(Object name) {
+    return 'Zapomnieć hasło do $name?';
+  }
+
+  @override
+  String get roomPasswordForgetBody => 'Serwer przestanie je przechowywać.';
+
+  @override
+  String get roomPasswordForgetAuto =>
+      'Automatyczne logowanie przestanie działać.';
+
+  @override
+  String get roomPasswordForgotten => 'Hasło zapomniane.';
+
+  @override
+  String get roomPasswordStored => 'Hasło zapisane.';
+
+  @override
+  String get roomPasswordSaveHint =>
+      'Serwer użyje go przy logowaniu; teraz nie jest sprawdzane. Telefon go nie przechowuje.';
+
+  @override
+  String get roomViewers => 'Co mogą widzowie';
+
+  @override
+  String get roomViewersHidden => 'Nic (pokój jest przed nimi ukryty)';
+
+  @override
+  String get roomViewersRead => 'Czytać posty';
+
+  @override
+  String get roomViewersPost => 'Czytać i pisać';
+
+  @override
+  String get roomViewersPostHint =>
+      'O ile serwer w ogóle pozwala widzom wysyłać.';
+
+  @override
+  String get searchMessages => 'Szukaj w wiadomościach';
+
+  @override
+  String searchMessagesFor(Object query) {
+    return 'Szukaj „$query” w wiadomościach';
+  }
+
+  @override
+  String get searchInChat => 'Szukaj w tym czacie';
+
+  @override
+  String get searchMessagesHint => 'Szukaj w wiadomościach';
+
+  @override
+  String searchInChatHint(Object name) {
+    return 'Szukaj w: $name';
+  }
+
+  @override
+  String get searchMessagesIntro =>
+      'Wpisz słowa, aby znaleźć wiadomości we wszystkich czatach, które możesz czytać. Każde słowo musi być w wiadomości; ostatnie może być początkiem słowa. Wielkość liter i polskie znaki nie mają znaczenia.';
+
+  @override
+  String get searchNoResults => 'Nic nie znaleziono.';
+
+  @override
+  String get searchMore => 'Więcej wyników';
+
+  @override
+  String get searchTruncated =>
+      'Część wiadomości nie została przeszukana (trwało to za długo). Pomogą dłuższe albo dodatkowe słowa.';
+
+  @override
+  String get searchBusy =>
+      'Serwer jest zajęty innymi wyszukiwaniami. Spróbuj za chwilę.';
+
+  @override
+  String get searchInvalid =>
+      'Serwer nie może tego wyszukać. Spróbuj innych słów.';
+
+  @override
+  String get searchYou => 'Ty';
+
+  @override
+  String get searchUnknownChat => 'Nieznany czat';
+
+  @override
+  String get searchNotLoaded =>
+      'Ta wiadomość jest zbyt daleko wstecz, by ją tu otworzyć.';
+
+  @override
+  String get devicesTitle => 'Sparowane urządzenia';
+
+  @override
+  String get devicesIntro =>
+      'Aplikacje sparowane z tym serwerem. Odebranie dostępu działa od razu; urządzenie trzeba będzie sparować ponownie.';
+
+  @override
+  String get devicesEmpty => 'Brak sparowanych urządzeń.';
+
+  @override
+  String get deviceThis => 'ta aplikacja';
+
+  @override
+  String get deviceRoleOwner => 'Właściciel';
+
+  @override
+  String get deviceRoleViewer => 'Widz';
+
+  @override
+  String get deviceRoleOwnerHint =>
+      'Pełna kontrola: wysyłanie, ustawienia, radio.';
+
+  @override
+  String get deviceRoleViewerHint =>
+      'Czyta; wysyła tylko wtedy, gdy serwer pozwala widzom wysyłać.';
+
+  @override
+  String get devicePairedCode => 'sparowane kodem';
+
+  @override
+  String get devicePairedPassword => 'sparowane hasłem';
+
+  @override
+  String get devicePairedDemo => 'dołączyło do demo';
+
+  @override
+  String deviceLastSeen(Object when) {
+    return 'Ostatnio: $when';
+  }
+
+  @override
+  String devicePairedOn(Object date) {
+    return 'Sparowane: $date';
+  }
+
+  @override
+  String get deviceRevoke => 'Odbierz dostęp';
+
+  @override
+  String deviceRevokeTitle(Object name) {
+    return 'Odebrać dostęp: $name?';
+  }
+
+  @override
+  String get deviceRevokeBody =>
+      'Urządzenie od razu straci dostęp i trzeba będzie sparować je ponownie.';
+
+  @override
+  String deviceRevoked(Object name) {
+    return 'Odebrano dostęp: $name.';
+  }
+
+  @override
+  String get devicePairNew => 'Sparuj urządzenie';
+
+  @override
+  String get deviceNameHint => 'np. Telefon Anny (opcjonalnie)';
+
+  @override
+  String get deviceRole => 'Rola';
+
+  @override
+  String get devicePairCreate => 'Utwórz kod';
+
+  @override
+  String get devicePairTitleOwner => 'Kod parowania (właściciel)';
+
+  @override
+  String get devicePairTitleViewer => 'Kod parowania (widz)';
+
+  @override
+  String get devicePairCode => 'Kod';
+
+  @override
+  String devicePairExpiresIn(Object time) {
+    return 'Ważny jeszcze $time';
+  }
+
+  @override
+  String get devicePairHint =>
+      'Na nowym urządzeniu: dodaj serwer i zeskanuj ten kod QR albo wpisz kod. Działa jeden raz.';
+
+  @override
+  String get devicePairExpired => 'Kod wygasł. Utwórz nowy.';
+
+  @override
+  String get devicePairCancel => 'Anuluj kod';
+
+  @override
+  String get devicePaired => 'Urządzenie sparowane.';
 }

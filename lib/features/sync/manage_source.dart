@@ -53,6 +53,20 @@ abstract interface class ManageSource {
   Future<Operation> loginRoom(String key, String? password, bool save, String? radio);
   Future<Room> logoutRoom(String key, String? radio);
 
+  // stage 4.8
+  Future<Room> room(String key);
+  Future<Room> updateRoom(String key, RoomUpdate body, String? radio);
+  Future<List<NotificationProfile>> notifyProfiles();
+  Future<NotificationProfile> createNotifyProfile(NotificationProfileWrite body, String? radio);
+  Future<NotificationProfile> updateNotifyProfile(String id, NotificationProfileWrite body, String? radio);
+  Future<NotificationProfileDeleted> deleteNotifyProfile(String id, String? radio);
+  Future<SearchPage> search(String q, {String? conversation, String? before, int limit = 50});
+  Future<List<Device>> devices();
+  Future<void> revokeDevice(int id);
+  Future<PairingCodeIssued> createPairingCode(PairingCodeRequest body);
+  Future<PairingState?> pairingStatus();
+  Future<void> cancelPairingCode();
+
   /// POST /operations: the answer (200 with the outcome of a quick kind, 202
   /// running).
   Future<OperationWithResult> startOperation(String kind, Map<String, Object?> params, String? radio);
@@ -231,6 +245,54 @@ class RemoteManageSource implements ManageSource {
   @override
   Future<Room> logoutRoom(String key, String? radio) async =>
       (await api.getRoomsApi().logoutRoom(publicKey: key, xMCRadio: radio)).data!.room;
+
+  @override
+  Future<Room> room(String key) async => (await api.getRoomsApi().getRoom(publicKey: key)).data!.room;
+
+  @override
+  Future<Room> updateRoom(String key, RoomUpdate body, String? radio) async =>
+      (await api.getRoomsApi().updateRoom(publicKey: key, roomUpdate: body, xMCRadio: radio)).data!.room;
+
+  NotificationsApi get _n => api.getNotificationsApi();
+
+  @override
+  Future<List<NotificationProfile>> notifyProfiles() async =>
+      (await _n.listNotificationProfiles()).data!.profiles;
+
+  @override
+  Future<NotificationProfile> createNotifyProfile(NotificationProfileWrite body, String? radio) async =>
+      (await _n.createNotificationProfile(notificationProfileWrite: body, xMCRadio: radio)).data!.profile;
+
+  @override
+  Future<NotificationProfile> updateNotifyProfile(String id, NotificationProfileWrite body, String? radio) async =>
+      (await _n.updateNotificationProfile(profileId: id, notificationProfileWrite: body, xMCRadio: radio))
+          .data!
+          .profile;
+
+  @override
+  Future<NotificationProfileDeleted> deleteNotifyProfile(String id, String? radio) async =>
+      (await _n.deleteNotificationProfile(profileId: id, xMCRadio: radio)).data!;
+
+  @override
+  Future<SearchPage> search(String q, {String? conversation, String? before, int limit = 50}) async =>
+      (await api.getConversationsApi().searchMessages(q: q, conversation: conversation, before: before, limit: limit))
+          .data!;
+
+  @override
+  Future<List<Device>> devices() async => (await api.getAuthApi().listDevices()).data!.devices;
+
+  @override
+  Future<void> revokeDevice(int id) async => api.getAuthApi().revokeDevice(deviceId: id);
+
+  @override
+  Future<PairingCodeIssued> createPairingCode(PairingCodeRequest body) async =>
+      (await api.getAuthApi().createPairingCode(pairingCodeRequest: body)).data!;
+
+  @override
+  Future<PairingState?> pairingStatus() async => (await api.getAuthApi().getPairingStatus()).data!.pairing;
+
+  @override
+  Future<void> cancelPairingCode() async => api.getAuthApi().cancelPairing();
 
   @override
   Future<OperationWithResult> startOperation(
