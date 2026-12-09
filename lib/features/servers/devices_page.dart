@@ -20,11 +20,11 @@ final pairedDevicesProvider = FutureProvider.autoDispose.family<List<PairedDevic
 });
 
 String pairedViaText(AppLocalizations l10n, String via) => switch (via) {
-      'code' => l10n.devicePairedCode,
-      'password' => l10n.devicePairedPassword,
-      'demo' => l10n.devicePairedDemo,
-      _ => via,
-    };
+  'code' => l10n.devicePairedCode,
+  'password' => l10n.devicePairedPassword,
+  'demo' => l10n.devicePairedDemo,
+  _ => via,
+};
 
 class DevicesPage extends ConsumerWidget {
   const DevicesPage({super.key, required this.serverId});
@@ -46,36 +46,43 @@ class DevicesPage extends ConsumerWidget {
         onRefresh: () => ref.refresh(pairedDevicesProvider(serverId).future),
         child: devices.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => ListView(children: [
-            ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e))),
-          ]),
-          data: (list) => ListView(padding: const EdgeInsets.only(bottom: 88), children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(l10n.devicesIntro, style: Theme.of(context).textTheme.bodySmall),
-            ),
-            if (list.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(l10n.devicesEmpty)),
-            for (final d in list)
-              ListTile(
-                leading: Icon(d.owner ? Icons.admin_panel_settings_outlined : Icons.visibility_outlined),
-                title: Text(d.isThis ? '${d.name} (${l10n.deviceThis})' : d.name),
-                subtitle: Text([
-                  '${d.owner ? l10n.deviceRoleOwner : l10n.deviceRoleViewer} · ${pairedViaText(l10n, d.pairedVia)}',
-                  l10n.deviceLastSeen(d.lastSeenAt == null ? l10n.neverHeard : agoText(l10n, d.lastSeenAt)),
-                  l10n.devicePairedOn(DateFormat.yMd(locale).format(DateTime.fromMillisecondsSinceEpoch(d.createdAt * 1000))),
-                ].join('\n')),
-                isThreeLine: true,
-                // This app's own token: revoking it here would lock this
-                // app out mid-action (the web UI's Devices screen can).
-                trailing: d.isThis
-                    ? null
-                    : IconButton(
-                        tooltip: l10n.deviceRevoke,
-                        icon: Icon(Icons.link_off, color: Theme.of(context).colorScheme.error),
-                        onPressed: () => _revoke(context, ref, d),
-                      ),
+          error: (e, _) => ListView(
+            children: [ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e)))],
+          ),
+          data: (list) => ListView(
+            padding: const EdgeInsets.only(bottom: 88),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.devicesIntro, style: Theme.of(context).textTheme.bodySmall),
               ),
-          ]),
+              if (list.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(l10n.devicesEmpty)),
+              for (final d in list)
+                ListTile(
+                  leading: Icon(d.owner ? Icons.admin_panel_settings_outlined : Icons.visibility_outlined),
+                  title: Text(d.isThis ? '${d.name} (${l10n.deviceThis})' : d.name),
+                  subtitle: Text(
+                    [
+                      '${d.owner ? l10n.deviceRoleOwner : l10n.deviceRoleViewer} · ${pairedViaText(l10n, d.pairedVia)}',
+                      l10n.deviceLastSeen(d.lastSeenAt == null ? l10n.neverHeard : agoText(l10n, d.lastSeenAt)),
+                      l10n.devicePairedOn(
+                        DateFormat.yMd(locale).format(DateTime.fromMillisecondsSinceEpoch(d.createdAt * 1000)),
+                      ),
+                    ].join('\n'),
+                  ),
+                  isThreeLine: true,
+                  // This app's own token: revoking it here would lock this
+                  // app out mid-action (the web UI's Devices screen can).
+                  trailing: d.isThis
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.deviceRevoke,
+                          icon: Icon(Icons.link_off, color: Theme.of(context).colorScheme.error),
+                          onPressed: () => _revoke(context, ref, d),
+                        ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -87,8 +94,9 @@ class DevicesPage extends ConsumerWidget {
     if (!context.mounted) return;
     final backend = await ref.read(backendProvider(serverId).future);
     if (!context.mounted) return;
+    final container = ProviderScope.containerOf(context);
     await runAction(context, () => backend.revokeDevice(d.id), done: l10n.deviceRevoked(d.name));
-    ref.invalidate(pairedDevicesProvider(serverId));
+    container.invalidate(pairedDevicesProvider(serverId));
   }
 
   Future<void> _pair(BuildContext context, WidgetRef ref) async {
@@ -101,33 +109,39 @@ class DevicesPage extends ConsumerWidget {
         builder: (c, set) => AlertDialog(
           title: Text(l10n.devicePairNew),
           content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              TextField(
-                controller: name,
-                maxLength: 60,
-                decoration: InputDecoration(labelText: l10n.deviceName, hintText: l10n.deviceNameHint),
-              ),
-              const SizedBox(height: 8),
-              Text(l10n.deviceRole, style: Theme.of(c).textTheme.titleSmall),
-              RadioGroup<bool>(
-                groupValue: owner,
-                onChanged: (v) => set(() => owner = v ?? false),
-                child: Column(children: [
-                  RadioListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: false,
-                    title: Text(l10n.deviceRoleViewer),
-                    subtitle: Text(l10n.deviceRoleViewerHint),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: name,
+                  maxLength: 60,
+                  decoration: InputDecoration(labelText: l10n.deviceName, hintText: l10n.deviceNameHint),
+                ),
+                const SizedBox(height: 8),
+                Text(l10n.deviceRole, style: Theme.of(c).textTheme.titleSmall),
+                RadioGroup<bool>(
+                  groupValue: owner,
+                  onChanged: (v) => set(() => owner = v ?? false),
+                  child: Column(
+                    children: [
+                      RadioListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: false,
+                        title: Text(l10n.deviceRoleViewer),
+                        subtitle: Text(l10n.deviceRoleViewerHint),
+                      ),
+                      RadioListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: true,
+                        title: Text(l10n.deviceRoleOwner),
+                        subtitle: Text(l10n.deviceRoleOwnerHint),
+                      ),
+                    ],
                   ),
-                  RadioListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: true,
-                    title: Text(l10n.deviceRoleOwner),
-                    subtitle: Text(l10n.deviceRoleOwnerHint),
-                  ),
-                ]),
-              ),
-            ]),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
@@ -151,6 +165,7 @@ class DevicesPage extends ConsumerWidget {
       return;
     }
     if (!context.mounted) return;
+    final container = ProviderScope.containerOf(context);
     final paired = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -158,8 +173,8 @@ class DevicesPage extends ConsumerWidget {
       enableDrag: false,
       builder: (_) => PairingCodeSheet(backend: backend, code: code),
     );
+    container.invalidate(pairedDevicesProvider(serverId));
     if (!context.mounted) return;
-    ref.invalidate(pairedDevicesProvider(serverId));
     if (paired == true) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.devicePaired)));
     }
@@ -186,6 +201,9 @@ class _PairingCodeSheetState extends State<PairingCodeSheet> {
   bool _polling = false;
   bool _expired = false;
 
+  /// The server said it was used, expired or cancelled.
+  bool _done = false;
+
   int get _left {
     final now = (widget.now ?? DateTime.now)().millisecondsSinceEpoch ~/ 1000;
     return widget.code.expiresAt - now;
@@ -196,8 +214,8 @@ class _PairingCodeSheetState extends State<PairingCodeSheet> {
     super.initState();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() => _expired = _left <= 0);
-      if (_expired) _stop();
+      setState(() => _expired = _expired || _left <= 0);
+      if (_expired) _tick?.cancel();
     });
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => _check());
   }
@@ -214,16 +232,21 @@ class _PairingCodeSheetState extends State<PairingCodeSheet> {
   }
 
   Future<void> _check() async {
-    if (_polling || _expired) return;
+    // Asked also after the local countdown ended: the phone's clock may run
+    // ahead of the server's.
+    if (_polling || _done) return;
     _polling = true;
     try {
       final s = await widget.backend.pairingCodeState();
       if (!mounted) return;
       if (s == PairingCodeState.used) {
         _stop();
+        _done = true;
         Navigator.pop(context, true);
-      } else if (s == PairingCodeState.expired) {
+      } else if (s == PairingCodeState.expired || s == PairingCodeState.none) {
+        // Expired, or cancelled elsewhere (the web UI).
         _stop();
+        _done = true;
         setState(() => _expired = true);
       }
     } catch (_) {
@@ -233,10 +256,18 @@ class _PairingCodeSheetState extends State<PairingCodeSheet> {
     }
   }
 
+  /// Leaving the sheet any way but by a pairing ends the code on the server:
+  /// nobody who saw the screen can use it afterwards.
+  void _cancelOnServer() {
+    if (_done) return;
+    _done = true;
+    // A failure leaves it to expire.
+    unawaited(widget.backend.cancelPairingCode().catchError((Object _) {}));
+  }
+
   Future<void> _cancel() async {
     _stop();
-    // Nobody can use it afterwards; a failure leaves it to expire.
-    unawaited(widget.backend.cancelPairingCode().catchError((Object _) {}));
+    _cancelOnServer();
     if (mounted) Navigator.pop(context, false);
   }
 
@@ -246,44 +277,54 @@ class _PairingCodeSheetState extends State<PairingCodeSheet> {
     final left = _left.clamp(0, 1 << 30);
     final mm = (left ~/ 60).toString();
     final ss = (left % 60).toString().padLeft(2, '0');
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(
-            widget.code.owner ? l10n.devicePairTitleOwner : l10n.devicePairTitleViewer,
-            style: Theme.of(context).textTheme.titleLarge,
-            textAlign: TextAlign.center,
+    return PopScope(
+      // The system back gesture cancels the code too.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancel();
+      },
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.code.owner ? l10n.devicePairTitleOwner : l10n.devicePairTitleViewer,
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              if (widget.code.deviceName != null) Text(widget.code.deviceName!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              if (_expired)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(l10n.devicePairExpired, textAlign: TextAlign.center),
+                )
+              else ...[
+                Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.all(12),
+                  child: BarcodeView(widget.code.qrPayload, width: 240, semanticLabel: l10n.qrCode),
+                ),
+                const SizedBox(height: 12),
+                Text(l10n.devicePairCode, style: Theme.of(context).textTheme.bodySmall),
+                SelectableText(
+                  widget.code.code,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontFamily: 'monospace', letterSpacing: 2),
+                ),
+                const SizedBox(height: 8),
+                Text(l10n.devicePairExpiresIn('$mm:$ss'), textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(l10n.devicePairHint, style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
+              ],
+              const SizedBox(height: 12),
+              _expired
+                  ? FilledButton(onPressed: _cancel, child: Text(l10n.close))
+                  : OutlinedButton(onPressed: _cancel, child: Text(l10n.devicePairCancel)),
+            ],
           ),
-          if (widget.code.deviceName != null) Text(widget.code.deviceName!, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          if (_expired)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(l10n.devicePairExpired, textAlign: TextAlign.center),
-            )
-          else ...[
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(12),
-              child: BarcodeView(widget.code.qrPayload, width: 240, semanticLabel: l10n.qrCode),
-            ),
-            const SizedBox(height: 12),
-            Text(l10n.devicePairCode, style: Theme.of(context).textTheme.bodySmall),
-            SelectableText(
-              widget.code.code,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontFamily: 'monospace', letterSpacing: 2),
-            ),
-            const SizedBox(height: 8),
-            Text(l10n.devicePairExpiresIn('$mm:$ss'), textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(l10n.devicePairHint, style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
-          ],
-          const SizedBox(height: 12),
-          _expired
-              ? FilledButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.close))
-              : OutlinedButton(onPressed: _cancel, child: Text(l10n.devicePairCancel)),
-        ]),
+        ),
       ),
     );
   }

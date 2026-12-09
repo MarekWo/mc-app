@@ -221,8 +221,10 @@ class _Backend extends FakeBackend {
   @override
   Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50}) async {
     searched.add((query, conversationId));
-    return const SearchResults(hits: [
-      SearchHit(
+    searchCalls++;
+    if (searchError != null && before != null) throw searchError!;
+    return SearchResults(next: searchError != null ? 'more' : null, hits: [
+      const SearchHit(
         messageId: 'cm:2',
         conversationId: 'c:pub',
         ts: 1000,
@@ -231,14 +233,30 @@ class _Backend extends FakeBackend {
         snippet: 'meet in krakow',
         ranges: [(8, 14)],
       ),
+      for (var i = 0; i < (searchError != null ? 30 : 0); i++)
+        SearchHit(messageId: 'cm:${100 + i}', conversationId: 'c:pub', ts: 1000, own: false, snippet: 'x$i', ranges: const []),
     ]);
   }
 
   @override
   Future<bool> loadUntil(String conversationId, String messageId, {int maxMessages = 3000}) async {
     located.add(messageId);
-    return true;
+    if (locateError != null) throw locateError!;
+    return found;
   }
+
+  bool found = true;
+  Object? locateError;
+
+  /// The database answers later than the page's first frame (as drift does).
+  bool slowMessages = false;
+  @override
+  Stream<List<ChatMessage>> watchMessages(String conversationId) => slowMessages
+      ? Stream.fromFuture(Future.delayed(const Duration(milliseconds: 50), () => messages))
+      : super.watchMessages(conversationId);
+
+  int searchCalls = 0;
+  Object? searchError;
 
   @override
   Future<List<PairedDevice>> pairedDevices() async => const [
@@ -641,6 +659,127 @@ void main() {
       await tester.pumpAndSettle();
       expect(b.cancelled, isTrue);
       expect(result, isFalse);
+    });
+    for (final size in [const Size(400, 800), const Size(1200, 2400)]) {
+      testWidgets('a stored hit far up is scrolled to and marked for a moment (${size.height.toInt()} px)', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final b = _Backend(
+          conversation: pubConv(),
+          messages: [for (var i = 1; i <= 400; i++) chMsg(i, 'message number $i', ts: 1000 + i)],
+        )..slowMessages = true;
+        await tester.pumpWidget(app(
+          const MessagesPage(serverId: 's1', conversationId: 'c:pub', focusMessageId: 'cm:20'),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)],
+        ));
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('message number 20'), findsOneWidget);
+        final box = tester.getRect(find.text('message number 20'));
+        expect(box.top, greaterThan(0));
+        expect(box.bottom, lessThan(size.height));
+        final marked = find.byWidgetPredicate((w) => w is AnimatedContainer && w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).color != Colors.transparent);
+        expect(marked, findsOneWidget);
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(marked, findsNothing, reason: 'the mark goes after a moment');
+      });
+    }
+
+    testWidgets('a hit that cannot be loaded says why: too far back, or the error', (tester) async {
+      final b = _Backend(conversation: pubConv(), messages: [chMsg(1, 'm1')])..found = false;
+      await tester.pumpWidget(app(
+        const MessagesPage(serverId: 's1', conversationId: 'c:pub', focusMessageId: 'cm:9'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.searchNotLoaded), findsOneWidget);
+
+      final e = _Backend(conversation: pubConv(), messages: [chMsg(1, 'm1')])
+        ..locateError = const ActionFailed('unreachable');
+      await tester.pumpWidget(app(
+        const MessagesPage(key: ValueKey(2), serverId: 's2', conversationId: 'c:pub', focusMessageId: 'cm:9'),
+        overrides: [backendProvider.overrideWith((ref, id) async => e)],
+      ));
+      // The first snack bar goes first (the same messenger).
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.errOffline), findsOneWidget);
+    });
+
+    testWidgets('search inside a chat brings the hit back to that page (no second page)', (tester) async {
+      final b = _Backend(conversation: pubConv(), messages: [for (var i = 1; i <= 3; i++) chMsg(i, 'm$i', ts: 1000 + i)]);
+      await tester.pumpWidget(app(
+        const MessagesPage(serverId: 's1', conversationId: 'c:pub'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(l10n.searchInChat));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'krakow');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(b.searched.last, ('krakow', 'c:pub'));
+      await tester.tap(find.textContaining('meet in krakow', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.byType(MessagesPage), findsOneWidget);
+      expect(find.byType(MessageSearchPage), findsNothing);
+      expect(b.located, ['cm:2']);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('a failed results page is not asked again on every scroll', (tester) async {
+      final b = _Backend(conversation: pubConv())..searchError = const ActionFailed('busy');
+      await tester.pumpWidget(app(
+        const MessageSearchPage(serverId: 's1', initialQuery: 'x'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+      ));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.searchBusy), findsOneWidget);
+      final calls = b.searchCalls;
+      for (var i = 0; i < 3; i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, 200));
+        await tester.drag(find.byType(ListView), const Offset(0, -400));
+        await tester.pumpAndSettle();
+      }
+      expect(b.searchCalls, calls);
+    });
+
+    testWidgets('system back on the pairing sheet cancels the code', (tester) async {
+      final b = _Backend();
+      const code = PairingCode(code: 'ABCD-1234', qrPayload: 'x', expiresAt: 2000, owner: true);
+      await tester.pumpWidget(app(Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showModalBottomSheet<bool>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => PairingCodeSheet(backend: b, code: code, now: () => DateTime.fromMillisecondsSinceEpoch(1000 * 1000)),
+          ),
+          child: const Text('go'),
+        ),
+      )));
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('ABCD-1234'), findsNothing);
+      expect(b.cancelled, isTrue);
+    });
+
+    testWidgets('a code cancelled elsewhere shows as ended', (tester) async {
+      final b = _Backend()..states = [PairingCodeState.none];
+      const code = PairingCode(code: 'ABCD-1234', qrPayload: 'x', expiresAt: 2000, owner: true);
+      await tester.pumpWidget(app(Scaffold(
+          body: PairingCodeSheet(backend: b, code: code, now: () => DateTime.fromMillisecondsSinceEpoch(1000 * 1000)))));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.text(l10n.devicePairExpired), findsOneWidget);
     });
   });
 }

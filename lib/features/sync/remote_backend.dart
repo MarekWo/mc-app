@@ -1587,6 +1587,7 @@ NotifyProfile notifyProfileOf(v1.NotificationProfile p) => NotifyProfile(
       id: p.id,
       name: p.name,
       matchAll: p.match == v1.NotificationProfileMatchEnum.all,
+      hasUnknownRules: p.rules.any((r) => r.type == v1.NotificationProfileRulesInnerTypeEnum.unknownDefaultOpenApi),
       rules: [
         for (final r in p.rules)
           if (switch (r.type) {

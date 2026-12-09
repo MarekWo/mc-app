@@ -2674,11 +2674,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomPasswordChange => 'Change';
 
   @override
-  String get roomPasswordForget => 'Forget';
+  String get roomPasswordForget => 'Remove';
 
   @override
   String roomPasswordForgetTitle(Object name) {
-    return 'Forget the password of $name?';
+    return 'Remove the saved password of $name?';
   }
 
   @override
@@ -2688,7 +2688,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomPasswordForgetAuto => 'Automatic login stops working.';
 
   @override
-  String get roomPasswordForgotten => 'Password forgotten.';
+  String get roomPasswordForgotten => 'Saved password removed.';
 
   @override
   String get roomPasswordStored => 'Password saved.';
@@ -2863,4 +2863,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicePaired => 'The device is paired.';
+
+  @override
+  String get notifyProfileUnknownRules =>
+      'Has rules this app does not know: edit it in the web UI.';
 }

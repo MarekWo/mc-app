@@ -378,10 +378,11 @@ class DataDb extends _$DataDb {
         await deleteOutbox(clientId);
       });
 
-  /// The oldest stored message of a conversation (for paging back).
+  /// One stored message; null when it is not stored.
   Future<MessageRow?> messageById(String id) =>
       (select(messages)..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  /// The oldest stored message of a conversation (for paging back).
   Future<MessageRow?> oldestMessage(String conversationId) => (select(messages)
         ..where((t) => t.conversationId.equals(conversationId))
         ..orderBy([

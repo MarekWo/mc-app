@@ -1443,12 +1443,12 @@
   "roomPasswordNone": "None",
   "roomPasswordSet": "Save",
   "roomPasswordChange": "Change",
-  "roomPasswordForget": "Forget",
-  "roomPasswordForgetTitle": "Forget the password of {name}?",
+  "roomPasswordForget": "Remove",
+  "roomPasswordForgetTitle": "Remove the saved password of {name}?",
   "@roomPasswordForgetTitle": {"placeholders": {"name": {}}},
   "roomPasswordForgetBody": "The server will no longer keep it.",
   "roomPasswordForgetAuto": "Automatic login stops working.",
-  "roomPasswordForgotten": "Password forgotten.",
+  "roomPasswordForgotten": "Saved password removed.",
   "roomPasswordStored": "Password saved.",
   "roomPasswordSaveHint": "Kept by the server for logins; it is not checked now. The phone never stores it.",
   "roomViewers": "What viewers may do",
@@ -1505,5 +1505,6 @@
   "devicePairHint": "On the new device: add a server and scan this QR, or type the code. It works once.",
   "devicePairExpired": "The code expired. Create a new one.",
   "devicePairCancel": "Cancel the code",
-  "devicePaired": "The device is paired."
+  "devicePaired": "The device is paired.",
+  "notifyProfileUnknownRules": "Has rules this app does not know: edit it in the web UI."
 }

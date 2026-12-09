@@ -185,6 +185,7 @@ class NotifyProfilesPage extends ConsumerWidget {
                 title: Text(p.name),
                 subtitle: Text([
                   notifyProfileSummary(l10n, p),
+                  if (p.hasUnknownRules) l10n.notifyProfileUnknownRules,
                   if (_usedBy(convs, p.id) case final n when n > 0) l10n.notifyProfileUsedBy(n),
                 ].join('\n')),
                 isThreeLine: _usedBy(convs, p.id) > 0,
@@ -195,7 +196,8 @@ class NotifyProfilesPage extends ConsumerWidget {
                         onPressed: () => _delete(context, ref, p, _usedBy(convs, p.id)),
                       )
                     : null,
-                onTap: owner ? () => _edit(context, ref, p) : null,
+                // Rules of a kind this app does not know would be lost on save.
+                onTap: owner && !p.hasUnknownRules ? () => _edit(context, ref, p) : null,
               ),
             if (!owner)
               Padding(
@@ -212,10 +214,11 @@ class NotifyProfilesPage extends ConsumerWidget {
       convs.where((c) => !c.muted && c.notifyProfile == id).length;
 
   Future<void> _edit(BuildContext context, WidgetRef ref, NotifyProfile? p) async {
+    final container = ProviderScope.containerOf(context);
     final saved = await Navigator.of(context).push<NotifyProfile>(
       MaterialPageRoute(builder: (_) => NotifyProfileEditPage(serverId: serverId, profile: p)),
     );
-    if (saved != null) ref.invalidate(notifyProfilesProvider(serverId));
+    if (saved != null) container.invalidate(notifyProfilesProvider(serverId));
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, NotifyProfile p, int used) async {
@@ -223,10 +226,11 @@ class NotifyProfilesPage extends ConsumerWidget {
     final body = used > 0 ? l10n.notifyProfileDeleteUsed(used) : l10n.notifyProfileDeleteBody;
     if (!await confirm(context, l10n.notifyProfileDeleteTitle(p.name), body, l10n.delete)) return;
     if (!context.mounted) return;
-    final backend = await ref.read(backendProvider(serverId).future);
+    final container = ProviderScope.containerOf(context);
+    final backend = await container.read(backendProvider(serverId).future);
     if (!context.mounted) return;
     final ok = await runAction(context, () => backend.deleteNotifyProfile(p.id), done: l10n.notifyProfileDeleted(p.name));
-    if (ok) ref.invalidate(notifyProfilesProvider(serverId));
+    if (ok) container.invalidate(notifyProfilesProvider(serverId));
   }
 }
 

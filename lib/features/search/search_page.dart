@@ -67,7 +67,8 @@ class _MessageSearchPageState extends ConsumerState<MessageSearchPage> {
   /// The server takes at most 200 characters; a lone short word finds too much.
   static String _clean(String q) {
     final t = q.trim();
-    return t.length > 200 ? t.substring(0, 200) : t;
+    final r = t.runes;
+    return r.length > 200 ? String.fromCharCodes(r.take(200)) : t;
   }
 
   Future<void> _search() async {
@@ -88,7 +89,8 @@ class _MessageSearchPageState extends ConsumerState<MessageSearchPage> {
   }
 
   Future<void> _more() async {
-    if (_loading || _next == null || _shown.isEmpty) return;
+    // After a failure only the retry button asks again (not every scroll).
+    if (_loading || _error != null || _next == null || _shown.isEmpty) return;
     setState(() => _loading = true);
     await _page(_generation, _shown, _next);
   }
@@ -168,7 +170,14 @@ class _MessageSearchPageState extends ConsumerState<MessageSearchPage> {
           content: Text(l10n.searchTruncated),
           actions: const [SizedBox.shrink()],
         ),
-      for (final h in _hits) _HitTile(serverId: widget.serverId, hit: h, conv: byId[h.conversationId], showChat: widget.conversationId == null),
+      for (final h in _hits)
+        _HitTile(
+          serverId: widget.serverId,
+          hit: h,
+          conv: byId[h.conversationId],
+          // Searching one chat: the result goes back to that chat's page.
+          inChat: widget.conversationId != null,
+        ),
       if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (_error != null)
         ListTile(
@@ -204,18 +213,18 @@ class _MessageSearchPageState extends ConsumerState<MessageSearchPage> {
 }
 
 class _HitTile extends StatelessWidget {
-  const _HitTile({required this.serverId, required this.hit, required this.conv, required this.showChat});
+  const _HitTile({required this.serverId, required this.hit, required this.conv, required this.inChat});
   final String serverId;
   final SearchHit hit;
   final ConversationSummary? conv;
-  final bool showChat;
+  final bool inChat;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final who = hit.own ? l10n.searchYou : (hit.sender ?? conv?.name ?? '');
-    final where = showChat ? (conv == null ? l10n.searchUnknownChat : conversationTitle(l10n, conv!)) : null;
+    final where = !inChat ? (conv == null ? l10n.searchUnknownChat : conversationTitle(l10n, conv!)) : null;
     final t = DateTime.fromMillisecondsSinceEpoch(hit.ts * 1000);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final open = hit.conversationId;
@@ -231,7 +240,9 @@ class _HitTile extends StatelessWidget {
       trailing: Text(DateFormat.yMd(locale).add_Hm().format(t), style: theme.textTheme.bodySmall),
       onTap: open == null
           ? null
-          : () => Navigator.of(context).push(MaterialPageRoute<void>(
+          : inChat
+              ? () => Navigator.pop(context, hit.messageId)
+              : () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => MessagesPage(serverId: serverId, conversationId: open, focusMessageId: hit.messageId),
               )),
     );

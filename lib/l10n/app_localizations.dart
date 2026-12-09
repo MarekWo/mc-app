@@ -4673,13 +4673,13 @@ abstract class AppLocalizations {
   /// No description provided for @roomPasswordForget.
   ///
   /// In en, this message translates to:
-  /// **'Forget'**
+  /// **'Remove'**
   String get roomPasswordForget;
 
   /// No description provided for @roomPasswordForgetTitle.
   ///
   /// In en, this message translates to:
-  /// **'Forget the password of {name}?'**
+  /// **'Remove the saved password of {name}?'**
   String roomPasswordForgetTitle(Object name);
 
   /// No description provided for @roomPasswordForgetBody.
@@ -4697,7 +4697,7 @@ abstract class AppLocalizations {
   /// No description provided for @roomPasswordForgotten.
   ///
   /// In en, this message translates to:
-  /// **'Password forgotten.'**
+  /// **'Saved password removed.'**
   String get roomPasswordForgotten;
 
   /// No description provided for @roomPasswordStored.
@@ -4999,6 +4999,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The device is paired.'**
   String get devicePaired;
+
+  /// No description provided for @notifyProfileUnknownRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Has rules this app does not know: edit it in the web UI.'**
+  String get notifyProfileUnknownRules;
 }
 
 class _AppLocalizationsDelegate

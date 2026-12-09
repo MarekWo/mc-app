@@ -739,7 +739,7 @@
   "notifyRuleSenderShort": "nadawca „{value}”",
   "notifyJoinAny": " lub ",
   "notifyJoinAll": " i ",
-  "notifyProfileUsedBy": "Używa {count, plural, =1{1 kanał} few{{count} kanały} other{{count} kanałów}}",
+  "notifyProfileUsedBy": "{count, plural, =1{Używa go 1 kanał} few{Używają go {count} kanały} other{Używa go {count} kanałów}}",
   "notifyProfileNameMissing": "Nadaj profilowi nazwę.",
   "notifyProfileNameTooLong": "Nazwa może mieć najwyżej {max} znaków.",
   "notifyProfileNoRules": "Dodaj co najmniej jedną regułę.",
@@ -762,11 +762,11 @@
   "roomPasswordNone": "Brak",
   "roomPasswordSet": "Zapisz",
   "roomPasswordChange": "Zmień",
-  "roomPasswordForget": "Zapomnij",
-  "roomPasswordForgetTitle": "Zapomnieć hasło do {name}?",
+  "roomPasswordForget": "Usuń",
+  "roomPasswordForgetTitle": "Usunąć zapisane hasło do {name}?",
   "roomPasswordForgetBody": "Serwer przestanie je przechowywać.",
   "roomPasswordForgetAuto": "Automatyczne logowanie przestanie działać.",
-  "roomPasswordForgotten": "Hasło zapomniane.",
+  "roomPasswordForgotten": "Usunięto zapisane hasło.",
   "roomPasswordStored": "Hasło zapisane.",
   "roomPasswordSaveHint": "Serwer użyje go przy logowaniu; teraz nie jest sprawdzane. Telefon go nie przechowuje.",
   "roomViewers": "Co mogą widzowie",
@@ -816,5 +816,6 @@
   "devicePairHint": "Na nowym urządzeniu: dodaj serwer i zeskanuj ten kod QR albo wpisz kod. Działa jeden raz.",
   "devicePairExpired": "Kod wygasł. Utwórz nowy.",
   "devicePairCancel": "Anuluj kod",
-  "devicePaired": "Urządzenie sparowane."
+  "devicePaired": "Urządzenie sparowane.",
+  "notifyProfileUnknownRules": "Ma reguły, których ta aplikacja nie zna: zmień go w interfejsie WWW."
 }

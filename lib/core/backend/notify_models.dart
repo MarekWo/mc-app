@@ -23,11 +23,21 @@ class NotifyRule {
 /// a profile alerts only for messages that pass it (any rule, or all rules
 /// when [matchAll]). The server decides; the app only edits and picks them.
 class NotifyProfile {
-  const NotifyProfile({required this.id, required this.name, required this.rules, this.matchAll = false});
+  const NotifyProfile({
+    required this.id,
+    required this.name,
+    required this.rules,
+    this.matchAll = false,
+    this.hasUnknownRules = false,
+  });
   final String id;
   final String name;
   final List<NotifyRule> rules;
   final bool matchAll;
+
+  /// The server has rules of a kind this app does not know (left out of
+  /// [rules]): edit it in the web UI, or they would be lost.
+  final bool hasUnknownRules;
 }
 
 /// Limits of the server (app/domain/notify_rules.py).

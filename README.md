@@ -33,6 +33,13 @@ the app. This is not the official MeshCore app.
   is on.
 - Battery optimisation: the app explains why the exemption matters, opens the system list of exemptions, shows the
   state and warns while it is missing.
+- Notification settings per channel (every message, a notification profile, muted), the server's shared profiles
+  (mention, text and sender rules) and room mute. The server decides which message alerts (one rule set for the
+  unread badges, its web UI and the alerts this app shows); the app only edits the settings. `/api/v1` has no mute
+  for direct messages.
+- Search in messages, in every chat or in one; a result opens the chat at the message.
+- Room settings for the owner: mute, automatic login, what viewers may do, the saved password (kept by the server).
+- Paired devices for the owner: list, revoke, and a one-time pairing code with its QR for a new device.
 - English and Polish.
 
 ## Architecture

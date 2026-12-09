@@ -2583,11 +2583,11 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count kanałów',
-      few: '$count kanały',
-      one: '1 kanał',
+      other: 'Używa go $count kanałów',
+      few: 'Używają go $count kanały',
+      one: 'Używa go 1 kanał',
     );
-    return 'Używa $_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -2680,11 +2680,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get roomPasswordChange => 'Zmień';
 
   @override
-  String get roomPasswordForget => 'Zapomnij';
+  String get roomPasswordForget => 'Usuń';
 
   @override
   String roomPasswordForgetTitle(Object name) {
-    return 'Zapomnieć hasło do $name?';
+    return 'Usunąć zapisane hasło do $name?';
   }
 
   @override
@@ -2695,7 +2695,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Automatyczne logowanie przestanie działać.';
 
   @override
-  String get roomPasswordForgotten => 'Hasło zapomniane.';
+  String get roomPasswordForgotten => 'Usunięto zapisane hasło.';
 
   @override
   String get roomPasswordStored => 'Hasło zapisane.';
@@ -2872,4 +2872,8 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get devicePaired => 'Urządzenie sparowane.';
+
+  @override
+  String get notifyProfileUnknownRules =>
+      'Ma reguły, których ta aplikacja nie zna: zmień go w interfejsie WWW.';
 }

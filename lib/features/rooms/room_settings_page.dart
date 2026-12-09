@@ -32,15 +32,17 @@ class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
   Future<void> _update({bool? autoLogin, bool? muted, RoomViewers? viewers, String? password, String? done}) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final backend = await ref.read(backendProvider(widget.serverId).future);
+    try {
+      await runAction(
+        context,
+        () async => (await ref.read(backendProvider(widget.serverId).future))
+            .updateRoom(widget.publicKey, autoLogin: autoLogin, muted: muted, viewers: viewers, password: password),
+        done: done,
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
     if (!mounted) return;
-    await runAction(
-      context,
-      () => backend.updateRoom(widget.publicKey, autoLogin: autoLogin, muted: muted, viewers: viewers, password: password),
-      done: done,
-    );
-    if (!mounted) return;
-    setState(() => _busy = false);
     ref.invalidate(roomProvider(_key));
     ref.invalidate(roomsProvider(widget.serverId));
   }
