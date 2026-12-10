@@ -14,6 +14,7 @@ import '../../app_providers.dart';
 import '../common/ui_helpers.dart';
 import '../map/clusters.dart';
 import '../map/map_page.dart' show osmTileUrl, tileUserAgent;
+import '../map/route_map.dart' show mapInteraction;
 
 /// Repeaters whose name contains [query] (any case) or whose key contains
 /// it (hex); on the radio first, then the most recently heard.
@@ -148,6 +149,7 @@ class _RepeaterMapPickerState extends ConsumerState<RepeaterMapPicker> {
         FlutterMap(
           mapController: _map,
           options: MapOptions(
+            interactionOptions: mapInteraction,
             initialCenter: home ?? const LatLng(52.0, 19.0),
             initialZoom: home == null ? 6 : 11,
             initialCameraFit: home == null ? startCameraFor(_reps, null) : null,

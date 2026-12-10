@@ -5,6 +5,8 @@ import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/routes/route_resolver.dart';
 import 'package:mc_app/features/conversations/chat_format.dart';
+import 'package:flutter_map/flutter_map.dart' show InteractiveFlag;
+import 'package:mc_app/features/map/route_map.dart' show mapInteraction;
 import 'package:mc_app/features/map/route_map_page.dart';
 import 'package:mc_app/features/map/trace_map_page.dart';
 import 'package:mc_app/features/radio/discover_page.dart';
@@ -338,5 +340,11 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('1 of 2 on the map'), findsOneWidget);
     });
+  });
+
+  test('maps never turn: north stays up', () {
+    expect(InteractiveFlag.hasFlag(mapInteraction.flags, InteractiveFlag.rotate), isFalse);
+    expect(InteractiveFlag.hasFlag(mapInteraction.flags, InteractiveFlag.pinchZoom), isTrue);
+    expect(InteractiveFlag.hasFlag(mapInteraction.flags, InteractiveFlag.drag), isTrue);
   });
 }

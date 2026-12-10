@@ -27,7 +27,7 @@ import '../radio/probe_pages.dart';
 import '../radio/repeaters_page.dart';
 import 'clusters.dart';
 import 'phone_location.dart';
-import 'route_map.dart' show mapLabelAlpha;
+import 'route_map.dart' show mapInteraction, mapLabelAlpha;
 
 const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -319,6 +319,7 @@ class _MapPageState extends ConsumerState<MapPage> {
                       FlutterMap(
                         mapController: _map,
                         options: MapOptions(
+                          interactionOptions: mapInteraction,
                           initialCenter: const LatLng(52.0, 19.0),
                           initialZoom: 6,
                           initialCameraFit: _start,

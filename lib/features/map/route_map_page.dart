@@ -245,6 +245,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
         child: FlutterMap(
           mapController: _map,
           options: MapOptions(
+            interactionOptions: mapInteraction,
             initialCenter: const LatLng(52.0, 19.0),
             initialZoom: 6,
             initialCameraFit: _start,

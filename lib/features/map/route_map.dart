@@ -15,6 +15,10 @@ import '../../core/routes/route_resolver.dart';
 import '../../l10n/app_localizations.dart';
 import 'map_page.dart' show osmTileUrl, tileUserAgent;
 
+/// Every map pans and zooms but never turns: north stays up, as in the
+/// web UI (Marek, 2026-12-10: a two-finger touch turned it with no way back).
+const mapInteraction = InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate);
+
 /// The shown route (PA_PATH_COLOR).
 const routeColor = Color(0xFFDC3545);
 

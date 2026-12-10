@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../map/map_page.dart' show osmTileUrl, tileUserAgent;
+import '../map/route_map.dart' show mapInteraction;
 import '../map/phone_location.dart';
 
 class PickedPosition {
@@ -156,6 +157,7 @@ class _PositionPickerPageState extends State<PositionPickerPage> {
           child: FlutterMap(
             mapController: _map,
             options: MapOptions(
+              interactionOptions: mapInteraction,
               initialCenter: _start ?? const LatLng(52.0, 19.0),
               initialZoom: _start == null ? 6 : 13,
               minZoom: 2,
