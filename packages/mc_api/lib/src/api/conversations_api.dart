@@ -286,7 +286,7 @@ _responseData = rawData == null ? null : deserialize<MessageList, MessageList>(r
   }
 
   /// Packet analyzer links
-  /// Owners learn of changes from analyzer.* events; viewers read it again when needed.
+  /// Enabled ones only: an analyzer switched off in the web UI is not listed. Owners learn of changes from analyzer.* events; viewers read it again when needed.
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -634,7 +634,7 @@ _responseData = rawData == null ? null : deserialize<EchoList, EchoList>(rawData
   }
 
   /// Move the read marker
-  /// 
+  /// There is one read marker per conversation on the server, shared by everyone who reads: the web UI, owner and viewer apps, and on a demo server every demo device and anonymous visitor too.
   ///
   /// Parameters:
   /// * [conversationId] 

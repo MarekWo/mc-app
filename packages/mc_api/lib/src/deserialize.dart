@@ -16,6 +16,9 @@ import 'package:mc_api/src/model/channel_envelope.dart';
 import 'package:mc_api/src/model/channel_list.dart';
 import 'package:mc_api/src/model/channel_share.dart';
 import 'package:mc_api/src/model/channel_update.dart';
+import 'package:mc_api/src/model/chat_settings.dart';
+import 'package:mc_api/src/model/chat_settings_envelope.dart';
+import 'package:mc_api/src/model/chat_settings_update.dart';
 import 'package:mc_api/src/model/contact.dart';
 import 'package:mc_api/src/model/contact_auto_add.dart';
 import 'package:mc_api/src/model/contact_auto_add_types.dart';
@@ -127,6 +130,8 @@ import 'package:mc_api/src/model/repeater_region_edit_params.dart';
 import 'package:mc_api/src/model/repeater_region_edit_result.dart';
 import 'package:mc_api/src/model/repeater_regions_result.dart';
 import 'package:mc_api/src/model/repeater_session.dart';
+import 'package:mc_api/src/model/repeater_session_info.dart';
+import 'package:mc_api/src/model/repeater_session_list.dart';
 import 'package:mc_api/src/model/repeater_setting_read.dart';
 import 'package:mc_api/src/model/repeater_setting_written.dart';
 import 'package:mc_api/src/model/repeater_settings_read_params.dart';
@@ -169,6 +174,7 @@ import 'package:mc_api/src/model/sync_page.dart';
 import 'package:mc_api/src/model/token_issued.dart';
 import 'package:mc_api/src/model/token_request.dart';
 import 'package:mc_api/src/model/unblock_name.dart';
+import 'package:mc_api/src/model/web_session_code.dart';
 
 final _regList = RegExp(r'^List<(.*)>$');
 final _regSet = RegExp(r'^Set<(.*)>$');
@@ -224,6 +230,12 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return ChannelShare.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ChannelUpdate':
           return ChannelUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ChatSettings':
+          return ChatSettings.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ChatSettingsEnvelope':
+          return ChatSettingsEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ChatSettingsUpdate':
+          return ChatSettingsUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Contact':
           return Contact.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ContactAutoAdd':
@@ -446,6 +458,10 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return RepeaterRegionsResult.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterSession':
           return RepeaterSession.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'RepeaterSessionInfo':
+          return RepeaterSessionInfo.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'RepeaterSessionList':
+          return RepeaterSessionList.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterSettingRead':
           return RepeaterSettingRead.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterSettingWritten':
@@ -530,6 +546,8 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return TokenRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'UnblockName':
           return UnblockName.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'WebSessionCode':
+          return WebSessionCode.fromJson(value as Map<String, dynamic>) as ReturnType;
         default:
           RegExpMatch? match;
 

@@ -14,6 +14,8 @@ import 'package:mc_api/src/model/repeater_create.dart';
 import 'package:mc_api/src/model/repeater_deleted.dart';
 import 'package:mc_api/src/model/repeater_envelope.dart';
 import 'package:mc_api/src/model/repeater_list.dart';
+import 'package:mc_api/src/model/repeater_session_info.dart';
+import 'package:mc_api/src/model/repeater_session_list.dart';
 import 'package:mc_api/src/model/repeater_update.dart';
 
 class RepeatersApi {
@@ -288,6 +290,172 @@ _responseData = rawData == null ? null : deserialize<RepeaterEnvelope, RepeaterE
     }
 
     return Response<RepeaterEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// The session with any repeater (revision 7)
+  /// Feature repeaters.sessions. Any repeater or room server known as a contact, saved in the list or not; logged_in false when there is no session. 404: no such contact, or one of another type.
+  ///
+  /// Parameters:
+  /// * [publicKey] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RepeaterSessionInfo] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RepeaterSessionInfo>> getRepeaterSession({ 
+    required String publicKey,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/repeaters/{public_key}/session'.replaceAll('{' r'public_key' '}', Uri.encodeComponent(publicKey.toString()),);
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RepeaterSessionInfo? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<RepeaterSessionInfo, RepeaterSessionInfo>(rawData, 'RepeaterSessionInfo', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RepeaterSessionInfo>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Every open session (revision 7)
+  /// Feature repeaters.sessions. The repeaters and room servers this radio is logged in to, saved in the list or not (a login without save is not in GET /repeaters). In memory, nothing is sent.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RepeaterSessionList] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RepeaterSessionList>> listRepeaterSessions({ 
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/repeaters/sessions';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RepeaterSessionList? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<RepeaterSessionList, RepeaterSessionList>(rawData, 'RepeaterSessionList', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RepeaterSessionList>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

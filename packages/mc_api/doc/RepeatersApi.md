@@ -12,6 +12,8 @@ Method | HTTP request | Description
 [**addRepeater**](RepeatersApi.md#addrepeater) | **POST** /api/v1/repeaters | Add a repeater or room server contact
 [**deleteRepeater**](RepeatersApi.md#deleterepeater) | **DELETE** /api/v1/repeaters/{public_key} | Take it off the list, with its password
 [**getRepeater**](RepeatersApi.md#getrepeater) | **GET** /api/v1/repeaters/{public_key} | One of them
+[**getRepeaterSession**](RepeatersApi.md#getrepeatersession) | **GET** /api/v1/repeaters/{public_key}/session | The session with any repeater (revision 7)
+[**listRepeaterSessions**](RepeatersApi.md#listrepeatersessions) | **GET** /api/v1/repeaters/sessions | Every open session (revision 7)
 [**listRepeaters**](RepeatersApi.md#listrepeaters) | **GET** /api/v1/repeaters | Repeaters and rooms the owner administers
 [**updateRepeater**](RepeatersApi.md#updaterepeater) | **PATCH** /api/v1/repeaters/{public_key} | Save or forget the password
 
@@ -159,6 +161,104 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**RepeaterEnvelope**](RepeaterEnvelope.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getRepeaterSession**
+> RepeaterSessionInfo getRepeaterSession(publicKey)
+
+The session with any repeater (revision 7)
+
+Feature repeaters.sessions. Any repeater or room server known as a contact, saved in the list or not; logged_in false when there is no session. 404: no such contact, or one of another type.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getRepeatersApi();
+final String publicKey = publicKey_example; // String | 
+
+try {
+    final response = api.getRepeaterSession(publicKey);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling RepeatersApi->getRepeaterSession: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **publicKey** | **String**|  | 
+
+### Return type
+
+[**RepeaterSessionInfo**](RepeaterSessionInfo.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listRepeaterSessions**
+> RepeaterSessionList listRepeaterSessions()
+
+Every open session (revision 7)
+
+Feature repeaters.sessions. The repeaters and room servers this radio is logged in to, saved in the list or not (a login without save is not in GET /repeaters). In memory, nothing is sent.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getRepeatersApi();
+
+try {
+    final response = api.listRepeaterSessions();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling RepeatersApi->listRepeaterSessions: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**RepeaterSessionList**](RepeaterSessionList.md)
 
 ### Authorization
 

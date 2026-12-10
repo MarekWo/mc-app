@@ -174,7 +174,7 @@ Name | Type | Description  | Notes
 
 Packet analyzer links
 
-Owners learn of changes from analyzer.* events; viewers read it again when needed.
+Enabled ones only: an analyzer switched off in the web UI is not listed. Owners learn of changes from analyzer.* events; viewers read it again when needed.
 
 ### Example
 ```dart
@@ -375,6 +375,8 @@ Name | Type | Description  | Notes
 > ConversationEnvelope markConversationRead(conversationId, readRequest, xMCRadio)
 
 Move the read marker
+
+There is one read marker per conversation on the server, shared by everyone who reads: the web UI, owner and viewer apps, and on a demo server every demo device and anonymous visitor too.
 
 ### Example
 ```dart

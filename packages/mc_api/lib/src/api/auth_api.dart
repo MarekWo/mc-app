@@ -29,6 +29,7 @@ import 'package:mc_api/src/model/password_changed.dart';
 import 'package:mc_api/src/model/revoked.dart';
 import 'package:mc_api/src/model/token_issued.dart';
 import 'package:mc_api/src/model/token_request.dart';
+import 'package:mc_api/src/model/web_session_code.dart';
 
 class AuthApi {
 
@@ -313,6 +314,88 @@ _responseData = rawData == null ? null : deserialize<PairingCodeIssued, PairingC
     }
 
     return Response<PairingCodeIssued>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// A one-time code that signs the app&#39;s web view in as this device
+  /// Revision 8 (feature auth.web_session). Device tokens only: a browser session or the anonymous demo visitor gets 403 token_required. Open the web view at signin_path with code, next (a same-site path such as /repeaters/manage?pubkey&#x3D;..., default /) and optionally embed&#x3D;app, theme&#x3D;light|dark, lang&#x3D;&lt;code&gt;, as a form POST (application/x-www-form-urlencoded, preferred: keeps the code out of proxy logs) or as a GET query. The server sets its normal session cookie and answers 302 to next. The session has the device&#39;s role at every request (owner, viewer; a demo device stays a viewer), lasts 12 hours sliding, and ends when the device is revoked or dropped; a device keeps at most 3 (the oldest ends). The code is single-use, bound to this device and valid for expires_in seconds (60); a bad, used or expired code just redirects without signing in (the page then shows the login, or the demo viewer). A browser already signed in as the owner keeps that session. At most 30 codes per device per 10 minutes (429 too_many_attempts with Retry-After). With MC_AUTH&#x3D;off a code is still returned and the sign-in page just redirects. Deep links into the web UI and the embed parameters: docs/v3/web-ui-deep-links.md.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [WebSessionCode] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<WebSessionCode>> createWebSessionCode({ 
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session-code';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    WebSessionCode? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<WebSessionCode, WebSessionCode>(rawData, 'WebSessionCode', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WebSessionCode>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

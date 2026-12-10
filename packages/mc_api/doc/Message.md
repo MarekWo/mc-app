@@ -21,6 +21,7 @@ Name | Type | Description | Notes
 **packetHash** | **String** | For analyzer links (channel messages); null when the packet is not known | 
 **pathLen** | **int** |  | 
 **region** | **String** | Region the packet was sent to, when it is one of the regions of this server (channel messages) | 
+**repeaters** | **List&lt;String&gt;** | Own channel messages (revision 7): the repeaters that repeated it, as the distinct first hops of the copies heard, upper-case hex cut to the hash size of the first copy, in the order heard (the web UI echo badge counts them). Null for anything else; absent from servers before revision 7 | [optional] 
 **sender** | **String** | Sender name (channel messages) | 
 **senderPrefix** | **String** | Incoming DM stored without a contact (revision 4): the first 6 bytes of the sender key (12 hex), as the DM named it; its conversation is d:<this>. Null otherwise, also once the DM has moved to its contact | 
 **senderTs** | **int** | Unix seconds on the clock of the sender (may be far off) | 

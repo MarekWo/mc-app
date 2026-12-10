@@ -12,6 +12,7 @@ Method | HTTP request | Description
 [**cancelPairing**](AuthApi.md#cancelpairing) | **DELETE** /api/v1/auth/pairing-codes/current | Cancel open codes
 [**changePassword**](AuthApi.md#changepassword) | **PUT** /api/v1/auth/password | Change the owner password
 [**createPairingCode**](AuthApi.md#createpairingcode) | **POST** /api/v1/auth/pairing-codes | Issue a pairing code and its QR
+[**createWebSessionCode**](AuthApi.md#createwebsessioncode) | **POST** /api/v1/auth/web-session-code | A one-time code that signs the app&#39;s web view in as this device
 [**getAuthSettings**](AuthApi.md#getauthsettings) | **GET** /api/v1/auth/settings | Auth settings
 [**getMe**](AuthApi.md#getme) | **GET** /api/v1/auth/me | Who the caller is
 [**getPairingStatus**](AuthApi.md#getpairingstatus) | **GET** /api/v1/auth/pairing-codes/current | State of the latest code
@@ -165,6 +166,53 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **createWebSessionCode**
+> WebSessionCode createWebSessionCode()
+
+A one-time code that signs the app's web view in as this device
+
+Revision 8 (feature auth.web_session). Device tokens only: a browser session or the anonymous demo visitor gets 403 token_required. Open the web view at signin_path with code, next (a same-site path such as /repeaters/manage?pubkey=..., default /) and optionally embed=app, theme=light|dark, lang=<code>, as a form POST (application/x-www-form-urlencoded, preferred: keeps the code out of proxy logs) or as a GET query. The server sets its normal session cookie and answers 302 to next. The session has the device's role at every request (owner, viewer; a demo device stays a viewer), lasts 12 hours sliding, and ends when the device is revoked or dropped; a device keeps at most 3 (the oldest ends). The code is single-use, bound to this device and valid for expires_in seconds (60); a bad, used or expired code just redirects without signing in (the page then shows the login, or the demo viewer). A browser already signed in as the owner keeps that session. At most 30 codes per device per 10 minutes (429 too_many_attempts with Retry-After). With MC_AUTH=off a code is still returned and the sign-in page just redirects. Deep links into the web UI and the embed parameters: docs/v3/web-ui-deep-links.md.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getAuthApi();
+
+try {
+    final response = api.createWebSessionCode();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AuthApi->createWebSessionCode: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**WebSessionCode**](WebSessionCode.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

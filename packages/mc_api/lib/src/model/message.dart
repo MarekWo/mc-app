@@ -48,6 +48,8 @@ class Message {
 
     required  this.region,
 
+     this.repeaters,
+
     required  this.sender,
 
     required  this.senderPrefix,
@@ -230,6 +232,19 @@ class Message {
 
 
 
+      /// Own channel messages (revision 7): the repeaters that repeated it, as the distinct first hops of the copies heard, upper-case hex cut to the hash size of the first copy, in the order heard (the web UI echo badge counts them). Null for anything else; absent from servers before revision 7
+  @JsonKey(
+    
+    name: r'repeaters',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final List<String>? repeaters;
+
+
+
       /// Sender name (channel messages)
   @JsonKey(
     
@@ -335,6 +350,7 @@ class Message {
       other.packetHash == packetHash &&
       other.pathLen == pathLen &&
       other.region == region &&
+      other.repeaters == repeaters &&
       other.sender == sender &&
       other.senderPrefix == senderPrefix &&
       other.senderTs == senderTs &&
@@ -358,6 +374,7 @@ class Message {
         (packetHash == null ? 0 : packetHash.hashCode) +
         (pathLen == null ? 0 : pathLen.hashCode) +
         (region == null ? 0 : region.hashCode) +
+        (repeaters == null ? 0 : repeaters.hashCode) +
         (sender == null ? 0 : sender.hashCode) +
         (senderPrefix == null ? 0 : senderPrefix.hashCode) +
         (senderTs == null ? 0 : senderTs.hashCode) +

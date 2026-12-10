@@ -23,6 +23,9 @@ doc/ChannelList.md
 doc/ChannelShare.md
 doc/ChannelUpdate.md
 doc/ChannelsApi.md
+doc/ChatSettings.md
+doc/ChatSettingsEnvelope.md
+doc/ChatSettingsUpdate.md
 doc/Contact.md
 doc/ContactAutoAdd.md
 doc/ContactAutoAddTypes.md
@@ -140,6 +143,8 @@ doc/RepeaterRegionEditParams.md
 doc/RepeaterRegionEditResult.md
 doc/RepeaterRegionsResult.md
 doc/RepeaterSession.md
+doc/RepeaterSessionInfo.md
+doc/RepeaterSessionList.md
 doc/RepeaterSettingRead.md
 doc/RepeaterSettingWritten.md
 doc/RepeaterSettingsReadParams.md
@@ -187,6 +192,7 @@ doc/SyncPage.md
 doc/TokenIssued.md
 doc/TokenRequest.md
 doc/UnblockName.md
+doc/WebSessionCode.md
 lib/mc_api.dart
 lib/src/api.dart
 lib/src/api/auth_api.dart
@@ -226,6 +232,9 @@ lib/src/model/channel_envelope.dart
 lib/src/model/channel_list.dart
 lib/src/model/channel_share.dart
 lib/src/model/channel_update.dart
+lib/src/model/chat_settings.dart
+lib/src/model/chat_settings_envelope.dart
+lib/src/model/chat_settings_update.dart
 lib/src/model/contact.dart
 lib/src/model/contact_auto_add.dart
 lib/src/model/contact_auto_add_types.dart
@@ -337,6 +346,8 @@ lib/src/model/repeater_region_edit_params.dart
 lib/src/model/repeater_region_edit_result.dart
 lib/src/model/repeater_regions_result.dart
 lib/src/model/repeater_session.dart
+lib/src/model/repeater_session_info.dart
+lib/src/model/repeater_session_list.dart
 lib/src/model/repeater_setting_read.dart
 lib/src/model/repeater_setting_written.dart
 lib/src/model/repeater_settings_read_params.dart
@@ -379,6 +390,7 @@ lib/src/model/sync_page.dart
 lib/src/model/token_issued.dart
 lib/src/model/token_request.dart
 lib/src/model/unblock_name.dart
+lib/src/model/web_session_code.dart
 pubspec.yaml
 test/analyzer_list_test.dart
 test/analyzer_test.dart
@@ -400,6 +412,9 @@ test/channel_share_test.dart
 test/channel_test.dart
 test/channel_update_test.dart
 test/channels_api_test.dart
+test/chat_settings_envelope_test.dart
+test/chat_settings_test.dart
+test/chat_settings_update_test.dart
 test/contact_auto_add_test.dart
 test/contact_auto_add_types_test.dart
 test/contact_create_test.dart
@@ -515,6 +530,8 @@ test/repeater_region_edit_params_test.dart
 test/repeater_region_edit_result_test.dart
 test/repeater_region_test.dart
 test/repeater_regions_result_test.dart
+test/repeater_session_info_test.dart
+test/repeater_session_list_test.dart
 test/repeater_session_test.dart
 test/repeater_setting_read_test.dart
 test/repeater_setting_written_test.dart
@@ -564,3 +581,4 @@ test/sync_page_test.dart
 test/token_issued_test.dart
 test/token_request_test.dart
 test/unblock_name_test.dart
+test/web_session_code_test.dart

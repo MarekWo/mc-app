@@ -74,6 +74,7 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**cancelPairing**](doc/AuthApi.md#cancelpairing) | **DELETE** /api/v1/auth/pairing-codes/current | Cancel open codes
 [*AuthApi*](doc/AuthApi.md) | [**changePassword**](doc/AuthApi.md#changepassword) | **PUT** /api/v1/auth/password | Change the owner password
 [*AuthApi*](doc/AuthApi.md) | [**createPairingCode**](doc/AuthApi.md#createpairingcode) | **POST** /api/v1/auth/pairing-codes | Issue a pairing code and its QR
+[*AuthApi*](doc/AuthApi.md) | [**createWebSessionCode**](doc/AuthApi.md#createwebsessioncode) | **POST** /api/v1/auth/web-session-code | A one-time code that signs the app&#39;s web view in as this device
 [*AuthApi*](doc/AuthApi.md) | [**getAuthSettings**](doc/AuthApi.md#getauthsettings) | **GET** /api/v1/auth/settings | Auth settings
 [*AuthApi*](doc/AuthApi.md) | [**getMe**](doc/AuthApi.md#getme) | **GET** /api/v1/auth/me | Who the caller is
 [*AuthApi*](doc/AuthApi.md) | [**getPairingStatus**](doc/AuthApi.md#getpairingstatus) | **GET** /api/v1/auth/pairing-codes/current | State of the latest code
@@ -151,6 +152,8 @@ Class | Method | HTTP request | Description
 [*RepeatersApi*](doc/RepeatersApi.md) | [**addRepeater**](doc/RepeatersApi.md#addrepeater) | **POST** /api/v1/repeaters | Add a repeater or room server contact
 [*RepeatersApi*](doc/RepeatersApi.md) | [**deleteRepeater**](doc/RepeatersApi.md#deleterepeater) | **DELETE** /api/v1/repeaters/{public_key} | Take it off the list, with its password
 [*RepeatersApi*](doc/RepeatersApi.md) | [**getRepeater**](doc/RepeatersApi.md#getrepeater) | **GET** /api/v1/repeaters/{public_key} | One of them
+[*RepeatersApi*](doc/RepeatersApi.md) | [**getRepeaterSession**](doc/RepeatersApi.md#getrepeatersession) | **GET** /api/v1/repeaters/{public_key}/session | The session with any repeater (revision 7)
+[*RepeatersApi*](doc/RepeatersApi.md) | [**listRepeaterSessions**](doc/RepeatersApi.md#listrepeatersessions) | **GET** /api/v1/repeaters/sessions | Every open session (revision 7)
 [*RepeatersApi*](doc/RepeatersApi.md) | [**listRepeaters**](doc/RepeatersApi.md#listrepeaters) | **GET** /api/v1/repeaters | Repeaters and rooms the owner administers
 [*RepeatersApi*](doc/RepeatersApi.md) | [**updateRepeater**](doc/RepeatersApi.md#updaterepeater) | **PATCH** /api/v1/repeaters/{public_key} | Save or forget the password
 [*RoomsApi*](doc/RoomsApi.md) | [**getRoom**](doc/RoomsApi.md#getroom) | **GET** /api/v1/rooms/{public_key} | One room server
@@ -160,7 +163,9 @@ Class | Method | HTTP request | Description
 [*RoomsApi*](doc/RoomsApi.md) | [**updateRoom**](doc/RoomsApi.md#updateroom) | **PATCH** /api/v1/rooms/{public_key} | Saved password, auto-login, what viewers may do, mute
 [*ServerApi*](doc/ServerApi.md) | [**getOpenApi**](doc/ServerApi.md#getopenapi) | **GET** /api/v1/openapi.json | This document
 [*ServerApi*](doc/ServerApi.md) | [**getServer**](doc/ServerApi.md#getserver) | **GET** /api/v1/server | What this server is and supports
+[*SettingsApi*](doc/SettingsApi.md) | [**getChatSettings**](doc/SettingsApi.md#getchatsettings) | **GET** /api/v1/settings/chat | Chat settings (revision 7)
 [*SettingsApi*](doc/SettingsApi.md) | [**getSettings**](doc/SettingsApi.md#getsettings) | **GET** /api/v1/settings | Settings of this server
+[*SettingsApi*](doc/SettingsApi.md) | [**updateChatSettings**](doc/SettingsApi.md#updatechatsettings) | **PATCH** /api/v1/settings/chat | Change the chat settings (revision 7)
 [*SettingsApi*](doc/SettingsApi.md) | [**updateSettings**](doc/SettingsApi.md#updatesettings) | **PATCH** /api/v1/settings | Change settings of this server
 [*SyncApi*](doc/SyncApi.md) | [**getSync**](doc/SyncApi.md#getsync) | **GET** /api/v1/sync | Events after a cursor
 [*SyncApi*](doc/SyncApi.md) | [**openEventStream**](doc/SyncApi.md#openeventstream) | **GET** /api/v1/ws | Live events over a WebSocket
@@ -186,6 +191,9 @@ Class | Method | HTTP request | Description
  - [ChannelList](doc/ChannelList.md)
  - [ChannelShare](doc/ChannelShare.md)
  - [ChannelUpdate](doc/ChannelUpdate.md)
+ - [ChatSettings](doc/ChatSettings.md)
+ - [ChatSettingsEnvelope](doc/ChatSettingsEnvelope.md)
+ - [ChatSettingsUpdate](doc/ChatSettingsUpdate.md)
  - [Contact](doc/Contact.md)
  - [ContactAutoAdd](doc/ContactAutoAdd.md)
  - [ContactAutoAddTypes](doc/ContactAutoAddTypes.md)
@@ -297,6 +305,8 @@ Class | Method | HTTP request | Description
  - [RepeaterRegionEditResult](doc/RepeaterRegionEditResult.md)
  - [RepeaterRegionsResult](doc/RepeaterRegionsResult.md)
  - [RepeaterSession](doc/RepeaterSession.md)
+ - [RepeaterSessionInfo](doc/RepeaterSessionInfo.md)
+ - [RepeaterSessionList](doc/RepeaterSessionList.md)
  - [RepeaterSettingRead](doc/RepeaterSettingRead.md)
  - [RepeaterSettingWritten](doc/RepeaterSettingWritten.md)
  - [RepeaterSettingsReadParams](doc/RepeaterSettingsReadParams.md)
@@ -339,6 +349,7 @@ Class | Method | HTTP request | Description
  - [TokenIssued](doc/TokenIssued.md)
  - [TokenRequest](doc/TokenRequest.md)
  - [UnblockName](doc/UnblockName.md)
+ - [WebSessionCode](doc/WebSessionCode.md)
 
 
 ## Documentation For Authorization
