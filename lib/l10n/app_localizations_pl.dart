@@ -2899,7 +2899,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get routeMapOwnNoPosition =>
-      'Twoje radio nie ma pozycji: linia kończy się na ostatnim umieszczonym przeskoku.';
+      'Twoje radio nie ma pozycji: linie do niego i od niego nie są rysowane.';
 
   @override
   String get routeMapHint =>
@@ -2918,7 +2918,7 @@ class AppLocalizationsPl extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count kandydatów',
-      few: '$count kandydaci',
+      few: '$count kandydatów',
       one: '1 kandydat',
     );
     return '$_temp0';

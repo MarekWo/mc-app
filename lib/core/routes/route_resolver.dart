@@ -71,16 +71,19 @@ class HopMatch {
 /// Hop hashes to contacts, with the matches of each hash kept (a route of
 /// 200 copies has few distinct hashes; the contacts can be thousands).
 class HopResolver {
-  HopResolver(List<Contact> contacts) : _contacts = contacts;
+  HopResolver(List<Contact> contacts)
+      : _contacts = contacts,
+        _keys = [for (final c in contacts) c.publicKey.toLowerCase()];
   final List<Contact> _contacts;
+  final List<String> _keys;
   final Map<String, List<Contact>> _matches = {};
 
   /// Every contact whose key starts with [token] (case ignored).
   List<Contact> matches(String token) {
     final t = token.toLowerCase();
     return _matches[t] ??= [
-      for (final c in _contacts)
-        if (t.isNotEmpty && c.publicKey.toLowerCase().startsWith(t)) c,
+      for (var i = 0; i < _contacts.length; i++)
+        if (t.isNotEmpty && _keys[i].startsWith(t)) _contacts[i],
     ];
   }
 
@@ -226,12 +229,10 @@ List<RouteSegment> routeLines(List<MeshRoute> routes, {int primary = 0}) {
   return out;
 }
 
-/// The copy to show first: the decoded one when it came through repeaters,
-/// else the one with the fewest hops (ties: the first heard; paShortestEchoIdx).
-/// [hops] per copy, null for a damaged one; [decoded]: index of the decoded
-/// copy or null. Null: no copy came through a repeater.
-int? defaultCopy(List<int?> hops, {int? decoded}) {
-  if (decoded != null && decoded >= 0 && decoded < hops.length && (hops[decoded] ?? 0) > 0) return decoded;
+/// The copy to show first: the one with the fewest hops (ties: the first
+/// heard; paShortestEchoIdx). [hops] per copy, null for a damaged one.
+/// Null: no copy came through a repeater.
+int? defaultCopy(List<int?> hops) {
   int? best;
   for (var i = 0; i < hops.length; i++) {
     final h = hops[i];

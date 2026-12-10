@@ -90,7 +90,14 @@ Marker labelledMarker(GeoPoint at, Widget dot, Widget? label, {double dotSize = 
           SizedBox(width: dotSize, height: dotSize, child: dot),
           SizedBox(
             width: 130,
-            child: label == null ? null : Padding(padding: const EdgeInsets.only(left: 4), child: Align(alignment: Alignment.centerLeft, child: label)),
+            // The label may be taller than the dot (large system text).
+            child: label == null
+                ? null
+                : OverflowBox(
+                    maxHeight: double.infinity,
+                    alignment: Alignment.centerLeft,
+                    child: Padding(padding: const EdgeInsets.only(left: 4), child: label),
+                  ),
           ),
         ]),
       ),
@@ -148,9 +155,11 @@ List<Widget> routeLayers(
         ),
   ];
   final markers = <Marker>[];
-  // Where another copy ends: often its only difference is the last hop.
+  // Where another copy ends, when it added a line of its own: often its
+  // only difference is the last hop.
+  final ownLines = {for (final s in segs) drawn[s.route]};
   for (final i in drawn) {
-    if (i == primary) continue;
+    if (i == primary || !ownLines.contains(i)) continue;
     final pts = routes[i].points.where((p) => p.kind == RoutePointKind.hop).toList();
     if (pts.isEmpty) continue;
     markers.add(Marker(
@@ -219,12 +228,13 @@ List<Widget> routeLayers(
   }
   if (snrLabels && primary != null) {
     for (final s in segs) {
-      if (drawn[s.route] != primary || s.snrs.isEmpty) continue;
+      // Across unplaced hops the SNR belongs to a hop not drawn.
+      if (drawn[s.route] != primary || s.snrs.isEmpty || s.dashed) continue;
       markers.add(Marker(
         point: LatLng((s.from.lat + s.to.lat) / 2, (s.from.lon + s.to.lon) / 2),
         width: 110,
         height: 20,
-        child: Center(child: mapLabel(context, '${s.snrs.map((v) => v.toStringAsFixed(1)).join(' / ')} dB')),
+        child: OverflowBox(maxHeight: double.infinity, child: mapLabel(context, '${s.snrs.map((v) => v.toStringAsFixed(1)).join(' / ')} dB')),
       ));
     }
   }

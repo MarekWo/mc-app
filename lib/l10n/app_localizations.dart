@@ -5045,7 +5045,7 @@ abstract class AppLocalizations {
   /// No description provided for @routeMapOwnNoPosition.
   ///
   /// In en, this message translates to:
-  /// **'Your radio has no position: the line ends at the last placed hop.'**
+  /// **'Your radio has no position: no line is drawn to or from it.'**
   String get routeMapOwnNoPosition;
 
   /// No description provided for @routeMapHint.

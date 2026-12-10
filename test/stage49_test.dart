@@ -200,14 +200,11 @@ void main() {
       expect(r.resolve('A').ambiguous, isTrue);
     });
 
-    test('the decoded copy first, else the shortest routed one', () {
+    test('the shortest routed copy first (paShortestEchoIdx); the decoded one is only marked', () {
       final v = echoViews(m, echoes);
       final hops = [for (final x in v) x.damaged ? null : x.hops];
-      final decoded = v.indexWhere((x) => x.delivered);
-      expect(decoded, 2);
-      expect(defaultCopy(hops, decoded: decoded), 2);
+      expect(v.indexWhere((x) => x.delivered), 2);
       expect(defaultCopy(hops), 3); // 1 hop, the first such
-      expect(defaultCopy(hops, decoded: 0), 3); // a direct copy is not routed
       expect(defaultCopy([0, null]), isNull);
     });
   });
@@ -272,6 +269,10 @@ void main() {
       expect(find.textContaining('decoded'), findsOneWidget);
       expect(find.textContaining('Not drawn: 1'), findsOneWidget);
       expect(find.text('The server lists the first 200 copies only.'), findsOneWidget);
+      // The shortest copy first (C3, no position), as the web UI.
+      expect(find.text('\u2014 Rep C3 nowhere: no position'), findsOneWidget);
+      await t.tap(find.text('B2 \u2192 A1'));
+      await t.pumpAndSettle();
       // The decoded copy's legend: B2 placed, A1 two candidates.
       expect(find.text('— Rep B2'), findsOneWidget);
       expect(find.text('— 2 candidates:'), findsOneWidget);

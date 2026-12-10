@@ -485,7 +485,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
         onTap: v.segments.isEmpty
             ? null
             : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => RouteMapPage(serverId: widget.serverId, message: m, copy: i),
+                  builder: (_) => RouteMapPage(serverId: widget.serverId, message: m, copy: i, details: d),
                 )),
       ));
     }

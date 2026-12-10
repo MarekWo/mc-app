@@ -95,7 +95,8 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
-    final contacts = contactsState.value ?? const <Contact>[];
+    var contacts = contactsState.value ?? const <Contact>[];
+    if (contacts.isEmpty && (_forContacts?.isNotEmpty ?? false)) contacts = _forContacts!;
     if (!identical(contacts, _forContacts)) {
       _forContacts = contacts;
       _resolver = HopResolver(contacts);

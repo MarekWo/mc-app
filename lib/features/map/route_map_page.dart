@@ -58,9 +58,12 @@ extension<T> on T {
 }
 
 class RouteMapPage extends ConsumerStatefulWidget {
-  const RouteMapPage({super.key, required this.serverId, required this.message, this.copy});
+  const RouteMapPage({super.key, required this.serverId, required this.message, this.copy, this.details});
   final String serverId;
   final ChatMessage message;
+
+  /// The copies already read (the details page): [copy] indexes these.
+  final MessageDetails? details;
 
   /// The copy to show first (index in the server's list); null: the
   /// decoded one when it came through repeaters, else the shortest.
@@ -73,7 +76,7 @@ class RouteMapPage extends ConsumerStatefulWidget {
 class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   final _map = MapController();
   late final TileProvider _tiles = osmTileProvider();
-  MessageDetails? _details;
+  late MessageDetails? _details = widget.details;
   Object? _error;
   bool _refreshed = false;
   int? _selected;
@@ -101,7 +104,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       }
       if (mounted) setState(() => _refreshed = true);
     }());
-    _load();
+    if (_details == null) _load();
   }
 
   Future<void> _load() async {
@@ -122,6 +125,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
 
   void _compute(List<Contact> contacts, GeoPoint? own) {
     final d = _details!;
+    if (contacts.isEmpty && (_forContacts?.isNotEmpty ?? false)) contacts = _forContacts!;
     if (!identical(contacts, _forContacts)) {
       _forContacts = contacts;
       _resolver = HopResolver(contacts);
@@ -209,11 +213,10 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       if (!_started) {
         _started = true;
         final hopsList = [for (final c in _copies) c.view.damaged ? null : c.view.hops];
-        final decoded = _copies.indexWhere((c) => c.view.delivered);
         final wanted = widget.copy;
         _selected = wanted != null && wanted < _copies.length && _copies[wanted].route != null
             ? wanted
-            : defaultCopy(hopsList, decoded: decoded < 0 ? null : decoded);
+            : defaultCopy(hopsList);
         _start = fitPoints(_pointsOf(_others ? routed : routed.where((c) => c.index == _selected)));
       }
       body = routed.isEmpty
@@ -277,7 +280,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final small = theme.textTheme.bodySmall?.copyWith(color: colors.meta);
     final m = _details!.message;
     final notDrawn = _copies.length - routed.length;
-    final ownPos = ref.read(ownRadioProvider(widget.serverId)).value?.hasPosition ?? false;
+    final ownPos = ref.watch(ownRadioProvider(widget.serverId)).value?.hasPosition ?? false;
     return ListView(padding: EdgeInsets.only(bottom: 8 + MediaQuery.paddingOf(context).bottom), children: [
       if (routed.isNotEmpty)
         Padding(

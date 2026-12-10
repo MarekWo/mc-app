@@ -1513,7 +1513,7 @@
   "routeMapAllRepeaters": "All repeaters",
   "routeMapNoRouted": "No copy came through a repeater: there is no route to draw.",
   "routeMapNothingPlaced": "No hop of this copy has a known position.",
-  "routeMapOwnNoPosition": "Your radio has no position: the line ends at the last placed hop.",
+  "routeMapOwnNoPosition": "Your radio has no position: no line is drawn to or from it.",
   "routeMapHint": "From the sender to your radio. Dashed: hops in between have no known position.",
   "routeMapHintOwn": "From your radio and back to it. Dashed: hops in between have no known position.",
   "routeMapSender": "Sender",

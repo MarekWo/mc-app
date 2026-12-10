@@ -2890,7 +2890,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routeMapOwnNoPosition =>
-      'Your radio has no position: the line ends at the last placed hop.';
+      'Your radio has no position: no line is drawn to or from it.';
 
   @override
   String get routeMapHint =>
