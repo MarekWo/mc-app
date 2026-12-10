@@ -169,12 +169,39 @@ List<Widget> routeLayers(
         ),
   ];
   final markers = <Marker>[];
-  // Where another copy ends, when it added a line of its own: often its
-  // only difference is the last hop.
+  // The hops of another copy where its own lines turn, as small dots in its
+  // colour (a line bending where nothing is drawn read as a glitch), and
+  // where it ends, when it added a line of its own: often its only
+  // difference is the last hop.
   final ownLines = {for (final s in segs) drawn[s.route]};
+  final primaryPoints = {
+    if (primary != null && primary < routes.length) for (final p in routes[primary].points) p.at,
+  };
   for (final i in drawn) {
     if (i == primary || !ownLines.contains(i)) continue;
+    final ends = {
+      for (final s in segs)
+        if (drawn[s.route] == i) ...[s.from, s.to],
+    };
     final pts = routes[i].points.where((p) => p.kind == RoutePointKind.hop).toList();
+    for (final p in pts) {
+      if (p == pts.last || !ends.contains(p.at) || primaryPoints.contains(p.at)) continue;
+      markers.add(Marker(
+        point: latLngOf(p.at),
+        width: 18,
+        height: 18,
+        child: Tooltip(
+          message: nameOf(routes[i].hops[p.hop!].contact!),
+          child: Center(
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(color: colors(i), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
+            ),
+          ),
+        ),
+      ));
+    }
     if (pts.isEmpty) continue;
     markers.add(Marker(
       point: latLngOf(pts.last.at),

@@ -147,11 +147,19 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     }
   }
 
+  /// What the map fits: every path while all are drawn (none runs off the
+  /// map), else the shown one, which then fills it.
+  Iterable<RouteCopy> _fitted(Iterable<RouteCopy> routed) =>
+      _others ? routed : routed.where((c) => c.index == _selected);
+
+  void _refit() {
+    final fit = fitPoints(_pointsOf(_fitted(_copies.where((c) => c.route != null))));
+    if (fit != null) _map.fitCamera(fit);
+  }
+
   void _select(int index) {
     setState(() => _selected = index);
-    final c = _copies.firstWhere((c) => c.index == index);
-    final fit = fitPoints(_pointsOf([c]));
-    if (fit != null) _map.fitCamera(fit);
+    _refit();
   }
 
   void _pick(String token, String? publicKey) {
@@ -222,7 +230,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             ? wanted
             : defaultCopy(hopsList, decoded: decoded < 0 ? null : decoded);
         // The shown copy fills the map (the others may run past its edges).
-        _start = fitPoints(_pointsOf(routed.where((c) => c.index == _selected)));
+        _start = fitPoints(_pointsOf(_fitted(routed)));
       }
       body = routed.isEmpty
           ? Column(children: [
@@ -309,6 +317,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
                 selected: _others,
                 onSelected: (v) {
                   setState(() => _others = v);
+                  _refit();
                   unawaited(ref.read(configProvider.notifier).setRouteMapAllPaths(v));
                 },
               ),
