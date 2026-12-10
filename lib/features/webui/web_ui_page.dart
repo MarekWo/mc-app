@@ -5,10 +5,10 @@
 // Sign-on (API revision 8): with [WebUiPage.signOn] the view is signed in
 // from the device token. A one-time code is form-POSTed to the server's
 // sign-in page with `next`, `embed=app`, the theme and the language; the
-// server answers 302 to `next` with its session cookie. Before that, unless
-// the device is a confirmed owner, `POST /logout` ends an older password
-// session in this view (the server keeps an owner session over a viewer
-// code, so a viewer device would otherwise stay owner here). The view is
+// server answers 302 to `next` with its session cookie. Before that,
+// `POST /logout` ends any older session of this view (the server keeps an
+// owner session over a viewer code, so a device that is a viewer now would
+// otherwise stay owner here; the app's own idea of its role may be stale). The view is
 // covered until the target page has started, so neither step shows.
 // Without [WebUiPage.signOn] (older server): the web UI's own login.
 //
@@ -25,13 +25,11 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import '../../l10n/app_localizations.dart';
+import 'sign_on_flow.dart';
 import 'web_links.dart';
 
 /// Gets a fresh one-time sign-on code (throws [ActionFailed]).
 typedef SignOnCodeSource = Future<WebSignOnCode> Function();
-
-/// Where the sign-on is: covering the view until [ready].
-enum SignOnPhase { logout, signin, ready }
 
 class WebUiPage extends StatefulWidget {
   const WebUiPage({
@@ -42,7 +40,6 @@ class WebUiPage extends StatefulWidget {
     this.proxyPassword,
     this.path,
     this.signOn,
-    this.logoutFirst = true,
     this.closesItself = false,
     this.embed = true,
   });
@@ -57,10 +54,6 @@ class WebUiPage extends StatefulWidget {
 
   /// Null: no sign-on (server older than revision 8), the web UI's own login.
   final SignOnCodeSource? signOn;
-
-  /// End an older session of this view first (any device not known to be
-  /// the owner).
-  final bool logoutFirst;
 
   /// A `/?open=` screen: its close button returns to the app.
   final bool closesItself;
@@ -83,9 +76,9 @@ class _WebUiPageState extends State<WebUiPage> {
   int _authTries = 0;
   late final String _host = Uri.parse(widget.baseUrl).host;
 
-  SignOnPhase _phase = SignOnPhase.ready;
-  int _signOnTries = 0;
+  late final SignOnFlow _flow = SignOnFlow(enabled: widget.signOn != null, next: _next);
   bool _goingBack = false;
+  bool _closing = false;
   bool _started = false;
   String? _theme;
   String? _lang;
@@ -98,39 +91,41 @@ class _WebUiPageState extends State<WebUiPage> {
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel('McApp', onMessageReceived: _onAppMessage)
-      ..setNavigationDelegate(NavigationDelegate(
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p);
-        },
-        onPageStarted: _onPageStarted,
-        onPageFinished: _onPageFinished,
-        onWebResourceError: (e) {
-          if (mounted && (e.isForMainFrame ?? true)) {
-            _log.i('load_error', {'type': e.errorType?.name});
-            setState(() {
-              _error = e.description;
-              _phase = SignOnPhase.ready;
-            });
-          }
-        },
-        onHttpAuthRequest: _onAuth,
-        onNavigationRequest: (r) {
-          // Frames inside a page load as they are; only the page itself leaves.
-          if (!r.isMainFrame) return NavigationDecision.navigate;
-          // A new page, not a back step.
-          _goingBack = false;
-          final uri = Uri.tryParse(r.url);
-          if (uri == null) return NavigationDecision.prevent;
-          // The server's own pages stay here; anything else (links in
-          // messages, analyzers, mailto:) goes to the system.
-          final ours = _isOurs(uri);
-          if (ours || uri.scheme == 'about' || uri.scheme == 'data' || uri.scheme == 'blob') {
-            return NavigationDecision.navigate;
-          }
-          launchUrl(uri, mode: LaunchMode.externalApplication);
-          return NavigationDecision.prevent;
-        },
-      ));
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+          onPageStarted: _onPageStarted,
+          onPageFinished: _onPageFinished,
+          onWebResourceError: (e) {
+            if (mounted && (e.isForMainFrame ?? true)) {
+              _log.i('load_error', {'type': e.errorType?.name});
+              setState(() {
+                _error = e.description;
+                _flow.loadFailed();
+              });
+            }
+          },
+          onHttpAuthRequest: _onAuth,
+          onNavigationRequest: (r) {
+            // Frames inside a page load as they are; only the page itself leaves.
+            if (!r.isMainFrame) return NavigationDecision.navigate;
+            // A new page, not a back step.
+            _goingBack = false;
+            final uri = Uri.tryParse(r.url);
+            if (uri == null) return NavigationDecision.prevent;
+            // The server's own pages stay here; anything else (links in
+            // messages, analyzers, mailto:) goes to the system.
+            final ours = _isOurs(uri);
+            if (ours || uri.scheme == 'about' || uri.scheme == 'data' || uri.scheme == 'blob') {
+              return NavigationDecision.navigate;
+            }
+            launchUrl(uri, mode: LaunchMode.externalApplication);
+            return NavigationDecision.prevent;
+          },
+        ),
+      );
   }
 
   @override
@@ -144,7 +139,7 @@ class _WebUiPageState extends State<WebUiPage> {
     if (!_started) {
       _started = true;
       _open();
-    } else if (changed && widget.signOn != null && _phase == SignOnPhase.ready) {
+    } else if (changed && widget.signOn != null && !_flow.covered) {
       // The app's theme or language changed while the view is open: the
       // page reads both from its address and keeps them for the session.
       unawaited(_relook());
@@ -158,82 +153,88 @@ class _WebUiPageState extends State<WebUiPage> {
 
   /// First load, refresh of a page that never came, or a retry.
   void _open() {
-    _signOnTries = 0;
     _signOnError = null;
     _goingBack = false;
-    if (widget.signOn == null) {
-      _phase = SignOnPhase.ready;
-      unawaited(_web.loadRequest(_url(_next)));
-    } else if (widget.logoutFirst) {
-      _setPhase(SignOnPhase.logout);
-      unawaited(_web.loadRequest(_url('/logout'), method: LoadRequestMethod.post, body: Uint8List(0)));
-    } else {
-      unawaited(_signIn());
+    final step = _flow.start();
+    if (mounted) setState(() {});
+    _run(step);
+  }
+
+  void _run(SignOnStep step) {
+    switch (step) {
+      case SignOnStep.loadPlain:
+        unawaited(_web.loadRequest(_url(_next)));
+      case SignOnStep.postLogout:
+        // Always, whatever the role the app last knew: a cached owner role
+        // may be stale, and the server keeps an owner session of this view.
+        unawaited(_web.loadRequest(_url('/logout'), method: LoadRequestMethod.post, body: Uint8List(0)));
+      case SignOnStep.signIn:
+        unawaited(_signIn(_flow.generation));
+      case SignOnStep.done:
+      case SignOnStep.none:
+        break;
     }
   }
 
-  void _setPhase(SignOnPhase p) {
-    if (!mounted) return;
-    setState(() => _phase = p);
-  }
-
-  Future<void> _signIn() async {
-    _setPhase(SignOnPhase.signin);
-    _signOnTries++;
+  Future<void> _signIn(int gen) async {
+    if (mounted) setState(() {});
     WebSignOnCode code;
     try {
       code = await widget.signOn!();
     } catch (e) {
       // No code (rate limit, network, an older server after all): the web
       // UI's own login still works.
+      if (!mounted || !_flow.codeFailed(gen)) return;
       final reason = e is ActionFailed ? e.code : 'failed';
       _log.i('signon_code_failed', {'reason': reason});
-      if (!mounted) return;
-      setState(() {
-        _phase = SignOnPhase.ready;
-        _signOnError = reason;
-      });
+      setState(() => _signOnError = reason);
       unawaited(_web.loadRequest(_url(_next)));
       return;
     }
-    if (!mounted) return;
+    // A refresh started another run meanwhile: this code is not used.
+    if (!mounted || !_flow.codeArrived(gen)) return;
     await _web.loadRequest(
       _url(code.signinPath),
       method: LoadRequestMethod.post,
       headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: Uint8List.fromList(signOnBody(code: code.code, next: _next, theme: _theme, lang: _lang, embed: widget.embed)),
+      body: Uint8List.fromList(
+        signOnBody(code: code.code, next: _next, theme: _theme, lang: _lang, embed: widget.embed),
+      ),
     );
+  }
+
+  /// Leaves the screen once, and only while it is the top route (not from
+  /// under a dialog or a menu).
+  void _close() {
+    if (_closing || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    _closing = true;
+    Navigator.of(context).pop();
   }
 
   void _onPageStarted(String url) {
     if (!mounted) return;
     setState(() => _error = null);
-    if (_goingBack && _phase == SignOnPhase.ready && isSignOnPage(url)) {
+    if (_goingBack && !_flow.covered && isSignOnPage(url)) {
       // Back past the first page into the sign-on's steps: leave instead.
       _goingBack = false;
-      Navigator.of(context).pop();
+      _close();
     }
   }
 
   void _onPageFinished(String url) {
     if (!mounted) return;
     _goingBack = false;
-    switch (_phase) {
-      case SignOnPhase.logout:
-        // Any older session of this view is gone (the page is the login).
-        unawaited(_signIn());
-      case SignOnPhase.signin:
-        if (Uri.tryParse(url)?.path == '/login' && _next != '/login' && _signOnTries < 2) {
-          // The code was spent or ran out (a slow proxy login): once more.
-          _log.i('signon_retry');
-          unawaited(_signIn());
-          return;
-        }
-        _log.i('signon_done', {'signed': !isSignOnPage(url)});
-        _setPhase(SignOnPhase.ready);
-      case SignOnPhase.ready:
-        break;
+    final was = _flow.phase;
+    final step = _flow.pageFinished(url);
+    // The code was spent or ran out (a slow proxy login): once more.
+    if (step == SignOnStep.signIn && was == SignOnPhase.signin) _log.i('signon_retry');
+    if (step == SignOnStep.done) {
+      _log.i('signon_done', {'signed': SignOnFlow.signedIn(url)});
+      setState(() {});
     }
+    _run(step);
   }
 
   /// The page's `McApp.postMessage`. Only `closed` is acted on: a `/?open=`
@@ -246,9 +247,9 @@ class _WebUiPageState extends State<WebUiPage> {
       return;
     }
     if (msg is! Map || msg['type'] != 'closed') return;
-    if (!widget.closesItself || !mounted) return;
+    if (!widget.closesItself) return;
     _log.i('closed_by_page');
-    Navigator.of(context).pop();
+    _close();
   }
 
   Future<void> _relook() async {
@@ -259,10 +260,12 @@ class _WebUiPageState extends State<WebUiPage> {
   }
 
   Future<void> _refresh() async {
+    // Not while signing on (it would start a second run).
+    if (_flow.covered) return;
     final url = await _web.currentUrl();
     // Never reload the sign-on POST, and sign on again where the page is
     // the login (the session ended).
-    if (widget.signOn != null && (_phase != SignOnPhase.ready || url == null || isSignOnPage(url))) {
+    if (widget.signOn != null && (url == null || isSignOnPage(url))) {
       _open();
     } else {
       await _web.reload();
@@ -294,17 +297,24 @@ class _WebUiPageState extends State<WebUiPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.proxySection),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(host),
-          TextField(controller: user, autocorrect: false, decoration: InputDecoration(labelText: l10n.proxyUser)),
-          TextField(
-            controller: pass,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(labelText: l10n.proxyPassword),
-          ),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(host),
+            TextField(
+              controller: user,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: l10n.proxyUser),
+            ),
+            TextField(
+              controller: pass,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(labelText: l10n.proxyPassword),
+            ),
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.pairButton)),
@@ -320,7 +330,7 @@ class _WebUiPageState extends State<WebUiPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final covered = _phase != SignOnPhase.ready;
+    final covered = _flow.covered;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -336,11 +346,7 @@ class _WebUiPageState extends State<WebUiPage> {
         appBar: AppBar(
           title: Text(widget.title),
           actions: [
-            IconButton(
-              tooltip: l10n.refresh,
-              icon: const Icon(Icons.refresh),
-              onPressed: _refresh,
-            ),
+            IconButton(tooltip: l10n.refresh, icon: const Icon(Icons.refresh), onPressed: covered ? null : _refresh),
             PopupMenuButton<String>(
               onSelected: (v) async {
                 if (v == 'browser') {
@@ -351,9 +357,7 @@ class _WebUiPageState extends State<WebUiPage> {
                   await launchUrl(Uri.parse(open), mode: LaunchMode.externalApplication);
                 }
               },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'browser', child: Text(l10n.webUiOpenInBrowser)),
-              ],
+              itemBuilder: (_) => [PopupMenuItem(value: 'browser', child: Text(l10n.webUiOpenInBrowser))],
             ),
           ],
           bottom: _progress < 100 || covered
@@ -363,36 +367,43 @@ class _WebUiPageState extends State<WebUiPage> {
                 )
               : null,
         ),
-        body: Column(children: [
-          if (_signOnError != null)
-            MaterialBanner(
-              content: Text(l10n.webUiSignOnFailed(_signOnError!)),
-              actions: [TextButton(onPressed: _refresh, child: Text(l10n.retry))],
-            ),
-          if (_error != null)
-            MaterialBanner(
-              content: Text(l10n.webUiLoadFailed(_error!)),
-              actions: [TextButton(onPressed: _refresh, child: Text(l10n.refresh))],
-            ),
-          Expanded(
-            child: Stack(children: [
-              WebViewWidget(controller: _web),
-              if (covered)
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: 16),
-                        Text(l10n.webUiSigningIn),
-                      ]),
+        body: Column(
+          children: [
+            if (_signOnError != null)
+              MaterialBanner(
+                content: Text(l10n.webUiSignOnFailed(_signOnError!)),
+                actions: [TextButton(onPressed: _refresh, child: Text(l10n.retry))],
+              ),
+            if (_error != null)
+              MaterialBanner(
+                content: Text(l10n.webUiLoadFailed(_error!)),
+                actions: [TextButton(onPressed: _refresh, child: Text(l10n.refresh))],
+              ),
+            Expanded(
+              child: Stack(
+                children: [
+                  WebViewWidget(controller: _web),
+                  if (covered)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: Theme.of(context).colorScheme.surface,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const CircularProgressIndicator(),
+                              const SizedBox(height: 16),
+                              Text(l10n.webUiSigningIn),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-            ]),
-          ),
-        ]),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

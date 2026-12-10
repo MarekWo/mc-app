@@ -184,7 +184,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
 
   /// The web UI's panes of this repeater (stage 4.10), signed in, in the
   /// app's look: what this page does not do natively.
-  List<Widget> _webTools(AppLocalizations l10n, Widget Function(String) header) {
+  List<Widget> _webTools(AppLocalizations l10n, Widget Function(String) header, {required bool owner}) {
     final name = widget.name.isEmpty ? l10n.typeRepeater : widget.name;
     Widget tile(IconData icon, String title, String subtitle, WebLink link) => ListTile(
           leading: Icon(icon),
@@ -196,11 +196,16 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final key = widget.publicKey;
     return [
       header(l10n.repeaterInWebSection),
-      tile(Icons.tune, l10n.repeaterWebSettings, l10n.repeaterWebSettingsHint, WebLink.repeater(key, tool: 'settings')),
-      tile(Icons.public, l10n.repeaterWebRegions, l10n.repeaterWebRegionsHint, WebLink.repeater(key, tool: 'regions')),
-      tile(Icons.hub_outlined, l10n.repeaterWebNeighbours, l10n.repeaterWebNeighboursHint,
-          WebLink.repeater(key, tool: 'neighbors')),
-      tile(Icons.terminal, l10n.repeaterWebCli, l10n.repeaterWebCliHint, WebLink.repeater(key, tool: 'cli')),
+      // The management panes need the owner; viewers get the routes.
+      if (owner) ...[
+        tile(Icons.tune, l10n.repeaterWebSettings, l10n.repeaterWebSettingsHint,
+            WebLink.repeater(key, tool: 'settings')),
+        tile(Icons.public, l10n.repeaterWebRegions, l10n.repeaterWebRegionsHint,
+            WebLink.repeater(key, tool: 'regions')),
+        tile(Icons.hub_outlined, l10n.repeaterWebNeighbours, l10n.repeaterWebNeighboursHint,
+            WebLink.repeater(key, tool: 'neighbors')),
+        tile(Icons.terminal, l10n.repeaterWebCli, l10n.repeaterWebCliHint, WebLink.repeater(key, tool: 'cli')),
+      ],
       tile(Icons.analytics_outlined, l10n.webRoutesThrough, l10n.webRoutesThroughHint, WebLink.analyzerRepeater(key)),
     ];
   }
@@ -234,7 +239,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
       ]),
       body: ListView(children: [
         if (hybrid)
-          ..._webTools(l10n, header)
+          ..._webTools(l10n, header, owner: owner)
         else
           Card(
             margin: const EdgeInsets.all(16),

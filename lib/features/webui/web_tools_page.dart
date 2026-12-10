@@ -33,8 +33,13 @@ Future<void> openArchive(BuildContext context, WidgetRef ref, String serverId, {
     lastDate: now,
   );
   if (day == null || !context.mounted) return;
-  await openWebLink(context, ref, serverId, WebLink.archive(day, channel: channel),
-      title: title ?? AppLocalizations.of(context).webArchive);
+  await openWebLink(
+    context,
+    ref,
+    serverId,
+    WebLink.archive(day, channel: channel),
+    title: title ?? AppLocalizations.of(context).webArchive,
+  );
 }
 
 class WebToolsPage extends ConsumerWidget {
@@ -47,40 +52,46 @@ class WebToolsPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     Widget header(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-          child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
-        );
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+      child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
+    );
     Widget tile(IconData icon, String title, String subtitle, WebLink link) => ListTile(
-          leading: Icon(icon),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          onTap: () => openWebLink(context, ref, serverId, link, title: title),
-        );
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      onTap: () => openWebLink(context, ref, serverId, link, title: title),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.webToolsTitle)),
-      body: ListView(children: [
-        tile(Icons.analytics_outlined, l10n.webPathAnalyzer, l10n.webPathAnalyzerHint, WebLink.analyzer()),
-        ListTile(
-          leading: const Icon(Icons.history),
-          title: Text(l10n.webArchive),
-          subtitle: Text(l10n.webArchiveHint),
-          onTap: () => openArchive(context, ref, serverId),
-        ),
-        tile(Icons.cleaning_services_outlined, l10n.webContactCleanup, l10n.webContactCleanupHint,
-            WebLink.contactCleanup),
-        tile(Icons.link, l10n.webAnalyzerTemplates, l10n.webAnalyzerTemplatesHint, WebLink.analyzerTemplates),
-        if (owner) ...[
-          header(l10n.webServerSection),
-          tile(Icons.cloud_upload_outlined, l10n.webObserver, l10n.webObserverHint, WebLink.observer),
-          tile(Icons.troubleshoot, l10n.webDiagnostics, l10n.webDiagnosticsHint, WebLink.diagnostics),
-          tile(Icons.receipt_long_outlined, l10n.webSystemLog, l10n.webSystemLogHint, WebLink.systemLog),
-          tile(Icons.terminal, l10n.webConsole, l10n.webConsoleHint, WebLink.console),
-          tile(Icons.backup_outlined, l10n.webBackups, l10n.webBackupsHint, WebLink.backups),
-          tile(Icons.system_update_alt, l10n.webUpdater, l10n.webUpdaterHint, WebLink.updater),
+      body: ListView(
+        children: [
+          tile(Icons.analytics_outlined, l10n.webPathAnalyzer, l10n.webPathAnalyzerHint, WebLink.analyzer()),
+          ListTile(
+            leading: const Icon(Icons.history),
+            title: Text(l10n.webArchive),
+            subtitle: Text(l10n.webArchiveHint),
+            onTap: () => openArchive(context, ref, serverId),
+          ),
+          tile(
+            Icons.cleaning_services_outlined,
+            l10n.webContactCleanup,
+            l10n.webContactCleanupHint,
+            WebLink.contactCleanup,
+          ),
+          tile(Icons.link, l10n.webAnalyzerTemplates, l10n.webAnalyzerTemplatesHint, WebLink.analyzerTemplates),
+          if (owner) ...[
+            header(l10n.webServerSection),
+            tile(Icons.cloud_upload_outlined, l10n.webObserver, l10n.webObserverHint, WebLink.observer),
+            tile(Icons.troubleshoot, l10n.webDiagnostics, l10n.webDiagnosticsHint, WebLink.diagnostics),
+            tile(Icons.receipt_long_outlined, l10n.webSystemLog, l10n.webSystemLogHint, WebLink.systemLog),
+            tile(Icons.terminal, l10n.webConsole, l10n.webConsoleHint, WebLink.console),
+            tile(Icons.backup_outlined, l10n.webBackups, l10n.webBackupsHint, WebLink.backups),
+            tile(Icons.system_update_alt, l10n.webUpdater, l10n.webUpdaterHint, WebLink.updater),
+          ],
+          const Divider(),
+          tile(Icons.public, l10n.openWebUi, l10n.webFullHint, WebLink.home),
         ],
-        const Divider(),
-        tile(Icons.public, l10n.openWebUi, l10n.webFullHint, WebLink.home),
-      ]),
+      ),
     );
   }
 }

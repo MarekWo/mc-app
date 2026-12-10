@@ -27,18 +27,18 @@ class WebLink {
   // ---- Path Analyzer (viewers too)
 
   /// One message on the map with its copies; [path]: the copy's route hex.
-  static WebLink analyzerMessage(String packetHash, {String? path}) => WebLink(_p('/path-analyzer', {
-        'hash': packetHash,
-        if (path != null && path.isNotEmpty) 'path': path,
-        'view': 'map',
-      }));
+  static WebLink analyzerMessage(String packetHash, {String? path}) => WebLink(
+    _p('/path-analyzer', {'hash': packetHash, if (path != null && path.isNotEmpty) 'path': path, 'view': 'map'}),
+  );
 
   /// Messages that went through a repeater: its key's first byte matches
   /// every hash size of the hop (the analyzer matches hex by prefix).
-  static WebLink analyzerRepeater(String publicKey, {int days = 7}) => WebLink(_p('/path-analyzer', {
-        'token': publicKey.substring(0, publicKey.length < 2 ? publicKey.length : 2).toLowerCase(),
-        'days': '$days',
-      }));
+  static WebLink analyzerRepeater(String publicKey, {int days = 7}) => WebLink(
+    _p('/path-analyzer', {
+      'token': publicKey.substring(0, publicKey.length < 2 ? publicKey.length : 2).toLowerCase(),
+      'days': '$days',
+    }),
+  );
 
   /// Messages a contact sent.
   static WebLink analyzerSender(String name, {int days = 7}) =>
@@ -49,20 +49,20 @@ class WebLink {
   // ---- repeaters (owner)
 
   /// [tool]: status, telemetry, neighbors, cli, settings, regions, actions.
-  static WebLink repeater(String publicKey, {String? tool}) => WebLink(
-        _p('/repeaters/manage', {'pubkey': publicKey.toLowerCase(), 'tool': ?tool}),
-        ownerOnly: true,
-      );
+  static WebLink repeater(String publicKey, {String? tool}) =>
+      WebLink(_p('/repeaters/manage', {'pubkey': publicKey.toLowerCase(), 'tool': ?tool}), ownerOnly: true);
 
   // ---- contacts, archive (viewers too)
 
   static const contactCleanup = WebLink('/contacts/manage?section=cleanup');
 
   /// A day's archive; [channel]: the channel's slot.
-  static WebLink archive(DateTime day, {int? channel}) => WebLink(_p('/', {
-        'archive': '${day.year.toString().padLeft(4, '0')}-${_two(day.month)}-${_two(day.day)}',
-        if (channel != null) 'channel': '$channel',
-      }));
+  static WebLink archive(DateTime day, {int? channel}) => WebLink(
+    _p('/', {
+      'archive': '${day.year.toString().padLeft(4, '0')}-${_two(day.month)}-${_two(day.day)}',
+      if (channel != null) 'channel': '$channel',
+    }),
+  );
 
   // ---- settings and server admin
 
@@ -86,20 +86,10 @@ class WebLink {
 
 /// The form body of the sign-on POST (`application/x-www-form-urlencoded`).
 /// Holds the one-time code: never log it.
-List<int> signOnBody({
-  required String code,
-  required String next,
-  String? theme,
-  String? lang,
-  bool embed = true,
-}) {
-  final q = Uri(queryParameters: {
-    'code': code,
-    'next': next,
-    'embed': embed ? 'app' : 'off',
-    'theme': ?theme,
-    'lang': ?lang,
-  }).query;
+List<int> signOnBody({required String code, required String next, String? theme, String? lang, bool embed = true}) {
+  final q = Uri(
+    queryParameters: {'code': code, 'next': next, 'embed': embed ? 'app' : 'off', 'theme': ?theme, 'lang': ?lang},
+  ).query;
   return utf8.encode(q);
 }
 
@@ -107,11 +97,7 @@ List<int> signOnBody({
 /// change while the web UI is open; the page reads and drops them).
 String withLook(String url, {String? theme, String? lang}) {
   final u = Uri.parse(url);
-  return u.replace(queryParameters: {
-    ...u.queryParameters,
-    'theme': ?theme,
-    'lang': ?lang,
-  }).toString();
+  return u.replace(queryParameters: {...u.queryParameters, 'theme': ?theme, 'lang': ?lang}).toString();
 }
 
 /// Pages that mean "not signed in" or the sign-on's own steps: a back step

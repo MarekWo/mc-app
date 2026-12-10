@@ -14,6 +14,7 @@ import 'package:mc_app/features/sync/remote_backend.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mc_app/app.dart';
 import 'package:mc_app/app_providers.dart';
+import 'package:mc_app/features/webui/sign_on_flow.dart';
 import 'package:mc_app/features/webui/web_links.dart';
 import 'package:mc_app/features/webui/web_tools_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -302,6 +303,71 @@ void main() {
       for (final s in ['Observer and MQTT', 'Diagnostics', 'System log', 'Console', 'Backups', 'Updates']) {
         expect(find.text(s), findsNothing, reason: s);
       }
+    });
+  });
+
+  group('sign-on steps', () {
+    const base = 'https://mc.example.org';
+
+    test('logout, then a code, then the screen', () {
+      final f = SignOnFlow(enabled: true, next: '/logs');
+      expect(f.start(), SignOnStep.postLogout);
+      expect(f.covered, isTrue);
+      expect(f.pageFinished('$base/login'), SignOnStep.signIn);
+      expect(f.phase, SignOnPhase.signin);
+      expect(f.codeArrived(f.generation), isTrue);
+      expect(f.pageFinished('$base/logs'), SignOnStep.done);
+      expect(f.covered, isFalse);
+      // Later pages are the user's.
+      expect(f.pageFinished('$base/console'), SignOnStep.none);
+    });
+
+    test('the logout page finishing twice does not count as the landing', () {
+      final f = SignOnFlow(enabled: true, next: '/logs')..start();
+      expect(f.pageFinished('$base/login'), SignOnStep.signIn);
+      expect(f.pageFinished('$base/login'), SignOnStep.none);
+      expect(f.codeArrived(f.generation), isTrue);
+      expect(f.pageFinished('$base/logs'), SignOnStep.done);
+    });
+
+    test('a spent or expired code (back on the login) tries once more, then shows it', () {
+      final f = SignOnFlow(enabled: true, next: '/logs')..start();
+      f.pageFinished('$base/login');
+      f.codeArrived(f.generation);
+      expect(f.pageFinished('$base/login?next=%2Flogs'), SignOnStep.signIn);
+      f.codeArrived(f.generation);
+      expect(f.pageFinished('$base/login?next=%2Flogs'), SignOnStep.done);
+      expect(f.covered, isFalse);
+    });
+
+    test('a code of an older run (a refresh meanwhile) is not posted', () {
+      final f = SignOnFlow(enabled: true, next: '/')..start();
+      f.pageFinished('$base/login');
+      final old = f.generation;
+      f.start();
+      expect(f.codeArrived(old), isFalse);
+      expect(f.codeFailed(old), isFalse);
+      expect(f.covered, isTrue);
+    });
+
+    test('no code: the plain screen, uncovered', () {
+      final f = SignOnFlow(enabled: true, next: '/')..start();
+      f.pageFinished('$base/login');
+      expect(f.codeFailed(f.generation), isTrue);
+      expect(f.covered, isFalse);
+    });
+
+    test('an older server loads the page as before', () {
+      final f = SignOnFlow(enabled: false, next: '/');
+      expect(f.start(), SignOnStep.loadPlain);
+      expect(f.covered, isFalse);
+      expect(f.pageFinished('$base/login'), SignOnStep.none);
+    });
+
+    test('a load error uncovers the view', () {
+      final f = SignOnFlow(enabled: true, next: '/')..start();
+      f.loadFailed();
+      expect(f.covered, isFalse);
     });
   });
 }
