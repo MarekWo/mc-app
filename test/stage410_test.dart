@@ -409,4 +409,30 @@ void main() {
       expect(f.pageFinished('$base/path-analyzer?days=1'), SignOnStep.done);
     });
   });
+
+  group('sign-on events without a sign-in event (as on the phone)', () {
+    const base = 'https://mc.example.org';
+
+    test('a spent code: the login page with next is the answer, once more, then shown', () {
+      final f = SignOnFlow(enabled: true, next: '/logs')..start();
+      f.logoutFinished(f.generation);
+      f.codeArrived(f.generation);
+      expect(f.pageFinished('$base/login'), SignOnStep.none);
+      expect(f.pageFinished('$base/login?next=%2Flogs'), SignOnStep.signIn);
+      f.codeArrived(f.generation);
+      expect(f.pageFinished('$base/login?next=%2Flogs'), SignOnStep.done);
+      expect(f.covered, isFalse);
+    });
+
+    test('nothing comes in time: uncovered; a newer run is not touched', () {
+      final f = SignOnFlow(enabled: true, next: '/logs')..start();
+      final old = f.generation;
+      f.start();
+      expect(f.timedOut(old), isFalse);
+      expect(f.covered, isTrue);
+      expect(f.timedOut(f.generation), isTrue);
+      expect(f.covered, isFalse);
+      expect(f.timedOut(f.generation), isFalse);
+    });
+  });
 }

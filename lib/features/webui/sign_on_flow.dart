@@ -118,7 +118,10 @@ class SignOnFlow {
           _viaSignin = true;
           return SignOnStep.none;
         }
-        if (!_viaSignin && path != nextPath) return SignOnStep.none;
+        // The login page with `next` is what a spent or expired code leads
+        // to; the logout's own login page has none.
+        final failed = path == '/login' && (u?.queryParameters.containsKey('next') ?? false);
+        if (!_viaSignin && !failed && path != nextPath) return SignOnStep.none;
         _posted = false;
         if (path == '/login' && nextPath != '/login' && _tries < 2) {
           // The code was spent or ran out (a slow proxy login): once more.
@@ -132,8 +135,15 @@ class SignOnFlow {
     }
   }
 
-  /// The page failed to load: stop covering it.
+  /// The page failed to load, or nothing came in time: stop covering it.
   void loadFailed() => phase = SignOnPhase.ready;
+
+  /// Nothing came for run [gen] in time: uncover (true) unless it moved on.
+  bool timedOut(int gen) {
+    if (gen != _gen || !covered) return false;
+    phase = SignOnPhase.ready;
+    return true;
+  }
 
   /// Whether the run landed signed in (for the diagnostic log only).
   static bool signedIn(String url) => !isSignOnPage(url);

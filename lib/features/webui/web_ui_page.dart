@@ -81,6 +81,10 @@ class _WebUiPageState extends State<WebUiPage> {
   late final SignOnFlow _flow = SignOnFlow(enabled: widget.signOn != null, next: _next);
   bool _goingBack = false;
 
+  /// Uncovers the view when a sign-on step gets no page in time.
+  Timer? _watchdog;
+  bool _askingLogin = false;
+
   /// Where the logout left the view, the one page before the screen in its
   /// history: Back reaching it leaves the screen.
   String? _beforeLanding;
@@ -164,7 +168,27 @@ class _WebUiPageState extends State<WebUiPage> {
     _run(step);
   }
 
+  void _armWatchdog() {
+    _watchdog?.cancel();
+    final gen = _flow.generation;
+    _watchdog = Timer(const Duration(seconds: 15), () {
+      if (!mounted) return;
+      // The proxy login is being typed: wait for it.
+      if (_askingLogin) return _armWatchdog();
+      if (!_flow.timedOut(gen)) return;
+      _log.i('signon_timeout');
+      setState(() => _signOnError = 'timeout');
+    });
+  }
+
+  @override
+  void dispose() {
+    _watchdog?.cancel();
+    super.dispose();
+  }
+
   void _run(SignOnStep step) {
+    if (step == SignOnStep.postLogout || step == SignOnStep.signIn) _armWatchdog();
     switch (step) {
       case SignOnStep.loadPlain:
         unawaited(_web.loadRequest(_url(_next)));
@@ -197,6 +221,7 @@ class _WebUiPageState extends State<WebUiPage> {
     }
     // A refresh started another run meanwhile: this code is not used.
     if (!mounted || !_flow.codeArrived(gen, signinPath: code.signinPath)) return;
+    _armWatchdog();
     await _web.loadRequest(
       _url(code.signinPath),
       method: LoadRequestMethod.post,
@@ -331,7 +356,8 @@ class _WebUiPageState extends State<WebUiPage> {
     }
     tries.n++;
     if (!mounted) return req.onCancel();
-    final cred = await _askLogin(req.host);
+    _askingLogin = true;
+    final cred = await _askLogin(req.host).whenComplete(() => _askingLogin = false);
     if (cred == null) {
       req.onCancel();
     } else {
