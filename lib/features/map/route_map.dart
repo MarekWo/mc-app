@@ -67,13 +67,17 @@ CameraFit? fitPoints(Iterable<GeoPoint> points, {double maxZoom = 15}) {
   );
 }
 
+/// Opacity of the background of name tags: the map shows through (Marek,
+/// 2026-12-10: solid tags hid the map).
+const mapLabelAlpha = 0.55;
+
 /// A name tag next to a point.
 Widget mapLabel(BuildContext context, String text, {Color? border}) {
   final scheme = Theme.of(context).colorScheme;
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
     decoration: BoxDecoration(
-      color: scheme.surface.withValues(alpha: 0.9),
+      color: scheme.surface.withValues(alpha: mapLabelAlpha),
       borderRadius: BorderRadius.circular(4),
       border: border == null ? null : Border.all(color: border),
     ),

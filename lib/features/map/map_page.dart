@@ -27,6 +27,7 @@ import '../radio/probe_pages.dart';
 import '../radio/repeaters_page.dart';
 import 'clusters.dart';
 import 'phone_location.dart';
+import 'route_map.dart' show mapLabelAlpha;
 
 const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -243,7 +244,7 @@ class _MapPageState extends ConsumerState<MapPage> {
               decoration: BoxDecoration(
                 color: focused
                     ? scheme.primaryContainer
-                    : scheme.surface.withValues(alpha: 0.85),
+                    : scheme.surface.withValues(alpha: mapLabelAlpha),
                 borderRadius: BorderRadius.circular(4),
                 border: focused
                     ? Border.all(color: scheme.primary, width: 2)
