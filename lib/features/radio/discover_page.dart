@@ -166,7 +166,7 @@ class _DiscoverMapPageState extends ConsumerState<DiscoverMapPage> {
     ];
     if (!_started) {
       _started = true;
-      _start = fitPoints([?own, for (final f in placed) GeoPoint(f.contact!.lat!, f.contact!.lon!)], maxZoom: 14);
+      _start = fitPoints([?own, for (final f in placed) GeoPoint(f.contact!.lat!, f.contact!.lon!)]);
     }
     final theme = Theme.of(context);
     return Scaffold(

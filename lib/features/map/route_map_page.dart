@@ -217,7 +217,8 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
         _selected = wanted != null && wanted < _copies.length && _copies[wanted].route != null
             ? wanted
             : defaultCopy(hopsList);
-        _start = fitPoints(_pointsOf(_others ? routed : routed.where((c) => c.index == _selected)));
+        // The shown copy fills the map (the others may run past its edges).
+        _start = fitPoints(_pointsOf(routed.where((c) => c.index == _selected)));
       }
       body = routed.isEmpty
           ? Column(children: [

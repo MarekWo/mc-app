@@ -53,12 +53,18 @@ Widget osmAttribution() => SimpleAttributionLayer.singleLink(
       onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
     );
 
-/// A camera over [points] (none: null), at most at street level.
-CameraFit? fitPoints(Iterable<GeoPoint> points, {double maxZoom = 13}) {
+/// A camera over [points] filling the map (none: null), at most at street
+/// level. More room on the right: the names run to the right of the points.
+CameraFit? fitPoints(Iterable<GeoPoint> points, {double maxZoom = 15}) {
   final pts = [for (final p in points) latLngOf(p)];
   if (pts.isEmpty) return null;
   if (pts.length == 1) pts.add(pts.first);
-  return CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(56), maxZoom: maxZoom, minZoom: 3);
+  return CameraFit.coordinates(
+    coordinates: pts,
+    padding: const EdgeInsets.fromLTRB(28, 36, 140, 28),
+    maxZoom: maxZoom,
+    minZoom: 3,
+  );
 }
 
 /// A name tag next to a point.
@@ -251,9 +257,10 @@ List<Widget> routeLayers(
           ),
       ]),
     PolylineLayer(polylines: lines),
+    // Our radio under the hops: a repeater next door would hide under it.
     MarkerLayer(markers: [
-      ...markers,
       if (own != null) ownRadioMarker(own, ownName ?? AppLocalizations.of(context).ownRadio),
+      ...markers,
     ]),
   ];
 }
