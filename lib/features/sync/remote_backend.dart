@@ -1227,6 +1227,23 @@ class RemoteBackend implements MeshBackend {
       _track('node.ping', {'contact': publicKey}, PingResult.of, limit: const Duration(seconds: 60));
 
   @override
+  Future<MeshOp<List<DiscoveredNode>>> discoverNodes({NodeType? type}) => _track(
+        'mesh.discover',
+        {
+          'type': switch (type) {
+            NodeType.chat => 'com',
+            NodeType.repeater => 'rep',
+            NodeType.room => 'room',
+            NodeType.sensor => 'sensor',
+            _ => null,
+          },
+        },
+        DiscoveredNode.listOf,
+        // The server waits up to 45 s for the radio.
+        limit: const Duration(seconds: 90),
+      );
+
+  @override
   Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey) async {
     // The database of the radio that was asked (a swap meanwhile must not
     // file the answer under another radio).

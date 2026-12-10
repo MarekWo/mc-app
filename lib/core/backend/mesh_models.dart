@@ -384,3 +384,57 @@ class ActionFailed implements Exception {
   @override
   String toString() => 'ActionFailed($code${maybeDone ? ', maybe done' : ''})';
 }
+
+/// A node that answered a zero-hop discovery (`mesh.discover`, the
+/// firmware's DISCOVER_RESPONSE). Carries no name, position or owner: those
+/// come from the contact with that key, if one is known.
+class DiscoveredNode {
+  const DiscoveredNode({required this.key, required this.type, this.snr, this.snrThere, this.rssi});
+
+  /// Lower-case hex: the whole key (64), or its first 8 bytes (16) when the
+  /// node sent only those.
+  final String key;
+  final NodeType type;
+
+  /// How our radio heard its answer (dB).
+  final double? snr;
+
+  /// How it heard our request (dB).
+  final double? snrThere;
+  final int? rssi;
+
+  bool get fullKey => key.length == 64;
+
+  /// The `{nodes: [...]}` result; unreadable entries are skipped.
+  static List<DiscoveredNode> listOf(Object? res) {
+    final raw = res is Map ? res['nodes'] : null;
+    if (raw is! List) return const [];
+    double? d(Object? v) => v is num ? v.toDouble() : null;
+    return [
+      for (final n in raw)
+        if (n is Map && n['pubkey'] is String && RegExp(r'^[0-9a-fA-F]+$').hasMatch(n['pubkey'] as String))
+          DiscoveredNode(
+            key: (n['pubkey'] as String).toLowerCase(),
+            type: NodeType.of((n['node_type'] as num?)?.toInt()),
+            snr: d(n['SNR']),
+            snrThere: d(n['SNR_in']),
+            rssi: (n['RSSI'] as num?)?.toInt(),
+          ),
+    ];
+  }
+}
+
+/// The contact [node] is: the one with its key, or, for a key prefix, the
+/// only contact starting with it. Null: not known (or the prefix matches
+/// several).
+Contact? contactOfDiscovered(List<Contact> contacts, DiscoveredNode node) {
+  Contact? found;
+  for (final c in contacts) {
+    if (node.fullKey ? c.publicKey == node.key : c.publicKey.startsWith(node.key)) {
+      if (node.fullKey) return c;
+      if (found != null) return null;
+      found = c;
+    }
+  }
+  return found;
+}

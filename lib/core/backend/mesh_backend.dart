@@ -557,6 +557,10 @@ abstract interface class MeshBackend {
 
   /// One-hop trace to a direct neighbour.
   Future<MeshOp<PingResult>> ping(String publicKey);
+
+  /// Zero-hop discovery of the nodes in range (mesh.discover): [type] only
+  /// those of one type, null all. Transmits; answers come for up to 30 s.
+  Future<MeshOp<List<DiscoveredNode>>> discoverNodes({NodeType? type});
   /// Asks the contact for its telemetry; an answer is kept on the phone
   /// ([cachedTelemetry]).
   Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey);
