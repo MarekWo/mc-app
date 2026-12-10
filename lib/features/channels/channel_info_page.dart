@@ -12,6 +12,7 @@ import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show disposeLater;
 import '../conversations/messages_page.dart' show channelRegionProvider;
 import '../notifications/notify_profiles_page.dart' show ChannelNotifyTile;
+import '../webui/web_tools_page.dart' show openArchive;
 import 'channel_actions.dart' show channelErrorText;
 
 final channelInfoProvider = FutureProvider.autoDispose.family<ChannelInfo, (String, String)>((ref, key) async {
@@ -76,6 +77,14 @@ class ChannelInfoPage extends ConsumerWidget {
               onTap: owner ? () => _pickRegion(context, ref, c) : null,
             ),
             ChannelNotifyTile(serverId: serverId, conversationId: conversationId),
+            if (c.slot != null && (ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false))
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(l10n.webArchive),
+                subtitle: Text(l10n.webChannelArchiveHint),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => openArchive(context, ref, serverId, channel: c.slot, title: '${c.name}: ${l10n.webArchive}'),
+              ),
             const Divider(),
             if (owner)
               ListTile(

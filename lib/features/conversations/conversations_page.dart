@@ -12,7 +12,7 @@ import '../servers/devices_page.dart';
 import '../channels/channel_actions.dart';
 import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
-import '../webui/open_web_ui.dart';
+import '../webui/web_tools_page.dart';
 import 'conversation_title.dart';
 import 'messages_page.dart';
 
@@ -75,6 +75,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final convs = ref.watch(conversationsProvider(serverId));
     final status = ref.watch(statusProvider(serverId)).value;
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
     return Scaffold(
       appBar: AppBar(
         title: _searching
@@ -107,7 +108,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
           if (server != null)
             PopupMenuButton<String>(
               onSelected: (v) {
-                if (v == 'web') openWebUi(context, ref, server);
+                if (v == 'web') openWebTools(context, ref, serverId);
                 if (v == 'rename') renameServer(context, ref, server);
                 if (v == 'search') _push(MessageSearchPage(serverId: serverId));
                 if (v == 'profiles') _push(NotifyProfilesPage(serverId: serverId));
@@ -152,7 +153,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.public),
-                    title: Text(l10n.openWebUi),
+                    title: Text(hybrid ? l10n.webToolsTitle : l10n.openWebUi),
                   ),
                 ),
               ],

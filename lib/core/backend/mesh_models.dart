@@ -369,6 +369,35 @@ class BlockedList {
 
 /// A write the server refused or that did not finish. [maybeDone]: the
 /// radio may have carried it out (timeout after it was given the command).
+/// What the server's web UI offers this app (API revision 8).
+class WebUiSupport {
+  const WebUiSupport({this.signOn = false, this.embed = false});
+
+  /// `auth.web_session`: the web view can be signed in from the device token.
+  final bool signOn;
+
+  /// `web.embed`: deep links and the app look (`embed=app`, theme, language).
+  final bool embed;
+
+  /// Both: the hybrid screens are offered; otherwise today's plain web UI.
+  bool get hybrid => signOn && embed;
+
+  static const none = WebUiSupport();
+}
+
+/// A one-time code for the web view's sign-on. Valid about a minute; never
+/// log or show it.
+class WebSignOnCode {
+  const WebSignOnCode({required this.code, required this.signinPath});
+  final String code;
+
+  /// Always `/auth/app-signin` today.
+  final String signinPath;
+
+  @override
+  String toString() => 'WebSignOnCode(<redacted>)';
+}
+
 class ActionFailed implements Exception {
   const ActionFailed(this.code, {this.maybeDone = false, this.message, this.channel});
   final String code;

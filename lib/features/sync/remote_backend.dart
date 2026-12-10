@@ -15,6 +15,10 @@ import 'outbox.dart';
 import 'sync_engine.dart';
 import 'sync_source.dart';
 
+/// GET /server features of API revision 8 (the web UI inside the app).
+const webSessionFeature = 'auth.web_session';
+const webEmbedFeature = 'web.embed';
+
 /// Callbacks into the server list (owned by the UI's config).
 abstract interface class ServerStateSink {
   Future<void> radioChanged(String serverId, String? radio);
@@ -1077,6 +1081,35 @@ class RemoteBackend implements MeshBackend {
 
   @override
   Future<void> cancelPairingCode() => _write(() async => _m.cancelPairingCode());
+
+  WebUiSupport? _webUi;
+
+  @override
+  Future<WebUiSupport> webUiSupport() async {
+    final known = _webUi;
+    if (known != null) return known;
+    try {
+      final f = (await _m.serverInfo()).features;
+      return _webUi = WebUiSupport(
+        signOn: f.contains(webSessionFeature),
+        embed: f.contains(webEmbedFeature),
+      );
+    } catch (e) {
+      // Not remembered: the next screen asks again.
+      _log.i('web_support_failed', {'reason': describeError(e)});
+      throw actionFailedOf(e);
+    }
+  }
+
+  @override
+  Future<WebSignOnCode> webSignOnCode() => _write(() async {
+        final c = await _m.webSessionCode();
+        // Only a same-site path of the server's own; anything else is ignored.
+        final path = c.signinPath.startsWith('/') && !c.signinPath.startsWith('//')
+            ? c.signinPath
+            : '/auth/app-signin';
+        return WebSignOnCode(code: c.code, signinPath: path);
+      });
 
   @override
   Future<void> loginRoom(String publicKey, String? password, {bool save = false}) =>

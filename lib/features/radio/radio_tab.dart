@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
-import '../webui/open_web_ui.dart';
+import '../webui/web_tools_page.dart';
 import 'discover_page.dart';
 import 'op_runner.dart';
 import 'probe_pages.dart';
@@ -78,9 +78,11 @@ class RadioTab extends ConsumerWidget {
           if (server != null)
             ListTile(
               leading: const Icon(Icons.public),
-              title: Text(l10n.openWebUi),
+              title: Text((ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false)
+                  ? l10n.webToolsTitle
+                  : l10n.openWebUi),
               subtitle: Text(l10n.radioWebUiHint),
-              onTap: () => openWebUi(context, ref, server),
+              onTap: () => openWebTools(context, ref, serverId),
             ),
         ]),
       ),

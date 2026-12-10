@@ -3028,4 +3028,126 @@ class AppLocalizationsPl extends AppLocalizations {
   String discoverOnMap(Object shown, Object total) {
     return '$shown z $total na mapie';
   }
+
+  @override
+  String get webUiSigningIn => 'Logowanie…';
+
+  @override
+  String webUiSignOnFailed(Object reason) {
+    return 'Automatyczne logowanie nie powiodło się ($reason); widać logowanie interfejsu WWW.';
+  }
+
+  @override
+  String get webToolsTitle => 'Narzędzia interfejsu WWW';
+
+  @override
+  String get webPathAnalyzer => 'Analizator tras';
+
+  @override
+  String get webPathAnalyzerHint =>
+      'Trasy, repeatery i statystyki odebranych wiadomości';
+
+  @override
+  String get webArchive => 'Archiwum';
+
+  @override
+  String get webArchiveHint => 'Wiadomości z jednego dnia';
+
+  @override
+  String get webChannelArchiveHint =>
+      'Wiadomości tego kanału z jednego dnia (interfejs WWW)';
+
+  @override
+  String get webContactCleanup => 'Porządki w kontaktach';
+
+  @override
+  String get webContactCleanupHint =>
+      'Usuwanie starych lub nieużywanych kontaktów według filtrów';
+
+  @override
+  String get webAnalyzerTemplates => 'Linki analizatorów';
+
+  @override
+  String get webAnalyzerTemplatesHint =>
+      'Zewnętrzne analizatory pakietów otwierane z wiadomości';
+
+  @override
+  String get webServerSection => 'Serwer';
+
+  @override
+  String get webObserver => 'Obserwator i MQTT';
+
+  @override
+  String get webObserverHint => 'Udostępnianie odebranych pakietów mapom sieci';
+
+  @override
+  String get webDiagnostics => 'Diagnostyka';
+
+  @override
+  String get webDiagnosticsHint => 'Zapis raportu diagnostycznego';
+
+  @override
+  String get webSystemLog => 'Dziennik systemu';
+
+  @override
+  String get webSystemLogHint => 'Dziennik samego serwera';
+
+  @override
+  String get webConsole => 'Konsola';
+
+  @override
+  String get webConsoleHint => 'Wiersz poleceń radia';
+
+  @override
+  String get webBackups => 'Kopie zapasowe';
+
+  @override
+  String get webBackupsHint =>
+      'Kopie bazy danych: tworzenie, pobieranie, przywracanie';
+
+  @override
+  String get webUpdater => 'Aktualizacje';
+
+  @override
+  String get webUpdaterHint => 'Wersja serwera i sprawdzenie aktualizacji';
+
+  @override
+  String get webFullHint => 'Wszystko, z menu samego interfejsu WWW';
+
+  @override
+  String get webRoutesThrough => 'Trasy przez niego (analizator tras)';
+
+  @override
+  String get webRoutesThroughHint =>
+      'Wiadomości z ostatniego tygodnia, które przeniósł ten repeater';
+
+  @override
+  String get webRoutesFrom => 'Trasy jego wiadomości (analizator tras)';
+
+  @override
+  String get repeaterInWebSection => 'W interfejsie WWW';
+
+  @override
+  String get repeaterWebSettings => 'Ustawienia';
+
+  @override
+  String get repeaterWebSettingsHint => 'Nazwa, radio, adverty, hasła';
+
+  @override
+  String get repeaterWebRegions => 'Regiony';
+
+  @override
+  String get repeaterWebRegionsHint => 'Które regiony powtarza';
+
+  @override
+  String get repeaterWebNeighbours => 'Sąsiedzi';
+
+  @override
+  String get repeaterWebNeighboursHint => 'Węzły, które słyszy bezpośrednio';
+
+  @override
+  String get repeaterWebCli => 'Wiersz poleceń';
+
+  @override
+  String get repeaterWebCliHint => 'Polecenia dla repeatera';
 }

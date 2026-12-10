@@ -5227,6 +5227,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{shown} of {total} on the map'**
   String discoverOnMap(Object shown, Object total);
+
+  /// No description provided for @webUiSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get webUiSigningIn;
+
+  /// No description provided for @webUiSignOnFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic sign-in failed ({reason}); the web UI\'s own login is shown.'**
+  String webUiSignOnFailed(Object reason);
+
+  /// No description provided for @webToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Web UI tools'**
+  String get webToolsTitle;
+
+  /// No description provided for @webPathAnalyzer.
+  ///
+  /// In en, this message translates to:
+  /// **'Path Analyzer'**
+  String get webPathAnalyzer;
+
+  /// No description provided for @webPathAnalyzerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes, repeaters and statistics of the messages heard'**
+  String get webPathAnalyzerHint;
+
+  /// No description provided for @webArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get webArchive;
+
+  /// No description provided for @webArchiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages of one day'**
+  String get webArchiveHint;
+
+  /// No description provided for @webChannelArchiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This channel\'s messages of one day (web UI)'**
+  String get webChannelArchiveHint;
+
+  /// No description provided for @webContactCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact cleanup'**
+  String get webContactCleanup;
+
+  /// No description provided for @webContactCleanupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove old or unused contacts by filters'**
+  String get webContactCleanupHint;
+
+  /// No description provided for @webAnalyzerTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzer links'**
+  String get webAnalyzerTemplates;
+
+  /// No description provided for @webAnalyzerTemplatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'External packet analyzers opened from messages'**
+  String get webAnalyzerTemplatesHint;
+
+  /// No description provided for @webServerSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get webServerSection;
+
+  /// No description provided for @webObserver.
+  ///
+  /// In en, this message translates to:
+  /// **'Observer and MQTT'**
+  String get webObserver;
+
+  /// No description provided for @webObserverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing heard packets with mesh maps'**
+  String get webObserverHint;
+
+  /// No description provided for @webDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get webDiagnostics;
+
+  /// No description provided for @webDiagnosticsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture a diagnostic report'**
+  String get webDiagnosticsHint;
+
+  /// No description provided for @webSystemLog.
+  ///
+  /// In en, this message translates to:
+  /// **'System log'**
+  String get webSystemLog;
+
+  /// No description provided for @webSystemLogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s own log'**
+  String get webSystemLogHint;
+
+  /// No description provided for @webConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Console'**
+  String get webConsole;
+
+  /// No description provided for @webConsoleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s command line'**
+  String get webConsoleHint;
+
+  /// No description provided for @webBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get webBackups;
+
+  /// No description provided for @webBackupsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Database backups: create, download, restore'**
+  String get webBackupsHint;
+
+  /// No description provided for @webUpdater.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get webUpdater;
+
+  /// No description provided for @webUpdaterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Server version and update check'**
+  String get webUpdaterHint;
+
+  /// No description provided for @webFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything, with the web UI\'s own menu'**
+  String get webFullHint;
+
+  /// No description provided for @webRoutesThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes through it (Path Analyzer)'**
+  String get webRoutesThrough;
+
+  /// No description provided for @webRoutesThroughHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages of the last week that this repeater carried'**
+  String get webRoutesThroughHint;
+
+  /// No description provided for @webRoutesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Its messages\' routes (Path Analyzer)'**
+  String get webRoutesFrom;
+
+  /// No description provided for @repeaterInWebSection.
+  ///
+  /// In en, this message translates to:
+  /// **'In the web UI'**
+  String get repeaterInWebSection;
+
+  /// No description provided for @repeaterWebSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get repeaterWebSettings;
+
+  /// No description provided for @repeaterWebSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, radio, adverts, passwords'**
+  String get repeaterWebSettingsHint;
+
+  /// No description provided for @repeaterWebRegions.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions'**
+  String get repeaterWebRegions;
+
+  /// No description provided for @repeaterWebRegionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which regions it repeats'**
+  String get repeaterWebRegionsHint;
+
+  /// No description provided for @repeaterWebNeighbours.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours'**
+  String get repeaterWebNeighbours;
+
+  /// No description provided for @repeaterWebNeighboursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes it hears directly'**
+  String get repeaterWebNeighboursHint;
+
+  /// No description provided for @repeaterWebCli.
+  ///
+  /// In en, this message translates to:
+  /// **'Command line'**
+  String get repeaterWebCli;
+
+  /// No description provided for @repeaterWebCliHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands to the repeater'**
+  String get repeaterWebCliHint;
 }
 
 class _AppLocalizationsDelegate

@@ -512,6 +512,17 @@ abstract interface class MeshBackend {
   Future<PairingCodeState> pairingCodeState();
   Future<void> cancelPairingCode();
 
+  // ---- the server's web UI inside the app (stage 4.10)
+
+  /// What the web UI offers (GET /server features); [WebUiSupport.none] for
+  /// a server older than revision 8. Throws [ActionFailed] when the server
+  /// cannot be reached (not remembered).
+  Future<WebUiSupport> webUiSupport();
+
+  /// A one-time sign-on code for the web view. Throws [ActionFailed]
+  /// (too_many_attempts, token_required, network).
+  Future<WebSignOnCode> webSignOnCode();
+
   // ---- own radio, probes, telemetry, repeaters (stage 4.5). Owner only.
   // Every call that sends on air is started by the user; none retries by
   // itself. Failures throw [ActionFailed].

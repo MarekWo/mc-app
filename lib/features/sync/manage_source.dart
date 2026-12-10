@@ -80,6 +80,10 @@ abstract interface class ManageSource {
   Future<List<Region>> regions();
   Future<RegionResult> setDefaultRegion(int? id, String? radio);
   Future<List<Repeater>> repeaters();
+
+  // stage 4.10
+  Future<ServerInfo> serverInfo();
+  Future<WebSessionCode> webSessionCode();
 }
 
 class RemoteManageSource implements ManageSource {
@@ -325,6 +329,14 @@ class RemoteManageSource implements ManageSource {
 
   @override
   Future<List<Repeater>> repeaters() async => (await api.getRepeatersApi().listRepeaters()).data!.repeaters;
+
+  @override
+  Future<ServerInfo> serverInfo() async => (await api.getServerApi().getServer()).data!;
+
+  /// The answer carries a one-time code: never logged.
+  @override
+  Future<WebSessionCode> webSessionCode() async =>
+      (await api.getAuthApi().createWebSessionCode()).data!;
 }
 
 DevicePathHashSizeEnum? _hash(int size) => switch (size) {

@@ -3017,4 +3017,125 @@ class AppLocalizationsEn extends AppLocalizations {
   String discoverOnMap(Object shown, Object total) {
     return '$shown of $total on the map';
   }
+
+  @override
+  String get webUiSigningIn => 'Signing in…';
+
+  @override
+  String webUiSignOnFailed(Object reason) {
+    return 'Automatic sign-in failed ($reason); the web UI\'s own login is shown.';
+  }
+
+  @override
+  String get webToolsTitle => 'Web UI tools';
+
+  @override
+  String get webPathAnalyzer => 'Path Analyzer';
+
+  @override
+  String get webPathAnalyzerHint =>
+      'Routes, repeaters and statistics of the messages heard';
+
+  @override
+  String get webArchive => 'Archive';
+
+  @override
+  String get webArchiveHint => 'Messages of one day';
+
+  @override
+  String get webChannelArchiveHint =>
+      'This channel\'s messages of one day (web UI)';
+
+  @override
+  String get webContactCleanup => 'Contact cleanup';
+
+  @override
+  String get webContactCleanupHint =>
+      'Remove old or unused contacts by filters';
+
+  @override
+  String get webAnalyzerTemplates => 'Analyzer links';
+
+  @override
+  String get webAnalyzerTemplatesHint =>
+      'External packet analyzers opened from messages';
+
+  @override
+  String get webServerSection => 'Server';
+
+  @override
+  String get webObserver => 'Observer and MQTT';
+
+  @override
+  String get webObserverHint => 'Sharing heard packets with mesh maps';
+
+  @override
+  String get webDiagnostics => 'Diagnostics';
+
+  @override
+  String get webDiagnosticsHint => 'Capture a diagnostic report';
+
+  @override
+  String get webSystemLog => 'System log';
+
+  @override
+  String get webSystemLogHint => 'The server\'s own log';
+
+  @override
+  String get webConsole => 'Console';
+
+  @override
+  String get webConsoleHint => 'The radio\'s command line';
+
+  @override
+  String get webBackups => 'Backups';
+
+  @override
+  String get webBackupsHint => 'Database backups: create, download, restore';
+
+  @override
+  String get webUpdater => 'Updates';
+
+  @override
+  String get webUpdaterHint => 'Server version and update check';
+
+  @override
+  String get webFullHint => 'Everything, with the web UI\'s own menu';
+
+  @override
+  String get webRoutesThrough => 'Routes through it (Path Analyzer)';
+
+  @override
+  String get webRoutesThroughHint =>
+      'Messages of the last week that this repeater carried';
+
+  @override
+  String get webRoutesFrom => 'Its messages\' routes (Path Analyzer)';
+
+  @override
+  String get repeaterInWebSection => 'In the web UI';
+
+  @override
+  String get repeaterWebSettings => 'Settings';
+
+  @override
+  String get repeaterWebSettingsHint => 'Name, radio, adverts, passwords';
+
+  @override
+  String get repeaterWebRegions => 'Regions';
+
+  @override
+  String get repeaterWebRegionsHint => 'Which regions it repeats';
+
+  @override
+  String get repeaterWebNeighbours => 'Neighbours';
+
+  @override
+  String get repeaterWebNeighboursHint => 'Nodes it hears directly';
+
+  @override
+  String get repeaterWebCli => 'Command line';
+
+  @override
+  String get repeaterWebCliHint => 'Commands to the repeater';
 }

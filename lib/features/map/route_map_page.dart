@@ -17,6 +17,8 @@ import '../common/ui_helpers.dart';
 import '../conversations/chat_colors.dart';
 import '../conversations/chat_format.dart';
 import '../conversations/message_actions.dart' show chatTimeShort;
+import '../webui/open_web_ui.dart';
+import '../webui/web_links.dart';
 import 'route_map.dart';
 
 /// One heard copy with its route.
@@ -239,10 +241,29 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             ])
           : _mapAndList(context, l10n, contacts, own, ownRadio, routed);
     }
+    final hash = widget.message.packetHash;
+    final hybrid = ref.watch(webUiSupportProvider(widget.serverId)).value?.hybrid ?? false;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.routeMapTitle)),
+      appBar: AppBar(title: Text(l10n.routeMapTitle), actions: [
+        if (hybrid && hash != null)
+          IconButton(
+            tooltip: l10n.webPathAnalyzer,
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () => openWebLink(context, ref, widget.serverId,
+                WebLink.analyzerMessage(hash, path: _selectedPathHex()),
+                title: l10n.webPathAnalyzer),
+          ),
+      ]),
       body: body,
     );
+  }
+
+  /// The shown copy's route (hex) for the Path Analyzer; null: its default.
+  String? _selectedPathHex() {
+    final i = _selected;
+    if (i == null || i >= _copies.length) return null;
+    final v = _copies[i].view;
+    return v.damaged || v.segments.isEmpty ? null : v.segments.join().toLowerCase();
   }
 
   Widget _mapAndList(BuildContext context, AppLocalizations l10n, List<Contact> contacts, GeoPoint? own,

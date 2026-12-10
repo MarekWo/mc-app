@@ -21,7 +21,13 @@ the app. This is not the official MeshCore app.
 - Read markers move only while a conversation is on screen; older messages load on scroll (`before`).
 - Notifications: one per conversation with its newest messages (Android MessagingStyle), removed when the
   conversation is read on any device; a tap opens the conversation, also from a cold start.
-- "Full web UI": the server's web UI in a WebView (with its own login and the proxy login), from the server menu.
+- The server's web UI screens the app has no native version of, inside the app (API revision 8): Path Analyzer (from a
+  message's route map, a repeater, a contact), a repeater's settings, regions, neighbours and command line, contact
+  cleanup, a day's archive, analyzer links and, for the owner, observer / MQTT, diagnostics, system log, console,
+  backups and updates. The web view is signed in from the device token (a one-time code, form-POSTed, never logged),
+  with the device's role, the app's theme and language and without the web UI's own navigation; a screen closed in
+  the page returns to the app. Older servers: the "Full web UI" with its own login, as before. The proxy login is
+  answered from the stored one.
 - On the first start after replacing the old WebView app (same application id), its saved server addresses and proxy
   logins are offered for pairing.
 - Optional diagnostic log (Settings) in `Android/data/<application id>/files/logs`, without message texts or secrets.

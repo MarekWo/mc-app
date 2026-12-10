@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show disposeLater;
 import '../webui/open_web_ui.dart';
+import '../webui/web_links.dart';
 import 'lpp_view.dart';
 import 'op_runner.dart';
 import 'probe_pages.dart';
@@ -181,6 +182,29 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     await openWebUi(context, ref, server, path: '/repeaters/manage?pubkey=${widget.publicKey}');
   }
 
+  /// The web UI's panes of this repeater (stage 4.10), signed in, in the
+  /// app's look: what this page does not do natively.
+  List<Widget> _webTools(AppLocalizations l10n, Widget Function(String) header) {
+    final name = widget.name.isEmpty ? l10n.typeRepeater : widget.name;
+    Widget tile(IconData icon, String title, String subtitle, WebLink link) => ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: Text(subtitle),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => openWebLink(context, ref, _id, link, title: '$name: $title'),
+        );
+    final key = widget.publicKey;
+    return [
+      header(l10n.repeaterInWebSection),
+      tile(Icons.tune, l10n.repeaterWebSettings, l10n.repeaterWebSettingsHint, WebLink.repeater(key, tool: 'settings')),
+      tile(Icons.public, l10n.repeaterWebRegions, l10n.repeaterWebRegionsHint, WebLink.repeater(key, tool: 'regions')),
+      tile(Icons.hub_outlined, l10n.repeaterWebNeighbours, l10n.repeaterWebNeighboursHint,
+          WebLink.repeater(key, tool: 'neighbors')),
+      tile(Icons.terminal, l10n.repeaterWebCli, l10n.repeaterWebCliHint, WebLink.repeater(key, tool: 'cli')),
+      tile(Icons.analytics_outlined, l10n.webRoutesThrough, l10n.webRoutesThroughHint, WebLink.analyzerRepeater(key)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -194,6 +218,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final known = r?.listed ?? false;
     final loggedIn = known ? r!.loggedIn : (_login != null && !_loggedOut);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final hybrid = ref.watch(webUiSupportProvider(_id)).value?.hybrid ?? false;
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -208,15 +233,18 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
         ),
       ]),
       body: ListView(children: [
-        Card(
-          margin: const EdgeInsets.all(16),
-          child: ListTile(
-            leading: const Icon(Icons.open_in_browser),
-            title: Text(l10n.repeaterMoreInWeb),
-            subtitle: Text(l10n.repeaterMoreInWebHint),
-            onTap: _webUi,
+        if (hybrid)
+          ..._webTools(l10n, header)
+        else
+          Card(
+            margin: const EdgeInsets.all(16),
+            child: ListTile(
+              leading: const Icon(Icons.open_in_browser),
+              title: Text(l10n.repeaterMoreInWeb),
+              subtitle: Text(l10n.repeaterMoreInWebHint),
+              onTap: _webUi,
+            ),
           ),
-        ),
         header(l10n.repeaterSession),
         ListTile(
           title: Text(known

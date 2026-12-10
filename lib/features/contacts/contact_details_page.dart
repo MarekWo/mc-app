@@ -12,6 +12,8 @@ import '../radio/lpp_view.dart';
 import '../radio/op_runner.dart';
 import '../radio/probe_pages.dart';
 import '../radio/repeaters_page.dart';
+import '../webui/open_web_ui.dart';
+import '../webui/web_links.dart';
 import 'add_contact.dart';
 import 'paths_page.dart';
 
@@ -37,6 +39,7 @@ class ContactDetailsPage extends ConsumerWidget {
     final distance = c.hasPosition && own != null && own.hasPosition
         ? distanceKm(own.lat!, own.lon!, c.lat!, c.lon!)
         : null;
+    final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
     final canDm = c.conversationId != null && (c.type == NodeType.chat || c.type == NodeType.room);
     return Scaffold(
       appBar: AppBar(
@@ -55,6 +58,11 @@ class ContactDetailsPage extends ConsumerWidget {
               if (owner && c.onDevice) PopupMenuItem(value: 'cache', child: Text(l10n.moveToCache)),
               if (owner && !c.onDevice) PopupMenuItem(value: 'push', child: Text(l10n.pushToRadio)),
               if (owner) PopupMenuItem(value: 'delete', child: Text(l10n.deleteContact)),
+              if (hybrid && (c.type == NodeType.repeater || c.name.isNotEmpty))
+                PopupMenuItem(
+                  value: 'analyzer',
+                  child: Text(c.type == NodeType.repeater ? l10n.webRoutesThrough : l10n.webRoutesFrom),
+                ),
             ],
           ),
         ],
@@ -214,6 +222,14 @@ class ContactDetailsPage extends ConsumerWidget {
     final b = await ref.read(backendProvider(serverId).future);
     if (!context.mounted) return;
     switch (v) {
+      case 'analyzer':
+        await openWebLink(
+          context,
+          ref,
+          serverId,
+          c.type == NodeType.repeater ? WebLink.analyzerRepeater(c.publicKey) : WebLink.analyzerSender(c.name),
+          title: l10n.webPathAnalyzer,
+        );
       case 'advert':
         await runAction(context, () => b.shareAdvert(publicKey), done: l10n.advertSent);
       case 'cache':

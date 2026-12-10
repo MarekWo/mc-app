@@ -275,6 +275,20 @@ final roleProvider = FutureProvider.family<DeviceRole, String>((ref, serverId) a
   return backend.role();
 });
 
+/// What the server's web UI offers the app (stage 4.10): the hybrid screens
+/// show only where it signs the web view on and has the app look.
+final webUiSupportProvider = FutureProvider.family<WebUiSupport, String>((ref, serverId) async {
+  try {
+    final backend = await ref.watch(backendProvider(serverId).future);
+    return await backend.webUiSupport();
+  } catch (_) {
+    // Offline or unreachable: the plain web UI for now, asked again later.
+    final retry = Timer(const Duration(seconds: 30), ref.invalidateSelf);
+    ref.onDispose(retry.cancel);
+    return WebUiSupport.none;
+  }
+});
+
 final ownRadioProvider = FutureProvider.family<OwnRadio?, String>((ref, serverId) async {
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.ownRadio();
