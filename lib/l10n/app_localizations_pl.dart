@@ -2876,4 +2876,151 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get notifyProfileUnknownRules =>
       'Ma reguły, których ta aplikacja nie zna: zmień go w interfejsie WWW.';
+
+  @override
+  String get routeMapTitle => 'Trasa na mapie';
+
+  @override
+  String get routeMapShow => 'Pokaż na mapie';
+
+  @override
+  String get routeMapOtherCopies => 'Pozostałe kopie';
+
+  @override
+  String get routeMapAllRepeaters => 'Wszystkie repeatery';
+
+  @override
+  String get routeMapNoRouted =>
+      'Żadna kopia nie przeszła przez repeater: nie ma trasy do narysowania.';
+
+  @override
+  String get routeMapNothingPlaced =>
+      'Żaden przeskok tej kopii nie ma znanej pozycji.';
+
+  @override
+  String get routeMapOwnNoPosition =>
+      'Twoje radio nie ma pozycji: linia kończy się na ostatnim umieszczonym przeskoku.';
+
+  @override
+  String get routeMapHint =>
+      'Od nadawcy do Twojego radia. Linia przerywana: przeskoki pomiędzy nie mają znanej pozycji.';
+
+  @override
+  String get routeMapHintOwn =>
+      'Z Twojego radia i z powrotem do niego. Linia przerywana: przeskoki pomiędzy nie mają znanej pozycji.';
+
+  @override
+  String get routeMapSender => 'Nadawca';
+
+  @override
+  String routeMapCandidates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kandydatów',
+      few: '$count kandydaci',
+      one: '1 kandydat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routeMapUnknownPosition => 'nieznana pozycja';
+
+  @override
+  String get routeMapUnknownNode => 'brak znanego węzła';
+
+  @override
+  String routeMapUnplaced(Object names) {
+    return '$names: bez pozycji';
+  }
+
+  @override
+  String routeMapCandidateOf(Object n, Object token) {
+    return 'Kandydat na przeskok $n ($token)';
+  }
+
+  @override
+  String routeMapUsePick(Object n) {
+    return 'Użyj dla przeskoku $n';
+  }
+
+  @override
+  String get routeMapUndoPick => 'Cofnij ten wybór';
+
+  @override
+  String get routeMapResetPicks => 'Resetuj wybory';
+
+  @override
+  String routeMapNotDrawn(Object count) {
+    return 'Nierysowane: $count (prosto od nadawcy albo uszkodzone)';
+  }
+
+  @override
+  String get routeMapCopyRoute => 'Kopiuj trasę';
+
+  @override
+  String get routeMapLoading => 'Wczytywanie kontaktów…';
+
+  @override
+  String get traceMapTitle => 'Ścieżka na mapie';
+
+  @override
+  String get traceMapHint =>
+      'Z Twojego radia i z powrotem. SNR: jak każdy węzeł usłyszał pakiet.';
+
+  @override
+  String get discoverTitle => 'Wykryj węzły w pobliżu';
+
+  @override
+  String get discoverSubtitle => 'Węzły, które słyszą Twoje radio bezpośrednio';
+
+  @override
+  String get discoverHint =>
+      'Twoje radio pyta w eterze; węzły w zasięgu (zero hop) odpowiadają w ciągu 30 sekund. Dalsze węzły nie odpowiadają.';
+
+  @override
+  String get discoverStart => 'Wykryj';
+
+  @override
+  String get discoverTypeAll => 'Wszystkie';
+
+  @override
+  String get discoverNone => 'Żaden węzeł nie odpowiedział.';
+
+  @override
+  String discoverFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Odpowiedziało $count węzłów',
+      few: 'Odpowiedziały $count węzły',
+      one: 'Odpowiedział 1 węzeł',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoverSnr(Object there, Object back) {
+    return 'nas słyszy: $there · my słyszymy: $back';
+  }
+
+  @override
+  String discoverRssi(Object rssi) {
+    return 'RSSI $rssi dBm';
+  }
+
+  @override
+  String get discoverNotContact => 'Nie ma w kontaktach';
+
+  @override
+  String get discoverKeyPrefix => 'Wysłał tylko początek klucza';
+
+  @override
+  String get discoverMapNone => 'Żaden z nich nie ma znanej pozycji.';
+
+  @override
+  String discoverOnMap(Object shown, Object total) {
+    return '$shown z $total na mapie';
+  }
 }

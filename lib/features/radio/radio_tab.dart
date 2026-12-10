@@ -6,6 +6,7 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../webui/open_web_ui.dart';
+import 'discover_page.dart';
 import 'op_runner.dart';
 import 'probe_pages.dart';
 import 'radio_page.dart';
@@ -65,6 +66,13 @@ class RadioTab extends ConsumerWidget {
             subtitle: Text(l10n.traceSubtitle),
             enabled: owner,
             onTap: () => push(TracePage(serverId: serverId)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.radar),
+            title: Text(l10n.discoverTitle),
+            subtitle: Text(l10n.discoverSubtitle),
+            enabled: owner,
+            onTap: () => push(DiscoverPage(serverId: serverId)),
           ),
           const Divider(),
           if (server != null)

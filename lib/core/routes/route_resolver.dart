@@ -131,8 +131,8 @@ class RoutePoint {
 }
 
 /// One route: its hops and the points that can be drawn.
-class Route {
-  const Route({required this.hops, required this.points});
+class MeshRoute {
+  const MeshRoute({required this.hops, required this.points});
   final List<HopMatch> hops;
   final List<RoutePoint> points;
 
@@ -143,7 +143,7 @@ class Route {
 /// The route of [tokens] from [origin] (when known) to [end] (our radio,
 /// when its position is known). [snrs]: per hop, how it heard the packet
 /// (trace); [endSnr]: how [end] heard it.
-Route buildRoute(
+MeshRoute buildRoute(
   HopResolver resolver,
   List<String> tokens, {
   GeoPoint? origin,
@@ -174,7 +174,7 @@ Route buildRoute(
   if (end != null) {
     points.add(RoutePoint(at: end, kind: RoutePointKind.own, gapBefore: gap && points.isNotEmpty, snr: endSnr));
   }
-  return Route(hops: hops, points: points);
+  return MeshRoute(hops: hops, points: points);
 }
 
 /// A line between two points of one or more routes.
@@ -198,7 +198,7 @@ class RouteSegment {
 /// differs (paDrawPaths: an alternative shows where it diverges instead of
 /// hiding under the primary route). A line passed again within one route
 /// keeps the SNR of each pass.
-List<RouteSegment> routeLines(List<Route> routes, {int primary = 0}) {
+List<RouteSegment> routeLines(List<MeshRoute> routes, {int primary = 0}) {
   final order = [
     if (primary >= 0 && primary < routes.length) primary,
     for (var i = 0; i < routes.length; i++)

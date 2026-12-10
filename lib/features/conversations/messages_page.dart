@@ -18,6 +18,7 @@ import '../search/search_page.dart';
 import '../notifications/notification_ui.dart';
 import 'chat_bubble.dart';
 import 'chat_colors.dart';
+import '../map/route_map_page.dart';
 import 'chat_format.dart';
 import 'conversation_title.dart';
 import 'message_actions.dart';
@@ -422,6 +423,11 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
         ),
       );
 
+  /// The copies of a channel message on the map.
+  void _openRoute(ChatMessage m) => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => RouteMapPage(serverId: widget.serverId, message: m)),
+      );
+
   /// A #channel link: opens that channel, or offers to join it (owner).
   void _openChannel(String name) => openOrJoinHashtag(context, ref, widget.serverId, name);
 
@@ -673,6 +679,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                       ownName: ownName,
                       onTap: () => _messageActions(m, kind, name),
                       onDetails: () => _openDetails(m, kind, name),
+                      onRoute: kind == ConversationKind.channel ? () => _openRoute(m) : null,
                       onChannelLink: _openChannel,
                       onStopRetry: owner && kind == ConversationKind.direct
                           ? () => stopDmRetry(context, ref, widget.serverId, m)

@@ -2867,4 +2867,149 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notifyProfileUnknownRules =>
       'Has rules this app does not know: edit it in the web UI.';
+
+  @override
+  String get routeMapTitle => 'Route on the map';
+
+  @override
+  String get routeMapShow => 'Show on the map';
+
+  @override
+  String get routeMapOtherCopies => 'Other copies';
+
+  @override
+  String get routeMapAllRepeaters => 'All repeaters';
+
+  @override
+  String get routeMapNoRouted =>
+      'No copy came through a repeater: there is no route to draw.';
+
+  @override
+  String get routeMapNothingPlaced =>
+      'No hop of this copy has a known position.';
+
+  @override
+  String get routeMapOwnNoPosition =>
+      'Your radio has no position: the line ends at the last placed hop.';
+
+  @override
+  String get routeMapHint =>
+      'From the sender to your radio. Dashed: hops in between have no known position.';
+
+  @override
+  String get routeMapHintOwn =>
+      'From your radio and back to it. Dashed: hops in between have no known position.';
+
+  @override
+  String get routeMapSender => 'Sender';
+
+  @override
+  String routeMapCandidates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count candidates',
+      one: '1 candidate',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routeMapUnknownPosition => 'position unknown';
+
+  @override
+  String get routeMapUnknownNode => 'no known node';
+
+  @override
+  String routeMapUnplaced(Object names) {
+    return '$names: no position';
+  }
+
+  @override
+  String routeMapCandidateOf(Object n, Object token) {
+    return 'Candidate for hop $n ($token)';
+  }
+
+  @override
+  String routeMapUsePick(Object n) {
+    return 'Use it for hop $n';
+  }
+
+  @override
+  String get routeMapUndoPick => 'Undo this choice';
+
+  @override
+  String get routeMapResetPicks => 'Reset choices';
+
+  @override
+  String routeMapNotDrawn(Object count) {
+    return 'Not drawn: $count (straight from the sender, or damaged)';
+  }
+
+  @override
+  String get routeMapCopyRoute => 'Copy the route';
+
+  @override
+  String get routeMapLoading => 'Loading contacts…';
+
+  @override
+  String get traceMapTitle => 'Trace on the map';
+
+  @override
+  String get traceMapHint =>
+      'Out from your radio and back. SNR: how each node heard the packet.';
+
+  @override
+  String get discoverTitle => 'Discover nearby nodes';
+
+  @override
+  String get discoverSubtitle => 'Nodes that hear your radio directly';
+
+  @override
+  String get discoverHint =>
+      'Your radio asks on air; nodes in range (zero hop) answer within 30 seconds. Nodes further away do not answer.';
+
+  @override
+  String get discoverStart => 'Discover';
+
+  @override
+  String get discoverTypeAll => 'All';
+
+  @override
+  String get discoverNone => 'No node answered.';
+
+  @override
+  String discoverFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nodes answered',
+      one: '1 node answered',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoverSnr(Object there, Object back) {
+    return 'heard us: $there · we heard: $back';
+  }
+
+  @override
+  String discoverRssi(Object rssi) {
+    return 'RSSI $rssi dBm';
+  }
+
+  @override
+  String get discoverNotContact => 'Not in contacts';
+
+  @override
+  String get discoverKeyPrefix => 'Only the start of its key was sent';
+
+  @override
+  String get discoverMapNone => 'None of them has a known position.';
+
+  @override
+  String discoverOnMap(Object shown, Object total) {
+    return '$shown of $total on the map';
+  }
 }

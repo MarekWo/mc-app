@@ -5005,6 +5005,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Has rules this app does not know: edit it in the web UI.'**
   String get notifyProfileUnknownRules;
+
+  /// No description provided for @routeMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Route on the map'**
+  String get routeMapTitle;
+
+  /// No description provided for @routeMapShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the map'**
+  String get routeMapShow;
+
+  /// No description provided for @routeMapOtherCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'Other copies'**
+  String get routeMapOtherCopies;
+
+  /// No description provided for @routeMapAllRepeaters.
+  ///
+  /// In en, this message translates to:
+  /// **'All repeaters'**
+  String get routeMapAllRepeaters;
+
+  /// No description provided for @routeMapNoRouted.
+  ///
+  /// In en, this message translates to:
+  /// **'No copy came through a repeater: there is no route to draw.'**
+  String get routeMapNoRouted;
+
+  /// No description provided for @routeMapNothingPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'No hop of this copy has a known position.'**
+  String get routeMapNothingPlaced;
+
+  /// No description provided for @routeMapOwnNoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio has no position: the line ends at the last placed hop.'**
+  String get routeMapOwnNoPosition;
+
+  /// No description provided for @routeMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the sender to your radio. Dashed: hops in between have no known position.'**
+  String get routeMapHint;
+
+  /// No description provided for @routeMapHintOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'From your radio and back to it. Dashed: hops in between have no known position.'**
+  String get routeMapHintOwn;
+
+  /// No description provided for @routeMapSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender'**
+  String get routeMapSender;
+
+  /// No description provided for @routeMapCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 candidate} other{{count} candidates}}'**
+  String routeMapCandidates(int count);
+
+  /// No description provided for @routeMapUnknownPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'position unknown'**
+  String get routeMapUnknownPosition;
+
+  /// No description provided for @routeMapUnknownNode.
+  ///
+  /// In en, this message translates to:
+  /// **'no known node'**
+  String get routeMapUnknownNode;
+
+  /// No description provided for @routeMapUnplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: no position'**
+  String routeMapUnplaced(Object names);
+
+  /// No description provided for @routeMapCandidateOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Candidate for hop {n} ({token})'**
+  String routeMapCandidateOf(Object n, Object token);
+
+  /// No description provided for @routeMapUsePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it for hop {n}'**
+  String routeMapUsePick(Object n);
+
+  /// No description provided for @routeMapUndoPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo this choice'**
+  String get routeMapUndoPick;
+
+  /// No description provided for @routeMapResetPicks.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset choices'**
+  String get routeMapResetPicks;
+
+  /// No description provided for @routeMapNotDrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not drawn: {count} (straight from the sender, or damaged)'**
+  String routeMapNotDrawn(Object count);
+
+  /// No description provided for @routeMapCopyRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the route'**
+  String get routeMapCopyRoute;
+
+  /// No description provided for @routeMapLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading contacts…'**
+  String get routeMapLoading;
+
+  /// No description provided for @traceMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace on the map'**
+  String get traceMapTitle;
+
+  /// No description provided for @traceMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Out from your radio and back. SNR: how each node heard the packet.'**
+  String get traceMapHint;
+
+  /// No description provided for @discoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover nearby nodes'**
+  String get discoverTitle;
+
+  /// No description provided for @discoverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes that hear your radio directly'**
+  String get discoverSubtitle;
+
+  /// No description provided for @discoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio asks on air; nodes in range (zero hop) answer within 30 seconds. Nodes further away do not answer.'**
+  String get discoverHint;
+
+  /// No description provided for @discoverStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover'**
+  String get discoverStart;
+
+  /// No description provided for @discoverTypeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get discoverTypeAll;
+
+  /// No description provided for @discoverNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No node answered.'**
+  String get discoverNone;
+
+  /// No description provided for @discoverFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 node answered} other{{count} nodes answered}}'**
+  String discoverFound(int count);
+
+  /// No description provided for @discoverSnr.
+  ///
+  /// In en, this message translates to:
+  /// **'heard us: {there} · we heard: {back}'**
+  String discoverSnr(Object there, Object back);
+
+  /// No description provided for @discoverRssi.
+  ///
+  /// In en, this message translates to:
+  /// **'RSSI {rssi} dBm'**
+  String discoverRssi(Object rssi);
+
+  /// No description provided for @discoverNotContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in contacts'**
+  String get discoverNotContact;
+
+  /// No description provided for @discoverKeyPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the start of its key was sent'**
+  String get discoverKeyPrefix;
+
+  /// No description provided for @discoverMapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None of them has a known position.'**
+  String get discoverMapNone;
+
+  /// No description provided for @discoverOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total} on the map'**
+  String discoverOnMap(Object shown, Object total);
 }
 
 class _AppLocalizationsDelegate

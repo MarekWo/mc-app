@@ -1,0 +1,368 @@
+// A message's routes on the map (stage 4.9): every copy the radio heard,
+// from the sender through the repeaters to our radio. The web UI opens the
+// same view from a route in its path popup (Path Analyzer map, deep link).
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
+import '../../core/routes/route_resolver.dart';
+import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
+import '../conversations/chat_colors.dart';
+import '../conversations/chat_format.dart';
+import '../conversations/message_actions.dart' show chatTimeShort;
+import 'route_map.dart';
+
+/// One heard copy with its route.
+class RouteCopy {
+  const RouteCopy({required this.index, required this.view, this.route});
+
+  /// Index in the copies as the server lists them (the colour follows it).
+  final int index;
+  final EchoView view;
+
+  /// Null: not drawn (straight from the sender, or damaged).
+  final MeshRoute? route;
+}
+
+/// The copies of [message] with their routes. [own]: our radio's position.
+List<RouteCopy> routeCopies(
+  ChatMessage message,
+  List<EchoInfo> echoes,
+  HopResolver resolver, {
+  GeoPoint? own,
+  Map<String, String> picks = const {},
+}) {
+  final views = echoViews(message, echoes);
+  final origin = message.own ? own : resolver.senderByName(message.sender)?.let((c) => GeoPoint(c.lat!, c.lon!));
+  return [
+    for (final (i, v) in views.indexed)
+      RouteCopy(
+        index: i,
+        view: v,
+        route: v.damaged || v.hops == 0
+            ? null
+            : buildRoute(resolver, v.segments, origin: origin, end: own, picks: picks, endSnr: v.snr),
+      ),
+  ];
+}
+
+extension<T> on T {
+  R let<R>(R Function(T) f) => f(this);
+}
+
+class RouteMapPage extends ConsumerStatefulWidget {
+  const RouteMapPage({super.key, required this.serverId, required this.message, this.copy});
+  final String serverId;
+  final ChatMessage message;
+
+  /// The copy to show first (index in the server's list); null: the
+  /// decoded one when it came through repeaters, else the shortest.
+  final int? copy;
+
+  @override
+  ConsumerState<RouteMapPage> createState() => _RouteMapPageState();
+}
+
+class _RouteMapPageState extends ConsumerState<RouteMapPage> {
+  final _map = MapController();
+  late final TileProvider _tiles = osmTileProvider();
+  MessageDetails? _details;
+  Object? _error;
+  bool _refreshed = false;
+  int? _selected;
+  bool _others = true;
+  bool _allRepeaters = false;
+  final Map<String, String> _picks = {};
+  CameraFit? _start;
+  bool _started = false;
+
+  // The last computation and what it was made from.
+  List<Contact>? _forContacts;
+  HopResolver? _resolver;
+  List<RouteCopy> _copies = const [];
+  Object? _computedFor;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(() async {
+      final b = await ref.read(backendProvider(widget.serverId).future);
+      try {
+        await b.refreshContacts();
+      } catch (_) {
+        // offline: the stored contacts are used
+      }
+      if (mounted) setState(() => _refreshed = true);
+    }());
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final b = await ref.read(backendProvider(widget.serverId).future);
+      final d = await b.messageDetails(widget.message.id);
+      if (mounted) setState(() => _details = d);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _compute(List<Contact> contacts, GeoPoint? own) {
+    final d = _details!;
+    if (!identical(contacts, _forContacts)) {
+      _forContacts = contacts;
+      _resolver = HopResolver(contacts);
+    }
+    final key = (_resolver, own, Object.hashAll(_picks.entries.map((e) => '${e.key}=${e.value}')), d);
+    if (key == _computedFor) return;
+    _computedFor = key;
+    _copies = routeCopies(d.message, d.echoes, _resolver!, own: own, picks: _picks);
+  }
+
+  Iterable<GeoPoint> _pointsOf(Iterable<RouteCopy> copies) sync* {
+    for (final c in copies) {
+      for (final p in c.route?.points ?? const <RoutePoint>[]) {
+        yield p.at;
+      }
+    }
+  }
+
+  void _select(int index) {
+    setState(() => _selected = index);
+    final c = _copies.firstWhere((c) => c.index == index);
+    final fit = fitPoints(_pointsOf([c]));
+    if (fit != null) _map.fitCamera(fit);
+  }
+
+  void _pick(String token, String? publicKey) {
+    setState(() {
+      if (publicKey == null) {
+        _picks.remove(token);
+      } else {
+        _picks[token] = publicKey;
+      }
+    });
+  }
+
+  Future<void> _candidateSheet(int hop, HopMatch h, Contact c) async {
+    final l10n = AppLocalizations.of(context);
+    final use = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (s) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: Icon(nodeIcon(c.type)),
+            title: Text(c.name),
+            subtitle: Text(l10n.routeMapCandidateOf(hop + 1, h.token)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.check),
+            title: Text(l10n.routeMapUsePick(hop + 1)),
+            onTap: () => Navigator.pop(s, true),
+          ),
+        ]),
+      ),
+    );
+    if (use == true && mounted) _pick(h.token, c.publicKey);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final contactsState = ref.watch(contactsProvider(widget.serverId));
+    final contacts = contactsState.value ?? const <Contact>[];
+    final ownState = ref.watch(ownRadioProvider(widget.serverId));
+    final ownRadio = ownState.value;
+    final own = ownRadio != null && ownRadio.hasPosition ? GeoPoint(ownRadio.lat!, ownRadio.lon!) : null;
+    // Hops are not declared unknown before the contacts were read once.
+    final contactsReady = contactsState.hasError || (contactsState.hasValue && (contacts.isNotEmpty || _refreshed));
+    final ready = _details != null && contactsReady && !ownState.isLoading;
+    Widget body;
+    if (_error != null && _details == null) {
+      body = Center(
+        child: Padding(padding: const EdgeInsets.all(24), child: Text(l10n.detailsFailed(actionErrorText(l10n, _error!)))),
+      );
+    } else if (!ready) {
+      body = Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 12),
+          Text(l10n.routeMapLoading),
+        ]),
+      );
+    } else {
+      _compute(contacts, own);
+      final routed = [for (final c in _copies) if (c.route != null) c];
+      if (!_started) {
+        _started = true;
+        final hopsList = [for (final c in _copies) c.view.damaged ? null : c.view.hops];
+        final decoded = _copies.indexWhere((c) => c.view.delivered);
+        final wanted = widget.copy;
+        _selected = wanted != null && wanted < _copies.length && _copies[wanted].route != null
+            ? wanted
+            : defaultCopy(hopsList, decoded: decoded < 0 ? null : decoded);
+        _start = fitPoints(_pointsOf(_others ? routed : routed.where((c) => c.index == _selected)));
+      }
+      body = routed.isEmpty
+          ? Column(children: [
+              ListTile(leading: const Icon(Icons.info_outline), title: Text(l10n.routeMapNoRouted)),
+              Expanded(child: _copyList(context, l10n, routed)),
+            ])
+          : _mapAndList(context, l10n, contacts, own, ownRadio, routed);
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.routeMapTitle)),
+      body: body,
+    );
+  }
+
+  Widget _mapAndList(BuildContext context, AppLocalizations l10n, List<Contact> contacts, GeoPoint? own,
+      OwnRadio? ownRadio, List<RouteCopy> routed) {
+    final routes = [for (final c in routed) c.route!];
+    final primary = routed.indexWhere((c) => c.index == _selected);
+    final m = _details!.message;
+    final originName = m.own ? null : m.sender;
+    return Column(children: [
+      Expanded(
+        flex: 5,
+        child: FlutterMap(
+          mapController: _map,
+          options: MapOptions(
+            initialCenter: const LatLng(52.0, 19.0),
+            initialZoom: 6,
+            initialCameraFit: _start,
+            minZoom: 2,
+          ),
+          children: [
+            osmTileLayer(_tiles),
+            ...routeLayers(
+              context,
+              routes: routes,
+              primary: primary < 0 ? null : primary,
+              visible: _others ? {for (var i = 0; i < routes.length; i++) i} : const {},
+              colors: (i) => routeAltColor(routed[i].index),
+              nameOf: (c) => c.name,
+              own: own,
+              ownName: ownRadio?.name,
+              originName: originName,
+              base: _allRepeaters
+                  ? [for (final c in contacts) if (c.type == NodeType.repeater && c.hasPosition) c]
+                  : const [],
+              onCandidate: _candidateSheet,
+            ),
+            osmAttribution(),
+          ],
+        ),
+      ),
+      Expanded(flex: 4, child: _copyList(context, l10n, routed)),
+    ]);
+  }
+
+  Widget _copyList(BuildContext context, AppLocalizations l10n, List<RouteCopy> routed) {
+    final theme = Theme.of(context);
+    final colors = ChatColors.of(context);
+    final small = theme.textTheme.bodySmall?.copyWith(color: colors.meta);
+    final m = _details!.message;
+    final notDrawn = _copies.length - routed.length;
+    final ownPos = ref.read(ownRadioProvider(widget.serverId)).value?.hasPosition ?? false;
+    return ListView(padding: EdgeInsets.only(bottom: 8 + MediaQuery.paddingOf(context).bottom), children: [
+      if (routed.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text(m.own ? l10n.routeMapHintOwn : l10n.routeMapHint, style: small),
+        ),
+      if (routed.isNotEmpty && !ownPos)
+        Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 0), child: Text(l10n.routeMapOwnNoPosition, style: small)),
+      if (routed.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: Wrap(spacing: 8, children: [
+            if (routed.length > 1)
+              FilterChip(
+                label: Text(l10n.routeMapOtherCopies),
+                selected: _others,
+                onSelected: (v) => setState(() => _others = v),
+              ),
+            FilterChip(
+              label: Text(l10n.routeMapAllRepeaters),
+              selected: _allRepeaters,
+              onSelected: (v) => setState(() => _allRepeaters = v),
+            ),
+          ]),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Text('${l10n.detailsPaths} (${_copies.length})', style: theme.textTheme.titleSmall),
+      ),
+      for (final c in routed) ...[
+        _copyTile(context, l10n, c, small),
+        if (c.index == _selected) _legend(context, l10n, c, small),
+      ],
+      if (notDrawn > 0) ListTile(dense: true, title: Text(l10n.routeMapNotDrawn(notDrawn), style: small)),
+      if (_details!.hasMore) ListTile(dense: true, title: Text(l10n.detailsMore, style: small)),
+    ]);
+  }
+
+  Widget _copyTile(BuildContext context, AppLocalizations l10n, RouteCopy c, TextStyle? small) {
+    final colors = ChatColors.of(context);
+    final v = c.view;
+    final selected = c.index == _selected;
+    final ts = _details!.echoes[c.index].ts;
+    final detail = [
+      'SNR: ${v.snr == null ? '?' : '${v.snr!.toStringAsFixed(1)} dB'}',
+      l10n.hops(v.hops),
+      l10n.hashBytesShort(v.hashSize),
+      if (ts != null) chatTimeShort(context, ts),
+    ].join(' | ');
+    return ListTile(
+      dense: true,
+      selected: selected,
+      leading: Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: selected ? routeColor : routeAltColor(c.index),
+          shape: BoxShape.circle,
+        ),
+      ),
+      title: Text(v.segments.join(' → '), style: const TextStyle(fontFamily: 'monospace')),
+      subtitle: Text.rich(TextSpan(children: [
+        TextSpan(text: detail),
+        if (v.delivered) TextSpan(text: ' · ${l10n.routeDelivered}', style: TextStyle(color: colors.echo)),
+      ]), style: small),
+      trailing: IconButton(
+        icon: const Icon(Icons.copy, size: 18),
+        tooltip: l10n.routeMapCopyRoute,
+        onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: v.segments.join(',')));
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.routeCopied)));
+          }
+        },
+      ),
+      onTap: () => _select(c.index),
+    );
+  }
+
+  Widget _legend(BuildContext context, AppLocalizations l10n, RouteCopy c, TextStyle? small) => Padding(
+        padding: const EdgeInsets.fromLTRB(56, 0, 16, 8),
+        child: HopLegend(route: c.route!, picks: _picks, onPick: _pick, onReset: () => setState(() {
+          for (final h in c.route!.hops) {
+            _picks.remove(h.token);
+          }
+        })),
+      );
+}

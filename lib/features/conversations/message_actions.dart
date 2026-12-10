@@ -13,6 +13,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../map/map_page.dart';
+import '../map/route_map_page.dart';
 import 'chat_colors.dart';
 import 'chat_format.dart';
 import 'message_text.dart';
@@ -314,7 +315,7 @@ Future<void> openAnalyzer(BuildContext context, WidgetRef ref, String serverId, 
 }
 
 /// The message as the server has it now, with every copy heard and the
-/// path each came by (no map, no Path Analyzer: Marek, 2026-12-07).
+/// path each came by; a routed copy opens on the map (stage 4.9).
 class MessageDetailsPage extends ConsumerStatefulWidget {
   const MessageDetailsPage({
     super.key,
@@ -349,7 +350,16 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.detailsTitle)),
+      appBar: AppBar(title: Text(l10n.detailsTitle), actions: [
+        if (widget.initial.isChannel)
+          IconButton(
+            icon: const Icon(Icons.map_outlined),
+            tooltip: l10n.routeMapShow,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => RouteMapPage(serverId: widget.serverId, message: widget.initial),
+            )),
+          ),
+      ]),
       body: FutureBuilder<MessageDetails>(
         future: _future,
         builder: (context, snap) {
@@ -458,14 +468,25 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
           TextSpan(text: detail),
           if (v.delivered) TextSpan(text: ' · ${l10n.routeDelivered}', style: TextStyle(color: colors.echo)),
         ]), style: small),
+        // A routed copy opens on the map (the web UI's path popup opens the
+        // analyzer map); copying moved to the icon.
+        trailing: v.segments.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.copy, size: 18),
+                tooltip: l10n.routeMapCopyRoute,
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: v.segments.join(',')));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.routeCopied)));
+                  }
+                },
+              ),
         onTap: v.segments.isEmpty
             ? null
-            : () async {
-                await Clipboard.setData(ClipboardData(text: v.segments.join(',')));
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.routeCopied)));
-                }
-              },
+            : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => RouteMapPage(serverId: widget.serverId, message: m, copy: i),
+                )),
       ));
     }
     if (d.hasMore) out.add(ListTile(dense: true, title: Text(l10n.detailsMore, style: small)));

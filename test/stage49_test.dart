@@ -1,9 +1,39 @@
 // Stage 4.9: routes on the map (hop resolution as in the web UI Path
 // Analyzer), trace on the map, node discovery.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/routes/route_resolver.dart';
 import 'package:mc_app/features/conversations/chat_format.dart';
+import 'package:mc_app/features/map/route_map_page.dart';
+import 'package:mc_app/features/map/trace_map_page.dart';
+import 'package:mc_app/features/radio/discover_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'chat_widgets_test.dart' show FakeBackend, app;
+
+/// Serves a message with its copies, contacts with positions, and a radio
+/// with a position.
+class RouteBackend extends FakeBackend {
+  RouteBackend(this.details, List<Contact> list, {this.nodes = const []}) {
+    contacts.addAll(list);
+  }
+  final MessageDetails details;
+  final List<DiscoveredNode> nodes;
+  NodeType? askedType;
+  var discovered = 0;
+
+  @override
+  Future<OwnRadio?> ownRadio() async => const OwnRadio(name: 'Me Node', lat: 50.06, lon: 19.94);
+  @override
+  Future<MessageDetails> messageDetails(String messageId) async => details;
+  @override
+  Future<MeshOp<List<DiscoveredNode>>> discoverNodes({NodeType? type}) async {
+    askedType = type;
+    discovered++;
+    return MeshOp(id: 'op1', result: Future.value(nodes), cancellable: true, cancel: () async {});
+  }
+}
 
 String key(String prefix) => prefix.padRight(64, '0');
 
@@ -211,6 +241,101 @@ void main() {
           contactOfDiscovered([...contacts, c('b2aa000000000000ff', 'Twin')],
               const DiscoveredNode(key: 'b2aa000000000000', type: NodeType.repeater)),
           isNull);
+    });
+  });
+
+  group('screens', () {
+    setUp(() {
+      final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+      view.physicalSize = const Size(900, 2400);
+      view.devicePixelRatio = 1;
+    });
+    tearDown(() => TestWidgetsFlutterBinding.instance.platformDispatcher.views.first
+      ..resetPhysicalSize()
+      ..resetDevicePixelRatio());
+
+    const msg = ChatMessage(
+        id: 'cm:7', conversationId: 'c:1', text: 'hello', ts: 1, own: false, hops: 2, snr: 6.0, hashSize: 1, sender: 'Alice', echoes: 3);
+    final details = MessageDetails(message: msg, echoes: const [
+      EchoInfo(path: 'b2a1', snr: 6.0, hashSize: 1, ts: 1),
+      EchoInfo(path: 'c3', snr: 2.0, hashSize: 1, ts: 2),
+      EchoInfo(path: '', snr: 9.0, hashSize: 1, ts: 3),
+    ], hasMore: true);
+
+    testWidgets('route map: copies, the decoded one shown, candidates picked and undone', (t) async {
+      final b = RouteBackend(details, contacts);
+      await t.pumpWidget(app(RouteMapPage(serverId: 's', message: msg),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      expect(find.text('B2 → A1'), findsOneWidget);
+      expect(find.text('C3'), findsOneWidget);
+      expect(find.textContaining('decoded'), findsOneWidget);
+      expect(find.textContaining('Not drawn: 1'), findsOneWidget);
+      expect(find.text('The server lists the first 200 copies only.'), findsOneWidget);
+      // The decoded copy's legend: B2 placed, A1 two candidates.
+      expect(find.text('— Rep B2'), findsOneWidget);
+      expect(find.text('— 2 candidates:'), findsOneWidget);
+      await t.tap(find.widgetWithText(ActionChip, 'Rep A1 south'));
+      await t.pumpAndSettle();
+      expect(find.text('— Rep A1 south'), findsOneWidget);
+      expect(find.text('Reset choices'), findsOneWidget);
+      await t.tap(find.text('Reset choices'));
+      await t.pumpAndSettle();
+      expect(find.text('— 2 candidates:'), findsOneWidget);
+      // The other copy: C3 has no position.
+      await t.tap(find.text('C3'));
+      await t.pumpAndSettle();
+      expect(find.text('— Rep C3 nowhere: no position'), findsOneWidget);
+      expect(find.text('No hop of this copy has a known position.'), findsOneWidget);
+    });
+
+    testWidgets('route map: no copy through a repeater', (t) async {
+      final b = RouteBackend(
+          const MessageDetails(message: msg, echoes: [EchoInfo(path: '', snr: 9.0, hashSize: 1)]), contacts);
+      await t.pumpWidget(app(RouteMapPage(serverId: 's', message: msg),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      expect(find.textContaining('No copy came through a repeater'), findsOneWidget);
+    });
+
+    testWidgets('trace map: hops with their SNR and back here', (t) async {
+      final b = RouteBackend(details, contacts);
+      const result = TraceResult(hops: [
+        TraceHop(hash: 'b2', snr: 5.0),
+        TraceHop(hash: 'a1', snr: 2.25),
+        TraceHop(hash: 'b2', snr: 4.0),
+        TraceHop(snr: 7.5),
+      ]);
+      await t.pumpWidget(app(const TraceMapPage(serverId: 's', result: result),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      expect(find.text('— Rep B2'), findsNWidgets(2));
+      expect(find.text('— 2 candidates:'), findsOneWidget);
+      expect(find.text('5.00 dB'), findsOneWidget);
+      expect(find.text('Back at this radio: 7.50 dB'), findsOneWidget);
+    });
+
+    testWidgets('discovery: type asked, names from contacts, strongest first', (t) async {
+      final b = RouteBackend(details, contacts, nodes: [
+        const DiscoveredNode(key: 'f0f0f0f0f0f0f0f0', type: NodeType.chat, snr: 1.0, snrThere: 2.0),
+        DiscoveredNode(key: key('b2aa'), type: NodeType.repeater, snr: 8.0, snrThere: 6.5, rssi: -70),
+      ]);
+      await t.pumpWidget(app(const DiscoverPage(serverId: 's'),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(ChoiceChip, 'Repeater'));
+      await t.pump();
+      await t.tap(find.text('Discover'));
+      await t.pumpAndSettle();
+      expect(b.askedType, NodeType.repeater);
+      expect(find.text('2 nodes answered'), findsOneWidget);
+      final rep = t.getTopLeft(find.text('Rep B2'));
+      final other = t.getTopLeft(find.text('Not in contacts'));
+      expect(rep.dy, lessThan(other.dy));
+      expect(find.textContaining('Only the start of its key'), findsOneWidget);
+      await t.tap(find.text('Show on the map'));
+      await t.pumpAndSettle();
+      expect(find.text('1 of 2 on the map'), findsOneWidget);
     });
   });
 }

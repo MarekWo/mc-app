@@ -83,6 +83,7 @@ class MessageBubble extends ConsumerWidget {
     required this.kind,
     required this.onTap,
     this.onDetails,
+    this.onRoute,
     this.ownName,
     this.onChannelLink,
     this.onStopRetry,
@@ -96,8 +97,12 @@ class MessageBubble extends ConsumerWidget {
   final ConversationKind kind;
   final VoidCallback onTap;
 
-  /// A tap on the route part of the status line.
+  /// The message details (without [onRoute]: also a tap on the route).
   final VoidCallback? onDetails;
+
+  /// A tap on the route part of the status line or on the echo badge: the
+  /// routes on the map.
+  final VoidCallback? onRoute;
   final String? ownName;
   final void Function(String name)? onChannelLink;
 
@@ -143,8 +148,8 @@ class MessageBubble extends ConsumerWidget {
           );
 
     final footer = <Widget>[
-      if (!own) _StatusLine(m: m, channel: channel, onRouteTap: onDetails),
-      if (own && channel && (m.echoes ?? 0) > 0) _EchoBadge(serverId: serverId, m: m),
+      if (!own) _StatusLine(m: m, channel: channel, onRouteTap: onRoute ?? onDetails),
+      if (own && channel && (m.echoes ?? 0) > 0) _EchoBadge(serverId: serverId, m: m, onTap: onRoute),
       if (own && !channel) _DeliveryLine(m: m),
       if (own && !channel && m.deliveryStatus == 'pending' && onStopRetry != null)
         Padding(
@@ -275,9 +280,10 @@ class _StatusLine extends StatelessWidget {
 
 /// "📡 2": how many repeaters were heard repeating an own channel message.
 class _EchoBadge extends ConsumerWidget {
-  const _EchoBadge({required this.serverId, required this.m});
+  const _EchoBadge({required this.serverId, required this.m, this.onTap});
   final String serverId;
   final ChatMessage m;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -287,7 +293,7 @@ class _EchoBadge extends ConsumerWidget {
     if (echoes == null) return const SizedBox.shrink();
     final reps = echoRepeaters(echoes, m.hashSize);
     if (reps.isEmpty) return const SizedBox.shrink();
-    return Padding(
+    final badge = Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Tooltip(
         message: l10n.echoRepeaters(reps.length, reps.join(', ')),
@@ -304,6 +310,7 @@ class _EchoBadge extends ConsumerWidget {
         ),
       ),
     );
+    return onTap == null ? badge : GestureDetector(onTap: onTap, child: badge);
   }
 }
 

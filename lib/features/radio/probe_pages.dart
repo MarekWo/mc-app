@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../map/trace_map_page.dart';
 import 'hop_picker.dart';
 import 'op_runner.dart';
 import 'radio_providers.dart';
@@ -224,7 +225,13 @@ class _TracePageState extends ConsumerState<TracePage> {
             final b = await ref.read(backendProvider(widget.serverId).future);
             return b.trace(_sent.join(','));
           },
-          resultBuilder: (context, r) => TraceResultView(result: r, contacts: contacts),
+          resultBuilder: (context, r) => TraceResultView(
+            result: r,
+            contacts: contacts,
+            onMap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => TraceMapPage(serverId: widget.serverId, result: r),
+            )),
+          ),
         ),
       ]),
     );
@@ -232,9 +239,12 @@ class _TracePageState extends ConsumerState<TracePage> {
 }
 
 class TraceResultView extends StatelessWidget {
-  const TraceResultView({super.key, required this.result, required this.contacts});
+  const TraceResultView({super.key, required this.result, required this.contacts, this.onMap});
   final TraceResult result;
   final List<Contact> contacts;
+
+  /// Shows the result on the map.
+  final VoidCallback? onMap;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +261,15 @@ class TraceResultView extends StatelessWidget {
           title: Text(h.hash == null ? l10n.traceBackHere : _nodeName(l10n, h.hash!)),
           subtitle: h.hash == null ? null : Text(h.hash!, style: const TextStyle(fontFamily: 'monospace')),
           trailing: Text(snrText(h.snr), style: TextStyle(color: snrColor(theme, h.snr))),
+        ),
+      if (onMap != null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.map_outlined),
+            label: Text(l10n.routeMapShow),
+            onPressed: onMap,
+          ),
         ),
     ]);
   }
