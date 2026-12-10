@@ -2884,7 +2884,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get routeMapShow => 'Pokaż na mapie';
 
   @override
-  String get routeMapOtherCopies => 'Pozostałe kopie';
+  String get routeMapOtherCopies => 'Wszystkie ścieżki';
+
+  @override
+  String routeMapPaths(Object count) {
+    return 'Ścieżki wiadomości ($count)';
+  }
 
   @override
   String get routeMapAllRepeaters => 'Wszystkie repeatery';

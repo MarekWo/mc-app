@@ -229,10 +229,13 @@ List<RouteSegment> routeLines(List<MeshRoute> routes, {int primary = 0}) {
   return out;
 }
 
-/// The copy to show first: the one with the fewest hops (ties: the first
-/// heard; paShortestEchoIdx). [hops] per copy, null for a damaged one.
-/// Null: no copy came through a repeater.
-int? defaultCopy(List<int?> hops) {
+/// The copy to show first: the decoded one ([decoded]) when it came through
+/// repeaters (Marek, 2026-12-10: the main route), else the one with the
+/// fewest hops (ties: the first heard; paShortestEchoIdx, the web UI's
+/// choice). [hops] per copy, null for a damaged one. Null: no copy came
+/// through a repeater.
+int? defaultCopy(List<int?> hops, {int? decoded}) {
+  if (decoded != null && decoded >= 0 && decoded < hops.length && (hops[decoded] ?? 0) > 0) return decoded;
   int? best;
   for (var i = 0; i < hops.length; i++) {
     final h = hops[i];

@@ -94,6 +94,7 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
 
   /// recent or name.
   Future<void> setChatSort(String sort) => _update((c) => c.copyWith(chatSort: sort));
+  Future<void> setRouteMapAllPaths(bool on) => _update((c) => c.copyWith(routeMapAllPaths: on));
 
   /// The offer of the old app's addresses is done (used up or dismissed).
   Future<void> finishWrapperImport() async {

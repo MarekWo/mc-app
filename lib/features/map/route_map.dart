@@ -65,7 +65,7 @@ CameraFit? fitPoints(Iterable<GeoPoint> points, {double maxZoom = 15}) {
   if (pts.length == 1) pts.add(pts.first);
   return CameraFit.coordinates(
     coordinates: pts,
-    padding: const EdgeInsets.fromLTRB(28, 36, 140, 28),
+    padding: const EdgeInsets.fromLTRB(28, 36, 140, 56), // the attribution bar at the bottom
     maxZoom: maxZoom,
     minZoom: 3,
   );

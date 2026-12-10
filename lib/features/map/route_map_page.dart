@@ -53,6 +53,9 @@ List<RouteCopy> routeCopies(
   ];
 }
 
+/// At most three hops, else the first and the last: `A1 → … → D4`.
+String compactRoute(List<String> hops) => hops.length <= 3 ? hops.join(' → ') : '${hops.first} → … → ${hops.last}';
+
 extension<T> on T {
   R let<R>(R Function(T) f) => f(this);
 }
@@ -80,7 +83,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   Object? _error;
   bool _refreshed = false;
   int? _selected;
-  bool _others = true;
+  late bool _others = ref.read(configProvider).value?.routeMapAllPaths ?? true;
   bool _allRepeaters = false;
   final Map<String, String> _picks = {};
   CameraFit? _start;
@@ -213,10 +216,11 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       if (!_started) {
         _started = true;
         final hopsList = [for (final c in _copies) c.view.damaged ? null : c.view.hops];
+        final decoded = _copies.indexWhere((c) => c.view.delivered);
         final wanted = widget.copy;
         _selected = wanted != null && wanted < _copies.length && _copies[wanted].route != null
             ? wanted
-            : defaultCopy(hopsList);
+            : defaultCopy(hopsList, decoded: decoded < 0 ? null : decoded);
         // The shown copy fills the map (the others may run past its edges).
         _start = fitPoints(_pointsOf(routed.where((c) => c.index == _selected)));
       }
@@ -294,24 +298,35 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       if (routed.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-          child: Wrap(spacing: 8, children: [
+          // Compact, so both fit in one row on a phone.
+          child: Wrap(spacing: 6, children: [
             if (routed.length > 1)
               FilterChip(
                 label: Text(l10n.routeMapOtherCopies),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                 selected: _others,
-                onSelected: (v) => setState(() => _others = v),
+                onSelected: (v) {
+                  setState(() => _others = v);
+                  unawaited(ref.read(configProvider.notifier).setRouteMapAllPaths(v));
+                },
               ),
             FilterChip(
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 2),
               label: Text(l10n.routeMapAllRepeaters),
               selected: _allRepeaters,
               onSelected: (v) => setState(() => _allRepeaters = v),
             ),
           ]),
         ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: Text('${l10n.detailsPaths} (${_copies.length})', style: theme.textTheme.titleSmall),
-      ),
+      if (_copies.length > 1)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text(l10n.routeMapPaths(_copies.length), style: theme.textTheme.titleSmall),
+        ),
       for (final c in routed) ...[
         _copyTile(context, l10n, c, small),
         if (c.index == _selected) _legend(context, l10n, c, small),
@@ -343,7 +358,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
           shape: BoxShape.circle,
         ),
       ),
-      title: Text(v.segments.join(' → '), style: const TextStyle(fontFamily: 'monospace')),
+      // One line: the hops are in the legend when it is open.
+      title: Text(compactRoute(v.segments),
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'monospace')),
       subtitle: Text.rich(TextSpan(children: [
         TextSpan(text: detail),
         if (v.delivered) TextSpan(text: ' · ${l10n.routeDelivered}', style: TextStyle(color: colors.echo)),

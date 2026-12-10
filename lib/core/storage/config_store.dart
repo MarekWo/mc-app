@@ -16,6 +16,7 @@ class AppConfig {
     this.theme = 'system',
     this.chatSort = 'recent',
     this.imagePreviews = true,
+    this.routeMapAllPaths = true,
   });
 
   final List<ServerConfig> servers;
@@ -42,6 +43,10 @@ class AppConfig {
   /// host, which then sees the phone's IP address. On by default (web UI).
   final bool imagePreviews;
 
+  /// The route map draws every path of a message, not only the shown one
+  /// (the last choice is kept).
+  final bool routeMapAllPaths;
+
   AppConfig copyWith({
     List<ServerConfig>? servers,
     bool? notificationsEnabled,
@@ -50,6 +55,7 @@ class AppConfig {
     String? theme,
     String? chatSort,
     bool? imagePreviews,
+    bool? routeMapAllPaths,
   }) =>
       AppConfig(
         servers: servers ?? this.servers,
@@ -59,6 +65,7 @@ class AppConfig {
         theme: theme ?? this.theme,
         chatSort: chatSort ?? this.chatSort,
         imagePreviews: imagePreviews ?? this.imagePreviews,
+        routeMapAllPaths: routeMapAllPaths ?? this.routeMapAllPaths,
       );
 
   ServerConfig? server(String id) {
@@ -77,6 +84,7 @@ class AppConfig {
         'theme': theme,
         'chatSort': chatSort,
         'imagePreviews': imagePreviews,
+        'routeMapAllPaths': routeMapAllPaths,
       };
 
   factory AppConfig.fromJson(Map<String, Object?> j) => AppConfig(
@@ -91,6 +99,7 @@ class AppConfig {
         chatSort: j['chatSort'] == 'name' ? 'name' : 'recent',
         // Missing (configs before 4.8a): on.
         imagePreviews: j['imagePreviews'] != false,
+        routeMapAllPaths: j['routeMapAllPaths'] != false,
       );
 }
 

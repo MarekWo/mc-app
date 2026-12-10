@@ -2875,7 +2875,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeMapShow => 'Show on the map';
 
   @override
-  String get routeMapOtherCopies => 'Other copies';
+  String get routeMapOtherCopies => 'All paths';
+
+  @override
+  String routeMapPaths(Object count) {
+    return 'Message paths ($count)';
+  }
 
   @override
   String get routeMapAllRepeaters => 'All repeaters';

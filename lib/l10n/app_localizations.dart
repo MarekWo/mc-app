@@ -5021,8 +5021,14 @@ abstract class AppLocalizations {
   /// No description provided for @routeMapOtherCopies.
   ///
   /// In en, this message translates to:
-  /// **'Other copies'**
+  /// **'All paths'**
   String get routeMapOtherCopies;
+
+  /// No description provided for @routeMapPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Message paths ({count})'**
+  String routeMapPaths(Object count);
 
   /// No description provided for @routeMapAllRepeaters.
   ///
