@@ -73,11 +73,17 @@ class _WebUiPageState extends State<WebUiPage> {
 
   /// The sign-on gave no code (shown until the next try).
   String? _signOnError;
-  int _authTries = 0;
+  /// Proxy challenges answered per view: the stored login goes once per
+  /// view, a refused one is asked from the user.
+  final _mainAuth = _AuthTries();
   late final String _host = Uri.parse(widget.baseUrl).host;
 
   late final SignOnFlow _flow = SignOnFlow(enabled: widget.signOn != null, next: _next);
   bool _goingBack = false;
+
+  /// Where the logout left the view, the one page before the screen in its
+  /// history: Back reaching it leaves the screen.
+  String? _beforeLanding;
   bool _closing = false;
   bool _started = false;
   String? _theme;
@@ -107,12 +113,10 @@ class _WebUiPageState extends State<WebUiPage> {
               });
             }
           },
-          onHttpAuthRequest: _onAuth,
+          onHttpAuthRequest: (req) => _onAuth(req, _mainAuth),
           onNavigationRequest: (r) {
             // Frames inside a page load as they are; only the page itself leaves.
             if (!r.isMainFrame) return NavigationDecision.navigate;
-            // A new page, not a back step.
-            _goingBack = false;
             final uri = Uri.tryParse(r.url);
             if (uri == null) return NavigationDecision.prevent;
             // The server's own pages stay here; anything else (links in
@@ -192,7 +196,7 @@ class _WebUiPageState extends State<WebUiPage> {
       return;
     }
     // A refresh started another run meanwhile: this code is not used.
-    if (!mounted || !_flow.codeArrived(gen)) return;
+    if (!mounted || !_flow.codeArrived(gen, signinPath: code.signinPath)) return;
     await _web.loadRequest(
       _url(code.signinPath),
       method: LoadRequestMethod.post,
@@ -215,8 +219,9 @@ class _WebUiPageState extends State<WebUiPage> {
 
   void _onPageStarted(String url) {
     if (!mounted) return;
+    _flow.pageStarted(url);
     setState(() => _error = null);
-    if (_goingBack && !_flow.covered && isSignOnPage(url)) {
+    if (_goingBack && !_flow.covered && (isSignOnPage(url) || url == _beforeLanding)) {
       // Back past the first page into the sign-on's steps: leave instead.
       _goingBack = false;
       _close();
@@ -225,16 +230,61 @@ class _WebUiPageState extends State<WebUiPage> {
 
   void _onPageFinished(String url) {
     if (!mounted) return;
+    if (_goingBack && !_flow.covered && (isSignOnPage(url) || url == _beforeLanding)) {
+      _goingBack = false;
+      _close();
+      return;
+    }
     _goingBack = false;
+    if (_flow.phase == SignOnPhase.logout) {
+      _beforeLanding = url;
+      _run(_flow.logoutFinished(_flow.generation));
+      return;
+    }
     final was = _flow.phase;
     final step = _flow.pageFinished(url);
+    if (step == SignOnStep.none && !_flow.covered && widget.signOn != null &&
+        Uri.tryParse(url)?.path == _flow.nextPath) {
+      // The screen loaded itself again (a page that reloads after its own
+      // login): Back from here still leaves.
+      unawaited(_markLanding());
+    }
     // The code was spent or ran out (a slow proxy login): once more.
     if (step == SignOnStep.signIn && was == SignOnPhase.signin) _log.i('signon_retry');
     if (step == SignOnStep.done) {
       _log.i('signon_done', {'signed': SignOnFlow.signedIn(url)});
       setState(() {});
+      unawaited(_markLanding());
     }
     _run(step);
+  }
+
+  /// The screen's place in the view's history (Navigation API), read when
+  /// it landed; null where the WebView lacks the API.
+  int? _landingIndex;
+
+  Future<int?> _historyIndex() async {
+    try {
+      final r = await _web.runJavaScriptReturningResult(
+        'window.navigation && navigation.currentEntry ? navigation.currentEntry.index : -1',
+      );
+      final i = r is num ? r.toInt() : int.tryParse(r.toString());
+      return i == null || i < 0 ? null : i;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _markLanding() async {
+    _landingIndex = await _historyIndex();
+  }
+
+  /// Back from here would leave the screen for the sign-on's pages before it.
+  Future<bool> _onLanding() async {
+    final landing = _landingIndex;
+    if (landing == null) return false;
+    final now = await _historyIndex();
+    return now != null && now <= landing;
   }
 
   /// The page's `McApp.postMessage`. Only `closed` is acted on: a `/?open=`
@@ -272,14 +322,14 @@ class _WebUiPageState extends State<WebUiPage> {
     }
   }
 
-  Future<void> _onAuth(HttpAuthRequest req) async {
+  Future<void> _onAuth(HttpAuthRequest req, _AuthTries tries) async {
     final same = req.host.toLowerCase() == _host.toLowerCase();
-    if (same && _authTries == 0 && (widget.proxyUser ?? '').isNotEmpty) {
-      _authTries++;
+    if (same && tries.n == 0 && (widget.proxyUser ?? '').isNotEmpty) {
+      tries.n++;
       req.onProceed(WebViewCredential(user: widget.proxyUser!, password: widget.proxyPassword ?? ''));
       return;
     }
-    _authTries++;
+    tries.n++;
     if (!mounted) return req.onCancel();
     final cred = await _askLogin(req.host);
     if (cred == null) {
@@ -335,11 +385,13 @@ class _WebUiPageState extends State<WebUiPage> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        if (!covered && await _web.canGoBack()) {
+        if (!covered && widget.signOn != null && await _onLanding()) {
+          _close();
+        } else if (!covered && await _web.canGoBack()) {
           _goingBack = true;
           await _web.goBack();
         } else if (context.mounted) {
-          Navigator.of(context).pop();
+          _close();
         }
       },
       child: Scaffold(
@@ -407,4 +459,8 @@ class _WebUiPageState extends State<WebUiPage> {
       ),
     );
   }
+}
+
+class _AuthTries {
+  int n = 0;
 }

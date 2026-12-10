@@ -313,7 +313,9 @@ void main() {
       final f = SignOnFlow(enabled: true, next: '/logs');
       expect(f.start(), SignOnStep.postLogout);
       expect(f.covered, isTrue);
-      expect(f.pageFinished('$base/login'), SignOnStep.signIn);
+      // A page of the visible view from before is not the logout.
+      expect(f.pageFinished('$base/logs'), SignOnStep.none);
+      expect(f.logoutFinished(f.generation), SignOnStep.signIn);
       expect(f.phase, SignOnPhase.signin);
       expect(f.codeArrived(f.generation), isTrue);
       expect(f.pageFinished('$base/logs'), SignOnStep.done);
@@ -322,9 +324,10 @@ void main() {
       expect(f.pageFinished('$base/console'), SignOnStep.none);
     });
 
-    test('the logout page finishing twice does not count as the landing', () {
+    test('the logout finishing twice signs on once; a stray page is not the landing', () {
       final f = SignOnFlow(enabled: true, next: '/logs')..start();
-      expect(f.pageFinished('$base/login'), SignOnStep.signIn);
+      expect(f.logoutFinished(f.generation), SignOnStep.signIn);
+      expect(f.logoutFinished(f.generation), SignOnStep.none);
       expect(f.pageFinished('$base/login'), SignOnStep.none);
       expect(f.codeArrived(f.generation), isTrue);
       expect(f.pageFinished('$base/logs'), SignOnStep.done);
@@ -332,19 +335,22 @@ void main() {
 
     test('a spent or expired code (back on the login) tries once more, then shows it', () {
       final f = SignOnFlow(enabled: true, next: '/logs')..start();
-      f.pageFinished('$base/login');
+      f.logoutFinished(f.generation);
       f.codeArrived(f.generation);
+      f.pageStarted('$base/auth/app-signin');
       expect(f.pageFinished('$base/login?next=%2Flogs'), SignOnStep.signIn);
       f.codeArrived(f.generation);
+      f.pageStarted('$base/auth/app-signin');
       expect(f.pageFinished('$base/login?next=%2Flogs'), SignOnStep.done);
       expect(f.covered, isFalse);
     });
 
     test('a code of an older run (a refresh meanwhile) is not posted', () {
       final f = SignOnFlow(enabled: true, next: '/')..start();
-      f.pageFinished('$base/login');
       final old = f.generation;
+      f.logoutFinished(old);
       f.start();
+      expect(f.logoutFinished(old), SignOnStep.none);
       expect(f.codeArrived(old), isFalse);
       expect(f.codeFailed(old), isFalse);
       expect(f.covered, isTrue);
@@ -352,7 +358,7 @@ void main() {
 
     test('no code: the plain screen, uncovered', () {
       final f = SignOnFlow(enabled: true, next: '/')..start();
-      f.pageFinished('$base/login');
+      f.logoutFinished(f.generation);
       expect(f.codeFailed(f.generation), isTrue);
       expect(f.covered, isFalse);
     });
@@ -368,6 +374,39 @@ void main() {
       final f = SignOnFlow(enabled: true, next: '/')..start();
       f.loadFailed();
       expect(f.covered, isFalse);
+    });
+  });
+
+  group('sign-on events as Android reports them', () {
+    const base = 'https://mc.example.org';
+
+    test('late login events, the sign-in URL, then the screen (seen on the phone)', () {
+      final f = SignOnFlow(enabled: true, next: '/repeaters/manage?pubkey=ab&tool=settings')..start();
+      expect(f.logoutFinished(f.generation), SignOnStep.signIn);
+      expect(f.codeArrived(f.generation), isTrue);
+      // The logout's login page again, after the POST went out.
+      f.pageStarted('$base/login');
+      expect(f.pageFinished('$base/login'), SignOnStep.none);
+      // The POST itself, then where it led.
+      expect(f.pageFinished('$base/auth/app-signin'), SignOnStep.none);
+      expect(f.covered, isTrue);
+      expect(f.pageFinished('$base/repeaters/manage?pubkey=ab&tool=settings'), SignOnStep.done);
+    });
+
+    test('a bad code: after the sign-in the login page with next means try again', () {
+      final f = SignOnFlow(enabled: true, next: '/logs')..start();
+      f.logoutFinished(f.generation);
+      f.codeArrived(f.generation);
+      f.pageStarted('$base/auth/app-signin');
+      expect(f.pageFinished('$base/login?next=%2Flogs'), SignOnStep.signIn);
+    });
+
+    test('the demo: the target path counts even without a sign-in event', () {
+      final f = SignOnFlow(enabled: true, next: '/path-analyzer?days=1')..start();
+      f.logoutFinished(f.generation);
+      f.codeArrived(f.generation);
+      expect(f.pageFinished('$base/'), SignOnStep.none);
+      expect(f.pageFinished('$base/path-analyzer?days=1'), SignOnStep.done);
     });
   });
 }

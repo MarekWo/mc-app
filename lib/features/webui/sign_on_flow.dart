@@ -41,6 +41,17 @@ class SignOnFlow {
   int _tries = 0;
   bool _posted = false;
 
+  /// The sign-in page's path of the posted code.
+  String _signinPath = '/auth/app-signin';
+
+  /// An event of the sign-in request itself was seen: what finishes after
+  /// it is where the POST led. Android repeats events of the page before
+  /// (the logout's login page) even after the POST went out.
+  bool _viaSignin = false;
+
+  /// The screen's path (where a good code leads).
+  String get nextPath => Uri.tryParse(next)?.path ?? next;
+
   /// The current run; a code fetched for an older one is not posted.
   int get generation => _gen;
 
@@ -60,10 +71,17 @@ class SignOnFlow {
   }
 
   /// The code for run [gen] is here: post it (true) or drop it (false).
-  bool codeArrived(int gen) {
+  bool codeArrived(int gen, {String signinPath = '/auth/app-signin'}) {
     if (gen != _gen || phase != SignOnPhase.signin) return false;
     _posted = true;
+    _viaSignin = false;
+    _signinPath = signinPath;
     return true;
+  }
+
+  /// A main-frame page of the visible view started loading.
+  void pageStarted(String url) {
+    if (phase == SignOnPhase.signin && _posted && Uri.tryParse(url)?.path == _signinPath) _viaSignin = true;
   }
 
   /// No code for run [gen] (rate limit, network): the plain screen.
@@ -73,21 +91,36 @@ class SignOnFlow {
     return true;
   }
 
-  /// A main-frame page finished loading.
+  /// The logout's page (the login, or the demo's chat) finished loading
+  /// for run [gen]: get a code and sign in.
+  SignOnStep logoutFinished(int gen) {
+    if (gen != _gen || phase != SignOnPhase.logout) return SignOnStep.none;
+    phase = SignOnPhase.signin;
+    _posted = false;
+    _tries++;
+    return SignOnStep.signIn;
+  }
+
+  /// A main-frame page of the visible view finished loading.
   SignOnStep pageFinished(String url) {
     switch (phase) {
       case SignOnPhase.logout:
-        // Any older session of this view is gone (the page is the login).
-        phase = SignOnPhase.signin;
-        _posted = false;
-        _tries++;
-        return SignOnStep.signIn;
+        // The page calls [logoutFinished] for this one.
+        return SignOnStep.none;
       case SignOnPhase.signin:
         // Only what the sign-in POST led to counts (the logout's login page
-        // may finish twice).
+        // may finish again after the POST went out).
         if (!_posted) return SignOnStep.none;
+        final u = Uri.tryParse(url);
+        final path = u?.path ?? '';
+        if (path == _signinPath) {
+          // The sign-in request itself (reported before its redirect).
+          _viaSignin = true;
+          return SignOnStep.none;
+        }
+        if (!_viaSignin && path != nextPath) return SignOnStep.none;
         _posted = false;
-        if (Uri.tryParse(url)?.path == '/login' && next != '/login' && _tries < 2) {
+        if (path == '/login' && nextPath != '/login' && _tries < 2) {
           // The code was spent or ran out (a slow proxy login): once more.
           _tries++;
           return SignOnStep.signIn;
