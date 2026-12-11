@@ -127,6 +127,12 @@ void main() {
       expect(ids(const ChatFilter(favouritesOnly: true)), ['c:krk']);
       expect(ids(const ChatFilter(unreadOnly: true, kind: ConversationKind.channel)), ['c:pub']);
       expect(ids(const ChatFilter(kind: ConversationKind.channel), 'kra'), ['c:krk']);
+      // Direct chats: favourite through the contact (the server marks none).
+      bool fav(ConversationSummary c) => isFavouriteChat(c, {'aa'});
+      expect(shownChats(chats, '', 'recent', t, filter: const ChatFilter(favouritesOnly: true), favourite: fav)
+          .map((c) => c.id), ['c:krk', 'd:aa']);
+      expect(isFavouriteChat(chats[3], {'rr'}), isTrue);
+      expect(isFavouriteChat(chats[0], {'pub'}), isFalse);
       expect(const ChatFilter().active, isFalse);
       expect(const ChatFilter(unreadOnly: true).active, isTrue);
     });

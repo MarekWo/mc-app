@@ -17,10 +17,11 @@ class ChatFilter {
 
   bool get active => kind != null || unreadOnly || favouritesOnly;
 
-  bool matches(ConversationSummary c) {
+  /// [favourite]: whether a chat counts as a favourite (see [isFavouriteChat]).
+  bool matches(ConversationSummary c, {bool Function(ConversationSummary)? favourite}) {
     if (kind != null && c.kind != kind) return false;
     if (unreadOnly && c.unreadCount <= 0) return false;
-    if (favouritesOnly && !c.favorite) return false;
+    if (favouritesOnly && !(favourite ?? (x) => x.favorite)(c)) return false;
     return true;
   }
 
@@ -31,6 +32,13 @@ class ChatFilter {
         favouritesOnly: favouritesOnly ?? this.favouritesOnly,
       );
 }
+
+/// A favourite chat: a channel the server marks so, or a direct chat with a
+/// favourite contact or room server (the server marks neither; [favouriteKeys] are
+/// the favourite contacts' public keys, lower case).
+bool isFavouriteChat(ConversationSummary c, Set<String> favouriteKeys) =>
+    c.favorite ||
+    (c.kind != ConversationKind.channel && c.id.startsWith('d:') && favouriteKeys.contains(c.id.substring(2).toLowerCase()));
 
 /// The filter icon of the chats list, marked while a filter is on.
 class ChatFilterButton extends ConsumerWidget {

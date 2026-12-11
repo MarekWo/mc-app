@@ -29,12 +29,13 @@ List<ConversationSummary> shownChats(
   String sort,
   String Function(ConversationSummary) title, {
   ChatFilter filter = const ChatFilter(),
+  bool Function(ConversationSummary)? favourite,
 }) {
   String key(String s) => s.trim().toLowerCase().replaceFirst(RegExp(r'^#'), '');
   final q = key(query);
   final out = [
     for (final c in list)
-      if (filter.matches(c) && (q.isEmpty || key(title(c)).contains(q))) c,
+      if (filter.matches(c, favourite: favourite) && (q.isEmpty || key(title(c)).contains(q))) c,
   ];
   if (sort == 'name') {
     // Dart's sort is not stable: ties go by id so the order never jumps.
@@ -221,7 +222,12 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
   Widget _list(BuildContext context, List<ConversationSummary> all, String sort, bool owner) {
     final l10n = AppLocalizations.of(context);
     final query = _searching ? _search.text.trim() : '';
-    final list = shownChats(all, query, sort, (c) => conversationTitle(l10n, c), filter: _filter);
+    final favKeys = {
+      for (final c in ref.watch(contactsProvider(serverId)).value ?? const <Contact>[])
+        if (c.favourite) c.publicKey.toLowerCase(),
+    };
+    bool fav(ConversationSummary c) => isFavouriteChat(c, favKeys);
+    final list = shownChats(all, query, sort, (c) => conversationTitle(l10n, c), filter: _filter, favourite: fav);
     // Room for the "+" over the last row.
     final bottom = EdgeInsets.only(bottom: owner ? 88 : 0);
     if (query.isEmpty) {
@@ -236,7 +242,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
       return ListView.builder(
         padding: bottom,
         itemCount: list.length,
-        itemBuilder: (_, i) => _ConversationTile(serverId: serverId, c: list[i]),
+        itemBuilder: (_, i) => _ConversationTile(serverId: serverId, c: list[i], favourite: fav(list[i])),
       );
     }
     // Searching: the chats whose name matches, then the messages that do
@@ -249,7 +255,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
       child: ListView(controller: _scroll, padding: bottom, children: [
         if (list.isNotEmpty) ...[
           _SectionHeader(l10n.searchSectionChats),
-          for (final c in list) _ConversationTile(serverId: serverId, c: c),
+          for (final c in list) _ConversationTile(serverId: serverId, c: c, favourite: fav(c)),
         ],
         _SectionHeader(l10n.searchSectionMessages),
         ...searchResultTiles(context, serverId, _messages, {for (final c in all) c.id: c}),
@@ -423,10 +429,11 @@ const statusAmber = Color(0xFFE0A000);
 const statusRed = Color(0xFFD93A3A);
 
 class _ConversationTile extends ConsumerWidget {
-  const _ConversationTile({required this.serverId, required this.c});
+  const _ConversationTile({required this.serverId, required this.c, this.favourite = false});
 
   final String serverId;
   final ConversationSummary c;
+  final bool favourite;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -450,7 +457,7 @@ class _ConversationTile extends ConsumerWidget {
         Flexible(
           child: Text(conversationTitle(AppLocalizations.of(context), c), maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
-        if (c.favorite)
+        if (favourite)
           Padding(
             padding: const EdgeInsets.only(left: 4),
             child: Icon(Icons.star, size: 16, color: Colors.amber.shade600, semanticLabel: AppLocalizations.of(context).filterFavourites),
