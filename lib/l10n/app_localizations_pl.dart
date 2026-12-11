@@ -3185,4 +3185,7 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get channelFavouriteHint =>
       'Oznaczony gwiazdką na liście czatów; filtr może pokazać tylko ulubione.';
+
+  @override
+  String get chatSortNewest => 'Najnowsze';
 }

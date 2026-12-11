@@ -5521,6 +5521,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Marked with a star in the chats list; the filter can show favourites only.'**
   String get channelFavouriteHint;
+
+  /// No description provided for @chatSortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get chatSortNewest;
 }
 
 class _AppLocalizationsDelegate

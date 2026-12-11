@@ -237,7 +237,7 @@ void main() {
       await tester.tap(find.byTooltip(l10n.filterTitle));
       await tester.pumpAndSettle();
       expect(find.text('${l10n.chatFilterUnread} (2)'), findsOneWidget);
-      expect(find.text(l10n.chatSortRecent), findsOneWidget);
+      expect(find.text(l10n.chatSortNewest), findsOneWidget);
       await tester.tap(find.widgetWithText(ChoiceChip, l10n.chatFilterDirect));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(20, 20));

@@ -1603,5 +1603,6 @@
   "chatFilterChannels": "Channels",
   "chatFilterRooms": "Rooms",
   "channelFavourite": "Favourite",
-  "channelFavouriteHint": "Marked with a star in the chats list; the filter can show favourites only."
+  "channelFavouriteHint": "Marked with a star in the chats list; the filter can show favourites only.",
+  "chatSortNewest": "Newest"
 }

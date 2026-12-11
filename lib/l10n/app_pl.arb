@@ -903,5 +903,6 @@
   "chatFilterChannels": "Kanały",
   "chatFilterRooms": "Pokoje",
   "channelFavourite": "Ulubiony",
-  "channelFavouriteHint": "Oznaczony gwiazdką na liście czatów; filtr może pokazać tylko ulubione."
+  "channelFavouriteHint": "Oznaczony gwiazdką na liście czatów; filtr może pokazać tylko ulubione.",
+  "chatSortNewest": "Najnowsze"
 }

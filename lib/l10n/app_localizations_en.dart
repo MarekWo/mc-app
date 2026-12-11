@@ -3173,4 +3173,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get channelFavouriteHint =>
       'Marked with a star in the chats list; the filter can show favourites only.';
+
+  @override
+  String get chatSortNewest => 'Newest';
 }

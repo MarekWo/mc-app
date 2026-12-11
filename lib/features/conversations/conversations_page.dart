@@ -194,7 +194,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               ),
           ],
         ),
-        floatingActionButton: owner
+        floatingActionButton: owner && !_searching
             ? FloatingActionButton(
                 tooltip: l10n.channelAdd,
                 onPressed: () => showAddChannelSheet(context, ref, serverId),
@@ -368,6 +368,7 @@ class _StatusBar extends ConsumerWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     final radio = ref.watch(ownRadioProvider(serverId)).value?.name;
     final battery = shownBattery(ref.watch(chatsBatteryProvider(serverId)).value);
+    final width = MediaQuery.sizeOf(context).width;
     return Container(
       width: double.infinity,
       color: status.link == LinkState.live ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
@@ -385,24 +386,20 @@ class _StatusBar extends ConsumerWidget {
             padding: EdgeInsets.only(right: 8),
             child: SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
-        Flexible(
-          flex: 3,
-          child: Text(
-            err == null ? text : '$text · ${l10n.syncFailed(err)}',
-            style: small,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+        // The status keeps its full text (a sync error may wrap); the radio's
+        // name takes the rest, at the right edge.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: width * 0.6),
+          child: Text(err == null ? text : '$text · ${l10n.syncFailed(err)}', style: small),
         ),
-        const Spacer(),
-        if (radio != null && radio.isNotEmpty)
-          Flexible(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Text(radio, style: small, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
-            ),
-          ),
+        Expanded(
+          child: radio == null || radio.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Text(radio, style: small, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+                ),
+        ),
         if (battery != null) ...[
           const SizedBox(width: 8),
           Icon(_batteryIcon(battery), size: 14, color: _batteryColor(battery, small?.color)),

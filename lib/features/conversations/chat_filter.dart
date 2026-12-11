@@ -134,9 +134,10 @@ Future<void> showChatFilter(
               const SizedBox(height: 6),
               SegmentedButton<String>(
                 segments: [
-                  ButtonSegment(value: 'recent', label: Text(l10n.chatSortRecent)),
+                  ButtonSegment(value: 'recent', label: Text(l10n.chatSortNewest)),
                   ButtonSegment(value: 'name', label: Text(l10n.chatSortName)),
                 ],
+                showSelectedIcon: false,
                 selected: {sort},
                 onSelectionChanged: (v) => ref.read(configProvider.notifier).setChatSort(v.first),
               ),
