@@ -488,6 +488,10 @@ abstract interface class MeshBackend {
   /// message again. Returns their conversation ids.
   Future<List<String>> deleteNotifyProfile(String id);
 
+  /// Owner: marks a channel as a favourite (or not); the conversation list
+  /// follows after the sync.
+  Future<void> setChannelFavourite(String conversationId, bool on);
+
   /// Owner: how a channel notifies. The conversation list follows after the
   /// sync.
   Future<void> setChannelNotify(String conversationId, ChannelNotify notify);

@@ -964,6 +964,13 @@ class RemoteBackend implements MeshBackend {
       });
 
   @override
+  Future<void> setChannelFavourite(String conversationId, bool on) => _write(() async {
+        await _m.updateChannel(_channelOf(conversationId), v1.ChannelUpdate(favorite: on), _radio);
+        _log.i('channel_favourite', {'on': on});
+        await refresh();
+      });
+
+  @override
   Future<void> setChannelNotify(String conversationId, ChannelNotify notify) => _write(() async {
         // A mute clears the profile on the server; a profile unmutes; ''
         // clears the profile (null would be "unchanged").

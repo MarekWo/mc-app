@@ -3150,4 +3150,39 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterWebCliHint => 'Polecenia dla repeatera';
+
+  @override
+  String get searchChatsAndMessages => 'Szukaj czatów i wiadomości';
+
+  @override
+  String get searchSectionChats => 'Czaty';
+
+  @override
+  String get searchSectionMessages => 'Wiadomości we wszystkich czatach';
+
+  @override
+  String get searchInChatIntro =>
+      'Wpisz słowa, aby znaleźć wiadomości w tym czacie. Każde słowo musi być w wiadomości; ostatnie może być początkiem słowa. Wielkość liter i polskie znaki nie mają znaczenia.';
+
+  @override
+  String get chatFilterUnread => 'Nieprzeczytane';
+
+  @override
+  String get chatFilterKind => 'Rodzaj';
+
+  @override
+  String get chatFilterDirect => 'Prywatne';
+
+  @override
+  String get chatFilterChannels => 'Kanały';
+
+  @override
+  String get chatFilterRooms => 'Pokoje';
+
+  @override
+  String get channelFavourite => 'Ulubiony';
+
+  @override
+  String get channelFavouriteHint =>
+      'Oznaczony gwiazdką na liście czatów; filtr może pokazać tylko ulubione.';
 }

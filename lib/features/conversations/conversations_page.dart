@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,29 +9,32 @@ import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/battery_banner.dart';
 import '../notifications/notify_profiles_page.dart';
+import '../search/message_search.dart';
 import '../search/search_page.dart';
 import '../servers/devices_page.dart';
 import '../channels/channel_actions.dart';
 import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
 import '../webui/web_tools_page.dart';
+import 'chat_filter.dart';
 import 'conversation_title.dart';
 import 'messages_page.dart';
 
-/// The chats list as shown: [query] narrows it by the shown name (any
-/// case, a leading # not needed); [sort] `name` orders it A-Z (a leading #
+/// The chats list as shown: [filter] and [query] narrow it, the query by the
+/// shown name (any case, a leading # not needed); [sort] `name` orders it A-Z (a leading #
 /// ignored), else it keeps the newest-first order of [list].
 List<ConversationSummary> shownChats(
   List<ConversationSummary> list,
   String query,
   String sort,
-  String Function(ConversationSummary) title,
-) {
+  String Function(ConversationSummary) title, {
+  ChatFilter filter = const ChatFilter(),
+}) {
   String key(String s) => s.trim().toLowerCase().replaceFirst(RegExp(r'^#'), '');
   final q = key(query);
   final out = [
     for (final c in list)
-      if (q.isEmpty || key(title(c)).contains(q)) c,
+      if (filter.matches(c) && (q.isEmpty || key(title(c)).contains(q))) c,
   ];
   if (sort == 'name') {
     // Dart's sort is not stable: ties go by id so the order never jumps.
@@ -55,16 +60,45 @@ class ConversationsPage extends ConsumerStatefulWidget {
 class _ConversationsPageState extends ConsumerState<ConversationsPage> {
   bool _searching = false;
   final _search = TextEditingController();
+  final _scroll = ScrollController();
+  ChatFilter _filter = const ChatFilter();
+
+  /// The same words in every chat's messages, while searching.
+  late final _messages = MessageSearch(backend: () => ref.read(backendProvider(serverId).future));
 
   String get serverId => widget.serverId;
 
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
+  void initState() {
+    super.initState();
+    _messages.addListener(_messagesChanged);
+  }
+
+  @override
   void dispose() {
+    _messages.dispose();
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
+
+  void _messagesChanged() {
+    setState(() {});
+    // A short page with more behind it: fill the screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients && _scroll.position.extentAfter < 300) _messages.more();
+    });
+  }
+
+  void _toggleSearch() => setState(() {
+        _searching = !_searching;
+        if (!_searching) {
+          _search.clear();
+          _messages.type('', now: true);
+        }
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -76,143 +110,223 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final status = ref.watch(statusProvider(serverId)).value;
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
-    return Scaffold(
-      appBar: AppBar(
-        title: _searching
-            ? TextField(
-                controller: _search,
-                autofocus: true,
-                decoration: InputDecoration(hintText: l10n.searchChats, border: InputBorder.none),
-                onChanged: (_) => setState(() {}),
-              )
-            : Text(server?.name ?? ''),
-        actions: [
-          IconButton(
-            tooltip: l10n.searchChats,
-            icon: Icon(_searching ? Icons.close : Icons.search),
-            onPressed: () => setState(() {
-              _searching = !_searching;
-              if (!_searching) _search.clear();
-            }),
-          ),
-          PopupMenuButton<String>(
-            tooltip: l10n.chatSort,
-            icon: const Icon(Icons.sort),
-            initialValue: sort,
-            onSelected: (v) => ref.read(configProvider.notifier).setChatSort(v),
-            itemBuilder: (_) => [
-              CheckedPopupMenuItem(value: 'recent', checked: sort == 'recent', child: Text(l10n.chatSortRecent)),
-              CheckedPopupMenuItem(value: 'name', checked: sort == 'name', child: Text(l10n.chatSortName)),
-            ],
-          ),
-          if (server != null)
-            PopupMenuButton<String>(
-              onSelected: (v) {
-                if (v == 'web') openWebTools(context, ref, serverId);
-                if (v == 'rename') renameServer(context, ref, server);
-                if (v == 'search') _push(MessageSearchPage(serverId: serverId));
-                if (v == 'profiles') _push(NotifyProfilesPage(serverId: serverId));
-                if (v == 'devices') _push(DevicesPage(serverId: serverId));
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'search',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.manage_search),
-                    title: Text(l10n.searchMessages),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'profiles',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.filter_alt_outlined),
-                    title: Text(l10n.notifyProfilesTitle),
-                  ),
-                ),
-                if (owner)
+    return PopScope(
+      // Back closes the search first.
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _searching) _toggleSearch();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: _searching
+              ? TextField(
+                  controller: _search,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(hintText: l10n.searchChatsAndMessages, border: InputBorder.none),
+                  onChanged: (q) {
+                    setState(() {});
+                    _messages.type(q);
+                  },
+                  onSubmitted: (q) => _messages.type(q, now: true),
+                )
+              : Text(server?.name ?? ''),
+          actions: [
+            IconButton(
+              tooltip: _searching ? l10n.close : l10n.searchChatsAndMessages,
+              icon: Icon(_searching ? Icons.close : Icons.search),
+              onPressed: _toggleSearch,
+            ),
+            ChatFilterButton(serverId: serverId, filter: _filter, onChanged: (f) => setState(() => _filter = f)),
+            if (server != null)
+              PopupMenuButton<String>(
+                onSelected: (v) {
+                  if (v == 'web') openWebTools(context, ref, serverId);
+                  if (v == 'rename') renameServer(context, ref, server);
+                  if (v == 'search') _push(MessageSearchPage(serverId: serverId));
+                  if (v == 'profiles') _push(NotifyProfilesPage(serverId: serverId));
+                  if (v == 'devices') _push(DevicesPage(serverId: serverId));
+                },
+                itemBuilder: (_) => [
                   PopupMenuItem(
-                    value: 'devices',
+                    value: 'search',
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.devices_outlined),
-                      title: Text(l10n.devicesTitle),
+                      leading: const Icon(Icons.manage_search),
+                      title: Text(l10n.searchMessages),
                     ),
                   ),
-                PopupMenuItem(
-                  value: 'rename',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.edit_outlined),
-                    title: Text(l10n.renameServer),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'web',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.public),
-                    title: Text(hybrid ? l10n.webToolsTitle : l10n.openWebUi),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
-      floatingActionButton: owner
-          ? FloatingActionButton(
-              tooltip: l10n.channelAdd,
-              onPressed: () => showAddChannelSheet(context, ref, serverId),
-              child: const Icon(Icons.add),
-            )
-          : null,
-      body: Column(children: [
-        if (status != null) _StatusBar(status: status, serverId: serverId),
-        const BatteryBanner(),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () async =>
-                (await ref.read(backendProvider(serverId).future)).refresh(),
-            child: convs.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => ListView(children: [ListTile(title: Text('$e'))]),
-              data: (all) {
-                final query = _searching ? _search.text.trim() : '';
-                final list = shownChats(all, query, sort, (c) => conversationTitle(l10n, c));
-                // While searching chats: the same words in the messages.
-                final inMessages = query.isEmpty
-                    ? null
-                    : ListTile(
-                        leading: const Icon(Icons.manage_search),
-                        title: Text(l10n.searchMessagesFor(query)),
-                        onTap: () => _push(MessageSearchPage(serverId: serverId, initialQuery: query)),
-                      );
-                if (list.isEmpty) {
-                  return ListView(children: [
-                    ?inMessages,
-                    Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(all.isEmpty ? l10n.noConversations : l10n.noChatMatches, textAlign: TextAlign.center),
+                  PopupMenuItem(
+                    value: 'profiles',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.filter_alt_outlined),
+                      title: Text(l10n.notifyProfilesTitle),
                     ),
-                  ]);
-                }
-                final head = inMessages == null ? 0 : 1;
-                return ListView.builder(
-                  // Room for the "+" over the last row.
-                  padding: EdgeInsets.only(bottom: owner ? 88 : 0),
-                  itemCount: list.length + head,
-                  itemBuilder: (_, i) =>
-                      i < head ? inMessages! : _ConversationTile(serverId: serverId, c: list[i - head]),
-                );
-              },
+                  ),
+                  if (owner)
+                    PopupMenuItem(
+                      value: 'devices',
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.devices_outlined),
+                        title: Text(l10n.devicesTitle),
+                      ),
+                    ),
+                  PopupMenuItem(
+                    value: 'rename',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.edit_outlined),
+                      title: Text(l10n.renameServer),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'web',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.public),
+                      title: Text(hybrid ? l10n.webToolsTitle : l10n.openWebUi),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        floatingActionButton: owner
+            ? FloatingActionButton(
+                tooltip: l10n.channelAdd,
+                onPressed: () => showAddChannelSheet(context, ref, serverId),
+                child: const Icon(Icons.add),
+              )
+            : null,
+        body: Column(children: [
+          if (status != null) _StatusBar(status: status, serverId: serverId),
+          const BatteryBanner(),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async => (await ref.read(backendProvider(serverId).future)).refresh(),
+              child: convs.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => ListView(children: [ListTile(title: Text('$e'))]),
+                data: (all) => _list(context, all, sort, owner),
+              ),
             ),
           ),
-        ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _list(BuildContext context, List<ConversationSummary> all, String sort, bool owner) {
+    final l10n = AppLocalizations.of(context);
+    final query = _searching ? _search.text.trim() : '';
+    final list = shownChats(all, query, sort, (c) => conversationTitle(l10n, c), filter: _filter);
+    // Room for the "+" over the last row.
+    final bottom = EdgeInsets.only(bottom: owner ? 88 : 0);
+    if (query.isEmpty) {
+      if (list.isEmpty) {
+        return ListView(children: [
+          Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(all.isEmpty ? l10n.noConversations : l10n.noChatMatches, textAlign: TextAlign.center),
+          ),
+        ]);
+      }
+      return ListView.builder(
+        padding: bottom,
+        itemCount: list.length,
+        itemBuilder: (_, i) => _ConversationTile(serverId: serverId, c: list[i]),
+      );
+    }
+    // Searching: the chats whose name matches, then the messages that do
+    // (every chat, whatever the filter).
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.extentAfter < 300) _messages.more();
+        return false;
+      },
+      child: ListView(controller: _scroll, padding: bottom, children: [
+        if (list.isNotEmpty) ...[
+          _SectionHeader(l10n.searchSectionChats),
+          for (final c in list) _ConversationTile(serverId: serverId, c: c),
+        ],
+        _SectionHeader(l10n.searchSectionMessages),
+        ...searchResultTiles(context, serverId, _messages, {for (final c in all) c.id: c}),
       ]),
     );
   }
 }
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(text, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+    );
+  }
+}
+
+/// How full a lithium battery is at [mv] millivolts, roughly (no load, room
+/// temperature): 4.20 V full, 3.30 V empty. Null without a usable reading.
+int? batteryPercent(num? mv) {
+  if (mv == null || mv < 2500 || mv > 6000) return null;
+  const curve = [
+    (4200, 100), (4150, 95), (4110, 90), (4080, 85), (4020, 80), (3980, 75), (3950, 70), (3910, 65),
+    (3870, 60), (3850, 55), (3840, 50), (3820, 45), (3800, 40), (3790, 35), (3770, 30), (3750, 25),
+    (3730, 20), (3710, 15), (3690, 10), (3610, 5), (3300, 0),
+  ];
+  if (mv >= curve.first.$1) return 100;
+  for (var i = 1; i < curve.length; i++) {
+    final (v1, p1) = curve[i];
+    if (mv >= v1) {
+      final (v0, p0) = curve[i - 1];
+      return (p1 + (p0 - p1) * (mv - v1) / (v0 - v1)).round();
+    }
+  }
+  return 0;
+}
+
+/// The battery as the chats list shows it: only below 90 % (a radio on
+/// mains power reads full), only from a reading of the last [maxAge].
+int? shownBattery(RadioStatsInfo? s, {DateTime? now, Duration maxAge = const Duration(hours: 2)}) {
+  final p = batteryPercent(s?.batteryMv);
+  if (p == null || p >= 90) return null;
+  final at = s?.readAt;
+  if (at != null) {
+    final t = DateTime.fromMillisecondsSinceEpoch(at * 1000);
+    if ((now ?? DateTime.now()).difference(t) > maxAge) return null;
+  }
+  return p;
+}
+
+/// The server's last read of the radio's counters (nothing is sent to the
+/// radio), read again every 5 minutes while the chats list is on screen.
+final chatsBatteryProvider = StreamProvider.autoDispose.family<RadioStatsInfo?, String>((ref, serverId) {
+  final out = StreamController<RadioStatsInfo?>();
+  Future<void> read() async {
+    try {
+      final b = await ref.read(backendProvider(serverId).future);
+      final s = await b.radioStats();
+      if (!out.isClosed) out.add(s);
+    } catch (_) {
+      if (!out.isClosed) out.add(null);
+    }
+  }
+
+  read();
+  final timer = Timer.periodic(const Duration(minutes: 5), (_) => read());
+  ref.onDispose(() {
+    timer.cancel();
+    out.close();
+  });
+  return out.stream;
+});
 
 class _StatusBar extends ConsumerWidget {
   const _StatusBar({required this.status, required this.serverId});
@@ -239,32 +353,74 @@ class _StatusBar extends ConsumerWidget {
         ],
       );
     }
-    final text = switch (status.link) {
-      LinkState.live => l10n.statusLive,
-      LinkState.connecting => l10n.statusConnecting,
-      _ => l10n.statusOffline,
+    final (text, dot) = switch (status.link) {
+      LinkState.live => (l10n.statusLive, statusGreen),
+      LinkState.connecting => (l10n.statusConnecting, statusAmber),
+      _ => (l10n.statusOffline, statusRed),
     };
     final err = status.lastSyncError;
+    final small = Theme.of(context).textTheme.bodySmall;
+    final radio = ref.watch(ownRadioProvider(serverId)).value?.name;
+    final battery = shownBattery(ref.watch(chatsBatteryProvider(serverId)).value);
     return Container(
       width: double.infinity,
       color: status.link == LinkState.live ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(children: [
+        Container(
+          key: const ValueKey('link-dot'),
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
         if (status.syncing)
           const Padding(
             padding: EdgeInsets.only(right: 8),
             child: SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
-        Expanded(
+        Flexible(
+          flex: 3,
           child: Text(
             err == null ? text : '$text · ${l10n.syncFailed(err)}',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: small,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
+        const Spacer(),
+        if (radio != null && radio.isNotEmpty)
+          Flexible(
+            flex: 4,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(radio, style: small, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+            ),
+          ),
+        if (battery != null) ...[
+          const SizedBox(width: 8),
+          Icon(_batteryIcon(battery), size: 14, color: _batteryColor(battery, small?.color)),
+          Text('$battery%', style: small?.copyWith(color: _batteryColor(battery, small.color))),
+        ],
       ]),
     );
   }
+
+  static IconData _batteryIcon(int p) => p < 15
+      ? Icons.battery_alert
+      : p < 30
+          ? Icons.battery_2_bar
+          : p < 60
+              ? Icons.battery_4_bar
+              : Icons.battery_6_bar;
+
+  static Color? _batteryColor(int p, Color? normal) => p < 15 ? statusRed : (p < 30 ? statusAmber : normal);
 }
+
+/// Link and battery colours, readable on light and dark bars.
+const statusGreen = Color(0xFF2E9D4F);
+const statusAmber = Color(0xFFE0A000);
+const statusRed = Color(0xFFD93A3A);
 
 class _ConversationTile extends ConsumerWidget {
   const _ConversationTile({required this.serverId, required this.c});
@@ -290,8 +446,16 @@ class _ConversationTile extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
       leading: Icon(icon, color: c.muted ? scheme.outline : null),
-      title: Text(conversationTitle(AppLocalizations.of(context), c),
-          maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Row(children: [
+        Flexible(
+          child: Text(conversationTitle(AppLocalizations.of(context), c), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        if (c.favorite)
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Icon(Icons.star, size: 16, color: Colors.amber.shade600, semanticLabel: AppLocalizations.of(context).filterFavourites),
+          ),
+      ]),
       subtitle: draft == null
           ? Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis)
           : Text.rich(

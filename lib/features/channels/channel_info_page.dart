@@ -77,6 +77,13 @@ class ChannelInfoPage extends ConsumerWidget {
               onTap: owner ? () => _pickRegion(context, ref, c) : null,
             ),
             ChannelNotifyTile(serverId: serverId, conversationId: conversationId),
+            SwitchListTile(
+              secondary: Icon(conv?.favorite == true ? Icons.star : Icons.star_border),
+              title: Text(l10n.channelFavourite),
+              subtitle: Text(l10n.channelFavouriteHint),
+              value: conv?.favorite ?? false,
+              onChanged: owner && conv != null ? (v) => _setFavourite(context, ref, v) : null,
+            ),
             if (c.slot != null && (ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false))
               ListTile(
                 leading: const Icon(Icons.history),
@@ -108,6 +115,12 @@ class ChannelInfoPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _setFavourite(BuildContext context, WidgetRef ref, bool on) async {
+    final backend = await ref.read(backendProvider(serverId).future);
+    if (!context.mounted) return;
+    await runAction(context, () => backend.setChannelFavourite(conversationId, on));
   }
 
   Future<void> _share(BuildContext context, WidgetRef ref, ChannelInfo c) async {

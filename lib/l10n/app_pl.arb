@@ -892,5 +892,16 @@
   "repeaterWebNeighbours": "Sąsiedzi",
   "repeaterWebNeighboursHint": "Węzły, które słyszy bezpośrednio",
   "repeaterWebCli": "Wiersz poleceń",
-  "repeaterWebCliHint": "Polecenia dla repeatera"
+  "repeaterWebCliHint": "Polecenia dla repeatera",
+  "searchChatsAndMessages": "Szukaj czatów i wiadomości",
+  "searchSectionChats": "Czaty",
+  "searchSectionMessages": "Wiadomości we wszystkich czatach",
+  "searchInChatIntro": "Wpisz słowa, aby znaleźć wiadomości w tym czacie. Każde słowo musi być w wiadomości; ostatnie może być początkiem słowa. Wielkość liter i polskie znaki nie mają znaczenia.",
+  "chatFilterUnread": "Nieprzeczytane",
+  "chatFilterKind": "Rodzaj",
+  "chatFilterDirect": "Prywatne",
+  "chatFilterChannels": "Kanały",
+  "chatFilterRooms": "Pokoje",
+  "channelFavourite": "Ulubiony",
+  "channelFavouriteHint": "Oznaczony gwiazdką na liście czatów; filtr może pokazać tylko ulubione."
 }

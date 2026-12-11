@@ -5455,6 +5455,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Commands to the repeater'**
   String get repeaterWebCliHint;
+
+  /// No description provided for @searchChatsAndMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats and messages'**
+  String get searchChatsAndMessages;
+
+  /// No description provided for @searchSectionChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get searchSectionChats;
+
+  /// No description provided for @searchSectionMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages in every chat'**
+  String get searchSectionMessages;
+
+  /// No description provided for @searchInChatIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Type words to find messages in this chat. Every word must be in the message; the last one may be the start of a word. Letter case and accents do not matter.'**
+  String get searchInChatIntro;
+
+  /// No description provided for @chatFilterUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get chatFilterUnread;
+
+  /// No description provided for @chatFilterKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get chatFilterKind;
+
+  /// No description provided for @chatFilterDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get chatFilterDirect;
+
+  /// No description provided for @chatFilterChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get chatFilterChannels;
+
+  /// No description provided for @chatFilterRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get chatFilterRooms;
+
+  /// No description provided for @channelFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get channelFavourite;
+
+  /// No description provided for @channelFavouriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked with a star in the chats list; the filter can show favourites only.'**
+  String get channelFavouriteHint;
 }
 
 class _AppLocalizationsDelegate

@@ -3138,4 +3138,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterWebCliHint => 'Commands to the repeater';
+
+  @override
+  String get searchChatsAndMessages => 'Search chats and messages';
+
+  @override
+  String get searchSectionChats => 'Chats';
+
+  @override
+  String get searchSectionMessages => 'Messages in every chat';
+
+  @override
+  String get searchInChatIntro =>
+      'Type words to find messages in this chat. Every word must be in the message; the last one may be the start of a word. Letter case and accents do not matter.';
+
+  @override
+  String get chatFilterUnread => 'Unread';
+
+  @override
+  String get chatFilterKind => 'Kind';
+
+  @override
+  String get chatFilterDirect => 'Direct';
+
+  @override
+  String get chatFilterChannels => 'Channels';
+
+  @override
+  String get chatFilterRooms => 'Rooms';
+
+  @override
+  String get channelFavourite => 'Favourite';
+
+  @override
+  String get channelFavouriteHint =>
+      'Marked with a star in the chats list; the filter can show favourites only.';
 }
