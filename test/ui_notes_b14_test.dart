@@ -16,6 +16,7 @@ import 'package:mc_app/features/conversations/conversations_page.dart';
 import 'package:mc_app/features/search/message_search.dart';
 import 'package:mc_app/features/search/search_page.dart';
 import 'package:mc_app/features/servers/wrapper_import.dart';
+import 'package:mc_app/features/sync/remote_backend.dart' show radioStatsOf;
 import 'package:mc_app/l10n/app_localizations.dart';
 import 'package:mc_app/l10n/app_localizations_en.dart';
 
@@ -104,12 +105,20 @@ void main() {
       expect(batteryPercent(3000), 0);
     });
 
+    test('battery_read_at is read from the stats', () {
+      final s = radioStatsOf({'read_at': 10, 'battery_mv': 3900, 'battery_read_at': 1700000000});
+      expect(s!.batteryReadAt, 1700000000);
+      expect(radioStatsOf({'battery_mv': 3900})!.batteryReadAt, isNull);
+    });
+
     test('shown only below 90 % and from a recent reading', () {
       final now = DateTime.now();
       final at = now.millisecondsSinceEpoch ~/ 1000;
-      expect(shownBattery(const RadioStatsInfo(batteryMv: 4150), now: now), isNull);
-      expect(shownBattery(RadioStatsInfo(batteryMv: 3840, readAt: at), now: now), 50);
-      expect(shownBattery(RadioStatsInfo(batteryMv: 3840, readAt: at - 3 * 3600), now: now), isNull);
+      expect(shownBattery(RadioStatsInfo(batteryMv: 4150, batteryReadAt: at), now: now), isNull);
+      expect(shownBattery(RadioStatsInfo(batteryMv: 3840, batteryReadAt: at), now: now), 50);
+      expect(shownBattery(RadioStatsInfo(batteryMv: 3840, batteryReadAt: at - 16 * 60), now: now), isNull);
+      // A server without battery_read_at (older than the beta.14 change): none.
+      expect(shownBattery(RadioStatsInfo(batteryMv: 3840, readAt: at), now: now), isNull);
       expect(shownBattery(const RadioStatsInfo(), now: now), isNull);
       expect(shownBattery(null, now: now), isNull);
     });
@@ -212,7 +221,7 @@ void main() {
     }
 
     testWidgets('status bar: green dot, radio name, battery below 90 % only', (tester) async {
-      final b = _Backend(stats: RadioStatsInfo(batteryMv: 3840, readAt: nowSecs()));
+      final b = _Backend(stats: RadioStatsInfo(batteryMv: 3840, batteryReadAt: nowSecs()));
       await pump(tester, b);
       expect(find.text(l10n.statusLive), findsOneWidget);
       final dot = tester.widget<Container>(find.byKey(const ValueKey('link-dot')));
@@ -224,7 +233,7 @@ void main() {
     });
 
     testWidgets('status bar: no battery on mains power; red dot offline', (tester) async {
-      final b = _Backend(stats: RadioStatsInfo(batteryMv: 4190, readAt: nowSecs()), link: LinkState.offline);
+      final b = _Backend(stats: RadioStatsInfo(batteryMv: 4190, batteryReadAt: nowSecs()), link: LinkState.offline);
       await pump(tester, b);
       expect(find.textContaining('%'), findsNothing);
       final dot = tester.widget<Container>(find.byKey(const ValueKey('link-dot')));

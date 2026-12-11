@@ -159,6 +159,7 @@ class RadioStatsInfo {
   const RadioStatsInfo({
     this.readAt,
     this.batteryMv,
+    this.batteryReadAt,
     this.uptimeSecs,
     this.queueLen,
     this.errors,
@@ -181,6 +182,10 @@ class RadioStatsInfo {
   /// Unix seconds of the read (server clock); null: none since the server started.
   final int? readAt;
   final num? batteryMv;
+
+  /// Unix seconds of the battery value (servers from the beta.14 change on;
+  /// older ones do not send it).
+  final int? batteryReadAt;
   final num? uptimeSecs;
   final num? queueLen;
   final num? errors;

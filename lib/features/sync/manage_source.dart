@@ -76,7 +76,9 @@ abstract interface class ManageSource {
   Future<void> cancelOperation(String id, String? radio);
 
   // stage 4.5
-  Future<RadioStats> radioStats();
+  /// GET /device/stats as sent (members newer than the pinned client too,
+  /// e.g. battery_read_at).
+  Future<Map<String, Object?>?> radioStats();
   Future<List<Region>> regions();
   Future<RegionResult> setDefaultRegion(int? id, String? radio);
   Future<List<Repeater>> repeaters();
@@ -317,7 +319,12 @@ class RemoteManageSource implements ManageSource {
       api.getOperationsApi().cancelOperation(opId: id, xMCRadio: radio);
 
   @override
-  Future<RadioStats> radioStats() async => (await api.getDeviceApi().getDeviceStats()).data!.stats;
+  Future<Map<String, Object?>?> radioStats() async {
+    final r = await api.dio.get<Object?>('/api/v1/device/stats');
+    final d = r.data;
+    final s = d is Map ? d['stats'] : null;
+    return s is Map ? s.cast<String, Object?>() : null;
+  }
 
   @override
   Future<List<Region>> regions() async => (await api.getRegionsApi().listRegions()).data!.regions;

@@ -1146,7 +1146,7 @@ class RemoteBackend implements MeshBackend {
           final op = await _m.startOperation('device.stats', const {}, _radio);
           return radioStatsOf(await followOperation(_m, op, readOnly: true));
         }
-        return radioStatsOf((await _m.radioStats()).toJson());
+        return radioStatsOf(await _m.radioStats());
       });
 
   @override
@@ -1561,6 +1561,7 @@ RadioStatsInfo? radioStatsOf(Object? res) {
   return RadioStatsInfo(
     readAt: n(res, 'read_at')?.toInt(),
     batteryMv: n(res, 'battery_mv'),
+    batteryReadAt: n(res, 'battery_read_at')?.toInt(),
     uptimeSecs: n(res, 'uptime_secs'),
     queueLen: n(res, 'queue_len'),
     errors: n(res, 'errors'),

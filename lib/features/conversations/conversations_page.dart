@@ -299,16 +299,15 @@ int? batteryPercent(num? mv) {
 }
 
 /// The battery as the chats list shows it: only below 90 % (a radio on
-/// mains power reads full), only from a reading of the last [maxAge].
-int? shownBattery(RadioStatsInfo? s, {DateTime? now, Duration maxAge = const Duration(hours: 2)}) {
+/// mains power reads full), only from a battery reading of the last
+/// [maxAge] (`battery_read_at`; a server without it shows none).
+int? shownBattery(RadioStatsInfo? s, {DateTime? now, Duration maxAge = const Duration(minutes: 15)}) {
+  final at = s?.batteryReadAt;
+  if (at == null) return null;
+  final t = DateTime.fromMillisecondsSinceEpoch(at * 1000);
+  if ((now ?? DateTime.now()).difference(t) > maxAge) return null;
   final p = batteryPercent(s?.batteryMv);
-  if (p == null || p >= 90) return null;
-  final at = s?.readAt;
-  if (at != null) {
-    final t = DateTime.fromMillisecondsSinceEpoch(at * 1000);
-    if ((now ?? DateTime.now()).difference(t) > maxAge) return null;
-  }
-  return p;
+  return p == null || p >= 90 ? null : p;
 }
 
 /// The server's last read of the radio's counters (nothing is sent to the
