@@ -95,7 +95,12 @@ class RemoteBackend implements MeshBackend {
     old?.close();
   }
 
-  void setLink(LinkState link) => _emit(_current.copyWith(link: link));
+  void setLink(LinkState link) {
+    // Back up after a drop (a server upgrade restarts it): read the
+    // features again, they may have changed.
+    if (link == LinkState.live && _current.link != LinkState.live) _features = null;
+    _emit(_current.copyWith(link: link));
+  }
 
   void _emit(BackendStatus s) {
     _current = s;
@@ -1089,6 +1094,7 @@ class RemoteBackend implements MeshBackend {
   @override
   Future<void> cancelPairingCode() => _write(() async => _m.cancelPairingCode());
 
+  /// Cleared when the link comes up again ([setLink]).
   Set<String>? _features;
 
   @override

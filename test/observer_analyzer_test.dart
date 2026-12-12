@@ -10,6 +10,10 @@ import 'package:mc_app/app.dart';
 import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/log.dart';
+import 'package:mc_app/core/storage/secret_store.dart';
+import 'package:mc_app/features/radio/radio_providers.dart';
+import 'package:mc_app/features/radio/radio_tab.dart';
+import 'package:mc_app/features/webui/web_tools_page.dart';
 import 'package:mc_app/features/radio/analyzers_page.dart';
 import 'package:mc_app/features/radio/observer_page.dart';
 import 'package:mc_app/features/sync/db/data_db.dart';
@@ -90,14 +94,24 @@ class FakeManage implements ManageSource {
         },
         'brokers': [_broker(1).toJson()],
         'presets': [
-          {'id': 'p1', 'label': 'Preset', 'url': null, 'host': 'mqtt.example', 'port': 8883, 'auth': 'token', 'requires_iata': true},
+          // As app/api/v1/dto.py sends it: every key, nulls included.
+          {
+            'id': 'p1',
+            'label': 'Preset',
+            'url': null,
+            'host': 'mqtt.example',
+            'port': 8883,
+            'auth': 'token',
+            'requires_iata': true,
+            'approval_contact': null,
+          },
         ],
       });
 
   static v1.ObserverBroker _broker(int id) => v1.ObserverBroker.fromJson({
         'id': id,
         'name': 'B$id',
-        'preset': '',
+        'preset': null,
         'token_auth': false,
         'host': 'h.example',
         'port': 1883,
@@ -379,6 +393,85 @@ void main() {
       expect(find.byType(FloatingActionButton), findsOneWidget);
       expect(find.byType(Switch), findsNWidgets(2));
       expect(find.text('Switched off\nhttps://y/{packetHash}'), findsOneWidget);
+    });
+  });
+
+  group('Radio tab gate', () {
+    Widget tab({required Set<String> features, required bool hybrid, DeviceRole role = DeviceRole.owner}) =>
+        ProviderScope(
+          overrides: [
+            appDirProvider.overrideWith((ref) async => Directory.systemTemp.createTempSync('mcapp_gate')),
+            secretStoreProvider.overrideWithValue(MemorySecretStore()),
+            roleProvider('s1').overrideWith((ref) async => role),
+            radioDetailsProvider('s1').overrideWith((ref) async => null),
+            radioStatsProvider('s1').overrideWith((ref) async => null),
+            serverFeaturesProvider('s1').overrideWith((ref) async => features),
+            webUiSupportProvider('s1')
+                .overrideWith((ref) async => hybrid ? const WebUiSupport(signOn: true, embed: true) : WebUiSupport.none),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: McApp.localizationsDelegates,
+            supportedLocales: const [Locale('en')],
+            home: const RadioTab(serverId: 's1'),
+          ),
+        );
+
+    ListTile tile(WidgetTester t, String title) => t.widget<ListTile>(find.widgetWithText(ListTile, title));
+
+    testWidgets('revision 10: both tiles, native pages', (t) async {
+      await t.pumpWidget(tab(features: {observerFeature, analyzersWriteFeature}, hybrid: true));
+      await t.pumpAndSettle();
+      expect(tile(t, 'Observer (MQTT)').enabled, isTrue);
+      await t.tap(find.text('Analyzers'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.byType(AnalyzersPage), findsOneWidget);
+    });
+
+    testWidgets('older server with the hybrid web UI: tiles stay (web UI path)', (t) async {
+      await t.pumpWidget(tab(features: const {}, hybrid: true));
+      await t.pumpAndSettle();
+      expect(find.text('Observer (MQTT)'), findsOneWidget);
+      expect(find.text('Analyzers'), findsOneWidget);
+    });
+
+    testWidgets('older server without it: no tiles', (t) async {
+      await t.pumpWidget(tab(features: const {}, hybrid: false));
+      await t.pumpAndSettle();
+      expect(find.text('Observer (MQTT)'), findsNothing);
+      expect(find.text('Analyzers'), findsNothing);
+    });
+
+    testWidgets('a viewer: observer greyed out, analyzers open', (t) async {
+      await t.pumpWidget(tab(features: {observerFeature, analyzersWriteFeature}, hybrid: true, role: DeviceRole.viewer));
+      await t.pumpAndSettle();
+      expect(tile(t, 'Observer (MQTT)').enabled, isFalse);
+      expect(tile(t, 'Analyzers').enabled, isTrue);
+    });
+
+    testWidgets('web tools drop the two web tiles on revision 10', (t) async {
+      Widget tools(Set<String> f) => ProviderScope(
+            overrides: [
+              roleProvider('s1').overrideWith((ref) async => DeviceRole.owner),
+              serverFeaturesProvider('s1').overrideWith((ref) async => f),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: McApp.localizationsDelegates,
+              supportedLocales: const [Locale('en')],
+              home: const WebToolsPage(serverId: 's1'),
+            ),
+          );
+      await t.pumpWidget(tools({observerFeature, analyzersWriteFeature}));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Updates'), 200);
+      expect(find.text('Observer and MQTT'), findsNothing);
+      expect(find.text('Analyzer links'), findsNothing);
+      // A fresh scope: an older server keeps them.
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(tools(const {}));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Updates'), 200);
+      expect(find.text('Observer and MQTT'), findsOneWidget);
     });
   });
 }

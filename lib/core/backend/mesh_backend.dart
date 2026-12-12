@@ -525,8 +525,9 @@ abstract interface class MeshBackend {
   /// cannot be reached (not remembered).
   Future<WebUiSupport> webUiSupport();
 
-  /// The server's feature flags (GET /server features). Read once per
-  /// backend (a server upgraded meanwhile is seen after a reconnect). Throws
+  /// The server's feature flags (GET /server features). Read once, and
+  /// again after the link to the server came back up (an upgrade restarts
+  /// the server). Throws
   /// [ActionFailed] when the server cannot be reached (not remembered).
   Future<Set<String>> serverFeatures();
 

@@ -292,6 +292,8 @@ final webUiSupportProvider = FutureProvider.family<WebUiSupport, String>((ref, s
 /// The server's feature flags (GET /server); empty while it cannot be
 /// reached (asked again later), so screens fall back to older paths.
 final serverFeaturesProvider = FutureProvider.family<Set<String>, String>((ref, serverId) async {
+  // Asked again when the link comes up (the backend then reads them anew).
+  ref.watch(statusProvider(serverId).select((s) => s.value?.link == LinkState.live));
   try {
     final backend = await ref.watch(backendProvider(serverId).future);
     return await backend.serverFeatures();

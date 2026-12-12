@@ -55,6 +55,7 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     try {
       final b = await ref.read(backendProvider(widget.serverId).future);
       final s = await b.observer();
@@ -86,8 +87,10 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(settingsErrorText(l10n, e))));
     } finally {
-      if (mounted) setState(() => _busy = false);
-      _reloadSoon();
+      if (mounted) {
+        setState(() => _busy = false);
+        _reloadSoon();
+      }
     }
   }
 
@@ -405,7 +408,12 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
   ObserverBrokerWrite _body() {
     final name = _name.text.trim();
     if (_preset.isNotEmpty) {
-      return ObserverBrokerWrite(preset: _preset, name: name.isEmpty ? null : name, isDisabled: !_enabled);
+      // Unchanged: not sent (the server may have dropped a preset it no longer lists).
+      return ObserverBrokerWrite(
+        preset: _was?.preset == _preset ? null : _preset,
+        name: name.isEmpty ? null : name,
+        isDisabled: !_enabled,
+      );
     }
     final typed = _password.text;
     return ObserverBrokerWrite(
@@ -499,6 +507,8 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
           decoration: InputDecoration(labelText: l10n.observerBrokerType, errorText: errors['preset']),
           items: [
             for (final p in widget.state.presets) DropdownMenuItem(value: p.id, child: Text(p.label, overflow: TextOverflow.ellipsis)),
+            // A preset this server no longer lists: still the broker's type.
+            if (_preset.isNotEmpty && _presetInfo == null) DropdownMenuItem(value: _preset, child: Text(_preset)),
             DropdownMenuItem(value: '', child: Text(l10n.observerBrokerCustom)),
           ],
           onChanged: _busy
@@ -562,7 +572,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
           ),
           onChanged: (_) => edited('name'),
         ),
-        if (preset == null) ...[
+        if (_preset.isEmpty) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               flex: 3,
