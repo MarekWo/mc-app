@@ -286,9 +286,10 @@ _responseData = rawData == null ? null : deserialize<MessageList, MessageList>(r
   }
 
   /// Packet analyzer links
-  /// Enabled ones only: an analyzer switched off in the web UI is not listed. Owners learn of changes from analyzer.* events; viewers read it again when needed.
+  /// Enabled ones only: an analyzer switched off in the web UI is not listed. Owners learn of changes from analyzer.* events; viewers read it again when needed. Writes (revision 10, feature analyzers.write): POST /analyzers, PATCH and DELETE /analyzers/{analyzer_id}, PUT and DELETE /analyzers/default.
   ///
   /// Parameters:
+  /// * [includeDisabled] - Revision 10, owners: the switched-off ones too (with is_disabled), for Settings > Analyzer. Ignored for viewers
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -299,6 +300,7 @@ _responseData = rawData == null ? null : deserialize<MessageList, MessageList>(r
   /// Returns a [Future] containing a [Response] with a [AnalyzerList] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyzerList>> listAnalyzers({ 
+    bool? includeDisabled,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -331,9 +333,14 @@ _responseData = rawData == null ? null : deserialize<MessageList, MessageList>(r
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (includeDisabled != null) r'include_disabled': includeDisabled,
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

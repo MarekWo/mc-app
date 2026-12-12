@@ -9,6 +9,8 @@ part of 'radio_stats.dart';
 abstract class _$RadioStatsCWProxy {
   RadioStats batteryMv(num? batteryMv);
 
+  RadioStats batteryReadAt(num? batteryReadAt);
+
   RadioStats database(DatabaseCounts database);
 
   RadioStats errors(num? errors);
@@ -33,6 +35,7 @@ abstract class _$RadioStatsCWProxy {
   /// ````
   RadioStats call({
     num? batteryMv,
+    num? batteryReadAt,
     DatabaseCounts database,
     num? errors,
     RadioStatsPackets? packets,
@@ -52,6 +55,10 @@ class _$RadioStatsCWProxyImpl implements _$RadioStatsCWProxy {
 
   @override
   RadioStats batteryMv(num? batteryMv) => this(batteryMv: batteryMv);
+
+  @override
+  RadioStats batteryReadAt(num? batteryReadAt) =>
+      this(batteryReadAt: batteryReadAt);
 
   @override
   RadioStats database(DatabaseCounts database) => this(database: database);
@@ -86,6 +93,7 @@ class _$RadioStatsCWProxyImpl implements _$RadioStatsCWProxy {
   /// ````
   RadioStats call({
     Object? batteryMv = const $CopyWithPlaceholder(),
+    Object? batteryReadAt = const $CopyWithPlaceholder(),
     Object? database = const $CopyWithPlaceholder(),
     Object? errors = const $CopyWithPlaceholder(),
     Object? packets = const $CopyWithPlaceholder(),
@@ -100,6 +108,10 @@ class _$RadioStatsCWProxyImpl implements _$RadioStatsCWProxy {
           ? _value.batteryMv
           // ignore: cast_nullable_to_non_nullable
           : batteryMv as num?,
+      batteryReadAt: batteryReadAt == const $CopyWithPlaceholder()
+          ? _value.batteryReadAt
+          // ignore: cast_nullable_to_non_nullable
+          : batteryReadAt as num?,
       database: database == const $CopyWithPlaceholder()
           ? _value.database
           // ignore: cast_nullable_to_non_nullable
@@ -154,6 +166,7 @@ RadioStats _$RadioStatsFromJson(Map<String, dynamic> json) => $checkedCreate(
       json,
       requiredKeys: const [
         'battery_mv',
+        'battery_read_at',
         'database',
         'errors',
         'packets',
@@ -166,6 +179,7 @@ RadioStats _$RadioStatsFromJson(Map<String, dynamic> json) => $checkedCreate(
     );
     final val = RadioStats(
       batteryMv: $checkedConvert('battery_mv', (v) => v as num?),
+      batteryReadAt: $checkedConvert('battery_read_at', (v) => v as num?),
       database: $checkedConvert(
         'database',
         (v) => DatabaseCounts.fromJson(v as Map<String, dynamic>),
@@ -197,6 +211,7 @@ RadioStats _$RadioStatsFromJson(Map<String, dynamic> json) => $checkedCreate(
   },
   fieldKeyMap: const {
     'batteryMv': 'battery_mv',
+    'batteryReadAt': 'battery_read_at',
     'queueLen': 'queue_len',
     'readAt': 'read_at',
     'uptimeSecs': 'uptime_secs',
@@ -206,6 +221,7 @@ RadioStats _$RadioStatsFromJson(Map<String, dynamic> json) => $checkedCreate(
 Map<String, dynamic> _$RadioStatsToJson(RadioStats instance) =>
     <String, dynamic>{
       'battery_mv': instance.batteryMv,
+      'battery_read_at': instance.batteryReadAt,
       'database': instance.database.toJson(),
       'errors': instance.errors,
       'packets': instance.packets?.toJson(),

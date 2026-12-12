@@ -24,6 +24,8 @@ class Analyzer {
 
     required  this.isDefault,
 
+     this.isDisabled,
+
     required  this.name,
 
     required  this.urlTemplate,
@@ -50,6 +52,19 @@ class Analyzer {
 
 
   final bool isDefault;
+
+
+
+      /// Revision 10. Always false but with include_disabled (owners)
+  @JsonKey(
+    
+    name: r'is_disabled',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final bool? isDisabled;
 
 
 
@@ -84,6 +99,7 @@ class Analyzer {
     bool operator ==(Object other) => identical(this, other) || other is Analyzer &&
       other.id == id &&
       other.isDefault == isDefault &&
+      other.isDisabled == isDisabled &&
       other.name == name &&
       other.urlTemplate == urlTemplate;
 
@@ -91,6 +107,7 @@ class Analyzer {
     int get hashCode =>
         id.hashCode +
         isDefault.hashCode +
+        isDisabled.hashCode +
         name.hashCode +
         urlTemplate.hashCode;
 

@@ -10,6 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **int** |  | 
 **isDefault** | **bool** |  | 
+**isDisabled** | **bool** | Revision 10. Always false but with include_disabled (owners) | [optional] 
 **name** | **String** |  | 
 **urlTemplate** | **String** | Replace {packetHash} with packet_hash | 
 

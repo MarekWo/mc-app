@@ -1,5 +1,9 @@
 import 'package:mc_api/src/model/analyzer.dart';
+import 'package:mc_api/src/model/analyzer_create.dart';
+import 'package:mc_api/src/model/analyzer_default.dart';
+import 'package:mc_api/src/model/analyzer_envelope.dart';
 import 'package:mc_api/src/model/analyzer_list.dart';
+import 'package:mc_api/src/model/analyzer_update.dart';
 import 'package:mc_api/src/model/auth_settings.dart';
 import 'package:mc_api/src/model/auth_settings_update.dart';
 import 'package:mc_api/src/model/block_name.dart';
@@ -75,6 +79,18 @@ import 'package:mc_api/src/model/notify_frame_profile.dart';
 import 'package:mc_api/src/model/notify_settings.dart';
 import 'package:mc_api/src/model/notify_settings_settings.dart';
 import 'package:mc_api/src/model/notify_settings_update.dart';
+import 'package:mc_api/src/model/observer.dart';
+import 'package:mc_api/src/model/observer_broker.dart';
+import 'package:mc_api/src/model/observer_broker_create.dart';
+import 'package:mc_api/src/model/observer_broker_envelope.dart';
+import 'package:mc_api/src/model/observer_broker_list.dart';
+import 'package:mc_api/src/model/observer_broker_update.dart';
+import 'package:mc_api/src/model/observer_live.dart';
+import 'package:mc_api/src/model/observer_preset.dart';
+import 'package:mc_api/src/model/observer_settings.dart';
+import 'package:mc_api/src/model/observer_settings_envelope.dart';
+import 'package:mc_api/src/model/observer_settings_update.dart';
+import 'package:mc_api/src/model/observer_status.dart';
 import 'package:mc_api/src/model/operation.dart';
 import 'package:mc_api/src/model/operation_envelope.dart';
 import 'package:mc_api/src/model/operation_list.dart';
@@ -196,8 +212,16 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return (value is double ? value : double.parse('$value')) as ReturnType;
         case 'Analyzer':
           return Analyzer.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'AnalyzerCreate':
+          return AnalyzerCreate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'AnalyzerDefault':
+          return AnalyzerDefault.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'AnalyzerEnvelope':
+          return AnalyzerEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'AnalyzerList':
           return AnalyzerList.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'AnalyzerUpdate':
+          return AnalyzerUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'AuthSettings':
           return AuthSettings.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'AuthSettingsUpdate':
@@ -348,6 +372,30 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return NotifySettingsSettings.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'NotifySettingsUpdate':
           return NotifySettingsUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'Observer':
+          return Observer.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverBroker':
+          return ObserverBroker.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverBrokerCreate':
+          return ObserverBrokerCreate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverBrokerEnvelope':
+          return ObserverBrokerEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverBrokerList':
+          return ObserverBrokerList.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverBrokerUpdate':
+          return ObserverBrokerUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverLive':
+          return ObserverLive.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverPreset':
+          return ObserverPreset.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverSettings':
+          return ObserverSettings.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverSettingsEnvelope':
+          return ObserverSettingsEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverSettingsUpdate':
+          return ObserverSettingsUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'ObserverStatus':
+          return ObserverStatus.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Operation':
           return Operation.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'OperationEnvelope':

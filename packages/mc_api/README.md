@@ -163,9 +163,19 @@ Class | Method | HTTP request | Description
 [*RoomsApi*](doc/RoomsApi.md) | [**updateRoom**](doc/RoomsApi.md#updateroom) | **PATCH** /api/v1/rooms/{public_key} | Saved password, auto-login, what viewers may do, mute
 [*ServerApi*](doc/ServerApi.md) | [**getOpenApi**](doc/ServerApi.md#getopenapi) | **GET** /api/v1/openapi.json | This document
 [*ServerApi*](doc/ServerApi.md) | [**getServer**](doc/ServerApi.md#getserver) | **GET** /api/v1/server | What this server is and supports
+[*SettingsApi*](doc/SettingsApi.md) | [**clearDefaultAnalyzer**](doc/SettingsApi.md#cleardefaultanalyzer) | **DELETE** /api/v1/analyzers/default | No default analyzer
+[*SettingsApi*](doc/SettingsApi.md) | [**createAnalyzer**](doc/SettingsApi.md#createanalyzer) | **POST** /api/v1/analyzers | Add a packet analyzer link
+[*SettingsApi*](doc/SettingsApi.md) | [**createObserverBroker**](doc/SettingsApi.md#createobserverbroker) | **POST** /api/v1/observer/brokers | Add an MQTT broker
+[*SettingsApi*](doc/SettingsApi.md) | [**deleteAnalyzer**](doc/SettingsApi.md#deleteanalyzer) | **DELETE** /api/v1/analyzers/{analyzer_id} | Remove an analyzer
+[*SettingsApi*](doc/SettingsApi.md) | [**deleteObserverBroker**](doc/SettingsApi.md#deleteobserverbroker) | **DELETE** /api/v1/observer/brokers/{broker_id} | Remove an MQTT broker
 [*SettingsApi*](doc/SettingsApi.md) | [**getChatSettings**](doc/SettingsApi.md#getchatsettings) | **GET** /api/v1/settings/chat | Chat settings (revision 7)
+[*SettingsApi*](doc/SettingsApi.md) | [**getObserver**](doc/SettingsApi.md#getobserver) | **GET** /api/v1/observer | The MQTT observer: settings, live status, brokers and presets
 [*SettingsApi*](doc/SettingsApi.md) | [**getSettings**](doc/SettingsApi.md#getsettings) | **GET** /api/v1/settings | Settings of this server
+[*SettingsApi*](doc/SettingsApi.md) | [**setDefaultAnalyzer**](doc/SettingsApi.md#setdefaultanalyzer) | **PUT** /api/v1/analyzers/default | Choose the default analyzer
+[*SettingsApi*](doc/SettingsApi.md) | [**updateAnalyzer**](doc/SettingsApi.md#updateanalyzer) | **PATCH** /api/v1/analyzers/{analyzer_id} | Rename, change the link or switch an analyzer on or off
 [*SettingsApi*](doc/SettingsApi.md) | [**updateChatSettings**](doc/SettingsApi.md#updatechatsettings) | **PATCH** /api/v1/settings/chat | Change the chat settings (revision 7)
+[*SettingsApi*](doc/SettingsApi.md) | [**updateObserverBroker**](doc/SettingsApi.md#updateobserverbroker) | **PATCH** /api/v1/observer/brokers/{broker_id} | Change an MQTT broker
+[*SettingsApi*](doc/SettingsApi.md) | [**updateObserverSettings**](doc/SettingsApi.md#updateobserversettings) | **PATCH** /api/v1/observer/settings | Change the observer settings
 [*SettingsApi*](doc/SettingsApi.md) | [**updateSettings**](doc/SettingsApi.md#updatesettings) | **PATCH** /api/v1/settings | Change settings of this server
 [*SyncApi*](doc/SyncApi.md) | [**getSync**](doc/SyncApi.md#getsync) | **GET** /api/v1/sync | Events after a cursor
 [*SyncApi*](doc/SyncApi.md) | [**openEventStream**](doc/SyncApi.md#openeventstream) | **GET** /api/v1/ws | Live events over a WebSocket
@@ -174,7 +184,11 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [Analyzer](doc/Analyzer.md)
+ - [AnalyzerCreate](doc/AnalyzerCreate.md)
+ - [AnalyzerDefault](doc/AnalyzerDefault.md)
+ - [AnalyzerEnvelope](doc/AnalyzerEnvelope.md)
  - [AnalyzerList](doc/AnalyzerList.md)
+ - [AnalyzerUpdate](doc/AnalyzerUpdate.md)
  - [AuthSettings](doc/AuthSettings.md)
  - [AuthSettingsUpdate](doc/AuthSettingsUpdate.md)
  - [BlockName](doc/BlockName.md)
@@ -250,6 +264,18 @@ Class | Method | HTTP request | Description
  - [NotifySettings](doc/NotifySettings.md)
  - [NotifySettingsSettings](doc/NotifySettingsSettings.md)
  - [NotifySettingsUpdate](doc/NotifySettingsUpdate.md)
+ - [Observer](doc/Observer.md)
+ - [ObserverBroker](doc/ObserverBroker.md)
+ - [ObserverBrokerCreate](doc/ObserverBrokerCreate.md)
+ - [ObserverBrokerEnvelope](doc/ObserverBrokerEnvelope.md)
+ - [ObserverBrokerList](doc/ObserverBrokerList.md)
+ - [ObserverBrokerUpdate](doc/ObserverBrokerUpdate.md)
+ - [ObserverLive](doc/ObserverLive.md)
+ - [ObserverPreset](doc/ObserverPreset.md)
+ - [ObserverSettings](doc/ObserverSettings.md)
+ - [ObserverSettingsEnvelope](doc/ObserverSettingsEnvelope.md)
+ - [ObserverSettingsUpdate](doc/ObserverSettingsUpdate.md)
+ - [ObserverStatus](doc/ObserverStatus.md)
  - [Operation](doc/Operation.md)
  - [OperationEnvelope](doc/OperationEnvelope.md)
  - [OperationList](doc/OperationList.md)

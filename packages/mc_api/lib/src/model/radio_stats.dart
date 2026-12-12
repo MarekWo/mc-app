@@ -26,6 +26,8 @@ class RadioStats {
 
     required  this.batteryMv,
 
+    required  this.batteryReadAt,
+
     required  this.database,
 
     required  this.errors,
@@ -43,6 +45,7 @@ class RadioStats {
     required  this.uptimeSecs,
   });
 
+      /// Millivolts. Read again in the background about every 5 minutes while the radio is connected
   @JsonKey(
     
     name: r'battery_mv',
@@ -52,6 +55,19 @@ class RadioStats {
 
 
   final num? batteryMv;
+
+
+
+      /// Revision 9. Unix seconds of battery_mv; null when battery_mv is null. Older than about 5 minutes: the radio is not connected (or did not answer)
+  @JsonKey(
+    
+    name: r'battery_read_at',
+    required: true,
+    includeIfNull: true,
+  )
+
+
+  final num? batteryReadAt;
 
 
 
@@ -117,7 +133,7 @@ class RadioStats {
 
 
 
-      /// Unix seconds of the last read; null: none of this radio since the server started. The rest but database is null then
+      /// Unix seconds of the last read of the counters; null: none of this radio since the server started. The counters are null then (the battery has its own time)
   @JsonKey(
     
     name: r'read_at',
@@ -159,6 +175,7 @@ class RadioStats {
     @override
     bool operator ==(Object other) => identical(this, other) || other is RadioStats &&
       other.batteryMv == batteryMv &&
+      other.batteryReadAt == batteryReadAt &&
       other.database == database &&
       other.errors == errors &&
       other.packets == packets &&
@@ -171,6 +188,7 @@ class RadioStats {
     @override
     int get hashCode =>
         (batteryMv == null ? 0 : batteryMv.hashCode) +
+        (batteryReadAt == null ? 0 : batteryReadAt.hashCode) +
         database.hashCode +
         (errors == null ? 0 : errors.hashCode) +
         (packets == null ? 0 : packets.hashCode) +

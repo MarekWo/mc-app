@@ -24,7 +24,11 @@ class ErrorError {
 
     required  this.code,
 
+     this.field,
+
     required  this.message,
+
+     this.reason,
 
      this.requiredRole,
 
@@ -57,6 +61,19 @@ class ErrorError {
 
 
 
+      /// Revision 10, on a 400 invalid_request or 409 conflict of the analyzer and observer writes: the body field at fault
+  @JsonKey(
+    
+    name: r'field',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final String? field;
+
+
+
       /// Human-readable, may change
   @JsonKey(
     
@@ -67,6 +84,19 @@ class ErrorError {
 
 
   final String message;
+
+
+
+      /// Revision 10, with field: why, stable snake_case (required, invalid_type, invalid, out_of_range, unknown, invalid_scheme, missing_placeholder, taken; more may come). Show your own text for the pair, message otherwise
+  @JsonKey(
+    
+    name: r'reason',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final String? reason;
 
 
 
@@ -103,7 +133,9 @@ class ErrorError {
     bool operator ==(Object other) => identical(this, other) || other is ErrorError &&
       other.channel == channel &&
       other.code == code &&
+      other.field == field &&
       other.message == message &&
+      other.reason == reason &&
       other.requiredRole == requiredRole &&
       other.stored == stored;
 
@@ -111,7 +143,9 @@ class ErrorError {
     int get hashCode =>
         channel.hashCode +
         code.hashCode +
+        field.hashCode +
         message.hashCode +
+        reason.hashCode +
         requiredRole.hashCode +
         stored.hashCode;
 

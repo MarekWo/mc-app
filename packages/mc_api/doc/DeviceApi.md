@@ -63,7 +63,7 @@ This endpoint does not need any parameter.
 
 Last known statistics of the radio
 
-Nothing is sent. The operation device.stats (owners) reads them anew.
+Nothing is sent on air. The battery is read in the background (a local command, about every 5 minutes while connected, battery_read_at); the operation device.stats (owners) reads everything anew.
 
 ### Example
 ```dart

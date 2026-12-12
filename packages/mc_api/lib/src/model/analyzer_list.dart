@@ -24,7 +24,7 @@ class AnalyzerList {
     required  this.analyzers,
   });
 
-      /// The enabled ones
+      /// The enabled ones, sorted by name (case ignored)
   @JsonKey(
     
     name: r'analyzers',

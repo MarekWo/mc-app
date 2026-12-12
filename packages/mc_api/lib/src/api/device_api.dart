@@ -102,7 +102,7 @@ _responseData = rawData == null ? null : deserialize<RadioEnvelope, RadioEnvelop
   }
 
   /// Last known statistics of the radio
-  /// Nothing is sent. The operation device.stats (owners) reads them anew.
+  /// Nothing is sent on air. The battery is read in the background (a local command, about every 5 minutes while connected, battery_read_at); the operation device.stats (owners) reads everything anew.
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation

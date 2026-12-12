@@ -103,6 +103,7 @@ class Conversation {
 
 
 
+      /// Channel: its favourite switch. Direct and room (revision 9): the contact's favourite flag on the radio (contact.flags bit 0); false in a prefix conversation
   @JsonKey(
     
     name: r'favorite',

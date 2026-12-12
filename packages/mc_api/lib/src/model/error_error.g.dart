@@ -11,7 +11,11 @@ abstract class _$ErrorErrorCWProxy {
 
   ErrorError code(String code);
 
+  ErrorError field(String? field);
+
   ErrorError message(String message);
+
+  ErrorError reason(String? reason);
 
   ErrorError requiredRole(ErrorErrorRequiredRoleEnum? requiredRole);
 
@@ -26,7 +30,9 @@ abstract class _$ErrorErrorCWProxy {
   ErrorError call({
     String? channel,
     String code,
+    String? field,
     String message,
+    String? reason,
     ErrorErrorRequiredRoleEnum? requiredRole,
     bool? stored,
   });
@@ -45,7 +51,13 @@ class _$ErrorErrorCWProxyImpl implements _$ErrorErrorCWProxy {
   ErrorError code(String code) => this(code: code);
 
   @override
+  ErrorError field(String? field) => this(field: field);
+
+  @override
   ErrorError message(String message) => this(message: message);
+
+  @override
+  ErrorError reason(String? reason) => this(reason: reason);
 
   @override
   ErrorError requiredRole(ErrorErrorRequiredRoleEnum? requiredRole) =>
@@ -64,7 +76,9 @@ class _$ErrorErrorCWProxyImpl implements _$ErrorErrorCWProxy {
   ErrorError call({
     Object? channel = const $CopyWithPlaceholder(),
     Object? code = const $CopyWithPlaceholder(),
+    Object? field = const $CopyWithPlaceholder(),
     Object? message = const $CopyWithPlaceholder(),
+    Object? reason = const $CopyWithPlaceholder(),
     Object? requiredRole = const $CopyWithPlaceholder(),
     Object? stored = const $CopyWithPlaceholder(),
   }) {
@@ -77,10 +91,18 @@ class _$ErrorErrorCWProxyImpl implements _$ErrorErrorCWProxy {
           ? _value.code
           // ignore: cast_nullable_to_non_nullable
           : code as String,
+      field: field == const $CopyWithPlaceholder()
+          ? _value.field
+          // ignore: cast_nullable_to_non_nullable
+          : field as String?,
       message: message == const $CopyWithPlaceholder()
           ? _value.message
           // ignore: cast_nullable_to_non_nullable
           : message as String,
+      reason: reason == const $CopyWithPlaceholder()
+          ? _value.reason
+          // ignore: cast_nullable_to_non_nullable
+          : reason as String?,
       requiredRole: requiredRole == const $CopyWithPlaceholder()
           ? _value.requiredRole
           // ignore: cast_nullable_to_non_nullable
@@ -109,7 +131,9 @@ ErrorError _$ErrorErrorFromJson(Map<String, dynamic> json) =>
       final val = ErrorError(
         channel: $checkedConvert('channel', (v) => v as String?),
         code: $checkedConvert('code', (v) => v as String),
+        field: $checkedConvert('field', (v) => v as String?),
         message: $checkedConvert('message', (v) => v as String),
+        reason: $checkedConvert('reason', (v) => v as String?),
         requiredRole: $checkedConvert(
           'required_role',
           (v) => $enumDecodeNullable(
@@ -128,7 +152,9 @@ Map<String, dynamic> _$ErrorErrorToJson(
 ) => <String, dynamic>{
   'channel': ?instance.channel,
   'code': instance.code,
+  'field': ?instance.field,
   'message': instance.message,
+  'reason': ?instance.reason,
   'required_role': ?_$ErrorErrorRequiredRoleEnumEnumMap[instance.requiredRole],
   'stored': ?instance.stored,
 };

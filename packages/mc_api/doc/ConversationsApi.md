@@ -170,11 +170,11 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **listAnalyzers**
-> AnalyzerList listAnalyzers()
+> AnalyzerList listAnalyzers(includeDisabled)
 
 Packet analyzer links
 
-Enabled ones only: an analyzer switched off in the web UI is not listed. Owners learn of changes from analyzer.* events; viewers read it again when needed.
+Enabled ones only: an analyzer switched off in the web UI is not listed. Owners learn of changes from analyzer.* events; viewers read it again when needed. Writes (revision 10, feature analyzers.write): POST /analyzers, PATCH and DELETE /analyzers/{analyzer_id}, PUT and DELETE /analyzers/default.
 
 ### Example
 ```dart
@@ -189,9 +189,10 @@ import 'package:mc_api/api.dart';
 //defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
 
 final api = McApi().getConversationsApi();
+final bool includeDisabled = true; // bool | Revision 10, owners: the switched-off ones too (with is_disabled), for Settings > Analyzer. Ignored for viewers
 
 try {
-    final response = api.listAnalyzers();
+    final response = api.listAnalyzers(includeDisabled);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling ConversationsApi->listAnalyzers: $e\n');
@@ -199,7 +200,10 @@ try {
 ```
 
 ### Parameters
-This endpoint does not need any parameter.
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **includeDisabled** | **bool**| Revision 10, owners: the switched-off ones too (with is_disabled), for Settings > Analyzer. Ignored for viewers | [optional] 
 
 ### Return type
 
