@@ -1237,7 +1237,7 @@ class RemoteBackend implements MeshBackend {
 
   @override
   Future<ObserverBrokerInfo> saveObserverBroker(ObserverBrokerWrite w, {int? id}) => _write(() async {
-        final v1.ObserverBroker b;
+        v1.ObserverBroker b;
         if (id == null) {
           b = await _m.createObserverBroker(
             v1.ObserverBrokerCreate(
@@ -1253,6 +1253,11 @@ class RemoteBackend implements MeshBackend {
             ),
             _radio,
           );
+          // Revision 10 at 134b94d stores a new broker enabled whatever
+          // is_disabled says: switch it off at once.
+          if (w.isDisabled == true && !b.isDisabled) {
+            b = await _m.updateObserverBroker(b.id, v1.ObserverBrokerUpdate(isDisabled: true), _radio);
+          }
         } else {
           b = await _m.updateObserverBroker(
             id,

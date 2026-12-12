@@ -514,10 +514,12 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
           onChanged: _busy
               ? null
               : (v) => setState(() {
+                    // A name that was only the old preset's label follows the type.
+                    final wasLabel = widget.state.presets.any((p) => p.label == _name.text.trim());
                     _preset = v ?? '';
                     _serverErrors.remove('preset');
                     final p = _presetInfo;
-                    if (p != null && _name.text.trim().isEmpty) _name.text = p.label;
+                    if (_name.text.trim().isEmpty || wasLabel) _name.text = p?.label ?? '';
                   }),
         ),
         if (preset != null) ...[
@@ -527,6 +529,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SelectableText(preset.address, style: theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace')),
+                if (preset.url != null) SelectableText(preset.url!, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 8),
                 if (preset.auth == 'token') Text(l10n.observerPresetToken, style: theme.textTheme.bodySmall),
                 if (preset.requiresIata && iata.isEmpty) ...[

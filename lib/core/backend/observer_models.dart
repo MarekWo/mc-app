@@ -137,7 +137,8 @@ class ObserverPresetInfo {
   /// approved nodes. Shown only when the server gives it.
   final String? approvalContact;
 
-  String get address => url ?? (port == null ? host : '$host:$port');
+  /// The broker's host:port; [url] is the analyzer's web page, if any.
+  String get address => port == null ? host : '$host:$port';
 }
 
 class ObserverState {

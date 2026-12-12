@@ -294,6 +294,12 @@ void main() {
       expect(const ObserverBrokerWrite(password: kPassword).toString(), isNot(contains(kPassword)));
     });
 
+    test('a new broker saved switched off is switched off even if the create ignored it', () async {
+      await backend.saveObserverBroker(const ObserverBrokerWrite(name: 'n', host: 'h', isDisabled: true));
+      expect(manage.created!.isDisabled, isTrue);
+      expect(manage.updated!.toJson(), {'is_disabled': true});
+    });
+
     test('a preset broker back to a typed-in one sends preset ""', () async {
       await backend.saveObserverBroker(const ObserverBrokerWrite(preset: '', name: 'n', host: 'h', port: 1883), id: 1);
       expect(manage.updated!.toJson()['preset'], '');
@@ -349,6 +355,13 @@ void main() {
       // The preset's label is the name; no host field for a preset.
       expect(find.widgetWithText(TextField, 'Preset One'), findsWidgets);
       expect(find.widgetWithText(TextField, 'Host'), findsNothing);
+      // Custom: the preset's label does not stay as the name.
+      await t.tap(find.text('Preset One').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Custom (host, port, login)').last);
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Host'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Preset One'), findsNothing);
     });
 
     testWidgets('approval contact and the radio key only when the server gives one', (t) async {
