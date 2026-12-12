@@ -5527,6 +5527,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Newest'**
   String get chatSortNewest;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get saved;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get fieldRequired;
+
+  /// No description provided for @fieldInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a valid value.'**
+  String get fieldInvalid;
+
+  /// No description provided for @fieldOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of range.'**
+  String get fieldOutOfRange;
+
+  /// No description provided for @fieldNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is taken.'**
+  String get fieldNameTaken;
+
+  /// No description provided for @analyzersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzers'**
+  String get analyzersTitle;
+
+  /// No description provided for @analyzersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet analyzer links under channel messages'**
+  String get analyzersSubtitle;
+
+  /// No description provided for @analyzersIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet analyzer services offered under a channel message. The URL must contain {placeholder}: it is replaced with the message\'s packet hash.'**
+  String analyzersIntro(String placeholder);
+
+  /// No description provided for @analyzersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No analyzers yet.'**
+  String get analyzersEmpty;
+
+  /// No description provided for @analyzersTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Star one analyzer to open it without being asked; with no star the app asks every time. Switched-off analyzers stay in the list but are not offered.'**
+  String get analyzersTip;
+
+  /// No description provided for @analyzersViewerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the server\'s owner can change the analyzers.'**
+  String get analyzersViewerHint;
+
+  /// No description provided for @analyzerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add analyzer'**
+  String get analyzerAdd;
+
+  /// No description provided for @analyzerEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit analyzer'**
+  String get analyzerEdit;
+
+  /// No description provided for @analyzerSetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as default'**
+  String get analyzerSetDefault;
+
+  /// No description provided for @analyzerClearDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear default'**
+  String get analyzerClearDefault;
+
+  /// No description provided for @analyzerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get analyzerOff;
+
+  /// No description provided for @analyzerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get analyzerName;
+
+  /// No description provided for @analyzerNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. MarWoj Analyzer'**
+  String get analyzerNameHint;
+
+  /// No description provided for @analyzerUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'URL template'**
+  String get analyzerUrl;
+
+  /// No description provided for @analyzerUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Must contain {placeholder}.'**
+  String analyzerUrlHint(String placeholder);
+
+  /// No description provided for @analyzerUrlScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'The URL must start with http:// or https://.'**
+  String get analyzerUrlScheme;
+
+  /// No description provided for @analyzerUrlPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'The URL must contain {placeholder}.'**
+  String analyzerUrlPlaceholder(String placeholder);
+
+  /// No description provided for @analyzerEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get analyzerEnabled;
+
+  /// No description provided for @analyzerEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Offered under channel messages.'**
+  String get analyzerEnabledHint;
+
+  /// No description provided for @analyzerDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String analyzerDeleteTitle(String name);
+
+  /// No description provided for @analyzerDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The analyzer is removed for every device of this server.'**
+  String get analyzerDeleteBody;
+
+  /// No description provided for @analyzerDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted \"{name}\".'**
+  String analyzerDeleted(String name);
+
+  /// No description provided for @observerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Observer (MQTT)'**
+  String get observerTitle;
+
+  /// No description provided for @observerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish the packets the radio hears to MQTT brokers'**
+  String get observerSubtitle;
+
+  /// No description provided for @observerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The server publishes every mesh packet its radio hears to MQTT brokers (meshcore-packet-capture format, topics meshcore/IATA/KEY/packets), for letsmesh-style packet analyzers.'**
+  String get observerIntro;
+
+  /// No description provided for @observerEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Observer'**
+  String get observerEnable;
+
+  /// No description provided for @observerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get observerOff;
+
+  /// No description provided for @observerRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get observerRunning;
+
+  /// No description provided for @observerWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get observerWaiting;
+
+  /// No description provided for @observerCounters.
+  ///
+  /// In en, this message translates to:
+  /// **'Packets captured: {seen}, published: {published}'**
+  String observerCounters(int seen, int published);
+
+  /// No description provided for @observerIata.
+  ///
+  /// In en, this message translates to:
+  /// **'Location code (IATA)'**
+  String get observerIata;
+
+  /// No description provided for @observerIataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. KRK'**
+  String get observerIataHint;
+
+  /// No description provided for @observerIataHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Three letters, used in the MQTT topics. Empty: the flat meshcore/packets topics.'**
+  String get observerIataHelp;
+
+  /// No description provided for @observerIataNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None (flat topics)'**
+  String get observerIataNone;
+
+  /// No description provided for @observerIataInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty or exactly 3 letters.'**
+  String get observerIataInvalid;
+
+  /// No description provided for @observerAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood advert interval'**
+  String get observerAdvert;
+
+  /// No description provided for @observerAdvertHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours between scheduled flood adverts, 0 to 8760. 0: none.'**
+  String get observerAdvertHelp;
+
+  /// No description provided for @observerAdvertOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get observerAdvertOff;
+
+  /// No description provided for @observerAdvertEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {hours} h'**
+  String observerAdvertEvery(int hours);
+
+  /// No description provided for @observerAdvertInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole number from 0 to 8760.'**
+  String get observerAdvertInvalid;
+
+  /// No description provided for @observerBrokers.
+  ///
+  /// In en, this message translates to:
+  /// **'MQTT brokers'**
+  String get observerBrokers;
+
+  /// No description provided for @observerBrokersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No brokers yet.'**
+  String get observerBrokersEmpty;
+
+  /// No description provided for @observerBrokerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add broker'**
+  String get observerBrokerAdd;
+
+  /// No description provided for @observerBrokerEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit broker'**
+  String get observerBrokerEdit;
+
+  /// No description provided for @observerBrokerConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get observerBrokerConnected;
+
+  /// No description provided for @observerBrokerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get observerBrokerError;
+
+  /// No description provided for @observerBrokerOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get observerBrokerOffline;
+
+  /// No description provided for @observerBrokerIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Observer off'**
+  String get observerBrokerIdle;
+
+  /// No description provided for @observerBrokerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get observerBrokerOff;
+
+  /// No description provided for @observerTokenTag.
+  ///
+  /// In en, this message translates to:
+  /// **'token'**
+  String get observerTokenTag;
+
+  /// No description provided for @observerBrokerType.
+  ///
+  /// In en, this message translates to:
+  /// **'Broker type'**
+  String get observerBrokerType;
+
+  /// No description provided for @observerBrokerCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom (host, port, login)'**
+  String get observerBrokerCustom;
+
+  /// No description provided for @observerPresetToken.
+  ///
+  /// In en, this message translates to:
+  /// **'No login or password: the broker accepts a token the radio signs with its own key. Host, port and TLS are set by the server.'**
+  String get observerPresetToken;
+
+  /// No description provided for @observerPresetIataRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This broker needs a location code (IATA). Set it on the observer page, otherwise the broker stays inactive.'**
+  String get observerPresetIataRequired;
+
+  /// No description provided for @observerPresetApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'This broker may need your node approved: send the node\'s public key below to {contact}.'**
+  String observerPresetApproval(String contact);
+
+  /// No description provided for @observerPresetKeyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'(connect the radio to see its key)'**
+  String get observerPresetKeyUnknown;
+
+  /// No description provided for @observerPresetUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not know the broker type.'**
+  String get observerPresetUnknown;
+
+  /// No description provided for @observerBrokerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get observerBrokerName;
+
+  /// No description provided for @observerBrokerNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. My MQTT server'**
+  String get observerBrokerNameHint;
+
+  /// No description provided for @observerHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get observerHost;
+
+  /// No description provided for @observerPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get observerPort;
+
+  /// No description provided for @observerPortInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 65535.'**
+  String get observerPortInvalid;
+
+  /// No description provided for @observerPortsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical ports: 1883 (plain), 8883 (TLS).'**
+  String get observerPortsHint;
+
+  /// No description provided for @observerUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get observerUsername;
+
+  /// No description provided for @observerPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get observerPassword;
+
+  /// No description provided for @observerPasswordKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'A password is stored. Leave this empty to keep it.'**
+  String get observerPasswordKeep;
+
+  /// No description provided for @observerPasswordClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the stored password'**
+  String get observerPasswordClear;
+
+  /// No description provided for @observerUseTls.
+  ///
+  /// In en, this message translates to:
+  /// **'Use TLS'**
+  String get observerUseTls;
+
+  /// No description provided for @observerVerifyTls.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify the TLS certificate'**
+  String get observerVerifyTls;
+
+  /// No description provided for @observerBrokerEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get observerBrokerEnabled;
+
+  /// No description provided for @observerBrokerDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String observerBrokerDeleteTitle(String name);
+
+  /// No description provided for @observerBrokerDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server stops publishing to this broker.'**
+  String get observerBrokerDeleteBody;
+
+  /// No description provided for @observerBrokerDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted \"{name}\".'**
+  String observerBrokerDeleted(String name);
 }
 
 class _AppLocalizationsDelegate

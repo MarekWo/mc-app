@@ -51,6 +51,10 @@ class WebToolsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    // Revision 10: these two are native screens in the Radio tab.
+    final features = ref.watch(serverFeaturesProvider(serverId)).value ?? const <String>{};
+    final nativeAnalyzers = features.contains(analyzersWriteFeature);
+    final nativeObserver = features.contains(observerFeature);
     Widget header(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -78,10 +82,11 @@ class WebToolsPage extends ConsumerWidget {
             l10n.webContactCleanupHint,
             WebLink.contactCleanup,
           ),
-          tile(Icons.link, l10n.webAnalyzerTemplates, l10n.webAnalyzerTemplatesHint, WebLink.analyzerTemplates),
+          if (!nativeAnalyzers)
+            tile(Icons.link, l10n.webAnalyzerTemplates, l10n.webAnalyzerTemplatesHint, WebLink.analyzerTemplates),
           if (owner) ...[
             header(l10n.webServerSection),
-            tile(Icons.cloud_upload_outlined, l10n.webObserver, l10n.webObserverHint, WebLink.observer),
+            if (!nativeObserver) tile(Icons.cloud_upload_outlined, l10n.webObserver, l10n.webObserverHint, WebLink.observer),
             tile(Icons.troubleshoot, l10n.webDiagnostics, l10n.webDiagnosticsHint, WebLink.diagnostics),
             tile(Icons.receipt_long_outlined, l10n.webSystemLog, l10n.webSystemLogHint, WebLink.systemLog),
             tile(Icons.terminal, l10n.webConsole, l10n.webConsoleHint, WebLink.console),

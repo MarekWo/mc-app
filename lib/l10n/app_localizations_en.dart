@@ -3176,4 +3176,275 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatSortNewest => 'Newest';
+
+  @override
+  String get saved => 'Saved.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get fieldRequired => 'Required.';
+
+  @override
+  String get fieldInvalid => 'Not a valid value.';
+
+  @override
+  String get fieldOutOfRange => 'Out of range.';
+
+  @override
+  String get fieldNameTaken => 'This name is taken.';
+
+  @override
+  String get analyzersTitle => 'Analyzers';
+
+  @override
+  String get analyzersSubtitle =>
+      'Packet analyzer links under channel messages';
+
+  @override
+  String analyzersIntro(String placeholder) {
+    return 'Packet analyzer services offered under a channel message. The URL must contain $placeholder: it is replaced with the message\'s packet hash.';
+  }
+
+  @override
+  String get analyzersEmpty => 'No analyzers yet.';
+
+  @override
+  String get analyzersTip =>
+      'Star one analyzer to open it without being asked; with no star the app asks every time. Switched-off analyzers stay in the list but are not offered.';
+
+  @override
+  String get analyzersViewerHint =>
+      'Only the server\'s owner can change the analyzers.';
+
+  @override
+  String get analyzerAdd => 'Add analyzer';
+
+  @override
+  String get analyzerEdit => 'Edit analyzer';
+
+  @override
+  String get analyzerSetDefault => 'Mark as default';
+
+  @override
+  String get analyzerClearDefault => 'Clear default';
+
+  @override
+  String get analyzerOff => 'Switched off';
+
+  @override
+  String get analyzerName => 'Name';
+
+  @override
+  String get analyzerNameHint => 'e.g. MarWoj Analyzer';
+
+  @override
+  String get analyzerUrl => 'URL template';
+
+  @override
+  String analyzerUrlHint(String placeholder) {
+    return 'Must contain $placeholder.';
+  }
+
+  @override
+  String get analyzerUrlScheme =>
+      'The URL must start with http:// or https://.';
+
+  @override
+  String analyzerUrlPlaceholder(String placeholder) {
+    return 'The URL must contain $placeholder.';
+  }
+
+  @override
+  String get analyzerEnabled => 'Enabled';
+
+  @override
+  String get analyzerEnabledHint => 'Offered under channel messages.';
+
+  @override
+  String analyzerDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get analyzerDeleteBody =>
+      'The analyzer is removed for every device of this server.';
+
+  @override
+  String analyzerDeleted(String name) {
+    return 'Deleted \"$name\".';
+  }
+
+  @override
+  String get observerTitle => 'Observer (MQTT)';
+
+  @override
+  String get observerSubtitle =>
+      'Publish the packets the radio hears to MQTT brokers';
+
+  @override
+  String get observerIntro =>
+      'The server publishes every mesh packet its radio hears to MQTT brokers (meshcore-packet-capture format, topics meshcore/IATA/KEY/packets), for letsmesh-style packet analyzers.';
+
+  @override
+  String get observerEnable => 'Observer';
+
+  @override
+  String get observerOff => 'Off';
+
+  @override
+  String get observerRunning => 'Running';
+
+  @override
+  String get observerWaiting => 'Waiting';
+
+  @override
+  String observerCounters(int seen, int published) {
+    return 'Packets captured: $seen, published: $published';
+  }
+
+  @override
+  String get observerIata => 'Location code (IATA)';
+
+  @override
+  String get observerIataHint => 'e.g. KRK';
+
+  @override
+  String get observerIataHelp =>
+      'Three letters, used in the MQTT topics. Empty: the flat meshcore/packets topics.';
+
+  @override
+  String get observerIataNone => 'None (flat topics)';
+
+  @override
+  String get observerIataInvalid => 'Empty or exactly 3 letters.';
+
+  @override
+  String get observerAdvert => 'Flood advert interval';
+
+  @override
+  String get observerAdvertHelp =>
+      'Hours between scheduled flood adverts, 0 to 8760. 0: none.';
+
+  @override
+  String get observerAdvertOff => 'Off';
+
+  @override
+  String observerAdvertEvery(int hours) {
+    return 'Every $hours h';
+  }
+
+  @override
+  String get observerAdvertInvalid => 'A whole number from 0 to 8760.';
+
+  @override
+  String get observerBrokers => 'MQTT brokers';
+
+  @override
+  String get observerBrokersEmpty => 'No brokers yet.';
+
+  @override
+  String get observerBrokerAdd => 'Add broker';
+
+  @override
+  String get observerBrokerEdit => 'Edit broker';
+
+  @override
+  String get observerBrokerConnected => 'Connected';
+
+  @override
+  String get observerBrokerError => 'Not connected';
+
+  @override
+  String get observerBrokerOffline => 'Connecting…';
+
+  @override
+  String get observerBrokerIdle => 'Observer off';
+
+  @override
+  String get observerBrokerOff => 'Switched off';
+
+  @override
+  String get observerTokenTag => 'token';
+
+  @override
+  String get observerBrokerType => 'Broker type';
+
+  @override
+  String get observerBrokerCustom => 'Custom (host, port, login)';
+
+  @override
+  String get observerPresetToken =>
+      'No login or password: the broker accepts a token the radio signs with its own key. Host, port and TLS are set by the server.';
+
+  @override
+  String get observerPresetIataRequired =>
+      'This broker needs a location code (IATA). Set it on the observer page, otherwise the broker stays inactive.';
+
+  @override
+  String observerPresetApproval(String contact) {
+    return 'This broker may need your node approved: send the node\'s public key below to $contact.';
+  }
+
+  @override
+  String get observerPresetKeyUnknown => '(connect the radio to see its key)';
+
+  @override
+  String get observerPresetUnknown =>
+      'This server does not know the broker type.';
+
+  @override
+  String get observerBrokerName => 'Name';
+
+  @override
+  String get observerBrokerNameHint => 'e.g. My MQTT server';
+
+  @override
+  String get observerHost => 'Host';
+
+  @override
+  String get observerPort => 'Port';
+
+  @override
+  String get observerPortInvalid => '1 to 65535.';
+
+  @override
+  String get observerPortsHint => 'Typical ports: 1883 (plain), 8883 (TLS).';
+
+  @override
+  String get observerUsername => 'Username';
+
+  @override
+  String get observerPassword => 'Password';
+
+  @override
+  String get observerPasswordKeep =>
+      'A password is stored. Leave this empty to keep it.';
+
+  @override
+  String get observerPasswordClear => 'Remove the stored password';
+
+  @override
+  String get observerUseTls => 'Use TLS';
+
+  @override
+  String get observerVerifyTls => 'Verify the TLS certificate';
+
+  @override
+  String get observerBrokerEnabled => 'Enabled';
+
+  @override
+  String observerBrokerDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get observerBrokerDeleteBody =>
+      'The server stops publishing to this broker.';
+
+  @override
+  String observerBrokerDeleted(String name) {
+    return 'Deleted \"$name\".';
+  }
 }

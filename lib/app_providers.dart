@@ -289,6 +289,19 @@ final webUiSupportProvider = FutureProvider.family<WebUiSupport, String>((ref, s
   }
 });
 
+/// The server's feature flags (GET /server); empty while it cannot be
+/// reached (asked again later), so screens fall back to older paths.
+final serverFeaturesProvider = FutureProvider.family<Set<String>, String>((ref, serverId) async {
+  try {
+    final backend = await ref.watch(backendProvider(serverId).future);
+    return await backend.serverFeatures();
+  } catch (_) {
+    final retry = Timer(const Duration(seconds: 30), ref.invalidateSelf);
+    ref.onDispose(retry.cancel);
+    return const <String>{};
+  }
+});
+
 final ownRadioProvider = FutureProvider.family<OwnRadio?, String>((ref, serverId) async {
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.ownRadio();

@@ -1089,24 +1089,195 @@ class RemoteBackend implements MeshBackend {
   @override
   Future<void> cancelPairingCode() => _write(() async => _m.cancelPairingCode());
 
-  WebUiSupport? _webUi;
+  Set<String>? _features;
 
   @override
-  Future<WebUiSupport> webUiSupport() async {
-    final known = _webUi;
+  Future<Set<String>> serverFeatures() async {
+    final known = _features;
     if (known != null) return known;
     try {
-      final f = (await _m.serverInfo()).features;
-      return _webUi = WebUiSupport(
-        signOn: f.contains(webSessionFeature),
-        embed: f.contains(webEmbedFeature),
-      );
+      return _features = (await _m.serverInfo()).features.toSet();
     } catch (e) {
       // Not remembered: the next screen asks again.
-      _log.i('web_support_failed', {'reason': describeError(e)});
+      _log.i('features_failed', {'reason': describeError(e)});
       throw actionFailedOf(e);
     }
   }
+
+  @override
+  Future<WebUiSupport> webUiSupport() async {
+    final f = await serverFeatures();
+    return WebUiSupport(signOn: f.contains(webSessionFeature), embed: f.contains(webEmbedFeature));
+  }
+
+  // ------------------------------------- analyzer and observer settings (rev 10)
+
+  static AnalyzerInfo _analyzerOf(v1.Analyzer a) => AnalyzerInfo(
+        id: a.id,
+        name: a.name,
+        urlTemplate: a.urlTemplate,
+        isDefault: a.isDefault,
+        isDisabled: a.isDisabled ?? false,
+      );
+
+  /// The message links read the list again after a change.
+  T _analyzersChanged<T>(T out) {
+    _analyzers = null;
+    _analyzersAt = null;
+    return out;
+  }
+
+  @override
+  Future<List<AnalyzerInfo>> analyzerList() =>
+      _write(() async => [for (final a in await _m.allAnalyzers()) _analyzerOf(a)]);
+
+  @override
+  Future<AnalyzerInfo> createAnalyzer({required String name, required String urlTemplate, bool disabled = false}) =>
+      _write(() async {
+        final a = await _m.createAnalyzer(
+          v1.AnalyzerCreate(name: name.trim(), urlTemplate: urlTemplate.trim(), isDisabled: disabled ? true : null),
+          _radio,
+        );
+        _log.i('analyzer_added', {'disabled': disabled});
+        return _analyzersChanged(_analyzerOf(a));
+      });
+
+  @override
+  Future<AnalyzerInfo> updateAnalyzer(int id, {String? name, String? urlTemplate, bool? disabled}) =>
+      _write(() async {
+        final a = await _m.updateAnalyzer(
+          id,
+          v1.AnalyzerUpdate(name: name?.trim(), urlTemplate: urlTemplate?.trim(), isDisabled: disabled),
+          _radio,
+        );
+        _log.i('analyzer_changed', {'disabled': ?disabled});
+        return _analyzersChanged(_analyzerOf(a));
+      });
+
+  @override
+  Future<List<AnalyzerInfo>> deleteAnalyzer(int id) => _write(() async {
+        final left = await _m.deleteAnalyzer(id, _radio);
+        _log.i('analyzer_deleted', {'left': left.length});
+        return _analyzersChanged([for (final a in left) _analyzerOf(a)]);
+      });
+
+  @override
+  Future<List<AnalyzerInfo>> setDefaultAnalyzer(int? id) => _write(() async {
+        final all = await _m.setDefaultAnalyzer(id, _radio);
+        _log.i('analyzer_default', {'cleared': id == null});
+        return _analyzersChanged([for (final a in all) _analyzerOf(a)]);
+      });
+
+  static ObserverConfig _configOf(v1.ObserverSettings s) =>
+      ObserverConfig(enabled: s.enabled, iata: s.iata, advertIntervalHours: s.advertIntervalHours);
+
+  static ObserverBrokerInfo _brokerOf(v1.ObserverBroker b) => ObserverBrokerInfo(
+        id: b.id,
+        name: b.name,
+        host: b.host,
+        port: b.port,
+        preset: (b.preset?.isEmpty ?? true) ? null : b.preset,
+        tokenAuth: b.tokenAuth,
+        username: b.username,
+        hasPassword: b.hasPassword,
+        useTls: b.useTls,
+        tlsVerify: b.tlsVerify,
+        isDisabled: b.isDisabled,
+        connected: b.connected,
+        lastError: (b.lastError?.trim().isEmpty ?? true) ? null : b.lastError!.trim(),
+      );
+
+  @override
+  Future<ObserverState> observer() => _write(() async {
+        final o = await _m.observer();
+        final st = o.status;
+        return ObserverState(
+          config: _configOf(o.settings),
+          status: ObserverRunState(
+            enabled: st.enabled,
+            running: st.running,
+            reason: (st.reason?.trim().isEmpty ?? true) ? null : st.reason!.trim(),
+            originId: st.originId,
+            packetsSeen: st.packetsSeen,
+            packetsPublished: st.packetsPublished,
+          ),
+          brokers: [for (final b in o.brokers) _brokerOf(b)],
+          presets: [
+            for (final p in o.presets)
+              ObserverPresetInfo(
+                id: p.id,
+                label: p.label,
+                host: p.host,
+                port: p.port,
+                url: p.url,
+                auth: p.auth,
+                requiresIata: p.requiresIata,
+                approvalContact: (p.approvalContact?.trim().isEmpty ?? true) ? null : p.approvalContact!.trim(),
+              ),
+          ],
+        );
+      });
+
+  @override
+  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours}) =>
+      _write(() async {
+        final s = await _m.updateObserverSettings(
+          v1.ObserverSettingsUpdate(enabled: enabled, iata: iata?.trim(), advertIntervalHours: advertIntervalHours),
+          _radio,
+        );
+        _log.i('observer_settings', {'enabled': ?enabled, 'iata': iata != null, 'advert': ?advertIntervalHours});
+        return _configOf(s);
+      });
+
+  @override
+  Future<ObserverBrokerInfo> saveObserverBroker(ObserverBrokerWrite w, {int? id}) => _write(() async {
+        final v1.ObserverBroker b;
+        if (id == null) {
+          b = await _m.createObserverBroker(
+            v1.ObserverBrokerCreate(
+              preset: w.preset,
+              name: w.name?.trim(),
+              host: w.host?.trim(),
+              port: w.port,
+              username: w.username?.trim(),
+              password: w.password,
+              useTls: w.useTls,
+              tlsVerify: w.tlsVerify,
+              isDisabled: w.isDisabled,
+            ),
+            _radio,
+          );
+        } else {
+          b = await _m.updateObserverBroker(
+            id,
+            v1.ObserverBrokerUpdate(
+              preset: w.preset,
+              name: w.name?.trim(),
+              host: w.host?.trim(),
+              port: w.port,
+              username: w.username?.trim(),
+              password: w.password,
+              useTls: w.useTls,
+              tlsVerify: w.tlsVerify,
+              isDisabled: w.isDisabled,
+            ),
+            _radio,
+          );
+        }
+        // Never the password itself, nor the host.
+        _log.i('observer_broker_saved', {
+          'new': id == null,
+          'preset': w.preset != null && w.preset!.isNotEmpty,
+          'password': ?(w.password == null ? null : (w.password!.isEmpty ? 'cleared' : 'set')),
+        });
+        return _brokerOf(b);
+      });
+
+  @override
+  Future<void> deleteObserverBroker(int id) => _write(() async {
+        await _m.deleteObserverBroker(id, _radio);
+        _log.i('observer_broker_deleted', const {});
+      });
 
   @override
   Future<WebSignOnCode> webSignOnCode() => _write(() async {

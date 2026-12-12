@@ -86,6 +86,22 @@ abstract interface class ManageSource {
   // stage 4.10
   Future<ServerInfo> serverInfo();
   Future<WebSessionCode> webSessionCode();
+
+  // revision 10: analyzer and observer settings (owner)
+  Future<List<Analyzer>> allAnalyzers();
+  Future<Analyzer> createAnalyzer(AnalyzerCreate body, String? radio);
+  Future<Analyzer> updateAnalyzer(int id, AnalyzerUpdate body, String? radio);
+  Future<List<Analyzer>> deleteAnalyzer(int id, String? radio);
+
+  /// [id] null clears the default.
+  Future<List<Analyzer>> setDefaultAnalyzer(int? id, String? radio);
+  Future<Observer> observer();
+  Future<ObserverSettings> updateObserverSettings(ObserverSettingsUpdate body, String? radio);
+
+  /// The bodies may carry a password: never logged.
+  Future<ObserverBroker> createObserverBroker(ObserverBrokerCreate body, String? radio);
+  Future<ObserverBroker> updateObserverBroker(int id, ObserverBrokerUpdate body, String? radio);
+  Future<List<ObserverBroker>> deleteObserverBroker(int id, String? radio);
 }
 
 class RemoteManageSource implements ManageSource {
@@ -344,6 +360,48 @@ class RemoteManageSource implements ManageSource {
   @override
   Future<WebSessionCode> webSessionCode() async =>
       (await api.getAuthApi().createWebSessionCode()).data!;
+
+  SettingsApi get _s => api.getSettingsApi();
+
+  @override
+  Future<List<Analyzer>> allAnalyzers() async =>
+      (await api.getConversationsApi().listAnalyzers(includeDisabled: true)).data!.analyzers;
+
+  @override
+  Future<Analyzer> createAnalyzer(AnalyzerCreate body, String? radio) async =>
+      (await _s.createAnalyzer(analyzerCreate: body, xMCRadio: radio)).data!.analyzer;
+
+  @override
+  Future<Analyzer> updateAnalyzer(int id, AnalyzerUpdate body, String? radio) async =>
+      (await _s.updateAnalyzer(analyzerId: id, analyzerUpdate: body, xMCRadio: radio)).data!.analyzer;
+
+  @override
+  Future<List<Analyzer>> deleteAnalyzer(int id, String? radio) async =>
+      (await _s.deleteAnalyzer(analyzerId: id, xMCRadio: radio)).data!.analyzers;
+
+  @override
+  Future<List<Analyzer>> setDefaultAnalyzer(int? id, String? radio) async => id == null
+      ? (await _s.clearDefaultAnalyzer(xMCRadio: radio)).data!.analyzers
+      : (await _s.setDefaultAnalyzer(analyzerDefault: AnalyzerDefault(id: id), xMCRadio: radio)).data!.analyzers;
+
+  @override
+  Future<Observer> observer() async => (await _s.getObserver()).data!;
+
+  @override
+  Future<ObserverSettings> updateObserverSettings(ObserverSettingsUpdate body, String? radio) async =>
+      (await _s.updateObserverSettings(observerSettingsUpdate: body, xMCRadio: radio)).data!.settings;
+
+  @override
+  Future<ObserverBroker> createObserverBroker(ObserverBrokerCreate body, String? radio) async =>
+      (await _s.createObserverBroker(observerBrokerCreate: body, xMCRadio: radio)).data!.broker;
+
+  @override
+  Future<ObserverBroker> updateObserverBroker(int id, ObserverBrokerUpdate body, String? radio) async =>
+      (await _s.updateObserverBroker(brokerId: id, observerBrokerUpdate: body, xMCRadio: radio)).data!.broker;
+
+  @override
+  Future<List<ObserverBroker>> deleteObserverBroker(int id, String? radio) async =>
+      (await _s.deleteObserverBroker(brokerId: id, xMCRadio: radio)).data!.brokers;
 }
 
 DevicePathHashSizeEnum? _hash(int size) => switch (size) {
@@ -370,10 +428,14 @@ ActionFailed actionFailedOf(Object e) {
       final err = (e.response?.data as Map)['error'] as Map;
       final msg = err['message'];
       final ch = err['channel'];
+      final field = err['field'];
+      final reason = err['reason'];
       return ActionFailed(code,
           maybeDone: status == 504 || _maybeDoneCodes.contains(code),
           message: msg is String && msg.trim().isNotEmpty ? msg.trim() : null,
-          channel: ch is String && ch.isNotEmpty ? ch : null);
+          channel: ch is String && ch.isNotEmpty ? ch : null,
+          field: field is String && field.isNotEmpty ? field : null,
+          reason: reason is String && reason.isNotEmpty ? reason : null);
     }
     return ActionFailed('http_$status', maybeDone: status == 502 || status == 504);
   }

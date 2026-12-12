@@ -3188,4 +3188,276 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get chatSortNewest => 'Najnowsze';
+
+  @override
+  String get saved => 'Zapisano.';
+
+  @override
+  String get copy => 'Kopiuj';
+
+  @override
+  String get fieldRequired => 'Pole wymagane.';
+
+  @override
+  String get fieldInvalid => 'Nieprawidłowa wartość.';
+
+  @override
+  String get fieldOutOfRange => 'Poza dozwolonym zakresem.';
+
+  @override
+  String get fieldNameTaken => 'Ta nazwa jest już zajęta.';
+
+  @override
+  String get analyzersTitle => 'Analizatory';
+
+  @override
+  String get analyzersSubtitle =>
+      'Linki do analizatora pakietów pod wiadomościami z kanałów';
+
+  @override
+  String analyzersIntro(String placeholder) {
+    return 'Usługi analizatora pakietów dostępne pod wiadomością z kanału. URL musi zawierać $placeholder: w jego miejsce trafia hash pakietu wiadomości.';
+  }
+
+  @override
+  String get analyzersEmpty => 'Brak analizatorów.';
+
+  @override
+  String get analyzersTip =>
+      'Oznacz gwiazdką jeden analizator, aby otwierał się bez pytania; bez gwiazdki aplikacja pyta za każdym razem. Wyłączone analizatory zostają na liście, ale nie są proponowane.';
+
+  @override
+  String get analyzersViewerHint =>
+      'Analizatory może zmieniać tylko właściciel serwera.';
+
+  @override
+  String get analyzerAdd => 'Dodaj analizator';
+
+  @override
+  String get analyzerEdit => 'Edytuj analizator';
+
+  @override
+  String get analyzerSetDefault => 'Ustaw jako domyślny';
+
+  @override
+  String get analyzerClearDefault => 'Wyczyść domyślny';
+
+  @override
+  String get analyzerOff => 'Wyłączony';
+
+  @override
+  String get analyzerName => 'Nazwa';
+
+  @override
+  String get analyzerNameHint => 'np. Mój analizator';
+
+  @override
+  String get analyzerUrl => 'Szablon URL';
+
+  @override
+  String analyzerUrlHint(String placeholder) {
+    return 'Musi zawierać $placeholder.';
+  }
+
+  @override
+  String get analyzerUrlScheme =>
+      'URL musi zaczynać się od http:// lub https://.';
+
+  @override
+  String analyzerUrlPlaceholder(String placeholder) {
+    return 'URL musi zawierać $placeholder.';
+  }
+
+  @override
+  String get analyzerEnabled => 'Włączony';
+
+  @override
+  String get analyzerEnabledHint => 'Proponowany pod wiadomościami z kanałów.';
+
+  @override
+  String analyzerDeleteTitle(String name) {
+    return 'Usunąć „$name”?';
+  }
+
+  @override
+  String get analyzerDeleteBody =>
+      'Analizator zniknie dla wszystkich urządzeń tego serwera.';
+
+  @override
+  String analyzerDeleted(String name) {
+    return 'Usunięto „$name”.';
+  }
+
+  @override
+  String get observerTitle => 'Observer (MQTT)';
+
+  @override
+  String get observerSubtitle =>
+      'Publikowanie pakietów słyszanych przez radio do brokerów MQTT';
+
+  @override
+  String get observerIntro =>
+      'Serwer publikuje każdy pakiet mesh usłyszany przez radio do brokerów MQTT (format meshcore-packet-capture, tematy meshcore/IATA/KLUCZ/packets), dla analizatorów pakietów w stylu letsmesh.';
+
+  @override
+  String get observerEnable => 'Observer';
+
+  @override
+  String get observerOff => 'Wyłączony';
+
+  @override
+  String get observerRunning => 'Działa';
+
+  @override
+  String get observerWaiting => 'Czeka';
+
+  @override
+  String observerCounters(int seen, int published) {
+    return 'Przechwycone pakiety: $seen, opublikowane: $published';
+  }
+
+  @override
+  String get observerIata => 'Kod lokalizacji (IATA)';
+
+  @override
+  String get observerIataHint => 'np. KRK';
+
+  @override
+  String get observerIataHelp =>
+      'Trzy litery, używane w tematach MQTT. Puste: płaskie tematy meshcore/packets.';
+
+  @override
+  String get observerIataNone => 'Brak (płaskie tematy)';
+
+  @override
+  String get observerIataInvalid => 'Puste albo dokładnie 3 litery.';
+
+  @override
+  String get observerAdvert => 'Interwał flood advert';
+
+  @override
+  String get observerAdvertHelp =>
+      'Godziny między zaplanowanymi flood advertami, od 0 do 8760. 0: wyłączone.';
+
+  @override
+  String get observerAdvertOff => 'Wyłączony';
+
+  @override
+  String observerAdvertEvery(int hours) {
+    return 'Co $hours h';
+  }
+
+  @override
+  String get observerAdvertInvalid => 'Liczba całkowita od 0 do 8760.';
+
+  @override
+  String get observerBrokers => 'Brokery MQTT';
+
+  @override
+  String get observerBrokersEmpty => 'Brak brokerów.';
+
+  @override
+  String get observerBrokerAdd => 'Dodaj brokera';
+
+  @override
+  String get observerBrokerEdit => 'Edytuj brokera';
+
+  @override
+  String get observerBrokerConnected => 'Połączony';
+
+  @override
+  String get observerBrokerError => 'Brak połączenia';
+
+  @override
+  String get observerBrokerOffline => 'Łączenie…';
+
+  @override
+  String get observerBrokerIdle => 'Observer wyłączony';
+
+  @override
+  String get observerBrokerOff => 'Wyłączony';
+
+  @override
+  String get observerTokenTag => 'token';
+
+  @override
+  String get observerBrokerType => 'Typ brokera';
+
+  @override
+  String get observerBrokerCustom => 'Własny (host, port, login)';
+
+  @override
+  String get observerPresetToken =>
+      'Bez loginu i hasła: broker przyjmuje token, który radio podpisuje własnym kluczem. Host, port i TLS ustawia serwer.';
+
+  @override
+  String get observerPresetIataRequired =>
+      'Ten broker wymaga kodu lokalizacji (IATA). Ustaw go na stronie observera, inaczej broker pozostanie nieaktywny.';
+
+  @override
+  String observerPresetApproval(String contact) {
+    return 'Ten broker może wymagać zatwierdzenia węzła: wyślij poniższy klucz publiczny węzła na $contact.';
+  }
+
+  @override
+  String get observerPresetKeyUnknown =>
+      '(podłącz radio, aby zobaczyć jego klucz)';
+
+  @override
+  String get observerPresetUnknown => 'Serwer nie zna tego typu brokera.';
+
+  @override
+  String get observerBrokerName => 'Nazwa';
+
+  @override
+  String get observerBrokerNameHint => 'np. Mój serwer MQTT';
+
+  @override
+  String get observerHost => 'Host';
+
+  @override
+  String get observerPort => 'Port';
+
+  @override
+  String get observerPortInvalid => 'Od 1 do 65535.';
+
+  @override
+  String get observerPortsHint =>
+      'Typowe porty: 1883 (bez szyfrowania), 8883 (TLS).';
+
+  @override
+  String get observerUsername => 'Nazwa użytkownika';
+
+  @override
+  String get observerPassword => 'Hasło';
+
+  @override
+  String get observerPasswordKeep =>
+      'Hasło jest zapisane. Zostaw to pole puste, aby je zachować.';
+
+  @override
+  String get observerPasswordClear => 'Usuń zapisane hasło';
+
+  @override
+  String get observerUseTls => 'Użyj TLS';
+
+  @override
+  String get observerVerifyTls => 'Weryfikuj certyfikat TLS';
+
+  @override
+  String get observerBrokerEnabled => 'Włączony';
+
+  @override
+  String observerBrokerDeleteTitle(String name) {
+    return 'Usunąć „$name”?';
+  }
+
+  @override
+  String get observerBrokerDeleteBody =>
+      'Serwer przestanie publikować do tego brokera.';
+
+  @override
+  String observerBrokerDeleted(String name) {
+    return 'Usunięto „$name”.';
+  }
 }

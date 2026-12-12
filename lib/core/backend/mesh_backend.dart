@@ -5,11 +5,13 @@
 import 'channel_models.dart';
 import 'mesh_models.dart';
 import 'notify_models.dart';
+import 'observer_models.dart';
 import 'radio_models.dart';
 
 export 'channel_models.dart';
 export 'mesh_models.dart';
 export 'notify_models.dart';
+export 'observer_models.dart';
 export 'radio_models.dart';
 
 /// What kind of conversation a row is.
@@ -522,6 +524,33 @@ abstract interface class MeshBackend {
   /// a server older than revision 8. Throws [ActionFailed] when the server
   /// cannot be reached (not remembered).
   Future<WebUiSupport> webUiSupport();
+
+  /// The server's feature flags (GET /server features). Read once per
+  /// backend (a server upgraded meanwhile is seen after a reconnect). Throws
+  /// [ActionFailed] when the server cannot be reached (not remembered).
+  Future<Set<String>> serverFeatures();
+
+  // ---- analyzer and observer settings (API revision 10, owner).
+  // Writes throw [ActionFailed]; validation errors carry field and reason.
+
+  /// Every analyzer, switched-off ones too (owner; a viewer gets the enabled ones).
+  Future<List<AnalyzerInfo>> analyzerList();
+  Future<AnalyzerInfo> createAnalyzer({required String name, required String urlTemplate, bool disabled = false});
+  Future<AnalyzerInfo> updateAnalyzer(int id, {String? name, String? urlTemplate, bool? disabled});
+
+  /// Returns the analyzers left.
+  Future<List<AnalyzerInfo>> deleteAnalyzer(int id);
+
+  /// [id] null: no default (the app asks which one). Returns all analyzers.
+  Future<List<AnalyzerInfo>> setDefaultAnalyzer(int? id);
+
+  /// Settings, live state, brokers and presets in one read.
+  Future<ObserverState> observer();
+  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours});
+
+  /// [id] null adds one.
+  Future<ObserverBrokerInfo> saveObserverBroker(ObserverBrokerWrite write, {int? id});
+  Future<void> deleteObserverBroker(int id);
 
   /// A one-time sign-on code for the web view. Throws [ActionFailed]
   /// (too_many_attempts, token_required, network).

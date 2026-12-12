@@ -5,8 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../webui/open_web_ui.dart';
+import '../webui/web_links.dart';
 import '../webui/web_tools_page.dart';
+import 'analyzers_page.dart';
 import 'discover_page.dart';
+import 'observer_page.dart';
 import 'op_runner.dart';
 import 'probe_pages.dart';
 import 'radio_page.dart';
@@ -27,6 +31,11 @@ class RadioTab extends ConsumerWidget {
     final server = ref.watch(configProvider).value?.server(serverId);
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     final r = details?.value;
+    // Revision 10 servers have them natively; older ones in the web UI.
+    final features = ref.watch(serverFeaturesProvider(serverId)).value ?? const <String>{};
+    final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
+    final nativeObserver = features.contains(observerFeature);
+    final nativeAnalyzers = features.contains(analyzersWriteFeature);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabRadio)),
       body: RefreshIndicator(
@@ -74,6 +83,25 @@ class RadioTab extends ConsumerWidget {
             enabled: owner,
             onTap: () => push(DiscoverPage(serverId: serverId)),
           ),
+          if (nativeObserver || hybrid)
+            ListTile(
+              leading: const Icon(Icons.cloud_upload_outlined),
+              title: Text(l10n.observerTitle),
+              subtitle: Text(l10n.observerSubtitle),
+              enabled: owner,
+              onTap: () => nativeObserver
+                  ? push(ObserverPage(serverId: serverId))
+                  : openWebLink(context, ref, serverId, WebLink.observer, title: l10n.observerTitle),
+            ),
+          if (nativeAnalyzers || hybrid)
+            ListTile(
+              leading: const Icon(Icons.analytics_outlined),
+              title: Text(l10n.analyzersTitle),
+              subtitle: Text(l10n.analyzersSubtitle),
+              onTap: () => nativeAnalyzers
+                  ? push(AnalyzersPage(serverId: serverId))
+                  : openWebLink(context, ref, serverId, WebLink.analyzerTemplates, title: l10n.analyzersTitle),
+            ),
           const Divider(),
           if (server != null)
             ListTile(

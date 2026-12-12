@@ -399,9 +399,14 @@ class WebSignOnCode {
 }
 
 class ActionFailed implements Exception {
-  const ActionFailed(this.code, {this.maybeDone = false, this.message, this.channel});
+  const ActionFailed(this.code, {this.maybeDone = false, this.message, this.channel, this.field, this.reason});
   final String code;
   final bool maybeDone;
+
+  /// Revision 10 validation errors: the request field and why it was refused
+  /// (`required`, `invalid`, `out_of_range`, `taken`, ...). Null otherwise.
+  final String? field;
+  final String? reason;
 
   /// The server's own words (`error.message`), for a 400 that explains
   /// what was wrong; null when it gave none.
