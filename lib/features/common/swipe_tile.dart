@@ -260,3 +260,89 @@ class _FireBackground extends StatelessWidget {
     );
   }
 }
+
+/// A horizontal swipe over [child] (testing week T5: the next or previous
+/// chat). [onSwipe] gets +1 for a swipe left (the next one) and -1 for a
+/// swipe right. Drags that start at a screen edge are left alone (Android's
+/// back gesture lives there), so are mostly vertical ones; [enabled] false
+/// turns it off. The content follows the finger a little as a hint.
+class HorizontalSwipe extends StatefulWidget {
+  const HorizontalSwipe({super.key, required this.child, required this.onSwipe, this.enabled = true});
+
+  final Widget child;
+  final ValueChanged<int> onSwipe;
+  final bool enabled;
+
+  /// How far (logical pixels) a swipe has to go, or a fling with half of it.
+  static const distance = 96.0;
+
+  /// The edge band left to the system, at least.
+  static const edge = 24.0;
+
+  @override
+  State<HorizontalSwipe> createState() => _HorizontalSwipeState();
+}
+
+class _HorizontalSwipeState extends State<HorizontalSwipe> with SingleTickerProviderStateMixin {
+  late final AnimationController _dx = AnimationController.unbounded(vsync: this);
+  Offset? _start;
+  Offset _last = Offset.zero;
+
+  @override
+  void dispose() {
+    _dx.dispose();
+    super.dispose();
+  }
+
+  void _begin(DragStartDetails d) {
+    final insets = MediaQuery.systemGestureInsetsOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final x = d.globalPosition.dx;
+    final left = insets.left > HorizontalSwipe.edge ? insets.left : HorizontalSwipe.edge;
+    final right = insets.right > HorizontalSwipe.edge ? insets.right : HorizontalSwipe.edge;
+    _start = (x < left || x > width - right) ? null : d.globalPosition;
+    _last = d.globalPosition;
+    _dx.stop();
+  }
+
+  void _update(DragUpdateDetails d) {
+    if (_start == null) return;
+    _last = d.globalPosition;
+    // A damped follow: a hint, not a page drag.
+    _dx.value = ((_last.dx - _start!.dx) * 0.35).clamp(-60.0, 60.0);
+  }
+
+  void _end(DragEndDetails d) {
+    final start = _start;
+    _start = null;
+    _dx.animateTo(0, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+    if (start == null) return;
+    final dx = _last.dx - start.dx;
+    final dy = _last.dy - start.dy;
+    final speed = d.velocity.pixelsPerSecond.dx;
+    if (dx.abs() < 1.5 * dy.abs()) return;
+    final far = dx.abs() >= HorizontalSwipe.distance;
+    final fling = speed.abs() > 800 && dx.abs() >= HorizontalSwipe.distance / 2 && speed.sign == dx.sign;
+    if (far || fling) widget.onSwipe(dx < 0 ? 1 : -1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: _begin,
+      onHorizontalDragUpdate: _update,
+      onHorizontalDragEnd: _end,
+      onHorizontalDragCancel: () {
+        _start = null;
+        _dx.animateTo(0, duration: const Duration(milliseconds: 180));
+      },
+      child: AnimatedBuilder(
+        animation: _dx,
+        builder: (_, child) => Transform.translate(offset: Offset(_dx.value, 0), child: child),
+        child: widget.child,
+      ),
+    );
+  }
+}

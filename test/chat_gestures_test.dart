@@ -2,6 +2,7 @@
 // and contacts lists, swipe between chats.
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,7 @@ import 'package:mc_app/core/storage/secret_store.dart';
 import 'package:mc_app/features/conversations/chat_list_actions.dart';
 import 'package:mc_app/features/contacts/contacts_page.dart';
 import 'package:mc_app/features/conversations/conversations_page.dart';
+import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/servers/server_config.dart';
 import 'package:mc_app/features/servers/wrapper_import.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
@@ -115,6 +117,12 @@ Future<void> pumpPage(WidgetTester tester, MeshBackend b, Widget home) async {
 }
 
 void main() {
+  // The conversation screen tells the (absent) notification service which
+  // chat is on screen.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(const MethodChannel('flutter_foreground_task/methods'), (_) async => null);
+
   setUp(() => dir = Directory.systemTemp.createTempSync('mcapp_gestures'));
   tearDown(() {
     try {
@@ -239,6 +247,72 @@ void main() {
       expect(buttons(tester), ['swipe-map']);
       await swipe(tester, 'Far node', -300);
       expect(buttons(tester), isEmpty);
+    });
+  });
+
+  group('T5 swipe between chats', () {
+    String title(WidgetTester tester) =>
+        (tester.widget<AppBar>(find.byType(AppBar)).title! as Text).data!;
+
+    Future<void> swipe(WidgetTester tester, double dx, {double fromX = 200}) async {
+      await tester.dragFrom(Offset(fromX, 300), Offset(dx, 0));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('left opens the next chat of the list, right the previous; back returns to the list',
+        (tester) async {
+      final b = ListBackend(chats);
+      await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
+      await tester.tap(find.text('#krakow'));
+      await tester.pumpAndSettle();
+      expect(title(tester), '#krakow');
+      await swipe(tester, -200);
+      expect(title(tester), 'Alice');
+      await swipe(tester, -200);
+      expect(title(tester), 'Bob');
+      // The last one: nothing further.
+      await swipe(tester, -200);
+      expect(title(tester), 'Bob');
+      await swipe(tester, 200);
+      await swipe(tester, 200);
+      await swipe(tester, 200);
+      expect(title(tester), 'Public');
+      // A short or mostly vertical drag, or one from the screen edge, does nothing.
+      await swipe(tester, -40);
+      expect(title(tester), 'Public');
+      await tester.dragFrom(const Offset(200, 300), const Offset(-120, 150));
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Public');
+      await swipe(tester, -200, fromX: 795);
+      expect(title(tester), 'Public');
+      // Replaced, not stacked: one back is the list.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(MessagesPage), findsNothing);
+      expect(find.byType(ConversationsPage), findsOneWidget);
+    });
+
+    testWidgets('follows the filtered list', (tester) async {
+      final b = ListBackend(chats);
+      await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
+      await tester.tap(find.byTooltip(l10n.filterTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, l10n.chatFilterChannels));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Public'));
+      await tester.pumpAndSettle();
+      await swipe(tester, -200);
+      expect(title(tester), '#krakow');
+      await swipe(tester, -200);
+      expect(title(tester), '#krakow');
+    });
+
+    testWidgets('a chat opened elsewhere (notification, search, contact) has no swipe', (tester) async {
+      await pumpPage(tester, ListBackend(chats), const MessagesPage(serverId: 's1', conversationId: 'c:pub'));
+      await swipe(tester, -200);
+      expect(title(tester), 'Public');
     });
   });
 

@@ -10,6 +10,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import '../channels/channel_actions.dart';
+import '../common/swipe_tile.dart' show HorizontalSwipe;
 import '../common/ui_helpers.dart' show actionErrorText;
 import '../channels/channel_info_page.dart';
 import '../rooms/room_settings_page.dart';
@@ -32,10 +33,15 @@ final routeObserver = RouteObserver<ModalRoute<void>>();
 /// on scroll), the sends not yet confirmed, and the composer. Opens from an
 /// id alone (a notification tap knows nothing else).
 class MessagesPage extends ConsumerStatefulWidget {
-  const MessagesPage({super.key, required this.serverId, required this.conversationId, this.focusMessageId});
+  const MessagesPage(
+      {super.key, required this.serverId, required this.conversationId, this.focusMessageId, this.chatOrder});
 
   final String serverId;
   final String conversationId;
+
+  /// Opened from the chats list: its chats in the order shown then. A
+  /// horizontal swipe over the messages opens the next or previous one.
+  final List<String>? chatOrder;
 
   /// Opened from a search result: scroll to this message and mark it.
   final String? focusMessageId;
@@ -224,6 +230,34 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       final backend = await ref.read(backendProvider(widget.serverId).future);
       await backend.markRead(widget.conversationId, msgs.last.id);
     });
+  }
+
+  /// The next ([step] 1) or previous (-1) chat of [MessagesPage.chatOrder]
+  /// in place of this one (back still returns to the list). Chats gone
+  /// since (a deleted channel) are skipped; at either end nothing happens.
+  void _openNeighbour(int step) {
+    final order = widget.chatOrder;
+    if (order == null) return;
+    final known = {
+      for (final c in ref.read(conversationsProvider(widget.serverId)).value ?? const <ConversationSummary>[]) c.id,
+    };
+    final ids = [for (final id in order) if (id == widget.conversationId || known.contains(id)) id];
+    final i = ids.indexOf(widget.conversationId);
+    final j = i + step;
+    if (i < 0 || j < 0 || j >= ids.length) {
+      HapticFeedback.lightImpact();
+      return;
+    }
+    Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (_, _, _) => MessagesPage(serverId: widget.serverId, conversationId: ids[j], chatOrder: order),
+      transitionsBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween(begin: Offset(step > 0 ? 1 : -1, 0), end: Offset.zero)
+            .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+        child: child,
+      ),
+    ));
   }
 
   void _onScroll() {
@@ -617,112 +651,116 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       ),
       body: Column(children: [
         Expanded(
-          child: msgs.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('$e')),
-            data: (list) {
-              if (list.isEmpty && outgoing.isEmpty) return Center(child: Text(l10n.messagesEmpty));
-              final divider = unreadDividerIndex(list, _anchorReadTs ?? 0);
-              // A divider above everything loaded: the list starts there
-              // anyway (and scrolling would suggest history above it).
-              final showDivider = divider != null;
-              // Decided once, at the first build with messages; only while
-              // still at the newest end (the web UI: wasAtBottom).
-              if (!_scrolledToDivider && list.isNotEmpty) {
-                _scrolledToDivider = true;
-                if (_focusId != null) {
-                  // Opened at a search result: what is below it counts as seen.
-                  _seenTs = list.last.ts;
-                } else if (showDivider && divider > 0) {
-                  _dividerPending = true;
-                  // Everything below the line is new until scrolled to.
-                  _seenTs = _anchorReadTs ?? 0;
-                  WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(0));
-                } else {
-                  _seenTs = list.last.ts;
+          child: HorizontalSwipe(
+            enabled: (widget.chatOrder?.length ?? 0) > 1,
+            onSwipe: _openNeighbour,
+            child: msgs.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('$e')),
+              data: (list) {
+                if (list.isEmpty && outgoing.isEmpty) return Center(child: Text(l10n.messagesEmpty));
+                final divider = unreadDividerIndex(list, _anchorReadTs ?? 0);
+                // A divider above everything loaded: the list starts there
+                // anyway (and scrolling would suggest history above it).
+                final showDivider = divider != null;
+                // Decided once, at the first build with messages; only while
+                // still at the newest end (the web UI: wasAtBottom).
+                if (!_scrolledToDivider && list.isNotEmpty) {
+                  _scrolledToDivider = true;
+                  if (_focusId != null) {
+                    // Opened at a search result: what is below it counts as seen.
+                    _seenTs = list.last.ts;
+                  } else if (showDivider && divider > 0) {
+                    _dividerPending = true;
+                    // Everything below the line is new until scrolled to.
+                    _seenTs = _anchorReadTs ?? 0;
+                    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToDivider(0));
+                  } else {
+                    _seenTs = list.last.ts;
+                  }
                 }
-              }
-              final focus = _focusId;
-              if (_focusReady && !_focusScheduled && focus != null && list.any((m) => m.id == focus)) {
-                _focusScheduled = true;
-                _seenTs = list.last.ts;
-                WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => _scrollToFocus(0, _scroll.hasClients ? _scroll.position.pixels : 0));
-              }
-              final unseen = _showJump ? list.where((m) => !m.own && m.ts > _seenTs).length : 0;
-              // reverse: index 0 is the newest; unconfirmed sends come first,
-              // the divider right after (above) the first unread message.
-              final total = outgoing.length + list.length + (showDivider ? 1 : 0) + 1;
-              final listView = ListView.builder(
-                controller: _scroll,
-                reverse: true,
-                padding: const EdgeInsets.all(8),
-                itemCount: total,
-                itemBuilder: (_, i) {
-                  if (i < outgoing.length) {
-                    final o = outgoing[outgoing.length - 1 - i];
-                    return _OutgoingBubble(o: o, onTap: () => _outgoingActions(o));
-                  }
-                  var j = i - outgoing.length;
-                  // Newest-first position of the divider: after message
-                  // [divider] (oldest-first index).
-                  final dividerAt = showDivider ? list.length - divider : -1;
-                  if (j == dividerAt) return UnreadDivider(key: _dividerKey);
-                  if (showDivider && j > dividerAt) j--;
-                  if (j < list.length) {
-                    final m = list[list.length - 1 - j];
-                    final bubble = MessageBubble(
-                      key: ValueKey(m.id),
-                      serverId: widget.serverId,
-                      m: m,
-                      kind: kind,
-                      ownName: ownName,
-                      onTap: () => _messageActions(m, kind, name),
-                      onDetails: () => _openDetails(m, kind, name),
-                      onRoute: kind == ConversationKind.channel ? () => _openRoute(m) : null,
-                      onChannelLink: _openChannel,
-                      onStopRetry: owner && kind == ConversationKind.direct
-                          ? () => stopDmRetry(context, ref, widget.serverId, m)
-                          : null,
-                    );
-                    if (m.id != _focusId) return bubble;
-                    return KeyedSubtree(
-                      key: _focusKey,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 600),
-                        decoration: BoxDecoration(
-                          color: _highlightId == m.id
-                              ? Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.6)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
+                final focus = _focusId;
+                if (_focusReady && !_focusScheduled && focus != null && list.any((m) => m.id == focus)) {
+                  _focusScheduled = true;
+                  _seenTs = list.last.ts;
+                  WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _scrollToFocus(0, _scroll.hasClients ? _scroll.position.pixels : 0));
+                }
+                final unseen = _showJump ? list.where((m) => !m.own && m.ts > _seenTs).length : 0;
+                // reverse: index 0 is the newest; unconfirmed sends come first,
+                // the divider right after (above) the first unread message.
+                final total = outgoing.length + list.length + (showDivider ? 1 : 0) + 1;
+                final listView = ListView.builder(
+                  controller: _scroll,
+                  reverse: true,
+                  padding: const EdgeInsets.all(8),
+                  itemCount: total,
+                  itemBuilder: (_, i) {
+                    if (i < outgoing.length) {
+                      final o = outgoing[outgoing.length - 1 - i];
+                      return _OutgoingBubble(o: o, onTap: () => _outgoingActions(o));
+                    }
+                    var j = i - outgoing.length;
+                    // Newest-first position of the divider: after message
+                    // [divider] (oldest-first index).
+                    final dividerAt = showDivider ? list.length - divider : -1;
+                    if (j == dividerAt) return UnreadDivider(key: _dividerKey);
+                    if (showDivider && j > dividerAt) j--;
+                    if (j < list.length) {
+                      final m = list[list.length - 1 - j];
+                      final bubble = MessageBubble(
+                        key: ValueKey(m.id),
+                        serverId: widget.serverId,
+                        m: m,
+                        kind: kind,
+                        ownName: ownName,
+                        onTap: () => _messageActions(m, kind, name),
+                        onDetails: () => _openDetails(m, kind, name),
+                        onRoute: kind == ConversationKind.channel ? () => _openRoute(m) : null,
+                        onChannelLink: _openChannel,
+                        onStopRetry: owner && kind == ConversationKind.direct
+                            ? () => stopDmRetry(context, ref, widget.serverId, m)
+                            : null,
+                      );
+                      if (m.id != _focusId) return bubble;
+                      return KeyedSubtree(
+                        key: _focusKey,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 600),
+                          decoration: BoxDecoration(
+                            color: _highlightId == m.id
+                                ? Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.6)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: bubble,
                         ),
-                        child: bubble,
-                      ),
+                      );
+                    }
+                    return _OlderFooter(
+                      loading: _loadingOlder,
+                      hasOlder: _hasOlder,
+                      onLoad: _loadOlder,
                     );
-                  }
-                  return _OlderFooter(
-                    loading: _loadingOlder,
-                    hasOlder: _hasOlder,
-                    onLoad: _loadOlder,
-                  );
-                },
-              );
-              return Stack(children: [
-                listView,
-                Positioned(
-                  right: 12,
-                  bottom: 12,
-                  child: AnimatedScale(
-                    scale: _showJump ? 1 : 0,
-                    duration: const Duration(milliseconds: 150),
-                    child: JumpToLatestButton(
-                      unseen: unseen,
-                      onPressed: _showJump ? _jumpToLatest : null,
+                  },
+                );
+                return Stack(children: [
+                  listView,
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: AnimatedScale(
+                      scale: _showJump ? 1 : 0,
+                      duration: const Duration(milliseconds: 150),
+                      child: JumpToLatestButton(
+                        unseen: unseen,
+                        onPressed: _showJump ? _jumpToLatest : null,
+                      ),
                     ),
                   ),
-                ),
-              ]);
-            },
+                ]);
+              },
+            ),
           ),
         ),
         if (kind == ConversationKind.room) _RoomBanner(serverId: widget.serverId, conversationId: widget.conversationId),

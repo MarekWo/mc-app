@@ -255,6 +255,8 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final favKeys = _favouriteKeys();
     bool fav(ConversationSummary c) => isFavouriteChat(c, favKeys);
     final list = _shown(all, sort);
+    // The order a swipe in a chat follows (T5): the list as it is now.
+    final order = [for (final c in list) c.id];
     // Room for the "+" over the last row.
     final bottom = EdgeInsets.only(bottom: owner ? 88 : 0);
     if (query.isEmpty) {
@@ -270,7 +272,12 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
         padding: bottom,
         itemCount: list.length,
         itemBuilder: (_, i) => _ConversationTile(
-            key: ValueKey(list[i].id), serverId: serverId, c: list[i], favourite: fav(list[i]), owner: owner),
+            key: ValueKey(list[i].id),
+            serverId: serverId,
+            c: list[i],
+            favourite: fav(list[i]),
+            owner: owner,
+            order: order),
       );
     }
     // Searching: the chats whose name matches, then the messages that do
@@ -284,7 +291,8 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
         if (list.isNotEmpty) ...[
           _SectionHeader(l10n.searchSectionChats),
           for (final c in list)
-            _ConversationTile(key: ValueKey(c.id), serverId: serverId, c: c, favourite: fav(c), owner: owner),
+            _ConversationTile(
+                key: ValueKey(c.id), serverId: serverId, c: c, favourite: fav(c), owner: owner, order: order),
         ],
         _SectionHeader(l10n.searchSectionMessages),
         ...searchResultTiles(context, serverId, _messages, {for (final c in all) c.id: c}),
@@ -454,7 +462,8 @@ const statusAmber = Color(0xFFE0A000);
 const statusRed = Color(0xFFD93A3A);
 
 class _ConversationTile extends ConsumerWidget {
-  const _ConversationTile({super.key, required this.serverId, required this.c, this.favourite = false, this.owner = false});
+  const _ConversationTile(
+      {super.key, required this.serverId, required this.c, this.favourite = false, this.owner = false, this.order});
 
   final String serverId;
   final ConversationSummary c;
@@ -462,6 +471,9 @@ class _ConversationTile extends ConsumerWidget {
 
   /// Swipe left deletes a channel: the owner's only.
   final bool owner;
+
+  /// The chats as the list shows them: a swipe in the chat opens the next.
+  final List<String>? order;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -550,7 +562,7 @@ class _ConversationTile extends ConsumerWidget {
         ],
       ),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => MessagesPage(serverId: serverId, conversationId: c.id),
+        builder: (_) => MessagesPage(serverId: serverId, conversationId: c.id, chatOrder: order),
       )),
       onLongPress: c.kind == ConversationKind.channel ? () => openChannelInfo(context, serverId, c.id) : null,
     );
