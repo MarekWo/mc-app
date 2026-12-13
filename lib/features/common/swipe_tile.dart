@@ -107,7 +107,12 @@ class _SwipeTileState extends State<SwipeTile> with SingleTickerProviderStateMix
 
   double get _fireAt => _width * SwipeTile.fireShare;
 
+  /// The drag began on an open row: it can only close it, never fire the
+  /// swipe-right action.
+  bool _fromOpen = false;
+
   void _dragStart(DragStartDetails _) {
+    _fromOpen = _dx.value < 0 && widget.endButtons.isNotEmpty;
     _armed = false;
     if (_open.value != this) _open.value = null;
     _setOpened(false);
@@ -115,7 +120,7 @@ class _SwipeTileState extends State<SwipeTile> with SingleTickerProviderStateMix
   }
 
   void _dragUpdate(DragUpdateDetails d) {
-    final max = widget.start == null ? 0.0 : _width * 0.6;
+    final max = widget.start == null || _fromOpen ? 0.0 : _width * 0.6;
     final min = widget.end != null
         ? -_width * 0.6
         : widget.endButtons.isNotEmpty

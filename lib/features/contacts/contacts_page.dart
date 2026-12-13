@@ -205,14 +205,18 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
                 }
                 return ListView.builder(
                   itemCount: list.length + 1,
+                  // A row keeps its state (open buttons) when the list re-sorts.
+                  findChildIndexCallback: (key) {
+                    final i = list.indexWhere((c) => ValueKey(c.publicKey) == key);
+                    return i < 0 ? null : i + 1;
+                  },
                   itemBuilder: (_, i) => i == 0
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                           child: Text(l10n.contactsCount(list.length, all.where((c) => c.onDevice).length),
                               style: Theme.of(context).textTheme.bodySmall),
                         )
-                      : ContactTile(
-                          key: ValueKey(list[i - 1].publicKey), serverId: widget.serverId, c: list[i - 1], owner: owner),
+                      : _tile(context, list[i - 1], owner),
                 );
               },
             ),
@@ -221,6 +225,16 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
       ]),
     );
   }
+
+  /// A row; its swipe flows run on this page's context and ref (a row is
+  /// rebuilt or dropped as the list re-sorts, e.g. while the ping runs).
+  Widget _tile(BuildContext context, Contact c, bool owner) => ContactTile(
+        key: ValueKey(c.publicKey),
+        serverId: widget.serverId,
+        c: c,
+        onToggleStorage: owner ? () => toggleContactStorage(context, ref, widget.serverId, c) : null,
+        swipeButtons: contactSwipeButtons(context, ref, widget.serverId, c, owner: owner),
+      );
 
   static PopupMenuItem<String> _item(String v, IconData icon, String text) => PopupMenuItem(
         value: v,
@@ -262,41 +276,46 @@ List<SwipeAction> contactSwipeButtons(
   ].take(3).toList();
 }
 
-class ContactTile extends ConsumerWidget {
-  const ContactTile({super.key, required this.serverId, required this.c, this.owner = false});
+/// Swipe right on a contact: on the radio <-> only in the server's cache.
+Future<void> toggleContactStorage(BuildContext context, WidgetRef ref, String serverId, Contact c) async {
+  final l10n = AppLocalizations.of(context);
+  final onDevice = c.onDevice;
+  await runAction(context, () async {
+    final b = await ref.read(backendProvider(serverId).future);
+    await (onDevice ? b.moveToCache(c.publicKey) : b.pushToRadio(c.publicKey));
+  }, done: onDevice ? l10n.movedToCache : l10n.pushedToRadio);
+}
+
+class ContactTile extends StatelessWidget {
+  const ContactTile(
+      {super.key, required this.serverId, required this.c, this.onToggleStorage, this.swipeButtons = const []});
   final String serverId;
   final Contact c;
 
-  /// The storage swipe, repeater admin and ping are the owner's.
-  final bool owner;
+  /// Swipe right (the owner's): see [toggleContactStorage].
+  final VoidCallback? onToggleStorage;
+
+  /// Revealed by a swipe left: see [contactSwipeButtons].
+  final List<SwipeAction> swipeButtons;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     // Swipe right: on the radio <-> only in the server's cache (owner);
     // swipe left: the contact's main actions.
     return SwipeTile(
-      start: owner
-          ? SwipeAction(
+      start: onToggleStorage == null
+          ? null
+          : SwipeAction(
               icon: c.onDevice ? Icons.cloud_download_outlined : Icons.memory,
               label: c.onDevice ? l10n.moveToCache : l10n.pushToRadio,
               color: c.onDevice ? scheme.tertiary : scheme.primary,
-              onPressed: () => _toggleStorage(context, ref),
-            )
-          : null,
-      endButtons: contactSwipeButtons(context, ref, serverId, c, owner: owner),
+              onPressed: onToggleStorage!,
+            ),
+      endButtons: swipeButtons,
       child: _tile(context, l10n, scheme),
     );
-  }
-
-  Future<void> _toggleStorage(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final onDevice = c.onDevice;
-    await runAction(context, () async {
-      final b = await ref.read(backendProvider(serverId).future);
-      await (onDevice ? b.moveToCache(c.publicKey) : b.pushToRadio(c.publicKey));
-    }, done: onDevice ? l10n.movedToCache : l10n.pushedToRadio);
   }
 
   Widget _tile(BuildContext context, AppLocalizations l10n, ColorScheme scheme) {

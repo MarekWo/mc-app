@@ -1,5 +1,6 @@
 // Testing week 2026-12 (T2-T5): mark all as read, swipe actions on the chats
 // and contacts lists, swipe between chats.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -40,8 +41,13 @@ class ListBackend extends FakeBackend {
   final read = <(String, int)>[];
   final failFor = <String>{};
 
+  /// Later lists (a message moved a chat up, ...).
+  final more = StreamController<List<ConversationSummary>>.broadcast();
   @override
-  Stream<List<ConversationSummary>> watchConversations() => Stream.value(chats);
+  Stream<List<ConversationSummary>> watchConversations() async* {
+    yield chats;
+    yield* more.stream;
+  }
   @override
   Future<RadioStatsInfo?> radioStats({bool fresh = false}) async => null;
   @override
@@ -77,6 +83,20 @@ class ContactsBackend extends ListBackend {
     ]);
   }
   final storage = <String>[];
+  final moreContacts = StreamController<List<Contact>>.broadcast();
+  int pings = 0;
+
+  @override
+  Stream<List<Contact>> watchContacts() async* {
+    yield contacts;
+    yield* moreContacts.stream;
+  }
+
+  @override
+  Future<MeshOp<PingResult>> ping(String publicKey) async {
+    pings++;
+    throw const ActionFailed('offline');
+  }
 
   @override
   Future<List<PendingContact>> pendingContacts() async => const [];
@@ -174,6 +194,19 @@ void main() {
       expect(find.text(l10n.channelDeleted('#krakow')), findsOneWidget);
     });
 
+    testWidgets('the delete still goes through when the list moves under the dialog', (tester) async {
+      final b = ListBackend(chats);
+      await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
+      await swipe(tester, '#krakow', -300);
+      expect(find.text(l10n.channelDeleteTitle('#krakow')), findsOneWidget);
+      // A message in Bob's chat: it goes first, every row moves.
+      b.more.add([conv('d:bb', ConversationKind.direct, 'Bob', unread: 3, ts: 900), ...chats.take(3)]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, l10n.delete));
+      await tester.pumpAndSettle();
+      expect(b.deleted, ['c:krk']);
+    });
+
     testWidgets('left: the Public channel is refused, a direct chat has none', (tester) async {
       final b = ListBackend(chats);
       await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
@@ -196,8 +229,9 @@ void main() {
   });
 
   group('T4 contacts list swipe', () {
+    // An open row is covered (its tap closes it): no hit warning.
     Future<void> swipe(WidgetTester tester, String name, double dx) async {
-      await tester.drag(find.text(name), Offset(dx, 0));
+      await tester.drag(find.text(name), Offset(dx, 0), warnIfMissed: false);
       await tester.pumpAndSettle();
     }
 
@@ -236,6 +270,33 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('swipe-ping')));
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsOneWidget);
+    });
+
+    testWidgets('the ping sheet outlives a re-sort of the list; an open row only closes on a right drag',
+        (tester) async {
+      final b = ContactsBackend();
+      await pumpPage(tester, b, const ContactsPage(serverId: 's1'));
+      await swipe(tester, 'Alice', -300);
+      // Dragging the open row right closes it and moves nothing.
+      await swipe(tester, 'Alice', 400);
+      expect(b.storage, isEmpty);
+      expect(buttons(tester), isEmpty);
+      await swipe(tester, 'Alice', -300);
+      await tester.tap(find.byKey(const ValueKey('swipe-ping')));
+      await tester.pumpAndSettle();
+      expect(b.pings, 1);
+      // Alice heard just now: first in the list.
+      b.moreContacts.add([
+        for (final c in b.contacts)
+          c.publicKey == aliceKey
+              ? Contact(publicKey: aliceKey, name: 'Alice', type: NodeType.chat, onDevice: true,
+                  conversationId: 'd:$aliceKey', lastSeen: 99)
+              : c,
+      ]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.opTryAgain));
+      await tester.pumpAndSettle();
+      expect(b.pings, 2);
     });
 
     testWidgets('a viewer: no storage swipe, no admin or ping', (tester) async {
