@@ -17,6 +17,7 @@ import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
 import '../webui/web_tools_page.dart';
 import 'chat_filter.dart';
+import 'chat_list_actions.dart';
 import 'conversation_title.dart';
 import 'messages_page.dart';
 
@@ -147,8 +148,20 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                   if (v == 'search') _push(MessageSearchPage(serverId: serverId));
                   if (v == 'profiles') _push(NotifyProfilesPage(serverId: serverId));
                   if (v == 'devices') _push(DevicesPage(serverId: serverId));
+                  if (v == 'readAll') {
+                    final all = ref.read(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
+                    confirmMarkAllRead(context, ref, serverId, _shown(all, sort));
+                  }
                 },
                 itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'readAll',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.mark_chat_read_outlined),
+                      title: Text(l10n.chatsMarkAllRead),
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'search',
                     child: ListTile(
@@ -219,15 +232,27 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     );
   }
 
+  /// The favourite contacts' keys (the build watches the contacts).
+  Set<String> _favouriteKeys() => {
+        for (final c in ref.read(contactsProvider(serverId)).value ?? const <Contact>[])
+          if (c.favourite) c.publicKey.toLowerCase(),
+      };
+
+  /// The chats as the list shows them now: filter, search and order.
+  List<ConversationSummary> _shown(List<ConversationSummary> all, String sort) {
+    final favKeys = _favouriteKeys();
+    final query = _searching ? _search.text.trim() : '';
+    return shownChats(all, query, sort, (c) => conversationTitle(AppLocalizations.of(context), c),
+        filter: _filter, favourite: (c) => isFavouriteChat(c, favKeys));
+  }
+
   Widget _list(BuildContext context, List<ConversationSummary> all, String sort, bool owner) {
     final l10n = AppLocalizations.of(context);
     final query = _searching ? _search.text.trim() : '';
-    final favKeys = {
-      for (final c in ref.watch(contactsProvider(serverId)).value ?? const <Contact>[])
-        if (c.favourite) c.publicKey.toLowerCase(),
-    };
+    ref.watch(contactsProvider(serverId));
+    final favKeys = _favouriteKeys();
     bool fav(ConversationSummary c) => isFavouriteChat(c, favKeys);
-    final list = shownChats(all, query, sort, (c) => conversationTitle(l10n, c), filter: _filter, favourite: fav);
+    final list = _shown(all, sort);
     // Room for the "+" over the last row.
     final bottom = EdgeInsets.only(bottom: owner ? 88 : 0);
     if (query.isEmpty) {

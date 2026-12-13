@@ -983,5 +983,12 @@
   "observerBrokerEnabled": "Włączony",
   "observerBrokerDeleteTitle": "Usunąć „{name}”?",
   "observerBrokerDeleteBody": "Serwer przestanie publikować do tego brokera.",
-  "observerBrokerDeleted": "Usunięto „{name}”."
+  "observerBrokerDeleted": "Usunięto „{name}”.",
+  "chatsMarkAllRead": "Oznacz wszystkie jako przeczytane",
+  "chatsMarkAllReadTitle": "Oznaczyć wszystkie jako przeczytane?",
+  "chatsMarkAllReadBody": "Zeruje licznik nieprzeczytanych w czatach, które lista teraz pokazuje (z uwzględnieniem filtra). Czatów z nieprzeczytanymi: {count}.",
+  "chatMarkRead": "Oznacz jako przeczytane",
+  "chatsNothingUnread": "Na liście nie ma nieprzeczytanych wiadomości.",
+  "chatsMarkedRead": "Oznaczono jako przeczytane: {count}",
+  "chatsMarkReadFailed": "Nie udało się oznaczyć {failed} z {total} czatów: {error}"
 }

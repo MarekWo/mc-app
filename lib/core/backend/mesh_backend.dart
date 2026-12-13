@@ -324,6 +324,12 @@ abstract interface class MeshBackend {
   /// Marks a conversation read up to [messageId] (the newest message shown).
   Future<void> markRead(String conversationId, String messageId);
 
+  /// Marks a conversation read up to [ts] (unix seconds, server clock; the
+  /// server clamps it to its newest message), without its messages loaded:
+  /// the chats list's "Mark as read". Unlike [markRead] it throws
+  /// [ActionFailed] when the server refuses or cannot be reached.
+  Future<void> markReadAt(String conversationId, int ts);
+
   /// The message as the server has it now and the copies heard.
   Future<MessageDetails> messageDetails(String messageId);
 

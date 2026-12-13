@@ -55,6 +55,9 @@ class FakeWrites implements WriteSource {
       throw UnimplementedError();
 
   @override
+  Future<Conversation> markReadAt(String conversationId, int ts, String? radio) => throw UnimplementedError();
+
+  @override
   Future<MessagePage> olderMessages(String conversationId, String before, {int limit = 50}) =>
       throw UnimplementedError();
 

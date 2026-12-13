@@ -235,6 +235,13 @@ class RemoteBackend implements MeshBackend {
   }
 
   @override
+  Future<void> markReadAt(String conversationId, int ts) => _write(() async {
+        final db = _db;
+        final c = await writes.markReadAt(conversationId, ts, _radio);
+        if (db != null && identical(db, _db)) await db.upsertConversation(conversationRow(c));
+      });
+
+  @override
   Future<SendLimits?> sendLimits() async {
     final db = _db;
     if (db == null) return null;

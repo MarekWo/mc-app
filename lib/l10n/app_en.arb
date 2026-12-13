@@ -1693,5 +1693,15 @@
   "@observerBrokerDeleteTitle": {"placeholders": {"name": {"type": "String"}}},
   "observerBrokerDeleteBody": "The server stops publishing to this broker.",
   "observerBrokerDeleted": "Deleted \"{name}\".",
-  "@observerBrokerDeleted": {"placeholders": {"name": {"type": "String"}}}
+  "@observerBrokerDeleted": {"placeholders": {"name": {"type": "String"}}},
+  "chatsMarkAllRead": "Mark all as read",
+  "chatsMarkAllReadTitle": "Mark all as read?",
+  "chatsMarkAllReadBody": "Clears the unread count of the chats the list shows now (the filter applies). Chats with unread messages: {count}.",
+  "@chatsMarkAllReadBody": {"placeholders": {"count": {"type": "int"}}},
+  "chatMarkRead": "Mark as read",
+  "chatsNothingUnread": "Nothing unread in the list.",
+  "chatsMarkedRead": "Marked as read: {count}",
+  "@chatsMarkedRead": {"placeholders": {"count": {"type": "int"}}},
+  "chatsMarkReadFailed": "{failed} of {total} chats could not be marked read: {error}",
+  "@chatsMarkReadFailed": {"placeholders": {"failed": {"type": "int"}, "total": {"type": "int"}, "error": {"type": "String"}}}
 }

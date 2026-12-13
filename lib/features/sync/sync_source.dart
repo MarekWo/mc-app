@@ -72,6 +72,7 @@ abstract interface class WriteSource {
   Future<Message> send(String conversationId, String text, String clientId, String? radio);
   Future<Message> resend(String messageId, String clientId, String? radio);
   Future<Conversation> markRead(String conversationId, String messageId, String? radio);
+  Future<Conversation> markReadAt(String conversationId, int ts, String? radio);
   Future<MessagePage> olderMessages(String conversationId, String before, {int limit = 50});
   Future<RadioLimits> limits();
 }
@@ -105,6 +106,16 @@ class RemoteWriteSource implements WriteSource {
       (await api.getConversationsApi().markConversationRead(
         conversationId: conversationId,
         readRequest: ReadRequest(messageId: messageId),
+        xMCRadio: radio,
+      ))
+          .data!
+          .conversation;
+
+  @override
+  Future<Conversation> markReadAt(String conversationId, int ts, String? radio) async =>
+      (await api.getConversationsApi().markConversationRead(
+        conversationId: conversationId,
+        readRequest: ReadRequest(ts: ts),
         xMCRadio: radio,
       ))
           .data!

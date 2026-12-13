@@ -6001,6 +6001,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted \"{name}\".'**
   String observerBrokerDeleted(String name);
+
+  /// No description provided for @chatsMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get chatsMarkAllRead;
+
+  /// No description provided for @chatsMarkAllReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read?'**
+  String get chatsMarkAllReadTitle;
+
+  /// No description provided for @chatsMarkAllReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Clears the unread count of the chats the list shows now (the filter applies). Chats with unread messages: {count}.'**
+  String chatsMarkAllReadBody(int count);
+
+  /// No description provided for @chatMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get chatMarkRead;
+
+  /// No description provided for @chatsNothingUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing unread in the list.'**
+  String get chatsNothingUnread;
+
+  /// No description provided for @chatsMarkedRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as read: {count}'**
+  String chatsMarkedRead(int count);
+
+  /// No description provided for @chatsMarkReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{failed} of {total} chats could not be marked read: {error}'**
+  String chatsMarkReadFailed(int failed, int total, String error);
 }
 
 class _AppLocalizationsDelegate

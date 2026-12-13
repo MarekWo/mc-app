@@ -3460,4 +3460,32 @@ class AppLocalizationsPl extends AppLocalizations {
   String observerBrokerDeleted(String name) {
     return 'Usunięto „$name”.';
   }
+
+  @override
+  String get chatsMarkAllRead => 'Oznacz wszystkie jako przeczytane';
+
+  @override
+  String get chatsMarkAllReadTitle => 'Oznaczyć wszystkie jako przeczytane?';
+
+  @override
+  String chatsMarkAllReadBody(int count) {
+    return 'Zeruje licznik nieprzeczytanych w czatach, które lista teraz pokazuje (z uwzględnieniem filtra). Czatów z nieprzeczytanymi: $count.';
+  }
+
+  @override
+  String get chatMarkRead => 'Oznacz jako przeczytane';
+
+  @override
+  String get chatsNothingUnread =>
+      'Na liście nie ma nieprzeczytanych wiadomości.';
+
+  @override
+  String chatsMarkedRead(int count) {
+    return 'Oznaczono jako przeczytane: $count';
+  }
+
+  @override
+  String chatsMarkReadFailed(int failed, int total, String error) {
+    return 'Nie udało się oznaczyć $failed z $total czatów: $error';
+  }
 }

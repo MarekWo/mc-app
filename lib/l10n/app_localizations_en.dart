@@ -3447,4 +3447,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String observerBrokerDeleted(String name) {
     return 'Deleted \"$name\".';
   }
+
+  @override
+  String get chatsMarkAllRead => 'Mark all as read';
+
+  @override
+  String get chatsMarkAllReadTitle => 'Mark all as read?';
+
+  @override
+  String chatsMarkAllReadBody(int count) {
+    return 'Clears the unread count of the chats the list shows now (the filter applies). Chats with unread messages: $count.';
+  }
+
+  @override
+  String get chatMarkRead => 'Mark as read';
+
+  @override
+  String get chatsNothingUnread => 'Nothing unread in the list.';
+
+  @override
+  String chatsMarkedRead(int count) {
+    return 'Marked as read: $count';
+  }
+
+  @override
+  String chatsMarkReadFailed(int failed, int total, String error) {
+    return '$failed of $total chats could not be marked read: $error';
+  }
 }
