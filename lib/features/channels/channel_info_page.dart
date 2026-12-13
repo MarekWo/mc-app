@@ -140,30 +140,11 @@ class ChannelInfoPage extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, ChannelInfo c) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await confirm(context, l10n.channelDeleteTitle(c.name), l10n.channelDeleteBody, l10n.delete);
-    if (!ok || !context.mounted) return;
-    final backend = await ref.read(backendProvider(serverId).future);
-    if (!context.mounted) return;
     final nav = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final bool gone;
-    try {
-      gone = await _spin(context, () => backend.deleteChannel(conversationId));
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(channelErrorText(l10n, e))));
-      return;
-    }
-    if (!gone) {
-      // It was in two slots: one is empty now, the channel stays.
-      messenger.showSnackBar(SnackBar(content: Text(l10n.channelDeletedOneSlot(c.name))));
-      ref.invalidate(channelInfoProvider((serverId, conversationId)));
-      return;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(l10n.channelDeleted(c.name))));
+    final gone = await deleteChannelAsked(context, ref, serverId, c);
     // The sync took it out of the list already and this page closed with it
     // (the listener above); close it here only if it is still showing.
-    if (context.mounted && ModalRoute.of(context)?.isCurrent == true) nav.pop(channelDeleted);
+    if (gone && context.mounted && ModalRoute.of(context)?.isCurrent == true) nav.pop(channelDeleted);
   }
 
   Future<void> _pickRegion(BuildContext context, WidgetRef ref, ChannelInfo c) async {
@@ -191,6 +172,55 @@ class ChannelInfoPage extends ConsumerWidget {
     messenger.showSnackBar(SnackBar(
         content: Text(region == null ? l10n.channelRegionCleared : l10n.channelRegionSetTo(region))));
   }
+}
+
+/// Asks, then takes channel [c] off the radio (owner; never the Public
+/// channel, the caller checks). True when the conversation is gone; false
+/// when cancelled, refused, or it stayed (it was in two slots).
+Future<bool> deleteChannelAsked(BuildContext context, WidgetRef ref, String serverId, ChannelInfo c) async {
+  final l10n = AppLocalizations.of(context);
+  final ok = await confirm(context, l10n.channelDeleteTitle(c.name), l10n.channelDeleteBody, l10n.delete);
+  if (!ok || !context.mounted) return false;
+  final messenger = ScaffoldMessenger.of(context);
+  final backend = await ref.read(backendProvider(serverId).future);
+  if (!context.mounted) return false;
+  final bool gone;
+  try {
+    gone = await _spin(context, () => backend.deleteChannel(c.conversationId));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(channelErrorText(l10n, e))));
+    return false;
+  }
+  if (!gone) {
+    // It was in two slots: one is empty now, the channel stays.
+    messenger.showSnackBar(SnackBar(content: Text(l10n.channelDeletedOneSlot(c.name))));
+    ref.invalidate(channelInfoProvider((serverId, c.conversationId)));
+    return false;
+  }
+  messenger.showSnackBar(SnackBar(content: Text(l10n.channelDeleted(c.name))));
+  return true;
+}
+
+/// The chats list's swipe: reads the channel first (the list does not know
+/// the Public one, which cannot be deleted), then [deleteChannelAsked].
+Future<void> deleteChannelFromList(BuildContext context, WidgetRef ref, String serverId, String conversationId) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final ChannelInfo c;
+  try {
+    final backend = await ref.read(backendProvider(serverId).future);
+    if (!context.mounted) return;
+    c = await _spin(context, () => backend.channelInfo(conversationId));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(channelErrorText(l10n, e))));
+    return;
+  }
+  if (!context.mounted) return;
+  if (c.isPublic) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.channelPublicNoDelete)));
+    return;
+  }
+  await deleteChannelAsked(context, ref, serverId, c);
 }
 
 Future<T> _spin<T>(BuildContext context, Future<T> Function() work) async {

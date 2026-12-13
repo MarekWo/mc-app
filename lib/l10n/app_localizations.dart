@@ -6043,6 +6043,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{failed} of {total} chats could not be marked read: {error}'**
   String chatsMarkReadFailed(int failed, int total, String error);
+
+  /// No description provided for @channelPublicNoDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'The Public channel cannot be deleted.'**
+  String get channelPublicNoDelete;
 }
 
 class _AppLocalizationsDelegate

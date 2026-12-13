@@ -13,6 +13,8 @@ import '../search/message_search.dart';
 import '../search/search_page.dart';
 import '../servers/devices_page.dart';
 import '../channels/channel_actions.dart';
+import '../channels/channel_info_page.dart' show deleteChannelFromList;
+import '../common/swipe_tile.dart';
 import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
 import '../webui/web_tools_page.dart';
@@ -267,7 +269,8 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
       return ListView.builder(
         padding: bottom,
         itemCount: list.length,
-        itemBuilder: (_, i) => _ConversationTile(serverId: serverId, c: list[i], favourite: fav(list[i])),
+        itemBuilder: (_, i) => _ConversationTile(
+            key: ValueKey(list[i].id), serverId: serverId, c: list[i], favourite: fav(list[i]), owner: owner),
       );
     }
     // Searching: the chats whose name matches, then the messages that do
@@ -280,7 +283,8 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
       child: ListView(controller: _scroll, padding: bottom, children: [
         if (list.isNotEmpty) ...[
           _SectionHeader(l10n.searchSectionChats),
-          for (final c in list) _ConversationTile(serverId: serverId, c: c, favourite: fav(c)),
+          for (final c in list)
+            _ConversationTile(key: ValueKey(c.id), serverId: serverId, c: c, favourite: fav(c), owner: owner),
         ],
         _SectionHeader(l10n.searchSectionMessages),
         ...searchResultTiles(context, serverId, _messages, {for (final c in all) c.id: c}),
@@ -450,11 +454,14 @@ const statusAmber = Color(0xFFE0A000);
 const statusRed = Color(0xFFD93A3A);
 
 class _ConversationTile extends ConsumerWidget {
-  const _ConversationTile({required this.serverId, required this.c, this.favourite = false});
+  const _ConversationTile({super.key, required this.serverId, required this.c, this.favourite = false, this.owner = false});
 
   final String serverId;
   final ConversationSummary c;
   final bool favourite;
+
+  /// Swipe left deletes a channel: the owner's only.
+  final bool owner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -472,6 +479,32 @@ class _ConversationTile extends ConsumerWidget {
     ].join();
     final unread = c.unreadCount;
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    // Swipe right: read; swipe left: delete the channel (asks first). A
+    // direct chat has no swipe left (nothing to delete safely).
+    return SwipeTile(
+      start: unread > 0
+          ? SwipeAction(
+              icon: Icons.mark_chat_read_outlined,
+              label: l10n.chatMarkRead,
+              color: scheme.primary,
+              onPressed: () => markChatRead(context, ref, serverId, c),
+            )
+          : null,
+      end: owner && c.kind == ConversationKind.channel
+          ? SwipeAction(
+              icon: Icons.delete_outline,
+              label: l10n.channelDelete,
+              color: scheme.error,
+              onPressed: () => deleteChannelFromList(context, ref, serverId, c.id),
+            )
+          : null,
+      child: _tile(context, ref, draft, icon, preview, unread, scheme),
+    );
+  }
+
+  Widget _tile(BuildContext context, WidgetRef ref, String? draft, IconData icon, String preview, int unread,
+      ColorScheme scheme) {
     return ListTile(
       leading: Icon(icon, color: c.muted ? scheme.outline : null),
       title: Row(children: [

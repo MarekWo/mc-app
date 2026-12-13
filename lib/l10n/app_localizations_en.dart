@@ -3474,4 +3474,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatsMarkReadFailed(int failed, int total, String error) {
     return '$failed of $total chats could not be marked read: $error';
   }
+
+  @override
+  String get channelPublicNoDelete => 'The Public channel cannot be deleted.';
 }

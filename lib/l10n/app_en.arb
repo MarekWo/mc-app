@@ -1703,5 +1703,6 @@
   "chatsMarkedRead": "Marked as read: {count}",
   "@chatsMarkedRead": {"placeholders": {"count": {"type": "int"}}},
   "chatsMarkReadFailed": "{failed} of {total} chats could not be marked read: {error}",
-  "@chatsMarkReadFailed": {"placeholders": {"failed": {"type": "int"}, "total": {"type": "int"}, "error": {"type": "String"}}}
+  "@chatsMarkReadFailed": {"placeholders": {"failed": {"type": "int"}, "total": {"type": "int"}, "error": {"type": "String"}}},
+  "channelPublicNoDelete": "The Public channel cannot be deleted."
 }

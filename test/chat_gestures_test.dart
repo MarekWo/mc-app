@@ -48,6 +48,17 @@ class ListBackend extends FakeBackend {
     if (failFor.contains(conversationId)) throw const ActionFailed('offline');
     read.add((conversationId, ts));
   }
+
+  final deleted = <String>[];
+  @override
+  Future<ChannelInfo> channelInfo(String conversationId) async => ChannelInfo(
+      id: 'n0', conversationId: conversationId, name: conversationId == 'c:pub' ? 'Public' : '#krakow',
+      isPublic: conversationId == 'c:pub');
+  @override
+  Future<bool> deleteChannel(String conversationId) async {
+    deleted.add(conversationId);
+    return true;
+  }
 }
 
 final l10n = AppLocalizationsEn();
@@ -96,6 +107,62 @@ void main() {
     conv('d:aa', ConversationKind.direct, 'Alice', unread: 1, ts: 300),
     conv('d:bb', ConversationKind.direct, 'Bob', unread: 2, ts: null),
   ];
+
+  group('T3 chats list swipe', () {
+    Future<void> swipe(WidgetTester tester, String name, double dx) async {
+      await tester.drag(find.text(name), Offset(dx, 0));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('right marks read at once; nothing for a read chat', (tester) async {
+      final b = ListBackend(chats);
+      await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
+      await swipe(tester, 'Alice', 300);
+      expect(b.read, [('d:aa', 300)]);
+      await swipe(tester, '#krakow', 300);
+      expect(b.read.length, 1);
+      // A short drag fires nothing.
+      await swipe(tester, 'Public', 40);
+      expect(b.read.length, 1);
+      // The row is back in place and still opens the chat on a tap.
+      expect(tester.getTopLeft(find.text('Alice')).dx, lessThan(100));
+    });
+
+    testWidgets('left deletes a channel after the confirmation (owner)', (tester) async {
+      final b = ListBackend(chats);
+      await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
+      await swipe(tester, '#krakow', -300);
+      expect(find.text(l10n.channelDeleteTitle('#krakow')), findsOneWidget);
+      await tester.tap(find.text(l10n.cancel));
+      await tester.pumpAndSettle();
+      expect(b.deleted, isEmpty);
+      await swipe(tester, '#krakow', -300);
+      await tester.tap(find.widgetWithText(FilledButton, l10n.delete));
+      await tester.pumpAndSettle();
+      expect(b.deleted, ['c:krk']);
+      expect(find.text(l10n.channelDeleted('#krakow')), findsOneWidget);
+    });
+
+    testWidgets('left: the Public channel is refused, a direct chat has none', (tester) async {
+      final b = ListBackend(chats);
+      await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
+      await swipe(tester, 'Public', -300);
+      expect(find.text(l10n.channelPublicNoDelete), findsOneWidget);
+      expect(find.text(l10n.channelDeleteTitle('Public')), findsNothing);
+      await swipe(tester, 'Alice', -300);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(b.deleted, isEmpty);
+    });
+
+    testWidgets('a viewer cannot delete by swipe', (tester) async {
+      final b = ListBackend(chats, myRole: DeviceRole.viewer);
+      await pumpPage(tester, b, const ConversationsPage(serverId: 's1'));
+      await swipe(tester, '#krakow', -300);
+      expect(find.byType(AlertDialog), findsNothing);
+      await swipe(tester, 'Public', 300);
+      expect(b.read.single.$1, 'c:pub');
+    });
+  });
 
   group('T2 mark all as read', () {
     test('targets: the unread chats shown; the marker goes to the newest message', () {

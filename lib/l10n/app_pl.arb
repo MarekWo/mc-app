@@ -990,5 +990,6 @@
   "chatMarkRead": "Oznacz jako przeczytane",
   "chatsNothingUnread": "Na liście nie ma nieprzeczytanych wiadomości.",
   "chatsMarkedRead": "Oznaczono jako przeczytane: {count}",
-  "chatsMarkReadFailed": "Nie udało się oznaczyć {failed} z {total} czatów: {error}"
+  "chatsMarkReadFailed": "Nie udało się oznaczyć {failed} z {total} czatów: {error}",
+  "channelPublicNoDelete": "Kanału Public nie można usunąć."
 }
