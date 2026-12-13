@@ -17,6 +17,30 @@ import '../webui/web_links.dart';
 import 'add_contact.dart';
 import 'paths_page.dart';
 
+/// A chat with the contact can be opened (companions and room servers).
+bool canDmContact(Contact c) => c.conversationId != null && (c.type == NodeType.chat || c.type == NodeType.room);
+
+/// The repeater admin page (owner, a repeater on the radio).
+bool canAdminRepeater(Contact c, {required bool owner}) => owner && c.onDevice && c.type == NodeType.repeater;
+
+/// Ping (owner, a contact on the radio).
+bool canPingContact(Contact c, {required bool owner}) => owner && c.onDevice;
+
+void openContactChat(BuildContext context, String serverId, Contact c) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MessagesPage(serverId: serverId, conversationId: c.conversationId!),
+    ));
+
+void openContactOnMap(BuildContext context, String serverId, Contact c) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MapPage(serverId: serverId, focus: c.publicKey),
+    ));
+
+void openRepeaterAdmin(BuildContext context, String serverId, Contact c) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RepeaterPage(serverId: serverId, publicKey: c.publicKey, name: c.name),
+    ));
+
 class ContactDetailsPage extends ConsumerWidget {
   const ContactDetailsPage({super.key, required this.serverId, required this.publicKey});
   final String serverId;
@@ -40,7 +64,7 @@ class ContactDetailsPage extends ConsumerWidget {
         ? distanceKm(own.lat!, own.lon!, c.lat!, c.lon!)
         : null;
     final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
-    final canDm = c.conversationId != null && (c.type == NodeType.chat || c.type == NodeType.room);
+    final canDm = canDmContact(c);
     return Scaffold(
       appBar: AppBar(
         title: Text(c.name.isEmpty ? l10n.typeUnknown : c.name),
@@ -75,17 +99,13 @@ class ContactDetailsPage extends ConsumerWidget {
               FilledButton.icon(
                 icon: const Icon(Icons.chat),
                 label: Text(l10n.openChat),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => MessagesPage(serverId: serverId, conversationId: c.conversationId!),
-                )),
+                onPressed: () => openContactChat(context, serverId, c),
               ),
             if (c.hasPosition)
               OutlinedButton.icon(
                 icon: const Icon(Icons.map),
                 label: Text(l10n.showOnMap),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => MapPage(serverId: serverId, focus: c.publicKey),
-                )),
+                onPressed: () => openContactOnMap(context, serverId, c),
               ),
             OutlinedButton.icon(
               icon: const Icon(Icons.qr_code),
@@ -106,15 +126,13 @@ class ContactDetailsPage extends ConsumerWidget {
                   builder: (_) => PathsPage(serverId: serverId, publicKey: publicKey),
                 )),
               ),
-            if (owner && c.onDevice && c.type == NodeType.repeater)
+            if (canAdminRepeater(c, owner: owner))
               OutlinedButton.icon(
                 icon: const Icon(Icons.cell_tower),
                 label: Text(l10n.repeaterManage),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => RepeaterPage(serverId: serverId, publicKey: c.publicKey, name: c.name),
-                )),
+                onPressed: () => openRepeaterAdmin(context, serverId, c),
               ),
-            if (owner && c.onDevice)
+            if (canPingContact(c, owner: owner))
               OutlinedButton.icon(
                 icon: const Icon(Icons.network_ping),
                 label: Text(l10n.pingStart),

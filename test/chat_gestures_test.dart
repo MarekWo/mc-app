@@ -11,6 +11,7 @@ import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/storage/config_store.dart';
 import 'package:mc_app/core/storage/secret_store.dart';
 import 'package:mc_app/features/conversations/chat_list_actions.dart';
+import 'package:mc_app/features/contacts/contacts_page.dart';
 import 'package:mc_app/features/conversations/conversations_page.dart';
 import 'package:mc_app/features/servers/server_config.dart';
 import 'package:mc_app/features/servers/wrapper_import.dart';
@@ -59,6 +60,28 @@ class ListBackend extends FakeBackend {
     deleted.add(conversationId);
     return true;
   }
+}
+
+final rptKey = 'a' * 64;
+final aliceKey = 'b' * 64;
+final cachedKey = 'c' * 64;
+
+class ContactsBackend extends ListBackend {
+  ContactsBackend({super.myRole}) : super(const []) {
+    contacts.addAll([
+      Contact(publicKey: rptKey, name: 'Hill rpt', type: NodeType.repeater, onDevice: true, lat: 50, lon: 20, lastSeen: 30),
+      Contact(publicKey: aliceKey, name: 'Alice', type: NodeType.chat, onDevice: true, conversationId: 'd:$aliceKey', lastSeen: 20),
+      Contact(publicKey: cachedKey, name: 'Far node', type: NodeType.chat, lastSeen: 10),
+    ]);
+  }
+  final storage = <String>[];
+
+  @override
+  Future<List<PendingContact>> pendingContacts() async => const [];
+  @override
+  Future<void> moveToCache(String publicKey) async => storage.add('cache $publicKey');
+  @override
+  Future<void> pushToRadio(String publicKey) async => storage.add('radio $publicKey');
 }
 
 final l10n = AppLocalizationsEn();
@@ -161,6 +184,61 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       await swipe(tester, 'Public', 300);
       expect(b.read.single.$1, 'c:pub');
+    });
+  });
+
+  group('T4 contacts list swipe', () {
+    Future<void> swipe(WidgetTester tester, String name, double dx) async {
+      await tester.drag(find.text(name), Offset(dx, 0));
+      await tester.pumpAndSettle();
+    }
+
+    List<String> buttons(WidgetTester tester) => [
+          for (final k in ['swipe-dm', 'swipe-map', 'swipe-admin', 'swipe-ping'])
+            if (find.byKey(ValueKey(k)).hitTestable().evaluate().isNotEmpty) k,
+        ];
+
+    testWidgets('right moves between the radio and the cache (owner)', (tester) async {
+      final b = ContactsBackend();
+      await pumpPage(tester, b, const ContactsPage(serverId: 's1'));
+      await swipe(tester, 'Alice', 300);
+      expect(b.storage, ['cache $aliceKey']);
+      expect(find.text(l10n.movedToCache), findsOneWidget);
+      await swipe(tester, 'Far node', 300);
+      expect(b.storage.last, 'radio $cachedKey');
+    });
+
+    testWidgets('left reveals the buttons of the contact type', (tester) async {
+      final b = ContactsBackend();
+      await pumpPage(tester, b, const ContactsPage(serverId: 's1'));
+      await swipe(tester, 'Hill rpt', -300);
+      expect(buttons(tester), ['swipe-map', 'swipe-admin', 'swipe-ping']);
+      // Another row's swipe closes this one.
+      await swipe(tester, 'Alice', -300);
+      expect(buttons(tester), ['swipe-dm', 'swipe-ping']);
+      // A tap on the open row closes it and opens nothing (the row is
+      // covered while open, hence no hit warning).
+      await tester.tap(find.text('Alice'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(buttons(tester), isEmpty);
+      expect(find.byType(ContactsPage), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Alice')).dx, lessThan(100));
+      // Ping opens its sheet.
+      await swipe(tester, 'Alice', -300);
+      await tester.tap(find.byKey(const ValueKey('swipe-ping')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+    });
+
+    testWidgets('a viewer: no storage swipe, no admin or ping', (tester) async {
+      final b = ContactsBackend(myRole: DeviceRole.viewer);
+      await pumpPage(tester, b, const ContactsPage(serverId: 's1'));
+      await swipe(tester, 'Alice', 300);
+      expect(b.storage, isEmpty);
+      await swipe(tester, 'Hill rpt', -300);
+      expect(buttons(tester), ['swipe-map']);
+      await swipe(tester, 'Far node', -300);
+      expect(buttons(tester), isEmpty);
     });
   });
 

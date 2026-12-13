@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/swipe_tile.dart';
 import '../common/ui_helpers.dart';
+import '../radio/probe_pages.dart' show showPingSheet;
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
 import 'add_contact.dart';
@@ -209,7 +211,8 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
                           child: Text(l10n.contactsCount(list.length, all.where((c) => c.onDevice).length),
                               style: Theme.of(context).textTheme.bodySmall),
                         )
-                      : ContactTile(serverId: widget.serverId, c: list[i - 1]),
+                      : ContactTile(
+                          key: ValueKey(list[i - 1].publicKey), serverId: widget.serverId, c: list[i - 1], owner: owner),
                 );
               },
             ),
@@ -225,15 +228,78 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
       );
 }
 
-class ContactTile extends StatelessWidget {
-  const ContactTile({super.key, required this.serverId, required this.c});
+/// The buttons a swipe left reveals on a contact (at most 3, by type): chat
+/// (companions, rooms), map, repeater admin, ping. The same rules as the
+/// contact's page.
+List<SwipeAction> contactSwipeButtons(
+    BuildContext context, WidgetRef ref, String serverId, Contact c, {required bool owner}) {
+  final l10n = AppLocalizations.of(context);
+  return [
+    if (canDmContact(c))
+      SwipeAction(
+          key: const ValueKey('swipe-dm'),
+          icon: Icons.chat,
+          label: l10n.openChat,
+          onPressed: () => openContactChat(context, serverId, c)),
+    if (c.hasPosition)
+      SwipeAction(
+          key: const ValueKey('swipe-map'),
+          icon: Icons.map,
+          label: l10n.showOnMap,
+          onPressed: () => openContactOnMap(context, serverId, c)),
+    if (canAdminRepeater(c, owner: owner))
+      SwipeAction(
+          key: const ValueKey('swipe-admin'),
+          icon: Icons.cell_tower,
+          label: l10n.repeaterManage,
+          onPressed: () => openRepeaterAdmin(context, serverId, c)),
+    if (canPingContact(c, owner: owner))
+      SwipeAction(
+          key: const ValueKey('swipe-ping'),
+          icon: Icons.network_ping,
+          label: l10n.pingStart,
+          onPressed: () => showPingSheet(context, ref, serverId, c)),
+  ].take(3).toList();
+}
+
+class ContactTile extends ConsumerWidget {
+  const ContactTile({super.key, required this.serverId, required this.c, this.owner = false});
   final String serverId;
   final Contact c;
 
+  /// The storage swipe, repeater admin and ping are the owner's.
+  final bool owner;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    // Swipe right: on the radio <-> only in the server's cache (owner);
+    // swipe left: the contact's main actions.
+    return SwipeTile(
+      start: owner
+          ? SwipeAction(
+              icon: c.onDevice ? Icons.cloud_download_outlined : Icons.memory,
+              label: c.onDevice ? l10n.moveToCache : l10n.pushToRadio,
+              color: c.onDevice ? scheme.tertiary : scheme.primary,
+              onPressed: () => _toggleStorage(context, ref),
+            )
+          : null,
+      endButtons: contactSwipeButtons(context, ref, serverId, c, owner: owner),
+      child: _tile(context, l10n, scheme),
+    );
+  }
+
+  Future<void> _toggleStorage(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final onDevice = c.onDevice;
+    await runAction(context, () async {
+      final b = await ref.read(backendProvider(serverId).future);
+      await (onDevice ? b.moveToCache(c.publicKey) : b.pushToRadio(c.publicKey));
+    }, done: onDevice ? l10n.movedToCache : l10n.pushedToRadio);
+  }
+
+  Widget _tile(BuildContext context, AppLocalizations l10n, ColorScheme scheme) {
     return ListTile(
       leading: Stack(clipBehavior: Clip.none, children: [
         CircleAvatar(
