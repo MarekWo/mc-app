@@ -41,6 +41,25 @@ void openRepeaterAdmin(BuildContext context, String serverId, Contact c) =>
       builder: (_) => RepeaterPage(serverId: serverId, publicKey: c.publicKey, name: c.name),
     ));
 
+/// Puts a cache-only contact on the radio (owner). The server refuses an
+/// ignored or blocked one, so ignore is switched off first; a block only
+/// after a confirmation (its messages come back). Returns whether it worked.
+Future<bool> pushContactToRadio(BuildContext context, MeshBackend b, Contact c) async {
+  final l10n = AppLocalizations.of(context);
+  if (c.blocked &&
+      !await confirm(context, l10n.pushUnblockTitle(c.name), l10n.pushUnblockBody, l10n.pushUnblockOk)) {
+    return false;
+  }
+  if (!context.mounted) return false;
+  final hidden = c.ignored || c.blocked;
+  return runAction(context, () async {
+    if (hidden) {
+      await b.setContactState(c.publicKey, ignored: c.ignored ? false : null, blocked: c.blocked ? false : null);
+    }
+    await b.pushToRadio(c.publicKey);
+  }, done: hidden ? l10n.pushedToRadioCleared : l10n.pushedToRadio);
+}
+
 class ContactDetailsPage extends ConsumerWidget {
   const ContactDetailsPage({super.key, required this.serverId, required this.publicKey});
   final String serverId;
@@ -253,7 +272,7 @@ class ContactDetailsPage extends ConsumerWidget {
       case 'cache':
         await runAction(context, () => b.moveToCache(publicKey), done: l10n.movedToCache);
       case 'push':
-        await runAction(context, () => b.pushToRadio(publicKey), done: l10n.pushedToRadio);
+        await pushContactToRadio(context, b, c);
       case 'delete':
         final scope = await showDialog<String>(
           context: context,

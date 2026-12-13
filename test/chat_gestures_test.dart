@@ -73,6 +73,8 @@ class ListBackend extends FakeBackend {
 final rptKey = 'a' * 64;
 final aliceKey = 'b' * 64;
 final cachedKey = 'c' * 64;
+final ignoredKey = 'd' * 64;
+final blockedKey = 'e' * 64;
 
 class ContactsBackend extends ListBackend {
   ContactsBackend({super.myRole}) : super(const []) {
@@ -80,6 +82,8 @@ class ContactsBackend extends ListBackend {
       Contact(publicKey: rptKey, name: 'Hill rpt', type: NodeType.repeater, onDevice: true, lat: 50, lon: 20, lastSeen: 30),
       Contact(publicKey: aliceKey, name: 'Alice', type: NodeType.chat, onDevice: true, conversationId: 'd:$aliceKey', lastSeen: 20),
       Contact(publicKey: cachedKey, name: 'Far node', type: NodeType.chat, lastSeen: 10),
+      Contact(publicKey: ignoredKey, name: 'Quiet node', type: NodeType.chat, ignored: true, lastSeen: 9),
+      Contact(publicKey: blockedKey, name: 'Spam node', type: NodeType.chat, blocked: true, lastSeen: 8),
     ]);
   }
   final storage = <String>[];
@@ -104,6 +108,9 @@ class ContactsBackend extends ListBackend {
   Future<void> moveToCache(String publicKey) async => storage.add('cache $publicKey');
   @override
   Future<void> pushToRadio(String publicKey) async => storage.add('radio $publicKey');
+  @override
+  Future<void> setContactState(String publicKey, {bool? protected, bool? ignored, bool? blocked}) async =>
+      storage.add('state $publicKey ignored=$ignored blocked=$blocked');
 }
 
 final l10n = AppLocalizationsEn();
@@ -248,6 +255,24 @@ void main() {
       expect(find.text(l10n.movedToCache), findsOneWidget);
       await swipe(tester, 'Far node', 300);
       expect(b.storage.last, 'radio $cachedKey');
+    });
+
+    testWidgets('putting an ignored contact on the radio unignores it; a blocked one asks first', (tester) async {
+      final b = ContactsBackend();
+      await pumpPage(tester, b, const ContactsPage(serverId: 's1'));
+      await swipe(tester, 'Quiet node', 300);
+      expect(b.storage, ['state $ignoredKey ignored=false blocked=null', 'radio $ignoredKey']);
+      expect(find.text(l10n.pushedToRadioCleared), findsOneWidget);
+      b.storage.clear();
+      await swipe(tester, 'Spam node', 300);
+      expect(find.text(l10n.pushUnblockTitle('Spam node')), findsOneWidget);
+      await tester.tap(find.text(l10n.cancel));
+      await tester.pumpAndSettle();
+      expect(b.storage, isEmpty);
+      await swipe(tester, 'Spam node', 300);
+      await tester.tap(find.text(l10n.pushUnblockOk));
+      await tester.pumpAndSettle();
+      expect(b.storage, ['state $blockedKey ignored=null blocked=false', 'radio $blockedKey']);
     });
 
     testWidgets('left reveals the buttons of the contact type', (tester) async {

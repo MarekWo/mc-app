@@ -991,5 +991,9 @@
   "chatsNothingUnread": "Na liście nie ma nieprzeczytanych wiadomości.",
   "chatsMarkedRead": "Oznaczono jako przeczytane: {count}",
   "chatsMarkReadFailed": "Nie udało się oznaczyć {failed} z {total} czatów: {error}",
-  "channelPublicNoDelete": "Kanału Public nie można usunąć."
+  "channelPublicNoDelete": "Kanału Public nie można usunąć.",
+  "pushUnblockTitle": "Odblokować {name}?",
+  "pushUnblockBody": "Zablokowanego kontaktu nie można wgrać do radia. Wgranie go odblokuje; jego wiadomości wrócą przy następnej synchronizacji.",
+  "pushUnblockOk": "Odblokuj i wgraj",
+  "pushedToRadioCleared": "Wgrano do radia (już nie ignorowany ani zablokowany)"
 }

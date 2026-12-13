@@ -6049,6 +6049,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The Public channel cannot be deleted.'**
   String get channelPublicNoDelete;
+
+  /// No description provided for @pushUnblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}?'**
+  String pushUnblockTitle(String name);
+
+  /// No description provided for @pushUnblockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A blocked contact cannot be on the radio. Putting it there unblocks it; its messages come back with the next sync.'**
+  String get pushUnblockBody;
+
+  /// No description provided for @pushUnblockOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock and put on the radio'**
+  String get pushUnblockOk;
+
+  /// No description provided for @pushedToRadioCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on the radio (no longer ignored or blocked)'**
+  String get pushedToRadioCleared;
 }
 
 class _AppLocalizationsDelegate

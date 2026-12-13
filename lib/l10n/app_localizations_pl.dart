@@ -3491,4 +3491,20 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get channelPublicNoDelete => 'Kanału Public nie można usunąć.';
+
+  @override
+  String pushUnblockTitle(String name) {
+    return 'Odblokować $name?';
+  }
+
+  @override
+  String get pushUnblockBody =>
+      'Zablokowanego kontaktu nie można wgrać do radia. Wgranie go odblokuje; jego wiadomości wrócą przy następnej synchronizacji.';
+
+  @override
+  String get pushUnblockOk => 'Odblokuj i wgraj';
+
+  @override
+  String get pushedToRadioCleared =>
+      'Wgrano do radia (już nie ignorowany ani zablokowany)';
 }

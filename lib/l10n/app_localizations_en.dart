@@ -3477,4 +3477,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get channelPublicNoDelete => 'The Public channel cannot be deleted.';
+
+  @override
+  String pushUnblockTitle(String name) {
+    return 'Unblock $name?';
+  }
+
+  @override
+  String get pushUnblockBody =>
+      'A blocked contact cannot be on the radio. Putting it there unblocks it; its messages come back with the next sync.';
+
+  @override
+  String get pushUnblockOk => 'Unblock and put on the radio';
+
+  @override
+  String get pushedToRadioCleared =>
+      'Put on the radio (no longer ignored or blocked)';
 }

@@ -277,13 +277,26 @@ List<SwipeAction> contactSwipeButtons(
 }
 
 /// Swipe right on a contact: on the radio <-> only in the server's cache.
+/// An ignored or blocked contact is unhidden first (see [pushContactToRadio]).
 Future<void> toggleContactStorage(BuildContext context, WidgetRef ref, String serverId, Contact c) async {
   final l10n = AppLocalizations.of(context);
-  final onDevice = c.onDevice;
-  await runAction(context, () async {
-    final b = await ref.read(backendProvider(serverId).future);
-    await (onDevice ? b.moveToCache(c.publicKey) : b.pushToRadio(c.publicKey));
-  }, done: onDevice ? l10n.movedToCache : l10n.pushedToRadio);
+  if (c.onDevice) {
+    await runAction(context, () async {
+      final b = await ref.read(backendProvider(serverId).future);
+      await b.moveToCache(c.publicKey);
+    }, done: l10n.movedToCache);
+    return;
+  }
+  final MeshBackend b;
+  try {
+    b = await ref.read(backendProvider(serverId).future);
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(actionErrorText(l10n, e))));
+    }
+    return;
+  }
+  if (context.mounted) await pushContactToRadio(context, b, c);
 }
 
 class ContactTile extends StatelessWidget {
