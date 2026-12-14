@@ -54,16 +54,6 @@ String _failText(AppLocalizations l10n, Object e) {
   return text;
 }
 
-/// "Neighbours" over the repeater's name: a long name would push the
-/// word out of a one-line title.
-Widget neighboursTitle(BuildContext context, String name) {
-  final theme = Theme.of(context);
-  return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-    Text(AppLocalizations.of(context).neighboursTitle),
-    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
-  ]);
-}
-
 /// The neighbours as CSV (comma, quoted where needed, a UTF-8 BOM so a
 /// spreadsheet reads the names right), [at] the time of the answer: `heard_at`
 /// is counted back from it.
@@ -490,7 +480,7 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
 
     return Scaffold(
       appBar: AppBar(
-        title: neighboursTitle(context, _name),
+        title: toolTitle(context, l10n.neighboursTitle, _name),
         actions: [
           if (mappable)
             IconButton(
@@ -607,7 +597,7 @@ class _NeighboursMapPageState extends State<NeighboursMapPage> {
     final center = widget.center;
     final placed = _placed;
     return Scaffold(
-      appBar: AppBar(title: neighboursTitle(context, widget.name)),
+      appBar: AppBar(title: toolTitle(context, l10n.neighboursTitle, widget.name)),
       body: Stack(children: [
         FlutterMap(
           mapController: _map,

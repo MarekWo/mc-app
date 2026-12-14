@@ -128,7 +128,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     final history = st.memory.history.reversed.toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text('$name: ${l10n.consoleTitle}'),
+        title: toolTitle(context, l10n.consoleTitle, name),
         actions: [
           PopupMenuButton<String>(
             key: const Key('cli-menu'),

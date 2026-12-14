@@ -99,3 +99,11 @@ Future<bool> confirm(BuildContext context, String title, String body, String ok)
   );
   return r ?? false;
 }
+
+/// The title of a tool of one node: the tool's name over the node's, so a
+/// long node name cannot push the tool's name out of a one-line title.
+Widget toolTitle(BuildContext context, String tool, String node) =>
+    Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(tool, maxLines: 1, overflow: TextOverflow.ellipsis),
+      Text(node, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+    ]);

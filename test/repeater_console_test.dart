@@ -208,6 +208,10 @@ void main() {
     final b = CliBackend();
     final store = MemoryCliStore();
     await pumpPage(tester, b, store, console());
+    // The tool's name over the repeater's: a long name cannot cut it off.
+    final bar = find.byType(AppBar);
+    expect(find.descendant(of: bar, matching: find.text(l10n.consoleTitle)), findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.text('Hill')), findsOneWidget);
     await send(tester, '  Custom.CMD  a  B ');
     expect(b.sent.single, ('Custom.CMD  a  B', null));
     expect(find.text('> Custom.CMD  a  B'), findsOneWidget);

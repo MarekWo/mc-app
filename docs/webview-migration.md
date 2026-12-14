@@ -94,6 +94,8 @@ above the command line. Branch `claude/webview-neighbours`, cut from part 1 (`84
 - Admin actions are hidden for a repeater the server lists without an admin session; for an unlisted one they show
   unless this page's own login was a guest's, and the server checks.
 - All three kinds came with `repeater.cli` (mc-webui `b098ad6`): no feature check.
+- The app bars of both tools (and the console's, 2026-12-14) show the tool's name over the repeater's
+  (`toolTitle` in ui_helpers.dart): one line "name: tool" lost the tool's name to a long repeater name.
 - Phone check 2026-12-14 10:30 (S20 FE, dev debug APK, server mc-marwoj dom, PL-KRA Wegrzce 2, admin): the first
   read got no answer (RadioTimeout after ~20 s), Marek's retry brought 18 neighbours with names; the map placed 17;
   the remove dialog was opened and cancelled. 10:47, with Marek's yes: removed one neighbour (PL-KR ZG TEST RPT,
