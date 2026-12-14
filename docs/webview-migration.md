@@ -53,6 +53,11 @@ section opens it (owner). `MeshBackend.repeaterCli` runs the operation `repeater
   reply that comes after the page closed still lands in the transcript, and the page opened again shows the command
   still waiting. `repeater.cli` came with the rest of G9 (mc-webui `b098ad6`, the same commit as `repeater.login`),
   so no feature check: every server the repeater page works with has it.
+- As in the companion's Console, a history button sits left of the field (newest first). The quick commands under
+  the window are the user's favourites, shared by every repeater (`cliFavoritesProvider`,
+  `repeater_console_favorites.json`): the menu opens an editor to add (the field's text is offered), remove, reorder
+  and restore the defaults (`ver`, `clock`, `get name`, `get radio`, `get tx`, `neighbors`). Added 2026-12-14 at
+  Marek's request.
 - Commands that carry a secret (`password …`, `set guest.password …`, `set prv.key …`) are never kept in the
   history and show masked (a tap puts back only the command words); the server masks a changed admin password in the
   reply. Replies are stored as they came: `get guest.password` leaves that password in the transcript file until the

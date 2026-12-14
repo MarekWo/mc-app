@@ -1012,5 +1012,12 @@
   "consoleConfirmTitle": "Potwierdź nazwą",
   "consoleConfirmBody": "Po tym poleceniu repeater może nie wrócić: wyłączyć się, stać się nieosiągalny albo dostać inny klucz. Żeby je wysłać, wpisz nazwę repeatera: {name}",
   "consoleConfirmNoName": "Ten repeater nie ma nazwy do potwierdzenia, więc tego polecenia nie da się wysłać.",
-  "consoleNameLabel": "Nazwa repeatera"
+  "consoleNameLabel": "Nazwa repeatera",
+  "consoleFavorites": "Ulubione polecenia",
+  "consoleFavoritesHint": "Przyciski pod oknem konsoli każdego repeatera. Przytrzymaj polecenie i przeciągnij, żeby zmienić kolejność.",
+  "consoleFavoriteAdd": "Dodaj",
+  "consoleFavoriteRemove": "Usuń",
+  "consoleFavoritesReset": "Przywróć domyślne",
+  "consoleFavoritesNone": "Brak ulubionych poleceń.",
+  "consoleFavoriteNotAdded": "Nie dodano: polecenie już jest na liście albo lista ma {max} poleceń."
 }

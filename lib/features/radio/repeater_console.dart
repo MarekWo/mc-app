@@ -177,6 +177,12 @@ class CliMemory {
 abstract class CliMemoryStore {
   Future<CliMemory> load(String serverId, String publicKey);
   Future<void> save(String serverId, String publicKey, CliMemory memory);
+
+  /// The favourite commands, shared by every console; null: never changed.
+  Future<List<String>?> loadFavorites();
+
+  /// [list] null: back to the defaults.
+  Future<void> saveFavorites(List<String>? list);
 }
 
 /// One JSON file per server, `data_<server>_repeater_console.json` in the
@@ -203,6 +209,37 @@ class FileCliMemoryStore implements CliMemoryStore {
   Future<CliMemory> load(String serverId, String publicKey) async {
     await _queue; // a save still writing
     return CliMemory.fromJson((await _all(serverId))[publicKey.toLowerCase()]);
+  }
+
+  Future<File> _favoritesFile() async => File('${(await _dir()).path}/repeater_console_favorites.json');
+
+  @override
+  Future<List<String>?> loadFavorites() async {
+    await _queue;
+    try {
+      final f = await _favoritesFile();
+      if (!await f.exists()) return null;
+      final j = jsonDecode(await f.readAsString());
+      return j is List ? [for (final c in j) if (c is String) c] : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveFavorites(List<String>? list) {
+    final next = _queue.then((_) async {
+      final f = await _favoritesFile();
+      if (list == null) {
+        if (await f.exists()) await f.delete();
+        return;
+      }
+      final tmp = File('${f.path}.tmp');
+      await tmp.writeAsString(jsonEncode(list), flush: true);
+      await tmp.rename(f.path);
+    });
+    _queue = next.catchError((_) {});
+    return next;
   }
 
   @override
@@ -336,3 +373,56 @@ class CliConsole extends Notifier<CliConsoleState> {
 
 final cliConsoleProvider =
     NotifierProvider.family<CliConsole, CliConsoleState, (String, String)>(CliConsole.new);
+
+/// The quick commands under the console window until the user changes them
+/// (as the web pane).
+const defaultCliFavorites = ['ver', 'clock', 'get name', 'get radio', 'get tx', 'neighbors'];
+
+/// At most this many favourites.
+const maxCliFavorites = 30;
+
+/// The favourite commands (the chips under every console window).
+class CliFavorites extends Notifier<List<String>> {
+  late final CliMemoryStore _store = ref.read(cliMemoryStoreProvider);
+  bool _changed = false;
+
+  @override
+  List<String> build() {
+    Future(() async {
+      try {
+        final saved = await _store.loadFavorites();
+        if (saved != null && !_changed) state = saved;
+      } catch (_) {
+        // the defaults
+      }
+    });
+    return defaultCliFavorites;
+  }
+
+  void _set(List<String>? list) {
+    _changed = true;
+    state = list ?? defaultCliFavorites;
+    unawaited(_store.saveFavorites(list).catchError((Object _) {}));
+  }
+
+  /// False when it is there already or the list is full.
+  bool add(String command) {
+    final c = command.trim();
+    if (c.isEmpty || state.contains(c) || state.length >= maxCliFavorites) return false;
+    _set([...state, c]);
+    return true;
+  }
+
+  void remove(String command) => _set([...state.where((c) => c != command)]);
+
+  /// [to]: the index after the move (ReorderableListView.onReorderItem).
+  void move(int from, int to) {
+    final l = [...state];
+    l.insert(to, l.removeAt(from));
+    _set(l);
+  }
+
+  void reset() => _set(null);
+}
+
+final cliFavoritesProvider = NotifierProvider<CliFavorites, List<String>>(CliFavorites.new);

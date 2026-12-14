@@ -13,9 +13,6 @@ import '../common/ui_helpers.dart';
 import 'op_runner.dart' show answerTime, opErrorText;
 import 'repeater_console.dart';
 
-/// Commands offered under the transcript (as the web pane).
-const cliQuickCommands = ['ver', 'clock', 'get name', 'get radio', 'get tx', 'neighbors'];
-
 class RepeaterConsolePage extends ConsumerStatefulWidget {
   const RepeaterConsolePage({super.key, required this.serverId, required this.publicKey, required this.name});
   final String serverId;
@@ -91,40 +88,9 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     _focus.requestFocus();
   }
 
-  Future<void> _showHistory() async {
-    final l10n = AppLocalizations.of(context);
-    final history = ref.read(cliConsoleProvider(_key)).memory.history;
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (c) {
-        final h = history.reversed.toList();
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.6),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              ListTile(title: Text(l10n.consoleHistory, style: Theme.of(c).textTheme.titleMedium)),
-              if (h.isEmpty)
-                Padding(padding: const EdgeInsets.all(16), child: Text(l10n.consoleHistoryEmpty))
-              else
-                Flexible(
-                  child: ListView(shrinkWrap: true, children: [
-                    for (final cmd in h)
-                      ListTile(
-                        dense: true,
-                        title: Text(cmd, style: const TextStyle(fontFamily: 'monospace')),
-                        onTap: () => Navigator.pop(c, cmd),
-                      ),
-                  ]),
-                ),
-            ]),
-          ),
-        );
-      },
-    );
-    if (picked != null && mounted) _put(picked);
-  }
+  void _openFavorites() => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CliFavoritesPage(suggest: _input.text.trim()),
+      ));
 
   Future<void> _clearHistory() async {
     final l10n = AppLocalizations.of(context);
@@ -158,15 +124,21 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     }
     final older = ((_olderEnd ?? 0) - st.dropped).clamp(0, t.length);
     final op = st.op;
+    final favorites = ref.watch(cliFavoritesProvider);
+    final history = st.memory.history.reversed.toList();
     return Scaffold(
       appBar: AppBar(
         title: Text('$name: ${l10n.consoleTitle}'),
         actions: [
-          IconButton(tooltip: l10n.consoleHistory, icon: const Icon(Icons.history), onPressed: _showHistory),
           PopupMenuButton<String>(
-            onSelected: (v) =>
-                v == 'history' ? _clearHistory() : ref.read(cliConsoleProvider(_key).notifier).clearOutput(),
+            key: const Key('cli-menu'),
+            onSelected: (v) => switch (v) {
+              'favorites' => _openFavorites(),
+              'history' => _clearHistory(),
+              _ => ref.read(cliConsoleProvider(_key).notifier).clearOutput(),
+            },
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'favorites', child: Text(l10n.consoleFavorites)),
               PopupMenuItem(
                 value: 'history',
                 enabled: st.memory.history.isNotEmpty,
@@ -218,7 +190,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               children: [
-                for (final c in cliQuickCommands)
+                for (final c in favorites)
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ActionChip(
@@ -232,6 +204,30 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Row(children: [
+              // As the companion's Console: the history right by the field.
+              PopupMenuButton<String>(
+                key: const Key('cli-history'),
+                tooltip: l10n.consoleHistory,
+                enabled: st.loaded,
+                position: PopupMenuPosition.over,
+                constraints: const BoxConstraints(minWidth: 240, maxWidth: 360),
+                onSelected: _put,
+                itemBuilder: (_) => history.isEmpty
+                    ? [PopupMenuItem<String>(enabled: false, child: Text(l10n.consoleHistoryEmpty))]
+                    : [
+                        for (final c in history)
+                          PopupMenuItem<String>(
+                            value: c,
+                            child: Text(c, style: const TextStyle(fontFamily: 'monospace'), overflow: TextOverflow.ellipsis),
+                          ),
+                      ],
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IgnorePointer(
+                    child: IconButton.outlined(onPressed: st.loaded ? () {} : null, icon: const Icon(Icons.history)),
+                  ),
+                ),
+              ),
               Expanded(
                 child: TextField(
                   key: const Key('cli-input'),
@@ -265,6 +261,113 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
                 onPressed: st.loaded && !st.sending ? _send : null,
               ),
             ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The favourite commands shown under every console window: add, remove,
+/// reorder, back to the defaults.
+class CliFavoritesPage extends ConsumerStatefulWidget {
+  const CliFavoritesPage({super.key, this.suggest = ''});
+
+  /// What is in the console's field: offered to add.
+  final String suggest;
+
+  @override
+  ConsumerState<CliFavoritesPage> createState() => _CliFavoritesPageState();
+}
+
+class _CliFavoritesPageState extends ConsumerState<CliFavoritesPage> {
+  late final _field = TextEditingController(text: widget.suggest);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final l10n = AppLocalizations.of(context);
+    final c = _field.text.trim();
+    if (c.isEmpty) return;
+    if (cliBytes(c) > maxCliBytes) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.consoleTooLong(maxCliBytes))));
+      return;
+    }
+    if (ref.read(cliFavoritesProvider.notifier).add(c)) {
+      _field.clear();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.consoleFavoriteNotAdded(maxCliFavorites))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final list = ref.watch(cliFavoritesProvider);
+    final notifier = ref.read(cliFavoritesProvider.notifier);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.consoleFavorites), actions: [
+        PopupMenuButton<String>(
+          onSelected: (_) => notifier.reset(),
+          itemBuilder: (_) => [PopupMenuItem(value: 'reset', child: Text(l10n.consoleFavoritesReset))],
+        ),
+      ]),
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('cli-fav-input'),
+                  controller: _field,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  smartDashesType: SmartDashesType.disabled,
+                  smartQuotesType: SmartQuotesType.disabled,
+                  inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+                  style: const TextStyle(fontFamily: 'monospace'),
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    hintText: l10n.consoleInputHint,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onSubmitted: (_) => _add(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(key: const Key('cli-fav-add'), onPressed: _add, child: Text(l10n.consoleFavoriteAdd)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(l10n.consoleFavoritesHint, style: theme.textTheme.bodySmall),
+          ),
+          Expanded(
+            child: list.isEmpty
+                ? Center(child: Text(l10n.consoleFavoritesNone))
+                : ReorderableListView(
+                    onReorderItem: notifier.move,
+                    children: [
+                      for (final c in list)
+                        ListTile(
+                          key: ValueKey(c),
+                          leading: const Icon(Icons.drag_handle),
+                          title: Text(c, style: const TextStyle(fontFamily: 'monospace')),
+                          trailing: IconButton(
+                            tooltip: l10n.consoleFavoriteRemove,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => notifier.remove(c),
+                          ),
+                        ),
+                    ],
+                  ),
           ),
         ]),
       ),

@@ -6175,6 +6175,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Repeater name'**
   String get consoleNameLabel;
+
+  /// No description provided for @consoleFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite commands'**
+  String get consoleFavorites;
+
+  /// No description provided for @consoleFavoritesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The chips under the console window of every repeater. Hold a command and drag it to change the order.'**
+  String get consoleFavoritesHint;
+
+  /// No description provided for @consoleFavoriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get consoleFavoriteAdd;
+
+  /// No description provided for @consoleFavoriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get consoleFavoriteRemove;
+
+  /// No description provided for @consoleFavoritesReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the defaults'**
+  String get consoleFavoritesReset;
+
+  /// No description provided for @consoleFavoritesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourite commands.'**
+  String get consoleFavoritesNone;
+
+  /// No description provided for @consoleFavoriteNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added: it is on the list already, or the list has {max} commands.'**
+  String consoleFavoriteNotAdded(int max);
 }
 
 class _AppLocalizationsDelegate

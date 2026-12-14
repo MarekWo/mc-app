@@ -1737,5 +1737,13 @@
   "consoleConfirmBody": "The repeater may not come back from this command: it may switch off, become unreachable or get another key. To send it, type the repeater's name: {name}",
   "@consoleConfirmBody": {"placeholders": {"name": {"type": "String"}}},
   "consoleConfirmNoName": "This repeater has no name to confirm with, so this command cannot be sent.",
-  "consoleNameLabel": "Repeater name"
+  "consoleNameLabel": "Repeater name",
+  "consoleFavorites": "Favourite commands",
+  "consoleFavoritesHint": "The chips under the console window of every repeater. Hold a command and drag it to change the order.",
+  "consoleFavoriteAdd": "Add",
+  "consoleFavoriteRemove": "Remove",
+  "consoleFavoritesReset": "Restore the defaults",
+  "consoleFavoritesNone": "No favourite commands.",
+  "consoleFavoriteNotAdded": "Not added: it is on the list already, or the list has {max} commands.",
+  "@consoleFavoriteNotAdded": {"placeholders": {"max": {"type": "int"}}}
 }

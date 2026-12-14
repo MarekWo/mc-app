@@ -3556,4 +3556,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consoleNameLabel => 'Repeater name';
+
+  @override
+  String get consoleFavorites => 'Favourite commands';
+
+  @override
+  String get consoleFavoritesHint =>
+      'The chips under the console window of every repeater. Hold a command and drag it to change the order.';
+
+  @override
+  String get consoleFavoriteAdd => 'Add';
+
+  @override
+  String get consoleFavoriteRemove => 'Remove';
+
+  @override
+  String get consoleFavoritesReset => 'Restore the defaults';
+
+  @override
+  String get consoleFavoritesNone => 'No favourite commands.';
+
+  @override
+  String consoleFavoriteNotAdded(int max) {
+    return 'Not added: it is on the list already, or the list has $max commands.';
+  }
 }

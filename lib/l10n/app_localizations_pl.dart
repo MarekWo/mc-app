@@ -3570,4 +3570,28 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get consoleNameLabel => 'Nazwa repeatera';
+
+  @override
+  String get consoleFavorites => 'Ulubione polecenia';
+
+  @override
+  String get consoleFavoritesHint =>
+      'Przyciski pod oknem konsoli każdego repeatera. Przytrzymaj polecenie i przeciągnij, żeby zmienić kolejność.';
+
+  @override
+  String get consoleFavoriteAdd => 'Dodaj';
+
+  @override
+  String get consoleFavoriteRemove => 'Usuń';
+
+  @override
+  String get consoleFavoritesReset => 'Przywróć domyślne';
+
+  @override
+  String get consoleFavoritesNone => 'Brak ulubionych poleceń.';
+
+  @override
+  String consoleFavoriteNotAdded(int max) {
+    return 'Nie dodano: polecenie już jest na liście albo lista ma $max poleceń.';
+  }
 }

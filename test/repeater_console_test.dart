@@ -70,6 +70,11 @@ class MemoryCliStore implements CliMemoryStore {
   Future<CliMemory> load(String serverId, String publicKey) async => data['$serverId|$publicKey'] ?? const CliMemory();
   @override
   Future<void> save(String serverId, String publicKey, CliMemory memory) async => data['$serverId|$publicKey'] = memory;
+  List<String>? favorites;
+  @override
+  Future<List<String>?> loadFavorites() async => favorites;
+  @override
+  Future<void> saveFavorites(List<String>? list) async => favorites = list;
 }
 
 late Directory dir;
@@ -218,11 +223,13 @@ void main() {
     expect(find.text('ok: Custom.CMD  a  B'), findsOneWidget);
     await send(tester, 'ver');
     expect(find.byType(Divider), findsOneWidget);
-    await tester.tap(find.byTooltip(l10n.consoleHistory));
+    await tester.tap(find.byKey(const Key('cli-history')));
     await tester.pumpAndSettle();
-    final items = find.descendant(of: find.byType(BottomSheet), matching: find.byType(ListTile));
-    expect(tester.widget<ListTile>(items.at(1)).title, isA<Text>().having((t) => t.data, 'data', 'ver'));
-    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Custom.CMD  a  B')));
+    // Newest first.
+    final items = find.byType(PopupMenuItem<String>);
+    expect(tester.widget<PopupMenuItem<String>>(items.at(0)).value, 'ver');
+    expect(tester.widget<PopupMenuItem<String>>(items.at(1)).value, 'Custom.CMD  a  B');
+    await tester.tap(items.at(1));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byKey(const Key('cli-input'))).controller!.text, 'Custom.CMD  a  B');
   });
@@ -304,7 +311,7 @@ void main() {
     final store = MemoryCliStore();
     await pumpPage(tester, b, store, console());
     await send(tester, 'ver');
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.tap(find.byKey(const Key('cli-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.consoleClearHistory));
     await tester.pumpAndSettle();
@@ -314,7 +321,7 @@ void main() {
     expect(find.text('ok: ver'), findsOneWidget);
 
     await send(tester, 'clock');
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.tap(find.byKey(const Key('cli-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.consoleClearOutput));
     await tester.pumpAndSettle();
@@ -365,6 +372,57 @@ void main() {
     await tester.tap(find.text('> set guest.password ••••'));
     await tester.pump();
     expect(tester.widget<TextField>(find.byKey(const Key('cli-input'))).controller!.text, 'set guest.password ');
+  });
+
+  testWidgets('favourite commands: add, remove, reorder, defaults; the chips follow', (tester) async {
+    final b = CliBackend();
+    final store = MemoryCliStore();
+    await pumpPage(tester, b, store, console());
+    expect(find.widgetWithText(ActionChip, 'ver'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('cli-input')), 'get owner.info');
+    await tester.tap(find.byKey(const Key('cli-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.consoleFavorites));
+    await tester.pumpAndSettle();
+    // What was in the field is offered.
+    expect(tester.widget<TextField>(find.byKey(const Key('cli-fav-input'))).controller!.text, 'get owner.info');
+    await tester.tap(find.byKey(const Key('cli-fav-add')));
+    await tester.pumpAndSettle();
+    expect(store.favorites, [...defaultCliFavorites, 'get owner.info']);
+    // Twice: refused.
+    await tester.enterText(find.byKey(const Key('cli-fav-input')), 'ver');
+    await tester.tap(find.byKey(const Key('cli-fav-add')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.consoleFavoriteNotAdded(maxCliFavorites)), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.widgetWithText(ListTile, 'clock'), matching: find.byTooltip(l10n.consoleFavoriteRemove)));
+    await tester.pumpAndSettle();
+    expect(store.favorites!.contains('clock'), isFalse);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ActionChip, 'clock'), findsNothing);
+    await tester.enterText(find.byKey(const Key('cli-input')), '');
+    await tester.drag(find.byType(ListView).last, const Offset(-800, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ActionChip, 'get owner.info'));
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byKey(const Key('cli-input'))).controller!.text, 'get owner.info');
+  });
+
+  test('favourites: move and reset; the file store keeps them', () async {
+    final s = FileCliMemoryStore(() async => dir);
+    final container = ProviderContainer(overrides: [cliMemoryStoreProvider.overrideWithValue(s)]);
+    addTearDown(container.dispose);
+    final n = container.read(cliFavoritesProvider.notifier);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    n.move(0, 2);
+    expect(container.read(cliFavoritesProvider).take(3), ['clock', 'get name', 'ver']);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect((await FileCliMemoryStore(() async => dir).loadFavorites())!.take(3), ['clock', 'get name', 'ver']);
+    n.reset();
+    expect(container.read(cliFavoritesProvider), defaultCliFavorites);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(await FileCliMemoryStore(() async => dir).loadFavorites(), isNull);
   });
 
   group('RemoteBackend.repeaterCli', () {
