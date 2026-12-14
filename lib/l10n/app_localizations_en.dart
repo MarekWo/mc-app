@@ -1903,7 +1903,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterMoreInWebHint =>
-      'Settings, regions, passwords: this repeater\'s page of the server\'s web UI.';
+      'Regions and the rest: this repeater\'s page of the server\'s web UI.';
 
   @override
   String get repeaterSession => 'Session';
@@ -3121,12 +3121,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repeaterInWebSection => 'In the web UI';
 
   @override
-  String get repeaterWebSettings => 'Settings';
-
-  @override
-  String get repeaterWebSettingsHint => 'Name, radio, adverts, passwords';
-
-  @override
   String get repeaterWebRegions => 'Regions';
 
   @override
@@ -3699,4 +3693,590 @@ class AppLocalizationsEn extends AppLocalizations {
   String neighboursExportSubject(String name) {
     return 'Neighbours of $name';
   }
+
+  @override
+  String get rsTitle => 'Settings';
+
+  @override
+  String get rsHint => 'Name, radio, adverts, passwords';
+
+  @override
+  String get rsIntro =>
+      'Nothing is read until you ask: every field is one trip over the mesh. Values from an earlier read say when they were read. Tap a value to change it, hold it for help. Only what you change is written.';
+
+  @override
+  String get rsGroupIdentity => 'Identity';
+
+  @override
+  String get rsGroupPasswords => 'Passwords';
+
+  @override
+  String get rsGroupRadio => 'Radio';
+
+  @override
+  String get rsGroupAdverts => 'Adverts and flooding';
+
+  @override
+  String get rsGroupRepeating => 'Repeating';
+
+  @override
+  String get rsGroupAdvanced => 'Advanced';
+
+  @override
+  String get rsName => 'Repeater name';
+
+  @override
+  String get rsNameHelp =>
+      'The name this repeater advertises to the mesh and shows up under in contact lists. The firmware rejects unusual characters. Others see the new name after the repeater\'s next advert. At most 31 bytes.';
+
+  @override
+  String get rsLat => 'Latitude';
+
+  @override
+  String get rsLon => 'Longitude';
+
+  @override
+  String get rsPositionHelp =>
+      'Decimal degrees, sent out with the repeater\'s adverts and used to place it on maps. Pick on map fills both in.';
+
+  @override
+  String get rsPickOnMap => 'Pick on map';
+
+  @override
+  String get rsUsePosition => 'Use this position';
+
+  @override
+  String get rsOwnerInfo => 'Owner info';
+
+  @override
+  String get rsOwnerInfoHelp =>
+      'Free-form operator or contact info shown to clients. Several lines allowed; it may be empty.';
+
+  @override
+  String get rsPassword => 'Admin password';
+
+  @override
+  String get rsPasswordHelp =>
+      'Write-only: the current password is never shown. Changing it does not log out sessions already open. At most 15 bytes, no blanks at the start or end.';
+
+  @override
+  String get rsPasswordAgain => 'Repeat the password';
+
+  @override
+  String get rsGuestPassword => 'Guest password';
+
+  @override
+  String get rsGuestPasswordHelp =>
+      'Password for read-only guest logins. At most 15 bytes. It is not kept on the phone.';
+
+  @override
+  String get rsRadio => 'Radio parameters';
+
+  @override
+  String get rsRadioHelp =>
+      'Frequency in MHz, bandwidth in kHz, spreading factor and coding rate. They must match the rest of your mesh exactly, or the repeater becomes invisible to it, to you too. Firmware limits: 150–2500 MHz, 7–500 kHz, SF 5–12, CR 5–8. Takes effect after a reboot.';
+
+  @override
+  String get rsRadioNote =>
+      'Frequency, bandwidth, SF and CR take effect after a reboot. TX power applies at once.';
+
+  @override
+  String get rsFreq => 'Frequency (MHz)';
+
+  @override
+  String get rsBw => 'Bandwidth (kHz)';
+
+  @override
+  String get rsSf => 'Spreading factor (SF)';
+
+  @override
+  String get rsCr => 'Coding rate (CR)';
+
+  @override
+  String get rsTx => 'TX power (dBm)';
+
+  @override
+  String get rsTxHelp =>
+      'Transmit power in dBm, 0–30. The usable range depends on the board and on the power limits where the repeater stands. Takes effect at once.';
+
+  @override
+  String get rsRxgain => 'RX boosted gain';
+
+  @override
+  String get rsRxgainHelp =>
+      'Boosted LNA gain on receive: a little more sensitivity for slightly higher current draw. Not every radio chip has it: nodes without it report the field as not supported.';
+
+  @override
+  String get rsAdvertInterval => 'Local advert interval (minutes)';
+
+  @override
+  String get rsAdvertIntervalHelp =>
+      'The firmware takes 60–240 minutes, or 0 to switch it off.';
+
+  @override
+  String get rsFloodAdvertInterval => 'Flood advert interval (hours)';
+
+  @override
+  String get rsFloodAdvertIntervalHelp =>
+      'How often the repeater floods its advert across the whole mesh, in hours. The firmware takes 3–168, or 0 to stop. Every one reaches the entire network, so a short interval costs everybody airtime.';
+
+  @override
+  String get rsFloodMax => 'Max flood hops';
+
+  @override
+  String get rsFloodMaxHelp =>
+      'Hop limit for every flood packet the repeater forwards: one that has passed this many hops is dropped. Default 64. The two narrower limits apply on top of it.';
+
+  @override
+  String get rsFloodMaxUnscoped => 'Max flood hops (unscoped)';
+
+  @override
+  String get rsFloodMaxUnscopedHelp =>
+      'Hop limit for flood packets without a region scope. Default 64.';
+
+  @override
+  String get rsFloodMaxAdvert => 'Max flood hops (adverts)';
+
+  @override
+  String get rsFloodMaxAdvertHelp =>
+      'Hop limit for flooded adverts only. Default 8.';
+
+  @override
+  String get rsRepeat => 'Repeat packets';
+
+  @override
+  String get rsRepeatHelp =>
+      'The master switch for forwarding. Off: the node stops repeating other people\'s packets; it still advertises itself and answers admin commands.';
+
+  @override
+  String get rsAllowReadOnly => 'Allow read-only (guest) access';
+
+  @override
+  String get rsAllowReadOnlyHelp =>
+      'Lets anyone log in with the guest password to see status and settings, changing nothing.';
+
+  @override
+  String get rsMultiAcks => 'Send multiple ACKs';
+
+  @override
+  String get rsMultiAcksHelp =>
+      'Off sends one acknowledgement for a packet it delivers, on sends it twice: it gets through more often at the cost of airtime.';
+
+  @override
+  String get rsLoopDetect => 'Loop detection';
+
+  @override
+  String get rsLoopDetectHelp =>
+      'Drops flood packets that keep coming back to this node, which is what a routing loop looks like from here. Stricter levels catch a loop sooner but also drop a genuine packet that went a long way round sooner.';
+
+  @override
+  String get rsDutycycle => 'Duty cycle (%)';
+
+  @override
+  String get rsDutycycleHelp =>
+      'The largest share of time the repeater may spend transmitting, 1–100 %. 100 means no throttling.';
+
+  @override
+  String get rsPathHashMode => 'Path hash mode (0–2)';
+
+  @override
+  String get rsPathHashModeHelp =>
+      'Bytes per hop in the paths this repeater builds: 0 = 1 byte (most prefix collisions), 1 = 2 bytes, 2 = 3 bytes (fewest).';
+
+  @override
+  String get rsRxdelay => 'RX delay base (0–20)';
+
+  @override
+  String get rsRxdelayHelp =>
+      'Staggers the repeating of flood packets by reception quality: a node that heard a packet well repeats it sooner. 0 switches it off (the firmware default).';
+
+  @override
+  String get rsTxdelay => 'TX delay factor (0–2)';
+
+  @override
+  String get rsTxdelayHelp =>
+      'Random wait before repeating a flood packet, as a multiple of its airtime, so neighbouring repeaters do not collide. 0 repeats at once.';
+
+  @override
+  String get rsDirectTxdelay => 'Direct TX delay factor (0–2)';
+
+  @override
+  String get rsDirectTxdelayHelp =>
+      'The same wait for packets repeated along a known direct route. Usually lower than the flood one.';
+
+  @override
+  String get rsIntThresh => 'Interference threshold (dB)';
+
+  @override
+  String get rsIntThreshHelp =>
+      'dB above the noise floor: while the repeater hears something stronger it treats the channel as busy and waits. 0 switches the check off.';
+
+  @override
+  String get rsAgcReset => 'AGC reset interval';
+
+  @override
+  String get rsAgcResetHelp =>
+      'A multiple of 4; 0 switches periodic AGC resets off.';
+
+  @override
+  String get rsCad => 'Channel activity detection (CAD)';
+
+  @override
+  String get rsCadHelp =>
+      'The radio checks whether the channel is busy before transmitting and waits if it is. Firmware 1.17 or newer.';
+
+  @override
+  String rsCliName(String key) {
+    return 'In the command line: $key';
+  }
+
+  @override
+  String get rsOn => 'On';
+
+  @override
+  String get rsOff => 'Off';
+
+  @override
+  String get rsNotRead => 'Not read yet';
+
+  @override
+  String get rsWriteOnly => 'Write-only, never shown';
+
+  @override
+  String get rsUnsupported => 'Not supported by this repeater';
+
+  @override
+  String rsReadEarlier(String when) {
+    return 'From an earlier read ($when), may be out of date';
+  }
+
+  @override
+  String rsChangedTo(String value) {
+    return 'New: $value';
+  }
+
+  @override
+  String get rsReadNoReply => 'Not read: no reply';
+
+  @override
+  String get rsReadNotTried => 'Not read: an earlier field got no reply';
+
+  @override
+  String get rsReadCancelled => 'Not read: cancelled';
+
+  @override
+  String rsReadFailed(String code) {
+    return 'Not read ($code)';
+  }
+
+  @override
+  String rsReadFailedSome(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields were not read.',
+      one: '1 field was not read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsReadAgain => 'Read them';
+
+  @override
+  String get rsReadGroup => 'Read';
+
+  @override
+  String get rsReadAll => 'Read all';
+
+  @override
+  String get rsReadField => 'Read this field';
+
+  @override
+  String rsReading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields',
+      one: '1 field',
+    );
+    return 'Reading $_temp0…';
+  }
+
+  @override
+  String rsReadingStep(int done, int total, String field) {
+    return 'Read $done of $total: $field';
+  }
+
+  @override
+  String get rsReadingHint =>
+      'One trip over the mesh per field, up to 30 s each.';
+
+  @override
+  String rsWriting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields',
+      one: '1 field',
+    );
+    return 'Writing $_temp0…';
+  }
+
+  @override
+  String rsWritingStep(int done, int total, String field) {
+    return 'Written $done of $total: $field';
+  }
+
+  @override
+  String get rsActing => 'Sending the command…';
+
+  @override
+  String get rsWritten => 'Written';
+
+  @override
+  String get rsWrittenReboot => 'Written: takes effect after a reboot';
+
+  @override
+  String get rsWriteUnsupported =>
+      'Not supported by this repeater (it may be stored all the same)';
+
+  @override
+  String get rsWriteNoReply =>
+      'No reply: it may have been written. Read it again to see.';
+
+  @override
+  String get rsWriteNoReplyPassword =>
+      'No reply: the admin password may have changed. At the next login try the new one first.';
+
+  @override
+  String rsWriteRefused(String message) {
+    return 'Refused: $message';
+  }
+
+  @override
+  String get rsWriteNotTried =>
+      'Not written: an earlier field got no reply or it was cancelled';
+
+  @override
+  String rsWriteFailed(String code) {
+    return 'Not written ($code)';
+  }
+
+  @override
+  String get rsWriteAllFailed => 'Nothing was written.';
+
+  @override
+  String rsWroteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings written',
+      one: '1 setting written',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rsUnsupportedCount(int count) {
+    return '$count not supported';
+  }
+
+  @override
+  String rsFailedCount(int count) {
+    return '$count not written';
+  }
+
+  @override
+  String rsApply(int count) {
+    return 'Write ($count)';
+  }
+
+  @override
+  String rsApplyTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Write $count settings?',
+      one: 'Write 1 setting?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsApplyRadioWarning =>
+      'Wrong radio parameters make the repeater unreachable over the mesh, for you too: only someone at the repeater can fix it. They take effect after a reboot.';
+
+  @override
+  String get rsApplyPasswordWarning =>
+      'From now on you log in to this repeater with the new admin password. A password saved on the server follows it.';
+
+  @override
+  String get rsApplyNameNote =>
+      'Others see the new name after the repeater\'s next advert; until then the server\'s lists keep the old one.';
+
+  @override
+  String get rsApplyRepeatOffWarning =>
+      'With repeating off the node stops forwarding packets: it is no longer a repeater.';
+
+  @override
+  String get rsApplyPositionNote =>
+      'The position is sent out with every advert of the repeater.';
+
+  @override
+  String rsTypeName(String name) {
+    return 'Type the repeater name ($name) to confirm:';
+  }
+
+  @override
+  String get rsUnderstood => 'I understand';
+
+  @override
+  String get rsWrite => 'Write';
+
+  @override
+  String get rsSetValue => 'Set';
+
+  @override
+  String get rsUndo => 'Undo the change';
+
+  @override
+  String get rsShow => 'Show';
+
+  @override
+  String get rsHide => 'Hide';
+
+  @override
+  String get rsLeaveTitle => 'Discard the changes?';
+
+  @override
+  String get rsLeaveBody =>
+      'The changes made here have not been written to the repeater.';
+
+  @override
+  String get rsAdminOnly => 'Settings need an admin login to the repeater.';
+
+  @override
+  String get rsRebootNeeded => 'Some changes take effect after a reboot.';
+
+  @override
+  String get rsSavedPasswordUpdated =>
+      'The password saved on the server is now the new one.';
+
+  @override
+  String get rsSavedPasswordNotStored =>
+      'The password saved on the server could not be changed: the next automatic login will fail. Log in with the new password and save it.';
+
+  @override
+  String get rsRoomPasswordUpdated =>
+      'The room\'s saved password is now the new one.';
+
+  @override
+  String get rsAutoLoginOff =>
+      'The room\'s password could not be saved: its automatic login was switched off.';
+
+  @override
+  String get rsAutoLoginLeftOn =>
+      'The room\'s password could not be saved and its automatic login is still on: it will fail.';
+
+  @override
+  String get rsErrEmpty => 'Cannot be empty';
+
+  @override
+  String get rsErrControl => 'No control characters';
+
+  @override
+  String rsErrLong(int max) {
+    return 'At most $max bytes';
+  }
+
+  @override
+  String get rsErrBlank => 'No blanks at the start or end';
+
+  @override
+  String get rsErrNumber => 'Not a number';
+
+  @override
+  String get rsErrInteger => 'A whole number';
+
+  @override
+  String rsErrRange(String min, String max) {
+    return 'From $min to $max';
+  }
+
+  @override
+  String rsErrMin(String min) {
+    return 'At least $min';
+  }
+
+  @override
+  String rsErrStep(int step) {
+    return 'A multiple of $step';
+  }
+
+  @override
+  String get rsErrRadio =>
+      'Frequency 150–2500 MHz, bandwidth 7–500 kHz, SF 5–12, CR 5–8';
+
+  @override
+  String get rsErrCommand => 'Too long for one command (160 bytes)';
+
+  @override
+  String get rsErrMismatch => 'The two passwords differ';
+
+  @override
+  String get rsActZerohop => 'Send zero-hop advert';
+
+  @override
+  String get rsActFlood => 'Send flood advert';
+
+  @override
+  String get rsActFloodBody =>
+      'The advert is flooded across the whole mesh, which loads the network. Usually a zero-hop advert is enough.';
+
+  @override
+  String get rsActSend => 'Send';
+
+  @override
+  String get rsActClockSync => 'Sync the clock with the server\'s';
+
+  @override
+  String get rsActReboot => 'Reboot the repeater';
+
+  @override
+  String get rsActRebootButton => 'Reboot';
+
+  @override
+  String rsRebootTitle(String name) {
+    return 'Reboot $name?';
+  }
+
+  @override
+  String get rsRebootBody =>
+      'It drops off the mesh for a few seconds. The firmware does not answer this command.';
+
+  @override
+  String get rsRebootSent =>
+      'Reboot sent: the repeater should be restarting (it does not answer this).';
+
+  @override
+  String get rsActPoweroff => 'Power off the repeater';
+
+  @override
+  String get rsActPoweroffButton => 'Power off';
+
+  @override
+  String get rsPoweroffBody =>
+      'It cannot be switched on again over the mesh: it stays off until someone powers it on at the site. Firmware 1.17 or newer.';
+
+  @override
+  String get rsPoweroffNoName =>
+      'This repeater has no name, so the power-off cannot be confirmed.';
+
+  @override
+  String get rsPoweroffSent =>
+      'Power-off sent: the repeater should be shutting down.';
+
+  @override
+  String get rsActDone => 'Done.';
 }

@@ -3395,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeaterMoreInWebHint.
   ///
   /// In en, this message translates to:
-  /// **'Settings, regions, passwords: this repeater\'s page of the server\'s web UI.'**
+  /// **'Regions and the rest: this repeater\'s page of the server\'s web UI.'**
   String get repeaterMoreInWebHint;
 
   /// No description provided for @repeaterSession.
@@ -5414,18 +5414,6 @@ abstract class AppLocalizations {
   /// **'In the web UI'**
   String get repeaterInWebSection;
 
-  /// No description provided for @repeaterWebSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get repeaterWebSettings;
-
-  /// No description provided for @repeaterWebSettingsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Name, radio, adverts, passwords'**
-  String get repeaterWebSettingsHint;
-
   /// No description provided for @repeaterWebRegions.
   ///
   /// In en, this message translates to:
@@ -6397,6 +6385,930 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Neighbours of {name}'**
   String neighboursExportSubject(String name);
+
+  /// No description provided for @rsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get rsTitle;
+
+  /// No description provided for @rsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, radio, adverts, passwords'**
+  String get rsHint;
+
+  /// No description provided for @rsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is read until you ask: every field is one trip over the mesh. Values from an earlier read say when they were read. Tap a value to change it, hold it for help. Only what you change is written.'**
+  String get rsIntro;
+
+  /// No description provided for @rsGroupIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get rsGroupIdentity;
+
+  /// No description provided for @rsGroupPasswords.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords'**
+  String get rsGroupPasswords;
+
+  /// No description provided for @rsGroupRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get rsGroupRadio;
+
+  /// No description provided for @rsGroupAdverts.
+  ///
+  /// In en, this message translates to:
+  /// **'Adverts and flooding'**
+  String get rsGroupAdverts;
+
+  /// No description provided for @rsGroupRepeating.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating'**
+  String get rsGroupRepeating;
+
+  /// No description provided for @rsGroupAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get rsGroupAdvanced;
+
+  /// No description provided for @rsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater name'**
+  String get rsName;
+
+  /// No description provided for @rsNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The name this repeater advertises to the mesh and shows up under in contact lists. The firmware rejects unusual characters. Others see the new name after the repeater\'s next advert. At most 31 bytes.'**
+  String get rsNameHelp;
+
+  /// No description provided for @rsLat.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get rsLat;
+
+  /// No description provided for @rsLon.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get rsLon;
+
+  /// No description provided for @rsPositionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal degrees, sent out with the repeater\'s adverts and used to place it on maps. Pick on map fills both in.'**
+  String get rsPositionHelp;
+
+  /// No description provided for @rsPickOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on map'**
+  String get rsPickOnMap;
+
+  /// No description provided for @rsUsePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this position'**
+  String get rsUsePosition;
+
+  /// No description provided for @rsOwnerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner info'**
+  String get rsOwnerInfo;
+
+  /// No description provided for @rsOwnerInfoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Free-form operator or contact info shown to clients. Several lines allowed; it may be empty.'**
+  String get rsOwnerInfoHelp;
+
+  /// No description provided for @rsPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin password'**
+  String get rsPassword;
+
+  /// No description provided for @rsPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-only: the current password is never shown. Changing it does not log out sessions already open. At most 15 bytes, no blanks at the start or end.'**
+  String get rsPasswordHelp;
+
+  /// No description provided for @rsPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the password'**
+  String get rsPasswordAgain;
+
+  /// No description provided for @rsGuestPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest password'**
+  String get rsGuestPassword;
+
+  /// No description provided for @rsGuestPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Password for read-only guest logins. At most 15 bytes. It is not kept on the phone.'**
+  String get rsGuestPasswordHelp;
+
+  /// No description provided for @rsRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio parameters'**
+  String get rsRadio;
+
+  /// No description provided for @rsRadioHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency in MHz, bandwidth in kHz, spreading factor and coding rate. They must match the rest of your mesh exactly, or the repeater becomes invisible to it, to you too. Firmware limits: 150–2500 MHz, 7–500 kHz, SF 5–12, CR 5–8. Takes effect after a reboot.'**
+  String get rsRadioHelp;
+
+  /// No description provided for @rsRadioNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency, bandwidth, SF and CR take effect after a reboot. TX power applies at once.'**
+  String get rsRadioNote;
+
+  /// No description provided for @rsFreq.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency (MHz)'**
+  String get rsFreq;
+
+  /// No description provided for @rsBw.
+  ///
+  /// In en, this message translates to:
+  /// **'Bandwidth (kHz)'**
+  String get rsBw;
+
+  /// No description provided for @rsSf.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreading factor (SF)'**
+  String get rsSf;
+
+  /// No description provided for @rsCr.
+  ///
+  /// In en, this message translates to:
+  /// **'Coding rate (CR)'**
+  String get rsCr;
+
+  /// No description provided for @rsTx.
+  ///
+  /// In en, this message translates to:
+  /// **'TX power (dBm)'**
+  String get rsTx;
+
+  /// No description provided for @rsTxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmit power in dBm, 0–30. The usable range depends on the board and on the power limits where the repeater stands. Takes effect at once.'**
+  String get rsTxHelp;
+
+  /// No description provided for @rsRxgain.
+  ///
+  /// In en, this message translates to:
+  /// **'RX boosted gain'**
+  String get rsRxgain;
+
+  /// No description provided for @rsRxgainHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Boosted LNA gain on receive: a little more sensitivity for slightly higher current draw. Not every radio chip has it: nodes without it report the field as not supported.'**
+  String get rsRxgainHelp;
+
+  /// No description provided for @rsAdvertInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Local advert interval (minutes)'**
+  String get rsAdvertInterval;
+
+  /// No description provided for @rsAdvertIntervalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The firmware takes 60–240 minutes, or 0 to switch it off.'**
+  String get rsAdvertIntervalHelp;
+
+  /// No description provided for @rsFloodAdvertInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood advert interval (hours)'**
+  String get rsFloodAdvertInterval;
+
+  /// No description provided for @rsFloodAdvertIntervalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How often the repeater floods its advert across the whole mesh, in hours. The firmware takes 3–168, or 0 to stop. Every one reaches the entire network, so a short interval costs everybody airtime.'**
+  String get rsFloodAdvertIntervalHelp;
+
+  /// No description provided for @rsFloodMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max flood hops'**
+  String get rsFloodMax;
+
+  /// No description provided for @rsFloodMaxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hop limit for every flood packet the repeater forwards: one that has passed this many hops is dropped. Default 64. The two narrower limits apply on top of it.'**
+  String get rsFloodMaxHelp;
+
+  /// No description provided for @rsFloodMaxUnscoped.
+  ///
+  /// In en, this message translates to:
+  /// **'Max flood hops (unscoped)'**
+  String get rsFloodMaxUnscoped;
+
+  /// No description provided for @rsFloodMaxUnscopedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hop limit for flood packets without a region scope. Default 64.'**
+  String get rsFloodMaxUnscopedHelp;
+
+  /// No description provided for @rsFloodMaxAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Max flood hops (adverts)'**
+  String get rsFloodMaxAdvert;
+
+  /// No description provided for @rsFloodMaxAdvertHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hop limit for flooded adverts only. Default 8.'**
+  String get rsFloodMaxAdvertHelp;
+
+  /// No description provided for @rsRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat packets'**
+  String get rsRepeat;
+
+  /// No description provided for @rsRepeatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The master switch for forwarding. Off: the node stops repeating other people\'s packets; it still advertises itself and answers admin commands.'**
+  String get rsRepeatHelp;
+
+  /// No description provided for @rsAllowReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow read-only (guest) access'**
+  String get rsAllowReadOnly;
+
+  /// No description provided for @rsAllowReadOnlyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets anyone log in with the guest password to see status and settings, changing nothing.'**
+  String get rsAllowReadOnlyHelp;
+
+  /// No description provided for @rsMultiAcks.
+  ///
+  /// In en, this message translates to:
+  /// **'Send multiple ACKs'**
+  String get rsMultiAcks;
+
+  /// No description provided for @rsMultiAcksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off sends one acknowledgement for a packet it delivers, on sends it twice: it gets through more often at the cost of airtime.'**
+  String get rsMultiAcksHelp;
+
+  /// No description provided for @rsLoopDetect.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop detection'**
+  String get rsLoopDetect;
+
+  /// No description provided for @rsLoopDetectHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Drops flood packets that keep coming back to this node, which is what a routing loop looks like from here. Stricter levels catch a loop sooner but also drop a genuine packet that went a long way round sooner.'**
+  String get rsLoopDetectHelp;
+
+  /// No description provided for @rsDutycycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Duty cycle (%)'**
+  String get rsDutycycle;
+
+  /// No description provided for @rsDutycycleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The largest share of time the repeater may spend transmitting, 1–100 %. 100 means no throttling.'**
+  String get rsDutycycleHelp;
+
+  /// No description provided for @rsPathHashMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Path hash mode (0–2)'**
+  String get rsPathHashMode;
+
+  /// No description provided for @rsPathHashModeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes per hop in the paths this repeater builds: 0 = 1 byte (most prefix collisions), 1 = 2 bytes, 2 = 3 bytes (fewest).'**
+  String get rsPathHashModeHelp;
+
+  /// No description provided for @rsRxdelay.
+  ///
+  /// In en, this message translates to:
+  /// **'RX delay base (0–20)'**
+  String get rsRxdelay;
+
+  /// No description provided for @rsRxdelayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Staggers the repeating of flood packets by reception quality: a node that heard a packet well repeats it sooner. 0 switches it off (the firmware default).'**
+  String get rsRxdelayHelp;
+
+  /// No description provided for @rsTxdelay.
+  ///
+  /// In en, this message translates to:
+  /// **'TX delay factor (0–2)'**
+  String get rsTxdelay;
+
+  /// No description provided for @rsTxdelayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Random wait before repeating a flood packet, as a multiple of its airtime, so neighbouring repeaters do not collide. 0 repeats at once.'**
+  String get rsTxdelayHelp;
+
+  /// No description provided for @rsDirectTxdelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct TX delay factor (0–2)'**
+  String get rsDirectTxdelay;
+
+  /// No description provided for @rsDirectTxdelayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The same wait for packets repeated along a known direct route. Usually lower than the flood one.'**
+  String get rsDirectTxdelayHelp;
+
+  /// No description provided for @rsIntThresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Interference threshold (dB)'**
+  String get rsIntThresh;
+
+  /// No description provided for @rsIntThreshHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'dB above the noise floor: while the repeater hears something stronger it treats the channel as busy and waits. 0 switches the check off.'**
+  String get rsIntThreshHelp;
+
+  /// No description provided for @rsAgcReset.
+  ///
+  /// In en, this message translates to:
+  /// **'AGC reset interval'**
+  String get rsAgcReset;
+
+  /// No description provided for @rsAgcResetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A multiple of 4; 0 switches periodic AGC resets off.'**
+  String get rsAgcResetHelp;
+
+  /// No description provided for @rsCad.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel activity detection (CAD)'**
+  String get rsCad;
+
+  /// No description provided for @rsCadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio checks whether the channel is busy before transmitting and waits if it is. Firmware 1.17 or newer.'**
+  String get rsCadHelp;
+
+  /// No description provided for @rsCliName.
+  ///
+  /// In en, this message translates to:
+  /// **'In the command line: {key}'**
+  String rsCliName(String key);
+
+  /// No description provided for @rsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get rsOn;
+
+  /// No description provided for @rsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get rsOff;
+
+  /// No description provided for @rsNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read yet'**
+  String get rsNotRead;
+
+  /// No description provided for @rsWriteOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-only, never shown'**
+  String get rsWriteOnly;
+
+  /// No description provided for @rsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supported by this repeater'**
+  String get rsUnsupported;
+
+  /// No description provided for @rsReadEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'From an earlier read ({when}), may be out of date'**
+  String rsReadEarlier(String when);
+
+  /// No description provided for @rsChangedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {value}'**
+  String rsChangedTo(String value);
+
+  /// No description provided for @rsReadNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read: no reply'**
+  String get rsReadNoReply;
+
+  /// No description provided for @rsReadNotTried.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read: an earlier field got no reply'**
+  String get rsReadNotTried;
+
+  /// No description provided for @rsReadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read: cancelled'**
+  String get rsReadCancelled;
+
+  /// No description provided for @rsReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read ({code})'**
+  String rsReadFailed(String code);
+
+  /// No description provided for @rsReadFailedSome.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 field was not read.} other{{count} fields were not read.}}'**
+  String rsReadFailedSome(int count);
+
+  /// No description provided for @rsReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read them'**
+  String get rsReadAgain;
+
+  /// No description provided for @rsReadGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get rsReadGroup;
+
+  /// No description provided for @rsReadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Read all'**
+  String get rsReadAll;
+
+  /// No description provided for @rsReadField.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this field'**
+  String get rsReadField;
+
+  /// No description provided for @rsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {count, plural, =1{1 field} other{{count} fields}}…'**
+  String rsReading(int count);
+
+  /// No description provided for @rsReadingStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {done} of {total}: {field}'**
+  String rsReadingStep(int done, int total, String field);
+
+  /// No description provided for @rsReadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One trip over the mesh per field, up to 30 s each.'**
+  String get rsReadingHint;
+
+  /// No description provided for @rsWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing {count, plural, =1{1 field} other{{count} fields}}…'**
+  String rsWriting(int count);
+
+  /// No description provided for @rsWritingStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Written {done} of {total}: {field}'**
+  String rsWritingStep(int done, int total, String field);
+
+  /// No description provided for @rsActing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the command…'**
+  String get rsActing;
+
+  /// No description provided for @rsWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Written'**
+  String get rsWritten;
+
+  /// No description provided for @rsWrittenReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'Written: takes effect after a reboot'**
+  String get rsWrittenReboot;
+
+  /// No description provided for @rsWriteUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supported by this repeater (it may be stored all the same)'**
+  String get rsWriteUnsupported;
+
+  /// No description provided for @rsWriteNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply: it may have been written. Read it again to see.'**
+  String get rsWriteNoReply;
+
+  /// No description provided for @rsWriteNoReplyPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply: the admin password may have changed. At the next login try the new one first.'**
+  String get rsWriteNoReplyPassword;
+
+  /// No description provided for @rsWriteRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused: {message}'**
+  String rsWriteRefused(String message);
+
+  /// No description provided for @rsWriteNotTried.
+  ///
+  /// In en, this message translates to:
+  /// **'Not written: an earlier field got no reply or it was cancelled'**
+  String get rsWriteNotTried;
+
+  /// No description provided for @rsWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not written ({code})'**
+  String rsWriteFailed(String code);
+
+  /// No description provided for @rsWriteAllFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was written.'**
+  String get rsWriteAllFailed;
+
+  /// No description provided for @rsWroteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 setting written} other{{count} settings written}}'**
+  String rsWroteCount(int count);
+
+  /// No description provided for @rsUnsupportedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not supported'**
+  String rsUnsupportedCount(int count);
+
+  /// No description provided for @rsFailedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not written'**
+  String rsFailedCount(int count);
+
+  /// No description provided for @rsApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Write ({count})'**
+  String rsApply(int count);
+
+  /// No description provided for @rsApplyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Write 1 setting?} other{Write {count} settings?}}'**
+  String rsApplyTitle(int count);
+
+  /// No description provided for @rsApplyRadioWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong radio parameters make the repeater unreachable over the mesh, for you too: only someone at the repeater can fix it. They take effect after a reboot.'**
+  String get rsApplyRadioWarning;
+
+  /// No description provided for @rsApplyPasswordWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on you log in to this repeater with the new admin password. A password saved on the server follows it.'**
+  String get rsApplyPasswordWarning;
+
+  /// No description provided for @rsApplyNameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see the new name after the repeater\'s next advert; until then the server\'s lists keep the old one.'**
+  String get rsApplyNameNote;
+
+  /// No description provided for @rsApplyRepeatOffWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'With repeating off the node stops forwarding packets: it is no longer a repeater.'**
+  String get rsApplyRepeatOffWarning;
+
+  /// No description provided for @rsApplyPositionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The position is sent out with every advert of the repeater.'**
+  String get rsApplyPositionNote;
+
+  /// No description provided for @rsTypeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the repeater name ({name}) to confirm:'**
+  String rsTypeName(String name);
+
+  /// No description provided for @rsUnderstood.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand'**
+  String get rsUnderstood;
+
+  /// No description provided for @rsWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get rsWrite;
+
+  /// No description provided for @rsSetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get rsSetValue;
+
+  /// No description provided for @rsUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the change'**
+  String get rsUndo;
+
+  /// No description provided for @rsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get rsShow;
+
+  /// No description provided for @rsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get rsHide;
+
+  /// No description provided for @rsLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the changes?'**
+  String get rsLeaveTitle;
+
+  /// No description provided for @rsLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The changes made here have not been written to the repeater.'**
+  String get rsLeaveBody;
+
+  /// No description provided for @rsAdminOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings need an admin login to the repeater.'**
+  String get rsAdminOnly;
+
+  /// No description provided for @rsRebootNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes take effect after a reboot.'**
+  String get rsRebootNeeded;
+
+  /// No description provided for @rsSavedPasswordUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The password saved on the server is now the new one.'**
+  String get rsSavedPasswordUpdated;
+
+  /// No description provided for @rsSavedPasswordNotStored.
+  ///
+  /// In en, this message translates to:
+  /// **'The password saved on the server could not be changed: the next automatic login will fail. Log in with the new password and save it.'**
+  String get rsSavedPasswordNotStored;
+
+  /// No description provided for @rsRoomPasswordUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The room\'s saved password is now the new one.'**
+  String get rsRoomPasswordUpdated;
+
+  /// No description provided for @rsAutoLoginOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The room\'s password could not be saved: its automatic login was switched off.'**
+  String get rsAutoLoginOff;
+
+  /// No description provided for @rsAutoLoginLeftOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The room\'s password could not be saved and its automatic login is still on: it will fail.'**
+  String get rsAutoLoginLeftOn;
+
+  /// No description provided for @rsErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be empty'**
+  String get rsErrEmpty;
+
+  /// No description provided for @rsErrControl.
+  ///
+  /// In en, this message translates to:
+  /// **'No control characters'**
+  String get rsErrControl;
+
+  /// No description provided for @rsErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} bytes'**
+  String rsErrLong(int max);
+
+  /// No description provided for @rsErrBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'No blanks at the start or end'**
+  String get rsErrBlank;
+
+  /// No description provided for @rsErrNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a number'**
+  String get rsErrNumber;
+
+  /// No description provided for @rsErrInteger.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole number'**
+  String get rsErrInteger;
+
+  /// No description provided for @rsErrRange.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} to {max}'**
+  String rsErrRange(String min, String max);
+
+  /// No description provided for @rsErrMin.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {min}'**
+  String rsErrMin(String min);
+
+  /// No description provided for @rsErrStep.
+  ///
+  /// In en, this message translates to:
+  /// **'A multiple of {step}'**
+  String rsErrStep(int step);
+
+  /// No description provided for @rsErrRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency 150–2500 MHz, bandwidth 7–500 kHz, SF 5–12, CR 5–8'**
+  String get rsErrRadio;
+
+  /// No description provided for @rsErrCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long for one command (160 bytes)'**
+  String get rsErrCommand;
+
+  /// No description provided for @rsErrMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two passwords differ'**
+  String get rsErrMismatch;
+
+  /// No description provided for @rsActZerohop.
+  ///
+  /// In en, this message translates to:
+  /// **'Send zero-hop advert'**
+  String get rsActZerohop;
+
+  /// No description provided for @rsActFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'Send flood advert'**
+  String get rsActFlood;
+
+  /// No description provided for @rsActFloodBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The advert is flooded across the whole mesh, which loads the network. Usually a zero-hop advert is enough.'**
+  String get rsActFloodBody;
+
+  /// No description provided for @rsActSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get rsActSend;
+
+  /// No description provided for @rsActClockSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync the clock with the server\'s'**
+  String get rsActClockSync;
+
+  /// No description provided for @rsActReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot the repeater'**
+  String get rsActReboot;
+
+  /// No description provided for @rsActRebootButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot'**
+  String get rsActRebootButton;
+
+  /// No description provided for @rsRebootTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot {name}?'**
+  String rsRebootTitle(String name);
+
+  /// No description provided for @rsRebootBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It drops off the mesh for a few seconds. The firmware does not answer this command.'**
+  String get rsRebootBody;
+
+  /// No description provided for @rsRebootSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot sent: the repeater should be restarting (it does not answer this).'**
+  String get rsRebootSent;
+
+  /// No description provided for @rsActPoweroff.
+  ///
+  /// In en, this message translates to:
+  /// **'Power off the repeater'**
+  String get rsActPoweroff;
+
+  /// No description provided for @rsActPoweroffButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Power off'**
+  String get rsActPoweroffButton;
+
+  /// No description provided for @rsPoweroffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be switched on again over the mesh: it stays off until someone powers it on at the site. Firmware 1.17 or newer.'**
+  String get rsPoweroffBody;
+
+  /// No description provided for @rsPoweroffNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'This repeater has no name, so the power-off cannot be confirmed.'**
+  String get rsPoweroffNoName;
+
+  /// No description provided for @rsPoweroffSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Power-off sent: the repeater should be shutting down.'**
+  String get rsPoweroffSent;
+
+  /// No description provided for @rsActDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get rsActDone;
 }
 
 class _AppLocalizationsDelegate

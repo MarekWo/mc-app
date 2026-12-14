@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 // Repeaters (baseline section 8, the 1.0 part): list, login, status,
-// telemetry, clock, logout, the neighbours (WebView migration part 2,
+// telemetry, clock, logout, the settings (WebView migration part 3,
+// repeater_settings_page.dart), the neighbours (part 2,
 // repeater_neighbours_page.dart) and the command line (part 1,
-// repeater_console_page.dart). Everything else (settings, regions,
-// passwords) opens the server's web UI on that repeater.
+// repeater_console_page.dart). The regions still open the server's web UI
+// on that repeater.
 // About half of the replies of a repeater can be lost on air: each request
 // is its own tap, shows its tries and keeps the last answer it got.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ import 'radio_page.dart' show durationShort;
 import 'radio_providers.dart';
 import 'repeater_console_page.dart';
 import 'repeater_neighbours_page.dart';
+import 'repeater_settings_page.dart';
 
 class RepeatersPage extends ConsumerStatefulWidget {
   const RepeatersPage({super.key, required this.serverId});
@@ -201,12 +203,9 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     return [
       header(l10n.repeaterInWebSection),
       // The management panes need the owner; viewers get the routes.
-      if (owner) ...[
-        tile(Icons.tune, l10n.repeaterWebSettings, l10n.repeaterWebSettingsHint,
-            WebLink.repeater(key, tool: 'settings')),
+      if (owner)
         tile(Icons.public, l10n.repeaterWebRegions, l10n.repeaterWebRegionsHint,
             WebLink.repeater(key, tool: 'regions')),
-      ],
       tile(Icons.analytics_outlined, l10n.webRoutesThrough, l10n.webRoutesThroughHint, WebLink.analyzerRepeater(key)),
     ];
   }
@@ -365,6 +364,23 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               ]);
             },
           ),
+        ),
+        header(l10n.rsTitle),
+        ListTile(
+          key: const Key('repeater-settings'),
+          leading: const Icon(Icons.tune),
+          title: Text(l10n.rsTitle),
+          subtitle: Text(owner ? l10n.rsHint : l10n.ownerOnly),
+          trailing: const Icon(Icons.chevron_right),
+          enabled: owner,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => RepeaterSettingsPage(
+              serverId: _id,
+              publicKey: widget.publicKey,
+              name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
+              isAdmin: _login != null && !_loggedOut ? _login!.isAdmin : null,
+            ),
+          )),
         ),
         header(l10n.neighboursTitle),
         ListTile(

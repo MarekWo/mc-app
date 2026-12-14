@@ -106,8 +106,8 @@ void main() {
   testWidgets('the repeater page opens the native neighbours, the web tile is gone', (tester) async {
     final b = NbBackend();
     await pumpPage(tester, b, MemoryCliStore(), RepeaterPage(serverId: 's1', publicKey: rptKey, name: 'Hill'));
-    // In the web UI: settings, regions and the routes, no neighbours.
-    expect(find.byIcon(Icons.open_in_new), findsNWidgets(3));
+    // In the web UI: regions and the routes, no neighbours (settings: part 3).
+    expect(find.byIcon(Icons.open_in_new), findsNWidgets(2));
     final tile = find.byKey(const Key('repeater-neighbours'));
     await tester.scrollUntilVisible(tile, 200);
     await tester.ensureVisible(tile);

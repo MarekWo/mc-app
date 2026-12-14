@@ -443,7 +443,8 @@ class RepeaterSettings extends Notifier<RepeaterSettingsState> {
       state = state.copyWith(error: e);
       return null;
     } finally {
-      await _progress?.cancel();
+      // Not awaited: a cancel need not complete before the state moves on.
+      unawaited(_progress?.cancel());
       _progress = null;
       state = state.copyWith(clearTask: true);
     }

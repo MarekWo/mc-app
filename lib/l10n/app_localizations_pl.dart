@@ -1908,7 +1908,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterMoreInWebHint =>
-      'Ustawienia, regiony, hasła: strona tego repeatera w interfejsie WWW serwera.';
+      'Regiony i reszta: strona tego repeatera w interfejsie WWW serwera.';
 
   @override
   String get repeaterSession => 'Sesja';
@@ -3133,12 +3133,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get repeaterInWebSection => 'W interfejsie WWW';
 
   @override
-  String get repeaterWebSettings => 'Ustawienia';
-
-  @override
-  String get repeaterWebSettingsHint => 'Nazwa, radio, adverty, hasła';
-
-  @override
   String get repeaterWebRegions => 'Regiony';
 
   @override
@@ -3712,4 +3706,596 @@ class AppLocalizationsPl extends AppLocalizations {
   String neighboursExportSubject(String name) {
     return 'Sąsiedzi repeatera $name';
   }
+
+  @override
+  String get rsTitle => 'Ustawienia';
+
+  @override
+  String get rsHint => 'Nazwa, radio, adverty, hasła';
+
+  @override
+  String get rsIntro =>
+      'Nic nie jest odczytywane, dopóki o to nie poprosisz: każde pole to jedna podróż przez sieć mesh. Wartości z wcześniejszego odczytu mówią, kiedy je odczytano. Dotknij wartości, żeby ją zmienić, przytrzymaj, żeby zobaczyć opis. Zapisywane jest tylko to, co zmienisz.';
+
+  @override
+  String get rsGroupIdentity => 'Tożsamość';
+
+  @override
+  String get rsGroupPasswords => 'Hasła';
+
+  @override
+  String get rsGroupRadio => 'Radio';
+
+  @override
+  String get rsGroupAdverts => 'Adverty i flood';
+
+  @override
+  String get rsGroupRepeating => 'Przekazywanie';
+
+  @override
+  String get rsGroupAdvanced => 'Zaawansowane';
+
+  @override
+  String get rsName => 'Nazwa repeatera';
+
+  @override
+  String get rsNameHelp =>
+      'Nazwa, którą repeater rozgłasza w sieci mesh i pod którą widnieje na listach kontaktów. Firmware odrzuca nietypowe znaki. Inni zobaczą nową nazwę, gdy repeater wyśle kolejny advert. Najwyżej 31 bajtów.';
+
+  @override
+  String get rsLat => 'Szerokość geogr.';
+
+  @override
+  String get rsLon => 'Długość geogr.';
+
+  @override
+  String get rsPositionHelp =>
+      'Stopnie dziesiętne, rozgłaszane w advertach repeatera i używane do umieszczenia go na mapach. Wybierz na mapie wypełnia oba pola.';
+
+  @override
+  String get rsPickOnMap => 'Wybierz na mapie';
+
+  @override
+  String get rsUsePosition => 'Użyj tej pozycji';
+
+  @override
+  String get rsOwnerInfo => 'Dane właściciela';
+
+  @override
+  String get rsOwnerInfoHelp =>
+      'Dowolny tekst z danymi operatora lub kontaktem, widoczny dla klientów. Można użyć wielu linii; może być pusty.';
+
+  @override
+  String get rsPassword => 'Hasło administratora';
+
+  @override
+  String get rsPasswordHelp =>
+      'Tylko do zapisu: bieżące hasło nigdy nie jest pokazywane. Zmiana nie wylogowuje otwartych sesji. Najwyżej 15 bajtów, bez spacji na początku i końcu.';
+
+  @override
+  String get rsPasswordAgain => 'Powtórz hasło';
+
+  @override
+  String get rsGuestPassword => 'Hasło gościa';
+
+  @override
+  String get rsGuestPasswordHelp =>
+      'Hasło do logowania gościa w trybie tylko do odczytu. Najwyżej 15 bajtów. Nie jest przechowywane w telefonie.';
+
+  @override
+  String get rsRadio => 'Parametry radia';
+
+  @override
+  String get rsRadioHelp =>
+      'Częstotliwość w MHz, pasmo w kHz, współczynnik rozpraszania (SF) i kodowania (CR). Muszą dokładnie odpowiadać reszcie sieci, inaczej repeater stanie się dla niej niewidoczny, także dla Ciebie. Limity firmware: 150–2500 MHz, 7–500 kHz, SF 5–12, CR 5–8. Działa po restarcie.';
+
+  @override
+  String get rsRadioNote =>
+      'Częstotliwość, pasmo, SF i CR działają po restarcie. Moc TX działa od razu.';
+
+  @override
+  String get rsFreq => 'Częstotliwość (MHz)';
+
+  @override
+  String get rsBw => 'Pasmo (kHz)';
+
+  @override
+  String get rsSf => 'Współczynnik rozpraszania (SF)';
+
+  @override
+  String get rsCr => 'Współczynnik kodowania (CR)';
+
+  @override
+  String get rsTx => 'Moc TX (dBm)';
+
+  @override
+  String get rsTxHelp =>
+      'Moc nadawania w dBm, 0–30. Użyteczny zakres zależy od płytki i od limitów mocy w miejscu, gdzie stoi repeater. Działa od razu.';
+
+  @override
+  String get rsRxgain => 'Wzmocnienie RX (boosted gain)';
+
+  @override
+  String get rsRxgainHelp =>
+      'Podbite wzmocnienie LNA przy odbiorze: nieco większa czułość kosztem trochę wyższego poboru prądu. Nie ma go każdy układ radiowy: węzły bez tej funkcji zgłaszają pole jako nieobsługiwane.';
+
+  @override
+  String get rsAdvertInterval => 'Lokalny interwał advert (minuty)';
+
+  @override
+  String get rsAdvertIntervalHelp =>
+      'Firmware przyjmuje 60–240 minut albo 0, żeby wyłączyć.';
+
+  @override
+  String get rsFloodAdvertInterval => 'Interwał flood advert (godziny)';
+
+  @override
+  String get rsFloodAdvertIntervalHelp =>
+      'Jak często repeater rozsyła floodem swój advert po całej sieci, w godzinach. Firmware przyjmuje 3–168 albo 0, żeby wyłączyć. Każdy taki advert dociera do całej sieci, więc krótki interwał kosztuje czas antenowy wszystkich.';
+
+  @override
+  String get rsFloodMax => 'Maks. liczba hopów flood';
+
+  @override
+  String get rsFloodMaxHelp =>
+      'Limit hopów dla każdego pakietu flood przekazywanego przez repeater: pakiet, który przeszedł już tyle hopów, jest odrzucany. Domyślnie 64. Dwa węższe limity działają dodatkowo.';
+
+  @override
+  String get rsFloodMaxUnscoped => 'Maks. liczba hopów flood (bez zakresu)';
+
+  @override
+  String get rsFloodMaxUnscopedHelp =>
+      'Limit hopów dla pakietów flood bez zakresu regionu. Domyślnie 64.';
+
+  @override
+  String get rsFloodMaxAdvert => 'Maks. liczba hopów flood (adverty)';
+
+  @override
+  String get rsFloodMaxAdvertHelp =>
+      'Limit hopów tylko dla advertów rozsyłanych floodem. Domyślnie 8.';
+
+  @override
+  String get rsRepeat => 'Przekazuj pakiety';
+
+  @override
+  String get rsRepeatHelp =>
+      'Główny przełącznik przekazywania. Wyłączony: węzeł przestaje przekazywać cudze pakiety; nadal wysyła własne adverty i odpowiada na komendy administracyjne.';
+
+  @override
+  String get rsAllowReadOnly => 'Dostęp gościa (tylko odczyt)';
+
+  @override
+  String get rsAllowReadOnlyHelp =>
+      'Pozwala zalogować się hasłem gościa, żeby zobaczyć status i ustawienia, bez możliwości zmian.';
+
+  @override
+  String get rsMultiAcks => 'Wysyłaj wiele ACK';
+
+  @override
+  String get rsMultiAcksHelp =>
+      'Wyłączone wysyła jedno potwierdzenie za dostarczony pakiet, włączone wysyła je dwukrotnie: częściej dochodzi, kosztem czasu antenowego.';
+
+  @override
+  String get rsLoopDetect => 'Wykrywanie pętli';
+
+  @override
+  String get rsLoopDetectHelp =>
+      'Odrzuca pakiety flood, które wracają do tego węzła w kółko, czyli pętlę routingu widzianą stąd. Ostrzejsze poziomy wyłapują pętlę szybciej, ale też szybciej odrzucą prawidłowy pakiet, który przebył długą drogę.';
+
+  @override
+  String get rsDutycycle => 'Duty cycle (%)';
+
+  @override
+  String get rsDutycycleHelp =>
+      'Największy udział czasu, jaki repeater może poświęcić na nadawanie, 1–100 %. 100 to brak ograniczenia.';
+
+  @override
+  String get rsPathHashMode => 'Tryb hasha ścieżki (0–2)';
+
+  @override
+  String get rsPathHashModeHelp =>
+      'Bajty na hop w ścieżkach budowanych przez ten repeater: 0 = 1 bajt (najwięcej kolizji prefiksów), 1 = 2 bajty, 2 = 3 bajty (najmniej).';
+
+  @override
+  String get rsRxdelay => 'Baza opóźnienia RX (0–20)';
+
+  @override
+  String get rsRxdelayHelp =>
+      'Rozsuwa w czasie przekazywanie pakietów flood według jakości odbioru: węzeł, który dobrze odebrał pakiet, przekazuje go wcześniej. 0 wyłącza (domyślnie w firmware).';
+
+  @override
+  String get rsTxdelay => 'Współczynnik opóźnienia TX (0–2)';
+
+  @override
+  String get rsTxdelayHelp =>
+      'Losowe opóźnienie przed przekazaniem pakietu flood, jako wielokrotność jego czasu antenowego, żeby sąsiednie repeatery nie kolidowały. 0 przekazuje od razu.';
+
+  @override
+  String get rsDirectTxdelay => 'Współczynnik opóźnienia TX direct (0–2)';
+
+  @override
+  String get rsDirectTxdelayHelp =>
+      'To samo opóźnienie dla pakietów przekazywanych znaną ścieżką direct. Zwykle niższe niż przy floodzie.';
+
+  @override
+  String get rsIntThresh => 'Próg zakłóceń (dB)';
+
+  @override
+  String get rsIntThreshHelp =>
+      'dB ponad poziomem szumów: dopóki repeater słyszy coś silniejszego, uznaje kanał za zajęty i czeka. 0 wyłącza tę kontrolę.';
+
+  @override
+  String get rsAgcReset => 'Interwał resetu AGC';
+
+  @override
+  String get rsAgcResetHelp =>
+      'Wielokrotność 4; 0 wyłącza okresowe resety AGC.';
+
+  @override
+  String get rsCad => 'Wykrywanie aktywności kanału (CAD)';
+
+  @override
+  String get rsCadHelp =>
+      'Radio sprawdza przed nadawaniem, czy kanał jest zajęty, i czeka, jeśli tak. Firmware 1.17 lub nowszy.';
+
+  @override
+  String rsCliName(String key) {
+    return 'W wierszu poleceń: $key';
+  }
+
+  @override
+  String get rsOn => 'Włączone';
+
+  @override
+  String get rsOff => 'Wyłączone';
+
+  @override
+  String get rsNotRead => 'Jeszcze nie odczytane';
+
+  @override
+  String get rsWriteOnly => 'Tylko do zapisu, nigdy nie pokazywane';
+
+  @override
+  String get rsUnsupported => 'Nieobsługiwane przez ten repeater';
+
+  @override
+  String rsReadEarlier(String when) {
+    return 'Z wcześniejszego odczytu ($when), może być nieaktualne';
+  }
+
+  @override
+  String rsChangedTo(String value) {
+    return 'Nowe: $value';
+  }
+
+  @override
+  String get rsReadNoReply => 'Nie odczytano: brak odpowiedzi';
+
+  @override
+  String get rsReadNotTried =>
+      'Nie odczytano: wcześniejsze pole nie dostało odpowiedzi';
+
+  @override
+  String get rsReadCancelled => 'Nie odczytano: anulowano';
+
+  @override
+  String rsReadFailed(String code) {
+    return 'Nie odczytano ($code)';
+  }
+
+  @override
+  String rsReadFailedSome(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pól nie zostało odczytanych.',
+      few: '$count pola nie zostały odczytane.',
+      one: '1 pole nie zostało odczytane.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsReadAgain => 'Odczytaj je';
+
+  @override
+  String get rsReadGroup => 'Odczytaj';
+
+  @override
+  String get rsReadAll => 'Odczytaj wszystko';
+
+  @override
+  String get rsReadField => 'Odczytaj to pole';
+
+  @override
+  String rsReading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pól',
+      few: '$count pola',
+      one: '1 pole',
+    );
+    return 'Odczyt: $_temp0…';
+  }
+
+  @override
+  String rsReadingStep(int done, int total, String field) {
+    return 'Odczytano $done z $total: $field';
+  }
+
+  @override
+  String get rsReadingHint => 'Jedna podróż przez sieć na pole, do 30 s każda.';
+
+  @override
+  String rsWriting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pól',
+      few: '$count pola',
+      one: '1 pole',
+    );
+    return 'Zapis: $_temp0…';
+  }
+
+  @override
+  String rsWritingStep(int done, int total, String field) {
+    return 'Zapisano $done z $total: $field';
+  }
+
+  @override
+  String get rsActing => 'Wysyłanie polecenia…';
+
+  @override
+  String get rsWritten => 'Zapisano';
+
+  @override
+  String get rsWrittenReboot => 'Zapisano: działa po restarcie';
+
+  @override
+  String get rsWriteUnsupported =>
+      'Nieobsługiwane przez ten repeater (mogło zostać zapisane mimo to)';
+
+  @override
+  String get rsWriteNoReply =>
+      'Brak odpowiedzi: mogło zostać zapisane. Odczytaj ponownie, żeby sprawdzić.';
+
+  @override
+  String get rsWriteNoReplyPassword =>
+      'Brak odpowiedzi: hasło administratora mogło się zmienić. Przy następnym logowaniu spróbuj najpierw nowego.';
+
+  @override
+  String rsWriteRefused(String message) {
+    return 'Odrzucono: $message';
+  }
+
+  @override
+  String get rsWriteNotTried =>
+      'Nie zapisano: wcześniejsze pole nie dostało odpowiedzi albo anulowano';
+
+  @override
+  String rsWriteFailed(String code) {
+    return 'Nie zapisano ($code)';
+  }
+
+  @override
+  String get rsWriteAllFailed => 'Nic nie zostało zapisane.';
+
+  @override
+  String rsWroteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zapisano $count ustawień',
+      few: 'Zapisano $count ustawienia',
+      one: 'Zapisano 1 ustawienie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rsUnsupportedCount(int count) {
+    return 'nieobsługiwane: $count';
+  }
+
+  @override
+  String rsFailedCount(int count) {
+    return 'niezapisane: $count';
+  }
+
+  @override
+  String rsApply(int count) {
+    return 'Zapisz ($count)';
+  }
+
+  @override
+  String rsApplyTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zapisać $count ustawień?',
+      few: 'Zapisać $count ustawienia?',
+      one: 'Zapisać 1 ustawienie?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsApplyRadioWarning =>
+      'Błędne parametry radia sprawią, że repeater stanie się nieosiągalny w sieci mesh, także dla Ciebie: naprawić to może tylko ktoś na miejscu. Działają po restarcie.';
+
+  @override
+  String get rsApplyPasswordWarning =>
+      'Od teraz logujesz się do tego repeatera nowym hasłem administratora. Hasło zapisane na serwerze zostanie zmienione razem z nim.';
+
+  @override
+  String get rsApplyNameNote =>
+      'Inni zobaczą nową nazwę po następnym advercie repeatera; do tego czasu listy serwera pokazują starą.';
+
+  @override
+  String get rsApplyRepeatOffWarning =>
+      'Z wyłączonym przekazywaniem węzeł przestaje przekazywać pakiety: przestaje być repeaterem.';
+
+  @override
+  String get rsApplyPositionNote =>
+      'Pozycja jest rozgłaszana w każdym advercie repeatera.';
+
+  @override
+  String rsTypeName(String name) {
+    return 'Wpisz nazwę repeatera ($name), żeby potwierdzić:';
+  }
+
+  @override
+  String get rsUnderstood => 'Rozumiem';
+
+  @override
+  String get rsWrite => 'Zapisz';
+
+  @override
+  String get rsSetValue => 'Ustaw';
+
+  @override
+  String get rsUndo => 'Cofnij zmianę';
+
+  @override
+  String get rsShow => 'Pokaż';
+
+  @override
+  String get rsHide => 'Ukryj';
+
+  @override
+  String get rsLeaveTitle => 'Odrzucić zmiany?';
+
+  @override
+  String get rsLeaveBody =>
+      'Zmiany wprowadzone tutaj nie zostały zapisane w repeaterze.';
+
+  @override
+  String get rsAdminOnly =>
+      'Ustawienia wymagają zalogowania do repeatera jako administrator.';
+
+  @override
+  String get rsRebootNeeded => 'Część zmian działa dopiero po restarcie.';
+
+  @override
+  String get rsSavedPasswordUpdated =>
+      'Hasło zapisane na serwerze zostało zmienione na nowe.';
+
+  @override
+  String get rsSavedPasswordNotStored =>
+      'Nie udało się zmienić hasła zapisanego na serwerze: następne automatyczne logowanie się nie uda. Zaloguj się nowym hasłem i zapisz je.';
+
+  @override
+  String get rsRoomPasswordUpdated =>
+      'Zapisane hasło pokoju zostało zmienione na nowe.';
+
+  @override
+  String get rsAutoLoginOff =>
+      'Nie udało się zapisać hasła pokoju: jego automatyczne logowanie zostało wyłączone.';
+
+  @override
+  String get rsAutoLoginLeftOn =>
+      'Nie udało się zapisać hasła pokoju, a jego automatyczne logowanie jest nadal włączone: nie uda się.';
+
+  @override
+  String get rsErrEmpty => 'Nie może być puste';
+
+  @override
+  String get rsErrControl => 'Bez znaków sterujących';
+
+  @override
+  String rsErrLong(int max) {
+    return 'Najwyżej $max bajtów';
+  }
+
+  @override
+  String get rsErrBlank => 'Bez spacji na początku i końcu';
+
+  @override
+  String get rsErrNumber => 'To nie jest liczba';
+
+  @override
+  String get rsErrInteger => 'Liczba całkowita';
+
+  @override
+  String rsErrRange(String min, String max) {
+    return 'Od $min do $max';
+  }
+
+  @override
+  String rsErrMin(String min) {
+    return 'Co najmniej $min';
+  }
+
+  @override
+  String rsErrStep(int step) {
+    return 'Wielokrotność $step';
+  }
+
+  @override
+  String get rsErrRadio =>
+      'Częstotliwość 150–2500 MHz, pasmo 7–500 kHz, SF 5–12, CR 5–8';
+
+  @override
+  String get rsErrCommand => 'Za długie na jedno polecenie (160 bajtów)';
+
+  @override
+  String get rsErrMismatch => 'Hasła się różnią';
+
+  @override
+  String get rsActZerohop => 'Wyślij advert zero-hop';
+
+  @override
+  String get rsActFlood => 'Wyślij flood advert';
+
+  @override
+  String get rsActFloodBody =>
+      'Advert zostanie rozesłany floodem po całej sieci, co ją obciąża. Zwykle wystarczy advert zero-hop.';
+
+  @override
+  String get rsActSend => 'Wyślij';
+
+  @override
+  String get rsActClockSync => 'Ustaw zegar według serwera';
+
+  @override
+  String get rsActReboot => 'Restartuj repeater';
+
+  @override
+  String get rsActRebootButton => 'Restartuj';
+
+  @override
+  String rsRebootTitle(String name) {
+    return 'Zrestartować $name?';
+  }
+
+  @override
+  String get rsRebootBody =>
+      'Repeater zniknie z sieci mesh na kilka sekund. Firmware nie odpowiada na to polecenie.';
+
+  @override
+  String get rsRebootSent =>
+      'Restart wysłany: repeater powinien się restartować (nie odpowiada na to polecenie).';
+
+  @override
+  String get rsActPoweroff => 'Wyłącz repeater';
+
+  @override
+  String get rsActPoweroffButton => 'Wyłącz';
+
+  @override
+  String get rsPoweroffBody =>
+      'Nie da się go włączyć zdalnie przez sieć mesh: pozostanie wyłączony, dopóki ktoś nie włączy go na miejscu. Firmware 1.17 lub nowszy.';
+
+  @override
+  String get rsPoweroffNoName =>
+      'Ten repeater nie ma nazwy, więc nie można potwierdzić wyłączenia.';
+
+  @override
+  String get rsPoweroffSent =>
+      'Wyłączenie wysłane: repeater powinien się wyłączać.';
+
+  @override
+  String get rsActDone => 'Gotowe.';
 }
