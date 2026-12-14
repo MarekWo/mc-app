@@ -96,7 +96,9 @@ above the command line. Branch `claude/webview-neighbours`, cut from part 1 (`84
 - All three kinds came with `repeater.cli` (mc-webui `b098ad6`): no feature check.
 - Phone check 2026-12-14 10:30 (S20 FE, dev debug APK, server mc-marwoj dom, PL-KRA Wegrzce 2, admin): the first
   read got no answer (RadioTimeout after ~20 s), Marek's retry brought 18 neighbours with names; the map placed 17;
-  the remove dialog was opened and cancelled. Nothing was removed and no discovery was sent on the real repeater.
+  the remove dialog was opened and cancelled. 10:47, with Marek's yes: removed one neighbour (PL-KR ZG TEST RPT,
+  prefix bba35fc4, last heard 8 days before): the repeater answered OK within ~5 s, the note said it was removed,
+  the list read again had 17 without it. Remove all and discover were not sent on the real repeater.
 
 ## Next
 
