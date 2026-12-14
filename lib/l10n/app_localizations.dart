@@ -1508,6 +1508,12 @@ abstract class AppLocalizations {
   /// **'Empty: direct'**
   String get pathInputHint;
 
+  /// No description provided for @pathMaxHops.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {n} hops at this hash size'**
+  String pathMaxHops(int n);
+
   /// No description provided for @pathLabel.
   ///
   /// In en, this message translates to:

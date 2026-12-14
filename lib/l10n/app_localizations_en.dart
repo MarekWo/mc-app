@@ -842,6 +842,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pathInputHint => 'Empty: direct';
 
   @override
+  String pathMaxHops(int n) {
+    return 'At most $n hops at this hash size';
+  }
+
+  @override
   String get pathLabel => 'Label';
 
   @override

@@ -5,7 +5,8 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
-import 'add_contact.dart' show disposeLater;
+import '../radio/radio_providers.dart';
+import 'path_editor.dart';
 
 /// The path of a contact on the radio and its saved paths (DM retries
 /// rotate through them; the primary one is restored afterwards).
@@ -46,71 +47,24 @@ class _PathsPageState extends ConsumerState<PathsPage> {
     await _load();
   }
 
-  /// Asks for a path: (hex, hash size, label, primary) or null.
-  Future<(String, int, String, bool)?> _askPath({required bool saved, int hashSize = 1, String initial = ''}) {
-    final l10n = AppLocalizations.of(context);
-    final path = TextEditingController(text: initial);
-    final label = TextEditingController();
-    var size = hashSize;
-    var primary = false;
-    return showDialog<(String, int, String, bool)>(
-      context: context,
-      builder: (c) => StatefulBuilder(builder: (c, set) {
-        final hex = parsePath(path.text, size);
-        return AlertDialog(
-          title: Text(saved ? l10n.addSavedPath : l10n.setPath),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(
-                controller: path,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: l10n.pathHops2,
-                  helperText: l10n.pathInputHint,
-                  errorText: path.text.isEmpty || hex != null ? null : l10n.errBadPath,
-                ),
-                style: const TextStyle(fontFamily: 'monospace'),
-                onChanged: (_) => set(() {}),
-              ),
-              const SizedBox(height: 12),
-              SegmentedButton<int>(
-                segments: [
-                  for (final s in const [1, 2, 3]) ButtonSegment(value: s, label: Text(l10n.hashSizeBytes(s))),
-                ],
-                selected: {size},
-                onSelectionChanged: (v) => set(() => size = v.first),
-              ),
-              if (saved) ...[
-                TextField(controller: label, decoration: InputDecoration(labelText: l10n.pathLabel)),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.primaryPath),
-                  value: primary,
-                  onChanged: (v) => set(() => primary = v ?? false),
-                ),
-              ],
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: Text(l10n.cancel)),
-            FilledButton(
-              onPressed: hex == null || (saved && hex.isEmpty) ? null : () => Navigator.pop(c, (hex, size, label.text.trim(), primary)),
-              child: Text(l10n.save),
-            ),
-          ],
-        );
-      }),
-    ).whenComplete(() {
-      disposeLater(path);
-      disposeLater(label);
-    });
-  }
+  /// Asks for a path (see [showPathEditor]). The hash size is the
+  /// contact's, else the radio's (a flood contact has none).
+  Future<PathEdit?> _askPath(Contact? c, {required bool saved, String initial = ''}) => showPathEditor(
+        context,
+        serverId: widget.serverId,
+        publicKey: widget.publicKey,
+        saved: saved,
+        hashSize: c?.hashSize ?? ref.read(radioDetailsProvider(widget.serverId)).value?.hashSize ?? 1,
+        initial: initial,
+      );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = ref.watch(contactProvider((widget.serverId, widget.publicKey))).value;
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
+    // Kept loaded: its path hash size is the editor's default for a flood contact.
+    if (owner) ref.watch(radioDetailsProvider(widget.serverId));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.pathsOf(c?.name ?? ''))),
       body: ListView(children: [
@@ -126,7 +80,7 @@ class _PathsPageState extends ConsumerState<PathsPage> {
             child: Wrap(spacing: 8, children: [
               OutlinedButton(
                 onPressed: () async {
-                  final r = await _askPath(saved: false, hashSize: c.hashSize ?? 1, initial: c.pathLabel ?? '');
+                  final r = await _askPath(c, saved: false, initial: c.pathLabel ?? '');
                   if (r == null) return;
                   await _act((b) => b.setPath(widget.publicKey, r.$1, r.$2), done: l10n.pathSet);
                 },
@@ -156,7 +110,7 @@ class _PathsPageState extends ConsumerState<PathsPage> {
                   icon: const Icon(Icons.add),
                   tooltip: l10n.addSavedPath,
                   onPressed: () async {
-                    final r = await _askPath(saved: true, hashSize: c?.hashSize ?? 1);
+                    final r = await _askPath(c, saved: true);
                     if (r == null) return;
                     await _act((b) => b.addSavedPath(widget.publicKey, r.$1, r.$2, label: r.$3, primary: r.$4),
                         done: l10n.pathSaved);

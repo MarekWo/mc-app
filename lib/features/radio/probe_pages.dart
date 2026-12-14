@@ -66,18 +66,6 @@ String? traceHopsError(List<String> hops) {
 List<String> withReturnPath(List<String> hops) =>
     hops.length < 2 ? hops : [...hops, ...hops.reversed.skip(1)];
 
-/// Contacts whose key starts with [hash], repeaters first.
-List<Contact> contactsForHash(List<Contact> all, String hash) {
-  final h = hash.toLowerCase();
-  final out = [for (final c in all) if (c.publicKey.startsWith(h)) c];
-  out.sort((a, b) {
-    final ra = a.type == NodeType.repeater ? 0 : 1, rb = b.type == NodeType.repeater ? 0 : 1;
-    if (ra != rb) return ra - rb;
-    return (a.onDevice ? 0 : 1) - (b.onDevice ? 0 : 1);
-  });
-  return out;
-}
-
 String snrText(double? snr) => snr == null ? '—' : '${snr.toStringAsFixed(2)} dB';
 
 class TracePage extends ConsumerStatefulWidget {
@@ -134,8 +122,8 @@ class _TracePageState extends ConsumerState<TracePage> {
   }
 
   /// Adds repeater [c] as the next hop, as wide as the hops already there.
-  void _addHop(Contact? c) {
-    if (c == null || !mounted) return;
+  void _addHop(Contact c) {
+    if (!mounted) return;
     final width = traceHopWidth(_hops, ref.read(radioDetailsProvider(widget.serverId)).value?.hashSize);
     _setHops([..._hops, c.publicKey.substring(0, width)]);
   }
@@ -183,31 +171,13 @@ class _TracePageState extends ConsumerState<TracePage> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final (i, h) in _hops.indexed)
-            InputChip(
-              label: Text('$h · ${hopName(l10n, contacts, h)}'),
-              onDeleted: () => _setHops([..._hops]..removeAt(i)),
-            ),
-        ]),
-        const SizedBox(height: 4),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          OutlinedButton.icon(
-            icon: const Icon(Icons.search),
-            label: Text(l10n.hopAddSearch),
-            onPressed: () async => _addHop(await searchRepeater(context, contacts)),
-          ),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.map_outlined),
-            label: Text(l10n.hopAddMap),
-            onPressed: () async {
-              final c = await Navigator.of(context).push<Contact>(MaterialPageRoute(
-                builder: (_) => RepeaterMapPicker(serverId: widget.serverId, all: contacts),
-              ));
-              _addHop(c);
-            },
-          ),
-        ]),
+        HopPicks(
+          serverId: widget.serverId,
+          hops: _hops,
+          contacts: contacts,
+          onAdd: _addHop,
+          onRemove: (i) => _setHops([..._hops]..removeAt(i)),
+        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.traceReturnPath),
@@ -275,14 +245,6 @@ class TraceResultView extends StatelessWidget {
   }
 
   String _nodeName(AppLocalizations l10n, String hash) => hopName(l10n, contacts, hash);
-}
-
-/// The node a hop hash names: one name, "X or n more", or unknown.
-String hopName(AppLocalizations l10n, List<Contact> contacts, String hash) {
-  final m = contactsForHash(contacts, hash);
-  if (m.isEmpty) return l10n.traceUnknownNode;
-  if (m.length == 1) return m.first.name;
-  return l10n.traceNodeOrMore(m.first.name, m.length - 1);
 }
 
 /// Green from 5 dB up, orange from -5, red below.

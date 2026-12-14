@@ -523,6 +523,14 @@
   },
   "pathHops2": "Hops (hex, e.g. a1,b2)",
   "pathInputHint": "Empty: direct",
+  "pathMaxHops": "At most {n} hops at this hash size",
+  "@pathMaxHops": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pathLabel": "Label",
   "pathNotOnRadio": "not on the radio",
   "pathReset": "Back to flood",

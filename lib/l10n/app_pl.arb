@@ -235,6 +235,7 @@
   "pathHops": "przeskoki: {n} ({path})",
   "pathHops2": "Przeskoki (hex, np. a1,b2)",
   "pathInputHint": "Puste: bezpośrednio",
+  "pathMaxHops": "Limit przeskoków przy tym rozmiarze hasha: {n}",
   "pathLabel": "Etykieta",
   "pathNotOnRadio": "nie ma w radiu",
   "pathReset": "Przywrócono flood",

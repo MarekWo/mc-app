@@ -844,6 +844,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pathInputHint => 'Puste: bezpośrednio';
 
   @override
+  String pathMaxHops(int n) {
+    return 'Limit przeskoków przy tym rozmiarze hasha: $n';
+  }
+
+  @override
   String get pathLabel => 'Etykieta';
 
   @override

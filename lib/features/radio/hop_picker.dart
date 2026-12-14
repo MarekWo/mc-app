@@ -241,3 +241,92 @@ CameraFit? startCameraFor(List<Contact> reps, OwnRadio? own) {
   if (pts.length == 1) pts = [pts.first, pts.first];
   return CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(48), maxZoom: 13);
 }
+
+/// Contacts whose key starts with [hash], repeaters first.
+List<Contact> contactsForHash(List<Contact> all, String hash) {
+  final h = hash.toLowerCase();
+  final out = [for (final c in all) if (c.publicKey.startsWith(h)) c];
+  out.sort((a, b) {
+    final ra = a.type == NodeType.repeater ? 0 : 1, rb = b.type == NodeType.repeater ? 0 : 1;
+    if (ra != rb) return ra - rb;
+    return (a.onDevice ? 0 : 1) - (b.onDevice ? 0 : 1);
+  });
+  return out;
+}
+
+/// The node a hop hash names: one name, "X or n more", or unknown.
+String hopName(AppLocalizations l10n, List<Contact> contacts, String hash) {
+  final m = contactsForHash(contacts, hash);
+  if (m.isEmpty) return l10n.traceUnknownNode;
+  if (m.length == 1) return m.first.name;
+  return l10n.traceNodeOrMore(m.first.name, m.length - 1);
+}
+
+/// The hops of a path as chips (hash and name, removable) and the two ways
+/// to add one: a search by name or key, and a map. Used by the trace page
+/// and the contact path editor; the caller cuts the picked key to its width.
+class HopPicks extends StatelessWidget {
+  const HopPicks({
+    super.key,
+    required this.serverId,
+    required this.hops,
+    required this.contacts,
+    required this.onAdd,
+    required this.onRemove,
+    this.pickable,
+    this.canAdd = true,
+  });
+  final String serverId;
+  final List<String> hops;
+
+  /// Known contacts, for the hop names.
+  final List<Contact> contacts;
+
+  /// What the pickers offer; [contacts] when null.
+  final List<Contact>? pickable;
+  final ValueChanged<Contact> onAdd;
+  final ValueChanged<int> onRemove;
+
+  /// False greys out the add buttons (path full or not readable).
+  final bool canAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final offer = pickable ?? contacts;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final (i, h) in hops.indexed)
+          InputChip(
+            label: Text('$h · ${hopName(l10n, contacts, h)}'),
+            onDeleted: () => onRemove(i),
+          ),
+      ]),
+      const SizedBox(height: 4),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        OutlinedButton.icon(
+          icon: const Icon(Icons.search),
+          label: Text(l10n.hopAddSearch),
+          onPressed: !canAdd
+              ? null
+              : () async {
+                  final c = await searchRepeater(context, offer);
+                  if (c != null) onAdd(c);
+                },
+        ),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.map_outlined),
+          label: Text(l10n.hopAddMap),
+          onPressed: !canAdd
+              ? null
+              : () async {
+                  final c = await Navigator.of(context).push<Contact>(MaterialPageRoute(
+                    builder: (_) => RepeaterMapPicker(serverId: serverId, all: offer),
+                  ));
+                  if (c != null) onAdd(c);
+                },
+        ),
+      ]),
+    ]);
+  }
+}
