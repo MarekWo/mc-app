@@ -6379,6 +6379,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The repeater answered: {message}. Refresh to see whether it was done.'**
   String repeaterOutcomeUnclear(String message);
+
+  /// No description provided for @neighbourAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{d} ago'**
+  String neighbourAgo(String d);
 }
 
 class _AppLocalizationsDelegate

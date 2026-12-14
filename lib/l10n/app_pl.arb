@@ -1046,5 +1046,6 @@
   "neighboursMapNoCenter": "Repeater nie ma znanej pozycji: bez linii do niego.",
   "repeaterOutcomeUnsupported": "Repeater nie zna tego polecenia.",
   "repeaterOutcomeRefused": "Repeater odmówił: {message}",
-  "repeaterOutcomeUnclear": "Repeater odpowiedział: {message}. Odśwież, żeby sprawdzić, czy się udało."
+  "repeaterOutcomeUnclear": "Repeater odpowiedział: {message}. Odśwież, żeby sprawdzić, czy się udało.",
+  "neighbourAgo": "{d} temu"
 }

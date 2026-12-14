@@ -52,6 +52,16 @@ String _failText(AppLocalizations l10n, Object e) {
   return text;
 }
 
+/// "Neighbours" over the repeater's name: a long name would push the
+/// word out of a one-line title.
+Widget neighboursTitle(BuildContext context, String name) {
+  final theme = Theme.of(context);
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+    Text(AppLocalizations.of(context).neighboursTitle),
+    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+  ]);
+}
+
 enum _NoteKind { busy, done, failed }
 
 class RepeaterNeighboursPage extends ConsumerStatefulWidget {
@@ -237,7 +247,7 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
               child: InfoSectionRows(rows: [
               (l10n.neighbourKeyPrefix, n.prefix, null),
               ('SNR', snrText(n.snr), snrColor(theme, n.snr)),
-              (l10n.neighbourHeard, n.secsAgo == null ? '—' : l10n.neighbourHeardAgo(durationShort(n.secsAgo!)), null),
+              (l10n.neighbourHeard, n.secsAgo == null ? '—' : l10n.neighbourAgo(durationShort(n.secsAgo!)), null),
               if (n.hasPosition)
                 (l10n.neighbourPosition, '${n.lat!.toStringAsFixed(4)}, ${n.lon!.toStringAsFixed(4)}', null),
               ]),
@@ -424,7 +434,7 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('$_name: ${l10n.neighboursTitle}'),
+        title: neighboursTitle(context, _name),
         actions: [
           if (mappable)
             IconButton(
@@ -526,7 +536,7 @@ class _NeighboursMapPageState extends State<NeighboursMapPage> {
     final center = widget.center;
     final placed = _placed;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.name}: ${l10n.neighboursTitle}')),
+      appBar: AppBar(title: neighboursTitle(context, widget.name)),
       body: Stack(children: [
         FlutterMap(
           mapController: _map,

@@ -3699,4 +3699,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String repeaterOutcomeUnclear(String message) {
     return 'Repeater odpowiedział: $message. Odśwież, żeby sprawdzić, czy się udało.';
   }
+
+  @override
+  String neighbourAgo(String d) {
+    return '$d temu';
+  }
 }

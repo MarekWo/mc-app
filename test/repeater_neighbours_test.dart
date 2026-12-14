@@ -133,6 +133,7 @@ void main() {
     await pumpPage(tester, b, MemoryCliStore(), page());
     await openRow(tester, 'c0ffee00');
     expect(find.text('c0ffee00'), findsOneWidget); // the key prefix row
+    expect(find.text(l10n.neighbourAgo('1 h 6 min')), findsOneWidget); // heard, not "heard … ago" twice
     await tester.tap(find.byKey(const Key('neighbour-remove')));
     await tester.pumpAndSettle();
     expect(find.text(l10n.neighbourRemoveTitle('[c0ffee00]')), findsOneWidget);

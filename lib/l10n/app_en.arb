@@ -1781,5 +1781,7 @@
   "repeaterOutcomeRefused": "The repeater refused: {message}",
   "@repeaterOutcomeRefused": {"placeholders": {"message": {"type": "String"}}},
   "repeaterOutcomeUnclear": "The repeater answered: {message}. Refresh to see whether it was done.",
-  "@repeaterOutcomeUnclear": {"placeholders": {"message": {"type": "String"}}}
+  "@repeaterOutcomeUnclear": {"placeholders": {"message": {"type": "String"}}},
+  "neighbourAgo": "{d} ago",
+  "@neighbourAgo": {"placeholders": {"d": {"type": "String"}}}
 }
