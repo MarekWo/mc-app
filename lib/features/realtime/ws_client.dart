@@ -101,6 +101,10 @@ abstract class WsListener {
 
   /// Close 4008 (lagging) or 4009 (event log changed): catch up via /sync.
   void onCatchUpNeeded(int code) {}
+
+  /// An `operation` frame (owners, full mode): [event] operation.started,
+  /// operation.progress (the operation carries `info`) or operation.finished.
+  void onOperation(String event, Map<String, dynamic> operation) {}
 }
 
 class WsTiming {
@@ -344,8 +348,12 @@ class WsClient {
           _lastCursor = c;
           listener.onNotifyCursor(c);
         }
+      case 'operation':
+        final op = (f['operation'] as Map?)?.cast<String, dynamic>();
+        final ev = f['event'];
+        if (op != null && ev is String) listener.onOperation(ev, op);
       default:
-        break; // device_status, operation*, error, unknown types: ignored here
+        break; // device_status, operation.result, error, unknown types: ignored here
     }
   }
 

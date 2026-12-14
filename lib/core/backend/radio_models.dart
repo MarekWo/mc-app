@@ -344,9 +344,36 @@ class PingResult {
 /// An operation on the mesh that is running: its [result] (throws
 /// ActionFailed, `cancelled` when cancelled), and [cancel] for kinds that
 /// only wait.
+/// One step of a running operation (`operation.progress` info); the members
+/// depend on the kind. repeater.settings.*: [field] and its [status].
+class OpProgress {
+  const OpProgress({this.done, this.total, this.field, this.status});
+  final int? done;
+  final int? total;
+  final String? field;
+  final String? status;
+
+  factory OpProgress.of(Object? info) {
+    final m = info is Map ? info : const {};
+    int? n(Object? v) => v is num ? v.toInt() : null;
+    return OpProgress(
+      done: n(m['done']),
+      total: n(m['total']),
+      field: m['field'] is String ? m['field'] as String : null,
+      status: m['status'] is String ? m['status'] as String : null,
+    );
+  }
+}
+
 class MeshOp<T> {
-  MeshOp({required this.id, required this.result, required this.cancellable, required this.cancel})
-      : startedAt = DateTime.now() {
+  MeshOp({
+    required this.id,
+    required this.result,
+    required this.cancellable,
+    required this.cancel,
+    Stream<OpProgress>? progress,
+  })  : progress = progress ?? const Stream.empty(),
+        startedAt = DateTime.now() {
     // A page closed before the answer: no unhandled error (listeners that
     // await [result] still get it).
     result.ignore();
@@ -359,6 +386,10 @@ class MeshOp<T> {
   /// Stops the server's wait (not the firmware); the result then fails with
   /// `cancelled`.
   final Future<void> Function() cancel;
+
+  /// Steps as the server reports them, while the app's socket is live; may
+  /// say nothing (the result is what counts).
+  final Stream<OpProgress> progress;
 }
 
 /// A repeater or room server the owner may administer.
@@ -464,7 +495,8 @@ class RepeaterNeighbours {
 /// What a repeater said to a command run for the user (`repeater.action`,
 /// `repeater.neighbour_remove`): read from its reply, nothing is read back.
 /// applied, refused, unsupported (the node does not know the command),
-/// failed (a reply that means nothing known), sent (not answered).
+/// failed (a reply that means nothing known), sent (not answered: reboot
+/// and poweroff, which the node does not answer).
 class RepeaterOutcome {
   const RepeaterOutcome({required this.outcome, this.message});
   final String outcome;
@@ -482,6 +514,104 @@ class RepeaterOutcome {
       message: msg == null || msg.isEmpty ? null : msg,
     );
   }
+}
+
+/// One setting as `repeater.settings.read` got it: [status] value (see
+/// [value], as the CLI writes it), unsupported (this firmware or board has
+/// none) or failed (see [error]: radio_timeout, not_tried, cancelled...).
+class RepeaterSettingRead {
+  const RepeaterSettingRead({required this.status, this.value, this.error});
+  final String status;
+  final String? value;
+  final String? error;
+
+  bool get hasValue => status == 'value' && value != null;
+
+  factory RepeaterSettingRead.of(Object? res) {
+    final m = res is Map ? res : const {};
+    return RepeaterSettingRead(
+      status: (m['status'] as String?) ?? 'failed',
+      value: m['value'] is String ? m['value'] as String : null,
+      error: m['error'] as String?,
+    );
+  }
+}
+
+Map<String, RepeaterSettingRead> repeaterSettingsReadOf(Object? res) {
+  final m = res is Map ? res : const {};
+  final f = m['fields'];
+  return {
+    if (f is Map)
+      for (final e in f.entries)
+        if (e.key is String) e.key as String: RepeaterSettingRead.of(e.value),
+  };
+}
+
+/// One setting as `repeater.settings.write` left it, by the node's reply
+/// (nothing is read back): applied, reboot_required, unsupported (may be
+/// stored all the same) or failed ([error] radio_timeout: may have been
+/// written; refused, with what the node said in [message]).
+class RepeaterSettingWritten {
+  const RepeaterSettingWritten({required this.status, this.error, this.message});
+  final String status;
+  final String? error;
+  final String? message;
+
+  bool get done => status == 'applied' || status == 'reboot_required';
+
+  factory RepeaterSettingWritten.of(Object? res) {
+    final m = res is Map ? res : const {};
+    final msg = (m['message'] as String?)?.trim();
+    return RepeaterSettingWritten(
+      status: (m['status'] as String?) ?? 'failed',
+      error: m['error'] as String?,
+      message: msg == null || msg.isEmpty ? null : msg,
+    );
+  }
+}
+
+class RepeaterSettingsWritten {
+  const RepeaterSettingsWritten({required this.fields, this.savedPassword, this.roomPassword, this.warning});
+  final Map<String, RepeaterSettingWritten> fields;
+
+  /// A saved password follows a changed admin password: updated, not_stored;
+  /// null nothing to do.
+  final String? savedPassword;
+  final String? roomPassword;
+
+  /// auto_login_off, auto_login_left_on (a room's password not stored).
+  final String? warning;
+
+  factory RepeaterSettingsWritten.of(Object? res) {
+    final m = res is Map ? res : const {};
+    final f = m['fields'];
+    return RepeaterSettingsWritten(
+      fields: {
+        if (f is Map)
+          for (final e in f.entries)
+            if (e.key is String) e.key as String: RepeaterSettingWritten.of(e.value),
+      },
+      savedPassword: m['saved_password'] as String?,
+      roomPassword: m['room_password'] as String?,
+      warning: m['warning'] as String?,
+    );
+  }
+}
+
+/// What `repeater.action` runs (the web UI's Actions pane).
+enum RepeaterAction {
+  zerohopAdvert('zerohop_advert'),
+  floodAdvert('flood_advert'),
+  clockSync('clock_sync'),
+  discoverNeighbours('discover_neighbours'),
+  reboot('reboot'),
+
+  /// Needs the node's name (`confirm_name`): it cannot be switched on again
+  /// over the mesh.
+  poweroff('poweroff');
+
+  const RepeaterAction(this.wire);
+  final String wire;
 }
 
 class RepeaterLogin {

@@ -655,5 +655,20 @@ abstract interface class MeshBackend {
   /// repeater over the next minute: the list is not read here.
   Future<MeshOp<RepeaterOutcome>> discoverRepeaterNeighbours(String publicKey);
 
+  /// Reads the given settings (`repeater.settings.read`; admin), one round
+  /// trip over the mesh each, in order. Never `password` (write-only).
+  /// Cancellable: the fields not read yet come back failed (cancelled).
+  Future<MeshOp<Map<String, RepeaterSettingRead>>> readRepeaterSettings(String publicKey, List<String> fields);
+
+  /// Writes only the given settings (`repeater.settings.write`; admin), as
+  /// the CLI takes them; the admin password goes last. The server checks
+  /// every value first and refuses the whole write for one bad value. Not
+  /// read-only: a field that got no reply may have been written.
+  Future<MeshOp<RepeaterSettingsWritten>> writeRepeaterSettings(String publicKey, Map<String, String> values);
+
+  /// Runs one of the web UI's actions (`repeater.action`; admin).
+  /// [confirmName]: the node's name, which [RepeaterAction.poweroff] needs.
+  Future<MeshOp<RepeaterOutcome>> repeaterAction(String publicKey, RepeaterAction action, {String? confirmName});
+
   Future<void> dispose();
 }

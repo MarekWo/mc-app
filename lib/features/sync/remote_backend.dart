@@ -56,6 +56,13 @@ class RemoteBackend implements MeshBackend {
   final _readUpTo = <String, String>{};
   final _dbs = StreamController<DataDb?>.broadcast();
   final _status = StreamController<BackendStatus>.broadcast();
+  final _progress = StreamController<(String, OpProgress)>.broadcast();
+
+  /// An `operation.progress` frame of the app's socket (ServerSession).
+  void operationProgress(Map<String, dynamic> operation) {
+    final id = operation['id'];
+    if (id is String && !_progress.isClosed) _progress.add((id, OpProgress.of(operation['info'])));
+  }
   BackendStatus _current = const BackendStatus(link: LinkState.offline);
   bool _disposed = false;
 
@@ -1437,6 +1444,7 @@ class RemoteBackend implements MeshBackend {
           id: started.id,
           result: result,
           cancellable: started.cancellable,
+          progress: _progress.stream.where((p) => p.$1 == started.id).map((p) => p.$2),
           cancel: () async {
             try {
               await _m.cancelOperation(started.id, _radio);
@@ -1608,9 +1616,35 @@ class RemoteBackend implements MeshBackend {
       _track('repeater.neighbour_remove', {'public_key': publicKey, 'all': true}, RepeaterOutcome.of, readOnly: false);
 
   @override
-  Future<MeshOp<RepeaterOutcome>> discoverRepeaterNeighbours(String publicKey) => _track(
+  Future<MeshOp<RepeaterOutcome>> discoverRepeaterNeighbours(String publicKey) =>
+      repeaterAction(publicKey, RepeaterAction.discoverNeighbours);
+
+  /// Up to 30 s per field (the server's FIELD_TIMEOUT), the wait for the
+  /// radio's request slot and a margin.
+  static Duration settingsLimit(int fields) => Duration(seconds: 30 * fields + 90);
+
+  @override
+  Future<MeshOp<Map<String, RepeaterSettingRead>>> readRepeaterSettings(String publicKey, List<String> fields) {
+    if (fields.isEmpty || fields.contains('password')) {
+      throw ArgumentError.value(fields, 'fields', 'not empty, never the write-only password');
+    }
+    return _track('repeater.settings.read', {'public_key': publicKey, 'fields': fields}, repeaterSettingsReadOf,
+        limit: settingsLimit(fields.length));
+  }
+
+  // The values are never logged: two of them are passwords.
+  @override
+  Future<MeshOp<RepeaterSettingsWritten>> writeRepeaterSettings(String publicKey, Map<String, String> values) {
+    if (values.isEmpty) throw ArgumentError.value(values, 'values', 'not empty');
+    return _track('repeater.settings.write', {'public_key': publicKey, 'values': values}, RepeaterSettingsWritten.of,
+        limit: settingsLimit(values.length), readOnly: false);
+  }
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> repeaterAction(String publicKey, RepeaterAction action, {String? confirmName}) =>
+      _track(
         'repeater.action',
-        {'public_key': publicKey, 'action': 'discover_neighbours'},
+        {'public_key': publicKey, 'action': action.wire, 'confirm_name': ?confirmName},
         RepeaterOutcome.of,
         readOnly: false,
       );
@@ -1624,6 +1658,7 @@ class RemoteBackend implements MeshBackend {
     // that are not shown, so that can be never (re-pair hang, stage 4.3).
     unawaited(_dbs.close());
     unawaited(_status.close());
+    unawaited(_progress.close());
     await _db?.close();
   }
 }

@@ -145,6 +145,11 @@ class ServerSession extends WsListener {
   @override
   void onCatchUpNeeded(int code) => _hint();
 
+  @override
+  void onOperation(String event, Map<String, dynamic> operation) {
+    if (event == 'operation.progress') backend.operationProgress(operation);
+  }
+
   Future<void> dispose() async {
     _debounce?.cancel();
     for (final s in _subs) {
