@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 // Repeaters (baseline section 8, the 1.0 part): list, login, status,
-// telemetry, clock, logout. Everything else (settings, regions, neighbours,
-// command line, passwords) opens the server's web UI on that repeater.
+// telemetry, clock, logout, and the command line (WebView migration part 1,
+// repeater_console_page.dart). Everything else (settings, regions,
+// neighbours, passwords) opens the server's web UI on that repeater.
 // About half of the replies of a repeater can be lost on air: each request
 // is its own tap, shows its tries and keeps the last answer it got.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ import 'op_runner.dart';
 import 'probe_pages.dart';
 import 'radio_page.dart' show durationShort;
 import 'radio_providers.dart';
+import 'repeater_console_page.dart';
 
 class RepeatersPage extends ConsumerStatefulWidget {
   const RepeatersPage({super.key, required this.serverId});
@@ -204,7 +206,6 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             WebLink.repeater(key, tool: 'regions')),
         tile(Icons.hub_outlined, l10n.repeaterWebNeighbours, l10n.repeaterWebNeighboursHint,
             WebLink.repeater(key, tool: 'neighbors')),
-        tile(Icons.terminal, l10n.repeaterWebCli, l10n.repeaterWebCliHint, WebLink.repeater(key, tool: 'cli')),
       ],
       tile(Icons.analytics_outlined, l10n.webRoutesThrough, l10n.webRoutesThroughHint, WebLink.analyzerRepeater(key)),
     ];
@@ -364,6 +365,18 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               ]);
             },
           ),
+        ),
+        header(l10n.consoleTitle),
+        ListTile(
+          key: const Key('repeater-console'),
+          leading: const Icon(Icons.terminal),
+          title: Text(l10n.consoleTitle),
+          subtitle: Text(owner ? l10n.consoleHint : l10n.ownerOnly),
+          trailing: const Icon(Icons.chevron_right),
+          enabled: owner,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => RepeaterConsolePage(serverId: _id, publicKey: widget.publicKey, name: widget.name),
+          )),
         ),
         header(l10n.diagnostics),
         Padding(

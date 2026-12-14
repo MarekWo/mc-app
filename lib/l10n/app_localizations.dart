@@ -5450,18 +5450,6 @@ abstract class AppLocalizations {
   /// **'Nodes it hears directly'**
   String get repeaterWebNeighboursHint;
 
-  /// No description provided for @repeaterWebCli.
-  ///
-  /// In en, this message translates to:
-  /// **'Command line'**
-  String get repeaterWebCli;
-
-  /// No description provided for @repeaterWebCliHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Commands to the repeater'**
-  String get repeaterWebCliHint;
-
   /// No description provided for @searchChatsAndMessages.
   ///
   /// In en, this message translates to:
@@ -6079,6 +6067,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Put on the radio (no longer ignored or blocked)'**
   String get pushedToRadioCleared;
+
+  /// No description provided for @consoleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Command line'**
+  String get consoleTitle;
+
+  /// No description provided for @consoleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands to the repeater, with a history'**
+  String get consoleHint;
+
+  /// No description provided for @consoleIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands go to {name} exactly as typed, custom ones too. They need an admin login. Tap a command to edit it again.'**
+  String consoleIntro(String name);
+
+  /// No description provided for @consoleInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get consoleInputHint;
+
+  /// No description provided for @consoleWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the reply…'**
+  String get consoleWaiting;
+
+  /// No description provided for @consoleEmptyReply.
+  ///
+  /// In en, this message translates to:
+  /// **'(empty reply)'**
+  String get consoleEmptyReply;
+
+  /// No description provided for @consoleNotWaited.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent; the reply was not waited for'**
+  String get consoleNotWaited;
+
+  /// No description provided for @consoleElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{s} s'**
+  String consoleElapsed(String s);
+
+  /// No description provided for @consoleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Command history'**
+  String get consoleHistory;
+
+  /// No description provided for @consoleHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No commands yet.'**
+  String get consoleHistoryEmpty;
+
+  /// No description provided for @consoleClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the command history'**
+  String get consoleClearHistory;
+
+  /// No description provided for @consoleClearHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The commands saved on this phone for this repeater are removed. The console window stays.'**
+  String get consoleClearHistoryBody;
+
+  /// No description provided for @consoleClearOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the console window'**
+  String get consoleClearOutput;
+
+  /// No description provided for @consoleTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'A command can have at most {max} bytes.'**
+  String consoleTooLong(int max);
+
+  /// No description provided for @consoleConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with the name'**
+  String get consoleConfirmTitle;
+
+  /// No description provided for @consoleConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater may not come back from this command: it may switch off, become unreachable or get another key. To send it, type the repeater\'s name: {name}'**
+  String consoleConfirmBody(String name);
+
+  /// No description provided for @consoleConfirmNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'This repeater has no name to confirm with, so this command cannot be sent.'**
+  String get consoleConfirmNoName;
+
+  /// No description provided for @consoleNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater name'**
+  String get consoleNameLabel;
 }
 
 class _AppLocalizationsDelegate

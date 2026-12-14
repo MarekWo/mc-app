@@ -3151,12 +3151,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get repeaterWebNeighboursHint => 'Węzły, które słyszy bezpośrednio';
 
   @override
-  String get repeaterWebCli => 'Wiersz poleceń';
-
-  @override
-  String get repeaterWebCliHint => 'Polecenia dla repeatera';
-
-  @override
   String get searchChatsAndMessages => 'Szukaj czatów i wiadomości';
 
   @override
@@ -3512,4 +3506,68 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get pushedToRadioCleared =>
       'Wgrano do radia (już nie ignorowany ani zablokowany)';
+
+  @override
+  String get consoleTitle => 'Wiersz poleceń';
+
+  @override
+  String get consoleHint => 'Polecenia dla repeatera, z historią';
+
+  @override
+  String consoleIntro(String name) {
+    return 'Polecenia trafiają do $name dokładnie tak, jak je wpiszesz, także niestandardowe. Potrzebne jest logowanie administratora. Dotknij polecenia, żeby je znów edytować.';
+  }
+
+  @override
+  String get consoleInputHint => 'Polecenie';
+
+  @override
+  String get consoleWaiting => 'Czekam na odpowiedź…';
+
+  @override
+  String get consoleEmptyReply => '(pusta odpowiedź)';
+
+  @override
+  String get consoleNotWaited => 'Wysłano; nie czekano na odpowiedź';
+
+  @override
+  String consoleElapsed(String s) {
+    return '$s s';
+  }
+
+  @override
+  String get consoleHistory => 'Historia poleceń';
+
+  @override
+  String get consoleHistoryEmpty => 'Brak poleceń.';
+
+  @override
+  String get consoleClearHistory => 'Wyczyść historię poleceń';
+
+  @override
+  String get consoleClearHistoryBody =>
+      'Polecenia zapisane na tym telefonie dla tego repeatera zostaną usunięte. Okno konsoli zostaje.';
+
+  @override
+  String get consoleClearOutput => 'Wyczyść okno konsoli';
+
+  @override
+  String consoleTooLong(int max) {
+    return 'Polecenie może mieć najwyżej $max bajtów.';
+  }
+
+  @override
+  String get consoleConfirmTitle => 'Potwierdź nazwą';
+
+  @override
+  String consoleConfirmBody(String name) {
+    return 'Po tym poleceniu repeater może nie wrócić: wyłączyć się, stać się nieosiągalny albo dostać inny klucz. Żeby je wysłać, wpisz nazwę repeatera: $name';
+  }
+
+  @override
+  String get consoleConfirmNoName =>
+      'Ten repeater nie ma nazwy do potwierdzenia, więc tego polecenia nie da się wysłać.';
+
+  @override
+  String get consoleNameLabel => 'Nazwa repeatera';
 }

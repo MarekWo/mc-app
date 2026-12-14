@@ -395,6 +395,19 @@ class RepeaterInfo {
   final int? loggedInAt;
 }
 
+/// The reply of a repeater to one CLI command (`repeater.cli`). The server
+/// masks a changed admin password in it.
+class RepeaterCliReply {
+  const RepeaterCliReply({required this.reply, this.elapsedMs});
+  final String reply;
+  final int? elapsedMs;
+
+  factory RepeaterCliReply.of(Object? res) {
+    final m = res is Map ? res : const {};
+    return RepeaterCliReply(reply: (m['reply'] as String?) ?? '', elapsedMs: (m['elapsed_ms'] as num?)?.toInt());
+  }
+}
+
 class RepeaterLogin {
   const RepeaterLogin({this.role, this.isAdmin = false, this.nodeTime, this.passwordSaved = false, this.warning});
   final String? role;

@@ -631,5 +631,11 @@ abstract interface class MeshBackend {
   Future<MeshOp<List<LppValue>>> repeaterTelemetry(String publicKey);
   Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey);
 
+  /// One line of CLI text to the repeater, sent as typed (`repeater.cli`;
+  /// needs an admin login). [confirmName]: the node's name, which the server
+  /// wants for commands the node may not come back from (see `cliNeedsName`).
+  /// Not read-only: a command that got no reply may have been carried out.
+  Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName});
+
   Future<void> dispose();
 }

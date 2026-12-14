@@ -1420,12 +1420,12 @@ class RemoteBackend implements MeshBackend {
   /// Starts an operation that only waits for the mesh and hands back its
   /// follower: the result, and a cancel when the kind allows it.
   Future<MeshOp<T>> _track<T>(String kind, Map<String, Object?> params, T Function(Object?) parse,
-          {Duration limit = const Duration(seconds: 200)}) =>
+          {Duration limit = const Duration(seconds: 200), bool readOnly = true}) =>
       _write(() async {
         final started = await _m.startOperation(kind, params, _radio);
         final result = () async {
           try {
-            return parse(await followOperation(_m, started, limit: limit, readOnly: true));
+            return parse(await followOperation(_m, started, limit: limit, readOnly: readOnly));
           } catch (e) {
             final a = actionFailedOf(e);
             _log.i('op_failed', {'kind': kind, 'reason': a.code});
@@ -1578,6 +1578,15 @@ class RemoteBackend implements MeshBackend {
   @override
   Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) =>
       _track('repeater.clock', {'public_key': publicKey}, RepeaterClock.of);
+
+  // The command text is never logged: it may hold a password.
+  @override
+  Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName}) => _track(
+        'repeater.cli',
+        {'public_key': publicKey, 'command': command, 'confirm_name': ?confirmName},
+        RepeaterCliReply.of,
+        readOnly: false,
+      );
 
   @override
   Future<void> dispose() async {

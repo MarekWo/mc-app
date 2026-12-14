@@ -3139,12 +3139,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repeaterWebNeighboursHint => 'Nodes it hears directly';
 
   @override
-  String get repeaterWebCli => 'Command line';
-
-  @override
-  String get repeaterWebCliHint => 'Commands to the repeater';
-
-  @override
   String get searchChatsAndMessages => 'Search chats and messages';
 
   @override
@@ -3498,4 +3492,68 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushedToRadioCleared =>
       'Put on the radio (no longer ignored or blocked)';
+
+  @override
+  String get consoleTitle => 'Command line';
+
+  @override
+  String get consoleHint => 'Commands to the repeater, with a history';
+
+  @override
+  String consoleIntro(String name) {
+    return 'Commands go to $name exactly as typed, custom ones too. They need an admin login. Tap a command to edit it again.';
+  }
+
+  @override
+  String get consoleInputHint => 'Command';
+
+  @override
+  String get consoleWaiting => 'Waiting for the reply…';
+
+  @override
+  String get consoleEmptyReply => '(empty reply)';
+
+  @override
+  String get consoleNotWaited => 'Sent; the reply was not waited for';
+
+  @override
+  String consoleElapsed(String s) {
+    return '$s s';
+  }
+
+  @override
+  String get consoleHistory => 'Command history';
+
+  @override
+  String get consoleHistoryEmpty => 'No commands yet.';
+
+  @override
+  String get consoleClearHistory => 'Clear the command history';
+
+  @override
+  String get consoleClearHistoryBody =>
+      'The commands saved on this phone for this repeater are removed. The console window stays.';
+
+  @override
+  String get consoleClearOutput => 'Clear the console window';
+
+  @override
+  String consoleTooLong(int max) {
+    return 'A command can have at most $max bytes.';
+  }
+
+  @override
+  String get consoleConfirmTitle => 'Confirm with the name';
+
+  @override
+  String consoleConfirmBody(String name) {
+    return 'The repeater may not come back from this command: it may switch off, become unreachable or get another key. To send it, type the repeater\'s name: $name';
+  }
+
+  @override
+  String get consoleConfirmNoName =>
+      'This repeater has no name to confirm with, so this command cannot be sent.';
+
+  @override
+  String get consoleNameLabel => 'Repeater name';
 }
