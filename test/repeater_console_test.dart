@@ -12,11 +12,18 @@ import 'package:mc_app/core/storage/secret_store.dart';
 import 'package:mc_app/features/radio/repeater_console.dart';
 import 'package:mc_app/features/radio/repeater_console_page.dart';
 import 'package:mc_app/features/radio/repeaters_page.dart';
+import 'package:mc_api/mc_api.dart' as v1;
 import 'package:mc_app/features/servers/wrapper_import.dart';
+import 'package:mc_app/features/sync/db/data_db.dart';
+import 'package:mc_app/features/sync/remote_backend.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:mc_app/l10n/app_localizations.dart';
 import 'package:mc_app/l10n/app_localizations_en.dart';
 
 import 'chat_widgets_test.dart' show FakeBackend;
+import 'outbox_test.dart' show FakeWrites;
+import 'stage45_test.dart' show FakeManage, opJson;
+import 'support/fake_server.dart';
 
 final rptKey = 'a1b2c3${'0' * 58}';
 final l10n = AppLocalizationsEn();
@@ -67,7 +74,7 @@ class MemoryCliStore implements CliMemoryStore {
 
 late Directory dir;
 
-Future<void> pumpPage(WidgetTester tester, MeshBackend b, CliMemoryStore store, Widget home) async {
+Future<ProviderContainer> pumpPage(WidgetTester tester, MeshBackend b, CliMemoryStore store, Widget home) async {
   final container = ProviderContainer(overrides: [
     appDirProvider.overrideWith((ref) async => dir),
     secretStoreProvider.overrideWithValue(MemorySecretStore()),
@@ -87,6 +94,34 @@ Future<void> pumpPage(WidgetTester tester, MeshBackend b, CliMemoryStore store, 
   ));
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
   await tester.pumpAndSettle();
+  return container;
+}
+
+/// A page with a button that opens the console.
+Widget launcher() => Builder(
+      builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => console())),
+          child: const Text('open'),
+        ),
+      ),
+    );
+
+Future<void> closeConsole(WidgetTester tester) async {
+  await tester.pageBack();
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> openConsole(WidgetTester tester) async {
+  await tester.tap(find.text('open'));
+  // The file store reads for real; a command waiting spins: no settling.
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+  }
+  await tester.pump();
 }
 
 Widget console() => RepeaterConsolePage(serverId: 's1', publicKey: rptKey, name: 'Hill');
@@ -99,7 +134,13 @@ Future<void> send(WidgetTester tester, String text) async {
 
 void main() {
   setUpAll(() async => dir = await Directory.systemTemp.createTemp('mc_cli_test'));
-  tearDownAll(() async => dir.delete(recursive: true));
+  tearDownAll(() async {
+    try {
+      await dir.delete(recursive: true);
+    } catch (_) {
+      // Windows: a file still open
+    }
+  });
 
   group('rules of repeater.cli', () {
     test('commands the node may not come back from need the name', () {
@@ -134,7 +175,7 @@ void main() {
 
     test('the file store keeps each repeater, and forgets a cleared one', () async {
       final s = FileCliMemoryStore(() async => dir);
-      final m = const CliMemory().remember('ver').withTranscript([CliEntry(command: 'ver', at: DateTime(2026, 12, 14), reply: 'v1.18')]);
+      final m = const CliMemory().remember('ver').withTranscript([CliEntry(id: 1, command: 'ver', at: DateTime(2026, 12, 14), reply: 'v1.18')]);
       await s.save('s9', rptKey, m);
       await s.save('s9', 'f' * 64, const CliMemory().remember('clock'));
       final back = await FileCliMemoryStore(() async => dir).load('s9', rptKey.toUpperCase());
@@ -281,4 +322,126 @@ void main() {
     expect(store.data['s1|$rptKey']!.transcript, isEmpty);
     expect(store.data['s1|$rptKey']!.history, ['clock']);
   });
+
+  testWidgets('a reply that comes after the page closed is kept and shown again', (tester) async {
+    final b = CliBackend()..next = Completer();
+    final c = b.next!;
+    final store = FileCliMemoryStore(() async => dir);
+    await pumpPage(tester, b, store, launcher());
+    await openConsole(tester);
+    await tester.enterText(find.byKey(const Key('cli-input')), 'get radio');
+    await tester.tap(find.byKey(const Key('cli-send')));
+    await tester.pump();
+    await closeConsole(tester);
+    expect(find.byType(RepeaterConsolePage), findsNothing);
+
+    // Opened again while it waits: the command is still waiting.
+    await openConsole(tester);
+    expect(find.text(l10n.consoleWaiting), findsOneWidget);
+    await closeConsole(tester);
+
+    await tester.runAsync(() async {
+      c.complete(const RepeaterCliReply(reply: '869.525,62.5,7,5'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await openConsole(tester);
+    expect(find.text('869.525,62.5,7,5'), findsOneWidget);
+    expect(find.text(l10n.consoleWaiting), findsNothing);
+
+    // On the phone too: a fresh start reads it from the file.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    }
+    final back = await tester.runAsync(() => FileCliMemoryStore(() async => dir).load('s1', rptKey));
+    expect(back!.transcript.last.reply, '869.525,62.5,7,5');
+    expect(back.history.last, 'get radio');
+  });
+
+  testWidgets('a masked command puts back only its words', (tester) async {
+    final b = CliBackend();
+    await pumpPage(tester, b, MemoryCliStore(), console());
+    await send(tester, 'set guest.password abc');
+    await tester.tap(find.text('> set guest.password ••••'));
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byKey(const Key('cli-input'))).controller!.text, 'set guest.password ');
+  });
+
+  group('RemoteBackend.repeaterCli', () {
+    late FakeManage manage;
+    late RemoteBackend backend;
+
+    setUp(() async {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      manage = FakeManage();
+      backend = RemoteBackend(
+        serverId: 's1',
+        dataDir: Directory.systemTemp,
+        source: FakeSyncSource(),
+        writes: FakeWrites(),
+        sink: _Sink(),
+        manage: manage,
+        lastRadio: 'aa11',
+        openDb: (_, _, _) => DataDb.memory(),
+      );
+      await backend.start();
+    });
+    tearDown(() => backend.dispose());
+
+    test('the command goes as given, the name only when given', () async {
+      manage.script['repeater.cli'] = [
+        (id) => opJson(id, 'repeater.cli', 'succeeded', result: {'reply': 'v1.18.0', 'elapsed_ms': 2300}),
+      ];
+      final r = await (await backend.repeaterCli(rptKey, 'MyFw.Cmd  x')).result;
+      expect(r.reply, 'v1.18.0');
+      expect(r.elapsedMs, 2300);
+      expect(manage.started.last.$1, 'repeater.cli');
+      expect(manage.started.last.$2, {'public_key': rptKey, 'command': 'MyFw.Cmd  x'});
+      await (await backend.repeaterCli(rptKey, 'poweroff', confirmName: 'Hill')).result;
+      expect(manage.started.last.$2['confirm_name'], 'Hill');
+    });
+
+    test('no reply may have been done', () async {
+      manage.script['repeater.cli'] = [(id) => opJson(id, 'repeater.cli', 'failed', errorType: 'RadioTimeout')];
+      final op = await backend.repeaterCli(rptKey, 'set af 9');
+      await expectLater(op.result, throwsA(isA<ActionFailed>().having((e) => e.maybeDone, 'maybeDone', isTrue)));
+    });
+
+    test("a refusal keeps the server's words", () async {
+      final refusing = _RefusingManage();
+      final b2 = RemoteBackend(
+        serverId: 's2',
+        dataDir: Directory.systemTemp,
+        source: FakeSyncSource(),
+        writes: FakeWrites(),
+        sink: _Sink(),
+        manage: refusing,
+        lastRadio: 'aa11',
+        openDb: (_, _, _) => DataDb.memory(),
+      );
+      await b2.start();
+      addTearDown(b2.dispose);
+      await expectLater(
+        b2.repeaterCli(rptKey, 'region load'),
+        throwsA(isA<ActionFailed>()
+            .having((e) => e.code, 'code', 'invalid_request')
+            .having((e) => e.message, 'message', startsWith('region load swallows'))),
+      );
+    });
+  });
+}
+
+class _RefusingManage extends FakeManage {
+  @override
+  Future<v1.OperationWithResult> startOperation(String kind, Map<String, Object?> params, String? radio) async =>
+      throw httpError(400, {
+        'error': {'code': 'invalid_request', 'message': 'region load swallows every command that follows it: use regions.edit'},
+      });
+}
+
+class _Sink implements ServerStateSink {
+  @override
+  Future<void> authRevoked(String serverId) async {}
+  @override
+  Future<void> radioChanged(String serverId, String? radio) async {}
 }

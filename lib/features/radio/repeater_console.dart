@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_providers.dart';
+import '../../core/backend/mesh_backend.dart';
 
 /// Bytes of one command (firmware 1.18; the server says when the radio
 /// takes one less).
@@ -80,6 +81,7 @@ String? cliMasked(String command) {
 /// One command and what came of it.
 class CliEntry {
   const CliEntry({
+    required this.id,
     required this.command,
     required this.at,
     this.reply,
@@ -88,6 +90,9 @@ class CliEntry {
     this.maybeDone = false,
     this.elapsedMs,
   });
+
+  /// Unique in its transcript.
+  final int id;
 
   /// As sent, or masked ([cliMasked]).
   final String command;
@@ -104,7 +109,14 @@ class CliEntry {
 
   bool get failed => errorCode != null;
 
+  /// Neither a reply nor an error yet.
+  bool get open => reply == null && !failed;
+
+  /// What goes back into the input on a tap: a masked secret is not.
+  String get retype => command.endsWith(' ••••') ? command.substring(0, command.length - 4) : command;
+
   Map<String, Object?> toJson() => {
+        'id': id,
         'command': command,
         'at': at.millisecondsSinceEpoch,
         'reply': ?reply,
@@ -115,8 +127,9 @@ class CliEntry {
       };
 
   static CliEntry? fromJson(Object? j) {
-    if (j is! Map || j['command'] is! String) return null;
+    if (j is! Map || j['command'] is! String || j['id'] is! num) return null;
     return CliEntry(
+      id: (j['id'] as num).toInt(),
       command: j['command'] as String,
       at: DateTime.fromMillisecondsSinceEpoch((j['at'] as num?)?.toInt() ?? 0),
       reply: j['reply'] as String?,
@@ -214,3 +227,112 @@ class FileCliMemoryStore implements CliMemoryStore {
 
 final cliMemoryStoreProvider =
     Provider<CliMemoryStore>((ref) => FileCliMemoryStore(() => ref.read(appDirProvider.future)));
+
+/// A console's memory and the command in flight.
+class CliConsoleState {
+  const CliConsoleState({this.loaded = false, this.memory = const CliMemory(), this.pending, this.op, this.dropped = 0});
+  final bool loaded;
+  final CliMemory memory;
+
+  /// The id of the entry waiting for its reply.
+  final int? pending;
+  final MeshOp<RepeaterCliReply>? op;
+
+  /// Entries the transcript lost at its front since it was loaded.
+  final int dropped;
+
+  bool get sending => pending != null;
+
+  CliConsoleState copyWith({CliMemory? memory, int? dropped, MeshOp<RepeaterCliReply>? op}) => CliConsoleState(
+        loaded: loaded,
+        memory: memory ?? this.memory,
+        pending: pending,
+        op: op ?? this.op,
+        dropped: dropped ?? this.dropped,
+      );
+}
+
+/// The console of one repeater (server id, public key). Not disposed with
+/// the page: a reply that comes after the page closed still lands in the
+/// transcript, and a page opened again shows the command still waiting.
+class CliConsole extends Notifier<CliConsoleState> {
+  CliConsole(this.key);
+  final (String, String) key;
+  late final CliMemoryStore _store = ref.read(cliMemoryStoreProvider);
+
+  @override
+  CliConsoleState build() {
+    Future(() async {
+      CliMemory m;
+      try {
+        m = await _store.load(key.$1, key.$2);
+      } catch (_) {
+        m = const CliMemory();
+      }
+      state = CliConsoleState(loaded: true, memory: m);
+    });
+    return const CliConsoleState();
+  }
+
+  void _set(CliConsoleState s) {
+    state = s;
+    unawaited(_store.save(key.$1, key.$2, s.memory).catchError((Object _) {}));
+  }
+
+  CliConsoleState _withTranscript(CliConsoleState s, List<CliEntry> t, {CliMemory? memory, int? pending, bool keepPending = true}) {
+    final m = (memory ?? s.memory).withTranscript(t);
+    return CliConsoleState(
+      loaded: true,
+      memory: m,
+      pending: keepPending ? (pending ?? s.pending) : pending,
+      op: keepPending ? s.op : null,
+      dropped: s.dropped + t.length - m.transcript.length,
+    );
+  }
+
+  /// Sends [command] (trimmed, checked by the page). Throws nothing: the
+  /// outcome goes into the transcript.
+  Future<void> send(String command, {String? confirmName}) async {
+    if (!state.loaded || state.sending) return;
+    final masked = cliMasked(command);
+    final last = state.memory.transcript.isEmpty ? 0 : state.memory.transcript.last.id;
+    final now = DateTime.now();
+    final id = now.microsecondsSinceEpoch > last ? now.microsecondsSinceEpoch : last + 1;
+    final entry = CliEntry(id: id, command: masked ?? command, at: now);
+    final mem = masked == null ? state.memory.remember(command) : state.memory;
+    _set(_withTranscript(state, [...mem.transcript, entry], memory: mem, pending: id));
+
+    CliEntry done;
+    try {
+      final b = await ref.read(backendProvider(key.$1).future);
+      final op = await b.repeaterCli(key.$2, command, confirmName: confirmName);
+      state = state.copyWith(op: op);
+      final r = await op.result;
+      done = CliEntry(id: id, command: entry.command, at: now, reply: r.reply, elapsedMs: r.elapsedMs);
+    } catch (e) {
+      final a = e is ActionFailed ? e : ActionFailed('$e');
+      done = CliEntry(
+        id: id,
+        command: entry.command,
+        at: now,
+        errorCode: a.code,
+        errorMessage: a.message,
+        maybeDone: a.maybeDone,
+      );
+    }
+    _set(_withTranscript(state, [for (final e in state.memory.transcript) e.id == id ? done : e], keepPending: false));
+  }
+
+  void clearHistory() => _set(state.copyWith(memory: CliMemory(transcript: state.memory.transcript)));
+
+  /// Empties the window; a command still waiting stays (its reply comes
+  /// into it).
+  void clearOutput() {
+    final t = state.memory.transcript;
+    final keep = [for (final e in t) if (e.id == state.pending) e];
+    _set(state.copyWith(memory: CliMemory(history: state.memory.history, transcript: keep), dropped: state.dropped + t.length - keep.length));
+  }
+}
+
+final cliConsoleProvider =
+    NotifierProvider.family<CliConsole, CliConsoleState, (String, String)>(CliConsole.new);

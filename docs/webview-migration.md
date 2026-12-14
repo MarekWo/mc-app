@@ -49,8 +49,14 @@ section opens it (owner). `MeshBackend.repeaterCli` runs the operation `repeater
 - History per server and repeater (50 commands, no repeats, newest first in the picker) and the transcript of the
   last 100 commands with replies, kept in `data_<server>_repeater_console.json` (removed with the server). Older
   entries are faded above a line, as in the web Console. The menu clears the history or the window, each alone.
+- The console's state lives in a provider per server and repeater (`cliConsoleProvider`), not in the page: a
+  reply that comes after the page closed still lands in the transcript, and the page opened again shows the command
+  still waiting. `repeater.cli` came with the rest of G9 (mc-webui `b098ad6`, the same commit as `repeater.login`),
+  so no feature check: every server the repeater page works with has it.
 - Commands that carry a secret (`password …`, `set guest.password …`, `set prv.key …`) are never kept in the
-  history and show masked; the server masks a changed admin password in the reply.
+  history and show masked (a tap puts back only the command words); the server masks a changed admin password in the
+  reply. Replies are stored as they came: `get guest.password` leaves that password in the transcript file until the
+  window is cleared.
 - Lock-out commands (`poweroff`, `shutdown`, `erase`, `start ota`, `clkreboot`, `tempradio`, `set radio`,
   `set freq`, `set prv.key`) ask for the repeater's name and send it as `confirm_name`. The server refuses them
   without it with a bare 400 `invalid_request` (no field), so the app keeps its own copy of the list, in step with

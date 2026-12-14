@@ -30,29 +30,12 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _focus = FocusNode();
-  CliMemory _memory = const CliMemory();
 
-  /// Transcript entries from before this page was opened.
-  int _older = 0;
-  bool _loaded = false;
-  MeshOp<RepeaterCliReply>? _op;
-  bool _sending = false;
-  late final CliMemoryStore _store = ref.read(cliMemoryStoreProvider);
+  /// Where the entries from before this page was opened end, counted with
+  /// the ones the transcript dropped since ([CliConsoleState.dropped]).
+  int? _olderEnd;
 
-  @override
-  void initState() {
-    super.initState();
-    Future(() async {
-      final m = await _store.load(widget.serverId, widget.publicKey);
-      if (!mounted) return;
-      setState(() {
-        _memory = m;
-        _older = m.transcript.length;
-        _loaded = true;
-      });
-      _toEnd();
-    });
-  }
+  (String, String) get _key => (widget.serverId, widget.publicKey);
 
   @override
   void dispose() {
@@ -68,17 +51,8 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     });
   }
 
-  Future<void> _keep(CliMemory m) async {
-    setState(() => _memory = m);
-    try {
-      await _store.save(widget.serverId, widget.publicKey, m);
-    } catch (_) {
-      // the phone's storage: the console still works
-    }
-  }
-
-  String get _name {
-    final c = ref.read(contactProvider((widget.serverId, widget.publicKey))).value;
+  /// The name the server checks `confirm_name` against: the contact's.
+  String _name(Contact? c) {
     final n = (c?.name ?? '').trim();
     return n.isNotEmpty ? n : widget.name.trim();
   }
@@ -86,16 +60,17 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
   Future<void> _send() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final console = ref.read(cliConsoleProvider(_key).notifier);
     // The server drops the blanks around it; inside, it goes as typed.
     final command = _input.text.trim();
-    if (command.isEmpty || _sending) return;
+    if (command.isEmpty || ref.read(cliConsoleProvider(_key)).sending) return;
     if (cliBytes(command) > maxCliBytes) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.consoleTooLong(maxCliBytes))));
       return;
     }
     String? confirmName;
     if (cliNeedsName(command)) {
-      final name = _name;
+      final name = _name(ref.read(contactProvider(_key)).value);
       if (name.isEmpty) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.consoleConfirmNoName)));
         return;
@@ -103,52 +78,9 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
       confirmName = await _askName(name);
       if (confirmName == null || !mounted) return;
     }
-    final masked = cliMasked(command);
-    final entry = CliEntry(command: masked ?? command, at: DateTime.now());
     _input.clear();
-    setState(() => _sending = true);
-    var m = masked == null ? _memory.remember(command) : _memory;
-    m = m.withTranscript([...m.transcript, entry]);
-    final dropped = _memory.transcript.length + 1 - m.transcript.length;
-    if (dropped > 0) _older = (_older - dropped).clamp(0, m.transcript.length);
-    await _keep(m);
-    _toEnd();
-
-    CliEntry done;
-    try {
-      final b = await ref.read(backendProvider(widget.serverId).future);
-      final op = await b.repeaterCli(widget.publicKey, command, confirmName: confirmName);
-      if (mounted) setState(() => _op = op);
-      final r = await op.result;
-      done = CliEntry(command: entry.command, at: entry.at, reply: r.reply, elapsedMs: r.elapsedMs);
-    } catch (e) {
-      final a = e is ActionFailed ? e : ActionFailed('$e');
-      done = CliEntry(
-        command: entry.command,
-        at: entry.at,
-        errorCode: a.code,
-        errorMessage: a.message,
-        maybeDone: a.maybeDone,
-      );
-    }
-    if (!mounted) {
-      // The page is gone: keep the answer for the next visit.
-      final now = await _store.load(widget.serverId, widget.publicKey);
-      await _store.save(widget.serverId, widget.publicKey, _replace(now, entry, done));
-      return;
-    }
-    setState(() {
-      _op = null;
-      _sending = false;
-    });
-    await _keep(_replace(_memory, entry, done));
-    _toEnd();
-    _focus.requestFocus();
+    await console.send(command, confirmName: confirmName);
   }
-
-  CliMemory _replace(CliMemory m, CliEntry was, CliEntry now) => m.withTranscript([
-        for (final e in m.transcript) identical(e, was) || (e.at == was.at && e.command == was.command) ? now : e,
-      ]);
 
   Future<String?> _askName(String name) =>
       showDialog<String>(context: context, builder: (_) => _ConfirmNameDialog(name: name));
@@ -161,12 +93,13 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
 
   Future<void> _showHistory() async {
     final l10n = AppLocalizations.of(context);
+    final history = ref.read(cliConsoleProvider(_key)).memory.history;
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (c) {
-        final h = _memory.history.reversed.toList();
+        final h = history.reversed.toList();
         return SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.6),
@@ -197,14 +130,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     final l10n = AppLocalizations.of(context);
     if (!await confirm(context, l10n.consoleClearHistory, l10n.consoleClearHistoryBody, l10n.clear)) return;
     if (!mounted) return;
-    await _keep(CliMemory(transcript: _memory.transcript));
-  }
-
-  Future<void> _clearOutput() async {
-    // A command still waiting stays: its answer comes into it.
-    final waiting = _memory.transcript.where((e) => e.reply == null && !e.failed).toList();
-    _older = 0;
-    await _keep(_memory.withTranscript(_sending ? waiting : const []));
+    ref.read(cliConsoleProvider(_key).notifier).clearHistory();
   }
 
   @override
@@ -212,19 +138,38 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final name = widget.name.isEmpty ? l10n.typeRepeater : widget.name;
-    final t = _memory.transcript;
-    final op = _op;
+    // Watched so the name to confirm with is there before the first send.
+    ref.watch(contactProvider(_key));
+    ref.listen(cliConsoleProvider(_key), (was, now) {
+      if (was?.memory.transcript.length != now.memory.transcript.length ||
+          (was?.loaded != now.loaded) ||
+          (was?.sending ?? false) != now.sending) {
+        _toEnd();
+      }
+      if ((was?.sending ?? false) && !now.sending && mounted) _focus.requestFocus();
+    });
+    final st = ref.watch(cliConsoleProvider(_key));
+    final t = st.memory.transcript;
+    if (st.loaded) {
+      if (_olderEnd == null) {
+        _olderEnd = st.dropped + t.length - (st.sending ? 1 : 0);
+        _toEnd();
+      }
+    }
+    final older = ((_olderEnd ?? 0) - st.dropped).clamp(0, t.length);
+    final op = st.op;
     return Scaffold(
       appBar: AppBar(
         title: Text('$name: ${l10n.consoleTitle}'),
         actions: [
           IconButton(tooltip: l10n.consoleHistory, icon: const Icon(Icons.history), onPressed: _showHistory),
           PopupMenuButton<String>(
-            onSelected: (v) => v == 'history' ? _clearHistory() : _clearOutput(),
+            onSelected: (v) =>
+                v == 'history' ? _clearHistory() : ref.read(cliConsoleProvider(_key).notifier).clearOutput(),
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'history',
-                enabled: _memory.history.isNotEmpty,
+                enabled: st.memory.history.isNotEmpty,
                 child: Text(l10n.consoleClearHistory),
               ),
               PopupMenuItem(value: 'output', enabled: t.isNotEmpty, child: Text(l10n.consoleClearOutput)),
@@ -242,7 +187,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
                 color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: !_loaded
+              child: !st.loaded
                   ? const Center(child: CircularProgressIndicator())
                   : ListView(
                       key: const Key('cli-transcript'),
@@ -252,14 +197,14 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
                         Text(l10n.consoleIntro(name), style: theme.textTheme.bodySmall),
                         const SizedBox(height: 8),
                         for (final (i, e) in t.indexed) ...[
-                          if (i == _older && _older > 0) const Divider(height: 24),
+                          if (i == older && older > 0) const Divider(height: 24),
                           Opacity(
-                            opacity: i < _older ? 0.6 : 1,
+                            opacity: i < older ? 0.6 : 1,
                             child: _EntryView(
                               entry: e,
-                              waiting: e.reply == null && !e.failed && i >= _older,
-                              onCommandTap: () => _put(e.command),
-                              onCancel: op != null && op.cancellable && identical(e, t.last) ? op.cancel : null,
+                              waiting: e.id == st.pending,
+                              onCommandTap: () => _put(e.retype),
+                              onCancel: op != null && op.cancellable && e.id == st.pending ? op.cancel : null,
                             ),
                           ),
                         ],
@@ -292,7 +237,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
                   key: const Key('cli-input'),
                   controller: _input,
                   focusNode: _focus,
-                  enabled: !_sending,
+                  enabled: st.loaded && !st.sending,
                   autocorrect: false,
                   enableSuggestions: false,
                   textCapitalization: TextCapitalization.none,
@@ -314,10 +259,10 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
               IconButton.filled(
                 key: const Key('cli-send'),
                 tooltip: l10n.send,
-                icon: _sending
+                icon: st.sending
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.send),
-                onPressed: _sending ? null : _send,
+                onPressed: st.loaded && !st.sending ? _send : null,
               ),
             ]),
           ),
