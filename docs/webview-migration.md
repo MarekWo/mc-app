@@ -7,7 +7,7 @@ Marek names each part; one coordinating session keeps this file up to date.
 Rules for every part:
 
 - Built on the branch the next beta comes from (as of 2026-12-14: `claude/elegant-shamir-fe24fc`, T9, not on
-  `main`). Nothing is merged into `main` without Marek's yes. No version bump or release in a part.
+  `main`; each part is cut from the one before). Nothing is merged into `main` without Marek's yes. No version bump or release in a part.
 - `/api/v1` as it is. A part that needs an API change stops and is reported; the mc-webui repo is not edited here.
 - One commit (or a small series) per part, strings in EN and PL, widget tests, `flutter analyze` clean.
 - When a native screen replaces a web tool, the web tile goes away (no two ways to the same thing).
@@ -19,7 +19,7 @@ Rules for every part:
 | Repeater page, "In the web UI" | Command line (`/repeaters/manage?tool=cli`) | owner | **native, part 1** (`RepeaterConsolePage`) |
 | Repeater page, "In the web UI" | Settings (`tool=settings`) | owner | web |
 | Repeater page, "In the web UI" | Regions (`tool=regions`) | owner | web |
-| Repeater page, "In the web UI" | Neighbours (`tool=neighbors`) | owner | web |
+| Repeater page, "In the web UI" | Neighbours (`tool=neighbors`) | owner | **native, part 2** (`RepeaterNeighboursPage`) |
 | Repeater page, "In the web UI" | Messages routed through it (Path Analyzer, `token=`) | all | web |
 | Repeater page (server without `web.embed`) | The whole repeater page (`/repeaters/manage`) | owner | web |
 | Web tools | Path Analyzer (`/path-analyzer`) | all | web |
@@ -69,7 +69,29 @@ section opens it (owner). `MeshBackend.repeaterCli` runs the operation `repeater
 - 160 bytes per command are checked on the phone; the server's own words are shown for its refusals (the 159-byte
   limit of an old companion, `region load`).
 
+### Part 2: repeater neighbours (T11), 2026-12-14
+
+`lib/features/radio/repeater_neighbours_page.dart`; the repeater page's new "Neighbours" section opens it (owner),
+above the command line. Branch `claude/webview-neighbours`, cut from part 1 (`8440992`).
+
+- Opening the page is the request for the list (`repeater.neighbours`, needs a login, cancellable), as the web pane
+  loads on opening; refresh in the bar and by pulling down. No retry by itself.
+- Names and positions are the server's (it looks the 4-byte prefix up among the radio's contacts, then the stored
+  ones); an unknown one shows as `[prefix]`, as on the web. The count says "N read" when `fetched < total`.
+- A row opens its details (prefix, SNR, heard, position) with links to the one contact of ours with that prefix and
+  to the map, and Remove for an admin. Remove one and remove all are two backend calls
+  (`repeater.neighbour_remove` with `prefix` or `all: true`; the backend refuses an empty or odd prefix before
+  anything is sent), each asked first. Only the outcome `applied` counts as done and reloads the list; `refused`,
+  `unsupported` and `failed` show what the node said; no reply says it may have been done.
+- Discover neighbours (`repeater.action` `discover_neighbours`, admin) as in the web menu: the list is not read
+  after it, the answers come to the repeater over the next minute.
+- The map (when anyone has a position): the repeater (its contact's position) in the middle, dashed lines coloured by
+  SNR, a note with how many have a position; a tap on a neighbour opens its details on the list page.
+- Admin actions are hidden for a repeater the server lists without an admin session; for an unlisted one they show
+  unless this page's own login was a guest's, and the server checks.
+- All three kinds came with `repeater.cli` (mc-webui `b098ad6`): no feature check.
+
 ## Next
 
-Waiting for Marek to name part 2. Candidates from the table, in the order the repeater page shows them: settings,
-regions, neighbours.
+Waiting for Marek to name part 3. Candidates from the table, in the order the repeater page shows them: settings,
+regions.
