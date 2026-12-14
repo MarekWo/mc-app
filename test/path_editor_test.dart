@@ -27,7 +27,7 @@ final roomKey = 'd' * 64;
 final targetKey = 'ee${'2' * 62}';
 
 class PathsBackend extends FakeBackend {
-  PathsBackend({super.myRole, int? radioHashSize = 2}) : _radioHashSize = radioHashSize {
+  PathsBackend({super.myRole, this.radioHashSize = 2}) {
     contacts.addAll([
       Contact(publicKey: hillKey, name: 'Hill', type: NodeType.repeater, onDevice: true),
       Contact(publicKey: valleyKey, name: 'Valley', type: NodeType.repeater, onDevice: true),
@@ -36,14 +36,14 @@ class PathsBackend extends FakeBackend {
       Contact(publicKey: targetKey, name: 'Target rpt', type: NodeType.repeater, onDevice: true, path: '', hashSize: 1),
     ]);
   }
-  final int? _radioHashSize;
+  final int? radioHashSize;
   final writes = <String>[];
 
   @override
   Stream<Contact?> watchContact(String publicKey) =>
       Stream.value(contacts.where((c) => c.publicKey == publicKey).firstOrNull);
   @override
-  Future<RadioDetails?> radioDetails() async => RadioDetails(hashSize: _radioHashSize);
+  Future<RadioDetails?> radioDetails() async => RadioDetails(hashSize: radioHashSize);
   @override
   Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
   @override
