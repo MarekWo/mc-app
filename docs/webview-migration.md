@@ -6,8 +6,8 @@ Marek names each part; one coordinating session keeps this file up to date.
 
 Rules for every part:
 
-- Built on the branch the next beta comes from (as of 2026-12-14: `claude/elegant-shamir-fe24fc`, T9, not on
-  `main`; each part is cut from the one before). Nothing is merged into `main` without Marek's yes. No version bump or release in a part.
+- Built on the branch the next beta comes from (parts 1-2 shipped in 1.0.0-beta.17; part 3 is cut from `main` at
+  `8e1c328`). Nothing is merged into `main` without Marek's yes. No version bump or release in a part.
 - `/api/v1` as it is. A part that needs an API change stops and is reported; the mc-webui repo is not edited here.
 - One commit (or a small series) per part, strings in EN and PL, widget tests, `flutter analyze` clean.
 - When a native screen replaces a web tool, the web tile goes away (no two ways to the same thing).
@@ -17,7 +17,8 @@ Rules for every part:
 | Where in the app | Tool (web path) | Who | State |
 |---|---|---|---|
 | Repeater page, "In the web UI" | Command line (`/repeaters/manage?tool=cli`) | owner | **native, part 1** (`RepeaterConsolePage`) |
-| Repeater page, "In the web UI" | Settings (`tool=settings`) | owner | web |
+| Repeater page, "In the web UI" | Settings (`tool=settings`) | owner | **native, part 3** (`RepeaterSettingsPage`) |
+| (not offered by the app before) | Actions (`tool=actions`: adverts, clock, reboot, power off) | owner | **native, part 3** (menu of the settings screen) |
 | Repeater page, "In the web UI" | Regions (`tool=regions`) | owner | web |
 | Repeater page, "In the web UI" | Neighbours (`tool=neighbors`) | owner | **native, part 2** (`RepeaterNeighboursPage`) |
 | Repeater page, "In the web UI" | Messages routed through it (Path Analyzer, `token=`) | all | web |
@@ -102,7 +103,52 @@ above the command line. Branch `claude/webview-neighbours`, cut from part 1 (`84
   prefix bba35fc4, last heard 8 days before): the repeater answered OK within ~5 s, the note said it was removed,
   the list read again had 17 without it. Remove all and discover were not sent on the real repeater.
 
+### Part 3: repeater settings (T13), 2026-12-15
+
+`lib/features/radio/repeater_settings_page.dart`, `repeater_settings.dart`; the repeater page's new "Settings"
+section opens it (owner), above the neighbours. Branch `claude/webview-settings`, cut from `main` at `8e1c328`.
+
+- The 26 fields of the web pane (`SETTINGS_SECTIONS` in mc-webui `repeater-manage.js`, `SETTING_FIELDS` in
+  `app/domain/repeater_cli.py`) in six groups: identity (name, latitude, longitude, owner info), passwords (admin,
+  guest), radio (parameters, TX power, RX gain), adverts and flooding (two intervals, three hop limits), repeating
+  (repeat, guest access, multiple ACKs, loop detection, duty cycle), advanced (path hash mode, the three delays,
+  interference threshold, AGC reset, CAD). The web help texts come along (hold a row), with the CLI name.
+- As in the web pane nothing is read on opening (one trip over the mesh per field, up to 30 s each): read all (app
+  bar), a group, one field, and "Read them" for the fields that got no answer (`not_tried` after a lost reply).
+  Values read are kept per server and repeater in `data_<server>_repeater_settings.json` (removed with the server)
+  and shown marked "from an earlier read (when)" until read again. Passwords are never kept: the guest password
+  read is masked (eye to show) and lives in memory only; the admin password is write-only.
+- Reading and writing run in a provider per server and repeater (`repeaterSettingsProvider`), so they finish and
+  land after the page closed. `repeater.settings.read` / `.write` / `repeater.action` came with `repeater.cli`
+  (mc-webui `b098ad6`): no feature check.
+- Progress: the server sends `operation.progress` ({field, status, done, total}) on the WebSocket only. The ws client
+  used to drop operation frames; it now hands them to `RemoteBackend`, and `MeshOp.progress` carries them (the
+  polled result stays what counts; without the socket the bar is indeterminate). Read and write are cancellable
+  (the server stops before the next field; a write already sent is waited for).
+- Values travel as the CLI writes them, normalised as the web pane does (`70.0%` → `70.0`, owner info `|` ↔ lines,
+  the four radio parts, `multi.acks` 0/1, an unknown loop-detection level kept as a choice). An on/off field that
+  answers anything else is "not supported" (the rxgain fall-through of firmware ≤1.16). Only a field with a known
+  value is editable (the admin password always is).
+- Before sending, the phone checks what the server's `check_setting` refuses (one bad value fails the whole write
+  with a 400): 31 bytes for the name, 15 for passwords without blanks around, no control characters, not empty
+  except owner info, 160 bytes for the whole command, plus the web pane's ranges, whole numbers where it has
+  step 1, AGC a multiple of 4, radio 150–2500 MHz / 7–500 kHz / SF 5–12 / CR 5–8.
+- Only the changed fields are written, in one `repeater.settings.write`, after a dialog listing old → new
+  (passwords masked). The radio parameters need the repeater's name typed (as the console's `set radio`); the admin
+  password is typed twice and needs "I understand"; a name change, repeating off and a new position carry a note.
+  `settings.write` takes no `confirm_name`, so these are the app's own. Per field afterwards: written, written but
+  needs a reboot (a banner with Reboot), not supported (no longer editable), refused with the node's words, or no
+  reply: "may have been written, read it again" (louder for the admin password). A refused field keeps its change
+  for another try. The server's follow-up of the saved passwords (`saved_password`, `room_password`, `warning`) is
+  shown; the app does not sync them itself.
+- The web UI's Actions pane, which the app never offered, is the menu: zero-hop advert, flood advert (asked first),
+  clock sync, reboot (asked first; `sent` is its normal outcome) and power off (the name typed, sent as
+  `confirm_name`; the server compares it with the contact's advertised name).
+- Leaving with changes not written asks first.
+- Not done: the regions, which the web pane opens from its settings, stay a web tile (part 4 candidate). After a
+  name change the app bars keep the old name until the contacts are read again.
+
 ## Next
 
-Waiting for Marek to name part 3. Candidates from the table, in the order the repeater page shows them: settings,
-regions.
+Waiting for Marek to name part 4. Candidates: regions (the last owner tool of the repeater page in the web UI),
+then the web tools list.
