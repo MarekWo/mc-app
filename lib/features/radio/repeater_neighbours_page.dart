@@ -78,7 +78,9 @@ String neighboursCsv(RepeaterNeighbours data, DateTime at) {
     for (final n in data.neighbours)
       [
         n.prefix,
-        n.name,
+        // A name comes off the air: one a spreadsheet would take for a formula
+        // is opened as text.
+        n.name != null && RegExp(r'^[=+\-@\t\r]').hasMatch(n.name!) ? "'${n.name}" : n.name,
         n.snr,
         n.secsAgo,
         n.secsAgo == null ? null : at.subtract(Duration(seconds: n.secsAgo!)).toUtc().toIso8601String(),

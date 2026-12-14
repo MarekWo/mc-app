@@ -254,6 +254,11 @@ void main() {
       'c0ffee00,,,,,,',
       '',
     ]);
+    // A name a spreadsheet would run as a formula stays text; a negative SNR stays a number.
+    const evil = RepeaterNeighbours(total: 1, fetched: 1, neighbours: [
+      RepeaterNeighbour(prefix: 'dd00', name: '=HYPERLINK("x")', snr: -9.5),
+    ]);
+    expect(neighboursCsv(evil, DateTime.utc(2026)).split('\r\n')[1], 'dd00,"\'=HYPERLINK(""x"")",-9.5,,,,');
     expect(neighboursCsvName('PL-KRA Wegrzce 2🔋', DateTime(2026, 12, 14, 9, 5)),
         'neighbours_PL-KRA_Wegrzce_2_20261214-0905.csv');
     expect(neighboursCsvName('🔋', DateTime(2026, 1, 2, 3, 4)), 'neighbours_repeater_20260102-0304.csv');
