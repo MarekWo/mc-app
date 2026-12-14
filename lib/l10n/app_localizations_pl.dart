@@ -1908,7 +1908,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterMoreInWebHint =>
-      'Ustawienia, regiony, sąsiedzi, wiersz poleceń, hasła: strona tego repeatera w interfejsie WWW serwera.';
+      'Ustawienia, regiony, hasła: strona tego repeatera w interfejsie WWW serwera.';
 
   @override
   String get repeaterSession => 'Sesja';
@@ -3145,12 +3145,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get repeaterWebRegionsHint => 'Które regiony powtarza';
 
   @override
-  String get repeaterWebNeighbours => 'Sąsiedzi';
-
-  @override
-  String get repeaterWebNeighboursHint => 'Węzły, które słyszy bezpośrednio';
-
-  @override
   String get searchChatsAndMessages => 'Szukaj czatów i wiadomości';
 
   @override
@@ -3593,5 +3587,116 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String consoleFavoriteNotAdded(int max) {
     return 'Nie dodano: polecenie już jest na liście albo lista ma $max poleceń.';
+  }
+
+  @override
+  String get neighboursTitle => 'Sąsiedzi';
+
+  @override
+  String get neighboursHint => 'Węzły, które słyszy bezpośrednio';
+
+  @override
+  String get neighboursLoadingHint =>
+      'Długie listy przychodzą w częściach i może to chwilę potrwać.';
+
+  @override
+  String neighboursCount(int count) {
+    return 'Sąsiedzi: $count';
+  }
+
+  @override
+  String neighboursPartial(int count) {
+    return 'odczytano $count, reszta odpowiedzi zginęła';
+  }
+
+  @override
+  String get neighboursNone => 'Repeater nie zgłosił jeszcze żadnych sąsiadów.';
+
+  @override
+  String get neighboursNoneHint =>
+      'Repeater poznaje sąsiadów z advertów zero-hop innych repeaterów.';
+
+  @override
+  String get neighbourHeard => 'Słyszany';
+
+  @override
+  String neighbourHeardAgo(String d) {
+    return 'słyszany $d temu';
+  }
+
+  @override
+  String get neighbourKeyPrefix => 'Początek klucza';
+
+  @override
+  String get neighbourPosition => 'Pozycja';
+
+  @override
+  String get neighbourOpenContact => 'Szczegóły kontaktu';
+
+  @override
+  String get neighbourRemove => 'Usuń z listy';
+
+  @override
+  String neighbourRemoveTitle(String name) {
+    return 'Usunąć $name?';
+  }
+
+  @override
+  String get neighbourRemoveBody =>
+      'Lista jest na repeaterze: usunięty sąsiad wróci, gdy tylko repeater znów go usłyszy.';
+
+  @override
+  String neighbourRemoved(String name) {
+    return '$name: usunięto z listy sąsiadów.';
+  }
+
+  @override
+  String get neighboursRemoveAll => 'Usuń wszystkich sąsiadów';
+
+  @override
+  String neighboursRemoveAllTitle(String name) {
+    return 'Usunąć wszystkich sąsiadów z $name?';
+  }
+
+  @override
+  String get neighboursRemoveAllBody =>
+      'Lista na repeaterze zostanie wyczyszczona. Sąsiedzi wrócą, gdy tylko repeater znów ich usłyszy.';
+
+  @override
+  String get neighboursRemovedAll => 'Lista sąsiadów wyczyszczona.';
+
+  @override
+  String get neighboursRemoving => 'Usuwanie…';
+
+  @override
+  String get neighboursDiscover => 'Wykryj sąsiadów';
+
+  @override
+  String get neighboursDiscovering => 'Wysyłanie żądania wykrywania…';
+
+  @override
+  String get neighboursDiscoverSent =>
+      'Żądanie wykrywania wysłane. Pobliskie repeatery mogą odpowiadać nawet 60 sekund: odśwież listę, żeby zobaczyć nowych sąsiadów.';
+
+  @override
+  String neighboursOnMap(int placed, int total) {
+    return 'Na mapie: $placed z $total (pozostali nie mają znanej pozycji)';
+  }
+
+  @override
+  String get neighboursMapNoCenter =>
+      'Repeater nie ma znanej pozycji: bez linii do niego.';
+
+  @override
+  String get repeaterOutcomeUnsupported => 'Repeater nie zna tego polecenia.';
+
+  @override
+  String repeaterOutcomeRefused(String message) {
+    return 'Repeater odmówił: $message';
+  }
+
+  @override
+  String repeaterOutcomeUnclear(String message) {
+    return 'Repeater odpowiedział: $message. Odśwież, żeby sprawdzić, czy się udało.';
   }
 }

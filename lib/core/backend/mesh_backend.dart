@@ -637,5 +637,23 @@ abstract interface class MeshBackend {
   /// Not read-only: a command that got no reply may have been carried out.
   Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName});
 
+  /// The nodes the repeater hears directly (`repeater.neighbours`; needs a
+  /// login). Names and positions are the server's contacts'.
+  Future<MeshOp<RepeaterNeighbours>> repeaterNeighbours(String publicKey);
+
+  /// Removes from the repeater's list every neighbour whose key starts with
+  /// [prefix] (hex, an even number of digits, not empty). Needs an admin
+  /// login. Not read-only: no reply may mean it was done.
+  Future<MeshOp<RepeaterOutcome>> removeRepeaterNeighbour(String publicKey, String prefix);
+
+  /// Empties the repeater's neighbour list (its own call, so no slip of a
+  /// prefix can become this). Admin; not read-only.
+  Future<MeshOp<RepeaterOutcome>> removeAllRepeaterNeighbours(String publicKey);
+
+  /// Asks the repeater to broadcast a neighbour discovery
+  /// (`repeater.action` discover_neighbours; admin). The answers come to the
+  /// repeater over the next minute: the list is not read here.
+  Future<MeshOp<RepeaterOutcome>> discoverRepeaterNeighbours(String publicKey);
+
   Future<void> dispose();
 }

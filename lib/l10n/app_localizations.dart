@@ -3395,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeaterMoreInWebHint.
   ///
   /// In en, this message translates to:
-  /// **'Settings, regions, neighbours, command line, passwords: this repeater\'s page of the server\'s web UI.'**
+  /// **'Settings, regions, passwords: this repeater\'s page of the server\'s web UI.'**
   String get repeaterMoreInWebHint;
 
   /// No description provided for @repeaterSession.
@@ -5438,18 +5438,6 @@ abstract class AppLocalizations {
   /// **'Which regions it repeats'**
   String get repeaterWebRegionsHint;
 
-  /// No description provided for @repeaterWebNeighbours.
-  ///
-  /// In en, this message translates to:
-  /// **'Neighbours'**
-  String get repeaterWebNeighbours;
-
-  /// No description provided for @repeaterWebNeighboursHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Nodes it hears directly'**
-  String get repeaterWebNeighboursHint;
-
   /// No description provided for @searchChatsAndMessages.
   ///
   /// In en, this message translates to:
@@ -6217,6 +6205,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not added: it is on the list already, or the list has {max} commands.'**
   String consoleFavoriteNotAdded(int max);
+
+  /// No description provided for @neighboursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours'**
+  String get neighboursTitle;
+
+  /// No description provided for @neighboursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes it hears directly'**
+  String get neighboursHint;
+
+  /// No description provided for @neighboursLoadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long lists come in pages and can take a while.'**
+  String get neighboursLoadingHint;
+
+  /// No description provided for @neighboursCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours: {count}'**
+  String neighboursCount(int count);
+
+  /// No description provided for @neighboursPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} read, the other answers were lost'**
+  String neighboursPartial(int count);
+
+  /// No description provided for @neighboursNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No neighbours reported yet.'**
+  String get neighboursNone;
+
+  /// No description provided for @neighboursNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A repeater learns its neighbours from the zero-hop adverts of other repeaters.'**
+  String get neighboursNoneHint;
+
+  /// No description provided for @neighbourHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard'**
+  String get neighbourHeard;
+
+  /// No description provided for @neighbourHeardAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'heard {d} ago'**
+  String neighbourHeardAgo(String d);
+
+  /// No description provided for @neighbourKeyPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Key prefix'**
+  String get neighbourKeyPrefix;
+
+  /// No description provided for @neighbourPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get neighbourPosition;
+
+  /// No description provided for @neighbourOpenContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details'**
+  String get neighbourOpenContact;
+
+  /// No description provided for @neighbourRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the list'**
+  String get neighbourRemove;
+
+  /// No description provided for @neighbourRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String neighbourRemoveTitle(String name);
+
+  /// No description provided for @neighbourRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The list lives on the repeater: a removed neighbour comes back as soon as it is heard again.'**
+  String get neighbourRemoveBody;
+
+  /// No description provided for @neighbourRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed from the neighbour list.'**
+  String neighbourRemoved(String name);
+
+  /// No description provided for @neighboursRemoveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all neighbours'**
+  String get neighboursRemoveAll;
+
+  /// No description provided for @neighboursRemoveAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all neighbours of {name}?'**
+  String neighboursRemoveAllTitle(String name);
+
+  /// No description provided for @neighboursRemoveAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The list lives on the repeater and is emptied. Neighbours come back as soon as they are heard again.'**
+  String get neighboursRemoveAllBody;
+
+  /// No description provided for @neighboursRemovedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbour list cleared.'**
+  String get neighboursRemovedAll;
+
+  /// No description provided for @neighboursRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing…'**
+  String get neighboursRemoving;
+
+  /// No description provided for @neighboursDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover neighbours'**
+  String get neighboursDiscover;
+
+  /// No description provided for @neighboursDiscovering.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the discovery request…'**
+  String get neighboursDiscovering;
+
+  /// No description provided for @neighboursDiscoverSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovery request sent. Nearby repeaters can take up to 60 seconds to answer: refresh the list to see new neighbours.'**
+  String get neighboursDiscoverSent;
+
+  /// No description provided for @neighboursOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'On the map: {placed} of {total} (the others have no known position)'**
+  String neighboursOnMap(int placed, int total);
+
+  /// No description provided for @neighboursMapNoCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater has no known position: no lines to it.'**
+  String get neighboursMapNoCenter;
+
+  /// No description provided for @repeaterOutcomeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater does not know this command.'**
+  String get repeaterOutcomeUnsupported;
+
+  /// No description provided for @repeaterOutcomeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater refused: {message}'**
+  String repeaterOutcomeRefused(String message);
+
+  /// No description provided for @repeaterOutcomeUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater answered: {message}. Refresh to see whether it was done.'**
+  String repeaterOutcomeUnclear(String message);
 }
 
 class _AppLocalizationsDelegate

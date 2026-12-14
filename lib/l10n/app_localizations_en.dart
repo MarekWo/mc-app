@@ -1903,7 +1903,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterMoreInWebHint =>
-      'Settings, regions, neighbours, command line, passwords: this repeater\'s page of the server\'s web UI.';
+      'Settings, regions, passwords: this repeater\'s page of the server\'s web UI.';
 
   @override
   String get repeaterSession => 'Session';
@@ -3133,12 +3133,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repeaterWebRegionsHint => 'Which regions it repeats';
 
   @override
-  String get repeaterWebNeighbours => 'Neighbours';
-
-  @override
-  String get repeaterWebNeighboursHint => 'Nodes it hears directly';
-
-  @override
   String get searchChatsAndMessages => 'Search chats and messages';
 
   @override
@@ -3579,5 +3573,117 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String consoleFavoriteNotAdded(int max) {
     return 'Not added: it is on the list already, or the list has $max commands.';
+  }
+
+  @override
+  String get neighboursTitle => 'Neighbours';
+
+  @override
+  String get neighboursHint => 'Nodes it hears directly';
+
+  @override
+  String get neighboursLoadingHint =>
+      'Long lists come in pages and can take a while.';
+
+  @override
+  String neighboursCount(int count) {
+    return 'Neighbours: $count';
+  }
+
+  @override
+  String neighboursPartial(int count) {
+    return '$count read, the other answers were lost';
+  }
+
+  @override
+  String get neighboursNone => 'No neighbours reported yet.';
+
+  @override
+  String get neighboursNoneHint =>
+      'A repeater learns its neighbours from the zero-hop adverts of other repeaters.';
+
+  @override
+  String get neighbourHeard => 'Heard';
+
+  @override
+  String neighbourHeardAgo(String d) {
+    return 'heard $d ago';
+  }
+
+  @override
+  String get neighbourKeyPrefix => 'Key prefix';
+
+  @override
+  String get neighbourPosition => 'Position';
+
+  @override
+  String get neighbourOpenContact => 'Contact details';
+
+  @override
+  String get neighbourRemove => 'Remove from the list';
+
+  @override
+  String neighbourRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get neighbourRemoveBody =>
+      'The list lives on the repeater: a removed neighbour comes back as soon as it is heard again.';
+
+  @override
+  String neighbourRemoved(String name) {
+    return '$name removed from the neighbour list.';
+  }
+
+  @override
+  String get neighboursRemoveAll => 'Remove all neighbours';
+
+  @override
+  String neighboursRemoveAllTitle(String name) {
+    return 'Remove all neighbours of $name?';
+  }
+
+  @override
+  String get neighboursRemoveAllBody =>
+      'The list lives on the repeater and is emptied. Neighbours come back as soon as they are heard again.';
+
+  @override
+  String get neighboursRemovedAll => 'Neighbour list cleared.';
+
+  @override
+  String get neighboursRemoving => 'Removing…';
+
+  @override
+  String get neighboursDiscover => 'Discover neighbours';
+
+  @override
+  String get neighboursDiscovering => 'Sending the discovery request…';
+
+  @override
+  String get neighboursDiscoverSent =>
+      'Discovery request sent. Nearby repeaters can take up to 60 seconds to answer: refresh the list to see new neighbours.';
+
+  @override
+  String neighboursOnMap(int placed, int total) {
+    return 'On the map: $placed of $total (the others have no known position)';
+  }
+
+  @override
+  String get neighboursMapNoCenter =>
+      'The repeater has no known position: no lines to it.';
+
+  @override
+  String get repeaterOutcomeUnsupported =>
+      'The repeater does not know this command.';
+
+  @override
+  String repeaterOutcomeRefused(String message) {
+    return 'The repeater refused: $message';
+  }
+
+  @override
+  String repeaterOutcomeUnclear(String message) {
+    return 'The repeater answered: $message. Refresh to see whether it was done.';
   }
 }

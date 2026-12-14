@@ -1589,6 +1589,33 @@ class RemoteBackend implements MeshBackend {
       );
 
   @override
+  Future<MeshOp<RepeaterNeighbours>> repeaterNeighbours(String publicKey) =>
+      _track('repeater.neighbours', {'public_key': publicKey}, RepeaterNeighbours.of);
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> removeRepeaterNeighbour(String publicKey, String prefix) {
+    final p = prefix.trim().toLowerCase();
+    // '' would be every neighbour; the server refuses it, and so does this.
+    if (p.isEmpty || p.length.isOdd || !RegExp(r'^[0-9a-f]+$').hasMatch(p)) {
+      throw ArgumentError.value(prefix, 'prefix', 'hex, an even number of digits');
+    }
+    return _track('repeater.neighbour_remove', {'public_key': publicKey, 'prefix': p}, RepeaterOutcome.of,
+        readOnly: false);
+  }
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> removeAllRepeaterNeighbours(String publicKey) =>
+      _track('repeater.neighbour_remove', {'public_key': publicKey, 'all': true}, RepeaterOutcome.of, readOnly: false);
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> discoverRepeaterNeighbours(String publicKey) => _track(
+        'repeater.action',
+        {'public_key': publicKey, 'action': 'discover_neighbours'},
+        RepeaterOutcome.of,
+        readOnly: false,
+      );
+
+  @override
   Future<void> dispose() async {
     _disposed = true;
     _outbox?.dispose();

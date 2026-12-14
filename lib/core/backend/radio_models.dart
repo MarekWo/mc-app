@@ -1,5 +1,7 @@
 // Models of the own radio, mesh probes, telemetry and repeaters (stage 4.5),
 // part of the MeshBackend boundary (ADR-002).
+import 'mesh_models.dart' show validPosition;
+
 /// Who may ask the radio for one kind of telemetry.
 enum TelemetryMode {
   nobody,
@@ -405,6 +407,80 @@ class RepeaterCliReply {
   factory RepeaterCliReply.of(Object? res) {
     final m = res is Map ? res : const {};
     return RepeaterCliReply(reply: (m['reply'] as String?) ?? '', elapsedMs: (m['elapsed_ms'] as num?)?.toInt());
+  }
+}
+
+/// A node the repeater hears directly (`repeater.neighbours`). It carries
+/// only a key prefix; the server names it after a contact with that prefix,
+/// with the contact's position, when it knows one.
+class RepeaterNeighbour {
+  const RepeaterNeighbour({required this.prefix, this.name, this.lat, this.lon, this.snr, this.secsAgo});
+  final String prefix;
+  final String? name;
+  final double? lat;
+  final double? lon;
+  final double? snr;
+
+  /// Since the repeater last heard it.
+  final int? secsAgo;
+
+  bool get hasPosition => validPosition(lat, lon);
+
+  factory RepeaterNeighbour.of(Object? v) {
+    final m = v is Map ? v : const {};
+    final name = (m['name'] as String?)?.trim();
+    return RepeaterNeighbour(
+      prefix: ((m['prefix'] as String?) ?? '').toLowerCase(),
+      name: name == null || name.isEmpty ? null : name,
+      lat: (m['lat'] as num?)?.toDouble(),
+      lon: (m['lon'] as num?)?.toDouble(),
+      snr: (m['snr'] as num?)?.toDouble(),
+      secsAgo: (m['secs_ago'] as num?)?.toInt(),
+    );
+  }
+}
+
+/// The repeater's neighbour list. [fetched] is below [total] when answers
+/// were lost on air (long lists come in pages).
+class RepeaterNeighbours {
+  const RepeaterNeighbours({required this.total, required this.fetched, required this.neighbours});
+  final int total;
+  final int fetched;
+  final List<RepeaterNeighbour> neighbours;
+
+  factory RepeaterNeighbours.of(Object? res) {
+    final m = res is Map ? res : const {};
+    final list = [
+      for (final n in (m['neighbours'] as List?) ?? const []) RepeaterNeighbour.of(n),
+    ];
+    return RepeaterNeighbours(
+      total: (m['total'] as num?)?.toInt() ?? list.length,
+      fetched: (m['fetched'] as num?)?.toInt() ?? list.length,
+      neighbours: list,
+    );
+  }
+}
+
+/// What a repeater said to a command run for the user (`repeater.action`,
+/// `repeater.neighbour_remove`): read from its reply, nothing is read back.
+/// applied, refused, unsupported (the node does not know the command),
+/// failed (a reply that means nothing known), sent (not answered).
+class RepeaterOutcome {
+  const RepeaterOutcome({required this.outcome, this.message});
+  final String outcome;
+
+  /// What the node said.
+  final String? message;
+
+  bool get applied => outcome == 'applied';
+
+  factory RepeaterOutcome.of(Object? res) {
+    final m = res is Map ? res : const {};
+    final msg = (m['message'] as String?)?.trim();
+    return RepeaterOutcome(
+      outcome: (m['outcome'] as String?) ?? 'failed',
+      message: msg == null || msg.isEmpty ? null : msg,
+    );
   }
 }
 
