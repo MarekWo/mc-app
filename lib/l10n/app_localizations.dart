@@ -7309,6 +7309,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done.'**
   String get rsActDone;
+
+  /// No description provided for @rsWarnUnusual.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual: {rule}. The repeater may refuse it.'**
+  String rsWarnUnusual(String rule);
 }
 
 class _AppLocalizationsDelegate

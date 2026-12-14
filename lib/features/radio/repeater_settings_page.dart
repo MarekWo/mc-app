@@ -105,6 +105,10 @@ String settingErrorText(AppLocalizations l10n, SettingSpec s, String code) => sw
       _ => code,
     };
 
+/// The text of a [settingWarning] code.
+String settingWarningText(AppLocalizations l10n, SettingSpec s, String code) =>
+    l10n.rsWarnUnusual(code == 'range' || code == 'integer' || code == 'step' ? settingErrorText(l10n, s, code) : code);
+
 /// A value as the list shows it.
 String settingShown(AppLocalizations l10n, SettingSpec s, String value, {bool reveal = false}) {
   switch (s.kind) {
@@ -172,7 +176,21 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
   /// here only: a password typed is gone with the page.
   final _drafts = <String, String>{};
   bool _revealGuest = false;
-  Timer? _tick;
+
+  /// The elapsed time of what runs, whoever started it.
+  late final Timer _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+    if (mounted && ref.read(repeaterSettingsProvider(_key)).busy) setState(() {});
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _tick;
+    // Outcomes of an earlier visit are old news.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _ctl.forgetOutcomes();
+    });
+  }
 
   (String, String) get _key => (widget.serverId, widget.publicKey);
   RepeaterSettings get _ctl => ref.read(repeaterSettingsProvider(_key).notifier);
@@ -181,7 +199,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick.cancel();
     super.dispose();
   }
 
@@ -199,17 +217,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> _read(List<String> fields) async {
-    _tick ??= Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-    try {
-      await _ctl.read(fields);
-    } finally {
-      _tick?.cancel();
-      _tick = null;
-    }
-  }
+  Future<void> _read(List<String> fields) => _ctl.read(fields);
 
   // ------------------------------------------------------------ editing
 
@@ -429,7 +437,8 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
     }
 
     return PopScope(
-      canPop: _drafts.isEmpty,
+      // A write that runs goes on without the page; its outcome lands.
+      canPop: _drafts.isEmpty || st.task == SettingsTask.write,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         if (await confirm(context, l10n.rsLeaveTitle, l10n.rsLeaveBody, l10n.discard) && context.mounted) {
@@ -747,6 +756,7 @@ class _TextEditorState extends State<_TextEditor> {
   String get _value => switch (_s.kind) {
         SettingKind.multiline => multilineToWire(_ctl.text),
         SettingKind.secret => _ctl.text,
+        SettingKind.number => numberText(_ctl.text),
         _ => _ctl.text.trim(),
       };
 
@@ -763,12 +773,16 @@ class _TextEditorState extends State<_TextEditor> {
     final err = _error;
     // An empty field says nothing yet; the button stays off all the same.
     final shown = _ctl.text.isEmpty && err == 'empty' ? null : err;
+    final warning = err == null ? settingWarning(_s, _value) : null;
     final max = settingMaxBytes(_s);
     final number = _s.kind == SettingKind.number;
-    InputDecoration deco(String label, {String? error, bool counter = true}) => InputDecoration(
+    InputDecoration deco(String label, {String? error, bool counter = true, String? helper}) => InputDecoration(
           labelText: label,
           errorText: error,
           errorMaxLines: 3,
+          helperText: helper,
+          helperMaxLines: 3,
+          helperStyle: helper == null ? null : const TextStyle(color: Colors.orange),
           counterText: counter && max != null ? '${utf8.encode(_ctl.text).length} / $max' : null,
           suffixIcon: _secret
               ? IconButton(
@@ -798,7 +812,9 @@ class _TextEditorState extends State<_TextEditor> {
                     ? TextInputType.multiline
                     : TextInputType.text,
             onChanged: (_) => setState(() {}),
-            decoration: deco(widget.label, error: shown == 'mismatch' ? null : (shown == null ? null : settingErrorText(l10n, _s, shown))),
+            decoration: deco(widget.label,
+                error: shown == 'mismatch' ? null : (shown == null ? null : settingErrorText(l10n, _s, shown)),
+                helper: warning == null ? null : settingWarningText(l10n, _s, warning)),
           ),
           if (_twice)
             TextField(
@@ -854,7 +870,7 @@ class _RadioEditorState extends State<_RadioEditor> {
     super.dispose();
   }
 
-  String get _value => _ctl.map((c) => c.text.trim()).join(',');
+  String get _value => _ctl.map((c) => numberText(c.text)).join(',');
 
   @override
   Widget build(BuildContext context) {

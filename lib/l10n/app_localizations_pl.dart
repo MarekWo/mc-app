@@ -4298,4 +4298,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rsActDone => 'Gotowe.';
+
+  @override
+  String rsWarnUnusual(String rule) {
+    return 'Nietypowo: $rule. Repeater może to odrzucić.';
+  }
 }

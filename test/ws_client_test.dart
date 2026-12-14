@@ -53,8 +53,11 @@ class Recorder extends WsListener {
   final catchUp = <int>[];
   final resyncs = <String>[];
   final notifyCursors = <String>[];
+  final operations = <(String, Map<String, dynamic>)>[];
   @override
   void onNotifyCursor(String cursor) => notifyCursors.add(cursor);
+  @override
+  void onOperation(String event, Map<String, dynamic> operation) => operations.add((event, operation));
 
   @override
   void onState(WsState state) => states.add(state);
@@ -314,6 +317,34 @@ void main() {
       fa.flushMicrotasks();
       expect(rec.resyncs, ['h.1']);
       expect(rec.notifies.single['message'], 'dm:1');
+      ws.stop();
+      fa.flushMicrotasks();
+    });
+  });
+
+  test('operation frames reach the listener (repeater.settings progress, part 3)', () {
+    fakeAsync((fa) {
+      final ws = build(fa)..start();
+      fa.flushMicrotasks();
+      final c = conns.single;
+      c.frame({'type': 'ready'});
+      c.frame({'type': 'caught_up', 'cursor': 'h.1'});
+      // As mc-webui's ws_hub sends it.
+      c.frame({
+        'type': 'operation',
+        'event': 'operation.progress',
+        'operation': {
+          'id': 'op7',
+          'kind': 'repeater.settings.read',
+          'state': 'running',
+          'info': {'field': 'tx', 'status': 'value', 'done': 2, 'total': 5},
+        },
+      });
+      c.frame({'type': 'operation', 'event': 'operation.finished'}); // no operation: dropped
+      fa.flushMicrotasks();
+      expect(rec.operations.single.$1, 'operation.progress');
+      expect(rec.operations.single.$2['id'], 'op7');
+      expect((rec.operations.single.$2['info'] as Map)['done'], 2);
       ws.stop();
       fa.flushMicrotasks();
     });

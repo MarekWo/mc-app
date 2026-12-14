@@ -103,7 +103,7 @@ above the command line. Branch `claude/webview-neighbours`, cut from part 1 (`84
   prefix bba35fc4, last heard 8 days before): the repeater answered OK within ~5 s, the note said it was removed,
   the list read again had 17 without it. Remove all and discover were not sent on the real repeater.
 
-### Part 3: repeater settings (T13), 2026-12-15
+### Part 3: repeater settings (T13), 2026-12-14
 
 `lib/features/radio/repeater_settings_page.dart`, `repeater_settings.dart`; the repeater page's new "Settings"
 section opens it (owner), above the neighbours. Branch `claude/webview-settings`, cut from `main` at `8e1c328`.
@@ -129,10 +129,12 @@ section opens it (owner), above the neighbours. Branch `claude/webview-settings`
   the four radio parts, `multi.acks` 0/1, an unknown loop-detection level kept as a choice). An on/off field that
   answers anything else is "not supported" (the rxgain fall-through of firmware ≤1.16). Only a field with a known
   value is editable (the admin password always is).
-- Before sending, the phone checks what the server's `check_setting` refuses (one bad value fails the whole write
+- Before sending, the phone refuses what the server's `check_setting` refuses (one bad value fails the whole write
   with a 400): 31 bytes for the name, 15 for passwords without blanks around, no control characters, not empty
-  except owner info, 160 bytes for the whole command, plus the web pane's ranges, whole numbers where it has
-  step 1, AGC a multiple of 4, radio 150–2500 MHz / 7–500 kHz / SF 5–12 / CR 5–8.
+  except owner info, 160 bytes for the whole command; and what is no value at all: not a number, a position off
+  the globe, radio parameters outside 150–2500 MHz / 7–500 kHz / SF 5–12 / CR 5–8. The web pane's ranges, whole
+  numbers and the AGC multiple of 4 are only a warning under the field (the web pane does not enforce them either):
+  the value can be set and the node decides. A decimal comma is taken as a point.
 - Only the changed fields are written, in one `repeater.settings.write`, after a dialog listing old → new
   (passwords masked). The radio parameters need the repeater's name typed (as the console's `set radio`); the admin
   password is typed twice and needs "I understand"; a name change, repeating off and a new position carry a note.

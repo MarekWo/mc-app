@@ -4279,4 +4279,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rsActDone => 'Done.';
+
+  @override
+  String rsWarnUnusual(String rule) {
+    return 'Unusual: $rule. The repeater may refuse it.';
+  }
 }

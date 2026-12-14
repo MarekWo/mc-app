@@ -1,4 +1,5 @@
 // WebView migration part 3 (testing week T13): the native repeater settings.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -69,6 +70,11 @@ class SetBackend extends CliBackend {
   String Function(String field) writeStatus = (_) => 'applied';
   RepeaterOutcome outcome = const RepeaterOutcome(outcome: 'applied', message: 'OK');
 
+  /// A read that waits for the test, with the steps it reports.
+  Completer<Map<String, RepeaterSettingRead>>? hold;
+  final steps = StreamController<OpProgress>.broadcast();
+  int cancels = 0;
+
   @override
   Future<List<RepeaterInfo>> repeaters() async =>
       [RepeaterInfo(publicKey: rptKey, name: 'Hill', listed: true, loggedIn: true, isAdmin: admin)];
@@ -78,6 +84,11 @@ class SetBackend extends CliBackend {
   @override
   Future<MeshOp<Map<String, RepeaterSettingRead>>> readRepeaterSettings(String publicKey, List<String> fields) async {
     reads.add(fields);
+    final h = hold;
+    if (h != null) {
+      return MeshOp(
+          id: 'held', result: h.future, cancellable: true, cancel: () async => cancels++, progress: steps.stream);
+    }
     return _op(Future.value({
       for (final f in fields)
         f: silent.contains(f)
@@ -147,18 +158,32 @@ Future<ProviderContainer> pump(WidgetTester tester, MeshBackend b, Widget home, 
 Widget page() => RepeaterSettingsPage(serverId: 's1', publicKey: rptKey, name: 'Hill');
 
 /// Brings [f] on screen, above or below.
-Future<void> show(WidgetTester tester, Finder f) async {
+Future<void> show(WidgetTester tester, Finder f, {bool running = false}) async {
   if (f.evaluate().isEmpty) {
-    await toTop(tester);
+    running ? await toTopRunning(tester) : await toTop(tester);
     if (f.evaluate().isEmpty) await tester.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
   }
   await tester.ensureVisible(f);
-  await tester.pumpAndSettle();
+  if (running) {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  } else {
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> toTop(WidgetTester tester) async {
   await tester.drag(find.byType(ListView), const Offset(0, 5000));
   await tester.pumpAndSettle();
+}
+
+/// [toTop] while something animates for good (a progress bar).
+Future<void> toTopRunning(WidgetTester tester) async {
+  await tester.drag(find.byType(ListView), const Offset(0, 5000));
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
@@ -277,12 +302,18 @@ void main() {
     await tapKey(tester, 'setting-tx');
     expect(find.byKey(const Key('setting-editor')), findsNothing);
     await readAll(tester);
+    // Outside the web pane's range: a warning, the node decides.
     await editField(tester, 'tx', '31');
-    expect(find.text(l10n.rsErrRange('0', '30')), findsOneWidget);
-    expect(okEnabled(tester, 'setting-editor-ok'), isFalse);
+    expect(find.text(l10n.rsWarnUnusual(l10n.rsErrRange('0', '30'))), findsOneWidget);
+    expect(okEnabled(tester, 'setting-editor-ok'), isTrue);
     await tester.enterText(find.byKey(const Key('setting-editor')), '20.5');
     await tester.pumpAndSettle();
-    expect(find.text(l10n.rsErrInteger), findsOneWidget);
+    expect(find.text(l10n.rsWarnUnusual(l10n.rsErrInteger)), findsOneWidget);
+    // No number at all: refused.
+    await tester.enterText(find.byKey(const Key('setting-editor')), '2x');
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.rsErrNumber), findsOneWidget);
+    expect(okEnabled(tester, 'setting-editor-ok'), isFalse);
     await tester.enterText(find.byKey(const Key('setting-editor')), '20');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('setting-editor-ok')));
@@ -319,6 +350,7 @@ void main() {
     await tester.tap(find.byKey(const Key('apply-confirm')));
     await tester.pumpAndSettle();
     expect(b.writes.single, {'tx': '20', 'allow.read.only': 'on', 'flood.max': '32'});
+    // The saved-password note and the outcomes are not shown on the next visit.
     await show(tester, find.byKey(const Key('setting-tx')));
     expect(inRow('tx', find.text('20')), findsOneWidget);
     expect(inRow('tx', find.text(l10n.rsWritten)), findsOneWidget);
@@ -327,6 +359,103 @@ void main() {
     expect(inRow('flood.max', find.text('64 → 32')), findsOneWidget);
     expect(inRow('flood.max', find.text(l10n.rsWriteRefused('Error: range'))), findsOneWidget);
     expect(find.text(l10n.rsApply(1)), findsOneWidget);
+  });
+
+  testWidgets('a decimal comma is a point', (tester) async {
+    final b = SetBackend();
+    await pump(tester, b, page());
+    await readAll(tester);
+    await editField(tester, 'txdelay', '0,75');
+    await tester.tap(find.byKey(const Key('setting-editor-ok')));
+    await tester.pumpAndSettle();
+    expect(inRow('txdelay', find.text('0.5 → 0.75')), findsOneWidget);
+  });
+
+  testWidgets('a read that runs: steps, cancel, still running when the page is opened again', (tester) async {
+    final b = SetBackend()..hold = Completer();
+    Future<void> frames() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await pump(
+        tester,
+        b,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page())),
+              child: const Text('open'),
+            ),
+          ),
+        ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await show(tester, find.byKey(const Key('read-group-radio')));
+    await tester.tap(find.byKey(const Key('read-group-radio')));
+    await frames();
+    await toTopRunning(tester);
+    expect(find.textContaining(l10n.rsReading(3)), findsOneWidget);
+    Finder spinner(String key) => inRow(key, find.byType(CircularProgressIndicator));
+    await show(tester, find.byKey(const Key('setting-radio')), running: true);
+    expect(spinner('radio'), findsOneWidget);
+    expect(spinner('tx'), findsOneWidget);
+    b.steps.add(const OpProgress(field: 'radio', status: 'value', done: 1, total: 3));
+    await frames();
+    expect(spinner('radio'), findsNothing);
+    expect(spinner('tx'), findsOneWidget);
+    await toTopRunning(tester);
+    expect(find.textContaining(l10n.rsReadingStep(1, 3, l10n.rsRadio)), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings-cancel')));
+    await frames();
+    expect(b.cancels, 1);
+    // Away and back: still running.
+    await tester.pageBack();
+    await frames();
+    await frames();
+    expect(find.byType(RepeaterSettingsPage), findsNothing);
+    await tester.tap(find.text('open'));
+    await frames();
+    expect(find.byKey(const Key('settings-busy')), findsOneWidget);
+    // The server stops before the next field: the rest come back cancelled.
+    b.hold!.complete({
+      'radio': RepeaterSettingRead(status: 'value', value: nodeValues['radio']),
+      'tx': const RepeaterSettingRead(status: 'failed', error: 'cancelled'),
+      'radio.rxgain': const RepeaterSettingRead(status: 'failed', error: 'cancelled'),
+    });
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-busy')), findsNothing);
+    expect(find.text(l10n.rsReadFailedSome(2)), findsOneWidget);
+    await show(tester, find.byKey(const Key('setting-tx')));
+    expect(inRow('tx', find.text(l10n.rsReadCancelled)), findsOneWidget);
+    await show(tester, find.byKey(const Key('setting-radio')));
+    expect(inRow('radio', find.text('869.525 MHz · 250.00 kHz · SF 11 · CR 5')), findsOneWidget);
+    b.hold = null;
+    await toTop(tester);
+    await tester.tap(find.byKey(const Key('settings-read-failed')));
+    await tester.pumpAndSettle();
+    expect(b.reads.last, ['tx', 'radio.rxgain']);
+  });
+
+  testWidgets('outcomes of a write are not shown again on the next visit', (tester) async {
+    final b = SetBackend();
+    final c = await pump(tester, b, page());
+    await editField(tester, 'password', 'secret1');
+    await tester.tap(find.byKey(const Key('setting-editor-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-apply')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('apply-understood')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('apply-confirm')));
+    await tester.pumpAndSettle();
+    await toTop(tester);
+    expect(find.text(l10n.rsSavedPasswordUpdated), findsOneWidget);
+    c.read(repeaterSettingsProvider(('s1', rptKey)).notifier).forgetOutcomes();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.rsSavedPasswordUpdated), findsNothing);
+    expect(find.text(l10n.rsWritten), findsNothing);
   });
 
   testWidgets('the radio: the repeater name must be typed', (tester) async {
@@ -508,8 +637,12 @@ void main() {
       expect(settingError(s('guest.password'), ' abc'), 'blank');
       expect(settingError(s('guest.password'), 'a' * 16), 'long');
       expect(settingError(s('guest.password'), 'a\tb'), 'control');
-      expect(settingError(s('agc.reset.interval'), '6'), 'step');
-      expect(settingError(s('agc.reset.interval'), '8'), isNull);
+      expect(settingError(s('agc.reset.interval'), '6'), isNull);
+      expect(settingWarning(s('agc.reset.interval'), '6'), 'step');
+      expect(settingWarning(s('agc.reset.interval'), '8'), isNull);
+      expect(settingWarning(s('tx'), '31'), 'range');
+      expect(settingWarning(s('lat'), '91'), isNull); // refused instead
+      expect(numberText(' 0,5 '), '0.5');
       expect(settingError(s('lat'), '91'), 'range');
       expect(settingError(s('lat'), 'nan'), 'number');
       expect(settingError(s('txdelay'), '0.75'), isNull);

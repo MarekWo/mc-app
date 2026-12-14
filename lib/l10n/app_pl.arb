@@ -1201,5 +1201,6 @@
   "rsPoweroffBody": "Nie da się go włączyć zdalnie przez sieć mesh: pozostanie wyłączony, dopóki ktoś nie włączy go na miejscu. Firmware 1.17 lub nowszy.",
   "rsPoweroffNoName": "Ten repeater nie ma nazwy, więc nie można potwierdzić wyłączenia.",
   "rsPoweroffSent": "Wyłączenie wysłane: repeater powinien się wyłączać.",
-  "rsActDone": "Gotowe."
+  "rsActDone": "Gotowe.",
+  "rsWarnUnusual": "Nietypowo: {rule}. Repeater może to odrzucić."
 }

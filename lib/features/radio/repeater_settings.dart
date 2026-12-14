@@ -40,7 +40,13 @@ enum SettingKind {
 
 class SettingSpec {
   const SettingSpec(this.key, this.kind,
-      {this.min, this.max, this.integer = false, this.step, this.options = const [], this.writeOnly = false});
+      {this.min,
+      this.max,
+      this.integer = false,
+      this.step,
+      this.options = const [],
+      this.writeOnly = false,
+      this.hardRange = false});
 
   /// The firmware's CLI name, never translated.
   final String key;
@@ -55,6 +61,11 @@ class SettingSpec {
 
   /// Nothing to read back (the admin password).
   final bool writeOnly;
+
+  /// Out of [min]..[max] is no value at all (a position); else the range,
+  /// [integer] and [step] are those of the web pane, a warning only (the
+  /// firmware decides).
+  final bool hardRange;
 }
 
 enum SettingGroup { identity, passwords, radio, adverts, repeating, advanced }
@@ -63,8 +74,8 @@ enum SettingGroup { identity, passwords, radio, adverts, repeating, advanced }
 const settingGroups = <SettingGroup, List<SettingSpec>>{
   SettingGroup.identity: [
     SettingSpec('name', SettingKind.text),
-    SettingSpec('lat', SettingKind.number, min: -90, max: 90),
-    SettingSpec('lon', SettingKind.number, min: -180, max: 180),
+    SettingSpec('lat', SettingKind.number, min: -90, max: 90, hardRange: true),
+    SettingSpec('lon', SettingKind.number, min: -180, max: 180, hardRange: true),
     SettingSpec('owner.info', SettingKind.multiline),
   ],
   SettingGroup.passwords: [
@@ -156,11 +167,15 @@ String settingCommand(String key, String value) => key == 'password' ? 'password
 
 bool _hasControl(String t) => t.runes.any((c) => c < 32 || c == 127);
 
+/// A number as typed: a decimal comma (Polish keyboards) becomes a point.
+String numberText(String text) => text.trim().replaceAll(',', '.');
+
 /// Why [value] (as it would be sent) cannot be written to [s], as the server
-/// checks it (check_setting) plus the ranges of the web pane; null: fine.
-/// Codes: empty, control, long (bytes, see [settingMaxBytes]), blank (blanks
-/// around a password), number, integer, range, step, radio, command (the
-/// whole command over [maxCliBytes]).
+/// checks it (check_setting), plus what is no value at all (not a number, a
+/// position off the globe, radio parameters outside the firmware's limits);
+/// null: fine. Codes: empty, control, long (bytes, see [settingMaxBytes]),
+/// blank (blanks around a password), number, range, radio, command (the whole
+/// command over [maxCliBytes]).
 String? settingError(SettingSpec s, String value) {
   if (value.trim().isEmpty && s.key != 'owner.info') return 'empty';
   if (_hasControl(value)) return 'control';
@@ -172,12 +187,25 @@ String? settingError(SettingSpec s, String value) {
   if (s.kind == SettingKind.number) {
     final n = num.tryParse(value.trim());
     if (n == null || !n.isFinite) return 'number';
-    if (s.integer && n != n.truncate()) return 'integer';
-    if ((s.min != null && n < s.min!) || (s.max != null && n > s.max!)) return 'range';
-    if (s.step != null && n.toInt() % s.step! != 0) return 'step';
+    if (s.hardRange && _outOfRange(s, n)) return 'range';
   }
   if (s.kind == SettingKind.radio && radioParts(value) == null) return 'radio';
   if (utf8.encode(settingCommand(s.key, value.trim())).length > maxCliBytes) return 'command';
+  return null;
+}
+
+bool _outOfRange(SettingSpec s, num n) => (s.min != null && n < s.min!) || (s.max != null && n > s.max!);
+
+/// What the web pane would not offer for [value] (its ranges and steps): a
+/// warning, the value can be written all the same and the node decides.
+/// Codes: integer, range, step; null: none.
+String? settingWarning(SettingSpec s, String value) {
+  if (s.kind != SettingKind.number || s.hardRange) return null;
+  final n = num.tryParse(value.trim());
+  if (n == null) return null;
+  if (s.integer && n != n.truncate()) return 'integer';
+  if (_outOfRange(s, n)) return 'range';
+  if (s.step != null && n.toInt() % s.step! != 0) return 'step';
   return null;
 }
 
@@ -528,6 +556,14 @@ class RepeaterSettings extends Notifier<RepeaterSettingsState> {
   void clearWritten() {
     if (state.fields.values.every((f) => f.written == null)) return;
     state = state.copyWith(fields: {for (final e in state.fields.entries) e.key: e.value.copyWith(clearWritten: true)});
+  }
+
+  /// The page opened again with nothing running: the outcomes of the last
+  /// write and the last failure are old news (what was learnt stays).
+  void forgetOutcomes() {
+    if (state.busy) return;
+    clearWritten();
+    state = RepeaterSettingsState(loaded: state.loaded, fields: state.fields, rebootNeeded: state.rebootNeeded);
   }
 }
 

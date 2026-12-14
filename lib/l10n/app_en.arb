@@ -1960,5 +1960,7 @@
   "rsPoweroffBody": "It cannot be switched on again over the mesh: it stays off until someone powers it on at the site. Firmware 1.17 or newer.",
   "rsPoweroffNoName": "This repeater has no name, so the power-off cannot be confirmed.",
   "rsPoweroffSent": "Power-off sent: the repeater should be shutting down.",
-  "rsActDone": "Done."
+  "rsActDone": "Done.",
+  "rsWarnUnusual": "Unusual: {rule}. The repeater may refuse it.",
+  "@rsWarnUnusual": {"placeholders": {"rule": {"type": "String"}}}
 }
