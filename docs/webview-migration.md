@@ -147,6 +147,10 @@ section opens it (owner), above the neighbours. Branch `claude/webview-settings`
   clock sync, reboot (asked first; `sent` is its normal outcome) and power off (the name typed, sent as
   `confirm_name`; the server compares it with the contact's advertised name).
 - Leaving with changes not written asks first.
+- Phone check 2026-12-14 ~14:40 (S20 FE, dev debug APK of `365db65`, server mc-marwoj dom, PL-KRA Wegrzce 2, admin):
+  read all started from the app; Marek had to read the fields that got no answer again several times (the
+  repeater answers poorly, see T13 follow-up), then all 25 had values: radio 869.6179809 MHz · 62.5 kHz · SF 8 ·
+  CR 8, TX 22, RX gain on, CAD on, duty cycle `10.0%` shown as 10.0 %, guest password masked. Nothing written.
 - Not done: the regions, which the web pane opens from its settings, stay a web tile (part 4 candidate). After a
   name change the app bars keep the old name until the contacts are read again.
 
