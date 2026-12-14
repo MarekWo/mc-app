@@ -87,6 +87,19 @@ Future<void> confirmDialog(WidgetTester tester, String ok) async {
   await tester.pumpAndSettle();
 }
 
+/// The texts of the menu's items, the menu closed again.
+Future<List<String>> menuItems(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('neighbours-menu')));
+  await tester.pumpAndSettle();
+  final texts = [
+    for (final e in find.descendant(of: find.byType(PopupMenuItem<String>), matching: find.byType(Text)).evaluate())
+      (e.widget as Text).data!,
+  ];
+  await tester.tapAt(const Offset(10, 300));
+  await tester.pumpAndSettle();
+  return texts;
+}
+
 void main() {
   setUpAll(() async => console.dir = await Directory.systemTemp.createTemp('nb'));
 
@@ -204,7 +217,8 @@ void main() {
   testWidgets('a guest: no menu, no removal', (tester) async {
     final b = NbBackend(admin: false);
     await pumpPage(tester, b, MemoryCliStore(), page());
-    expect(find.byKey(const Key('neighbours-menu')), findsNothing);
+    // The menu holds only the export.
+    expect(await menuItems(tester), [l10n.neighboursExport]);
     await openRow(tester, 'beef0123');
     expect(find.byKey(const Key('neighbour-remove')), findsNothing);
   });
@@ -212,10 +226,37 @@ void main() {
   testWidgets('a repeater the server does not list: the actions are offered', (tester) async {
     final b = NbBackend(listed: false);
     await pumpPage(tester, b, MemoryCliStore(), page());
-    expect(find.byKey(const Key('neighbours-menu')), findsOneWidget);
+    expect(await menuItems(tester), [l10n.neighboursExport, l10n.neighboursDiscover, l10n.neighboursRemoveAll]);
     await tester.pumpWidget(const SizedBox());
     await pumpPage(tester, b, MemoryCliStore(), page(isAdmin: false));
-    expect(find.byKey(const Key('neighbours-menu')), findsNothing);
+    expect(await menuItems(tester), [l10n.neighboursExport]);
+  });
+
+  testWidgets('export is in the menu once the list is there', (tester) async {
+    final b = NbBackend();
+    await pumpPage(tester, b, MemoryCliStore(), page());
+    await tester.tap(find.byKey(const Key('neighbours-menu')));
+    await tester.pumpAndSettle();
+    final item = find.ancestor(of: find.text(l10n.neighboursExport), matching: find.byType(PopupMenuItem<String>));
+    expect(tester.widget<PopupMenuItem<String>>(item).enabled, isTrue);
+  });
+
+  test('the CSV: a header, quoted where needed, heard_at counted back', () {
+    const data = RepeaterNeighbours(total: 2, fetched: 2, neighbours: [
+      RepeaterNeighbour(prefix: 'beef0123', name: 'Hill, "top"', lat: 50.01, lon: 19.95, snr: 7.25, secsAgo: 75),
+      RepeaterNeighbour(prefix: 'c0ffee00'),
+    ]);
+    final csv = neighboursCsv(data, DateTime.utc(2026, 12, 14, 10, 30, 0));
+    expect(csv, startsWith('﻿'));
+    expect(csv.substring(1).split('\r\n'), [
+      'prefix,name,snr_db,heard_secs_ago,heard_at,lat,lon',
+      'beef0123,"Hill, ""top""",7.25,75,2026-12-14T10:28:45.000Z,50.01,19.95',
+      'c0ffee00,,,,,,',
+      '',
+    ]);
+    expect(neighboursCsvName('PL-KRA Wegrzce 2🔋', DateTime(2026, 12, 14, 9, 5)),
+        'neighbours_PL-KRA_Wegrzce_2_20261214-0905.csv');
+    expect(neighboursCsvName('🔋', DateTime(2026, 1, 2, 3, 4)), 'neighbours_repeater_20260102-0304.csv');
   });
 
   testWidgets('the details lead to the contact with that prefix', (tester) async {

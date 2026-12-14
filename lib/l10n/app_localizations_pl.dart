@@ -3704,4 +3704,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String neighbourAgo(String d) {
     return '$d temu';
   }
+
+  @override
+  String get neighboursExport => 'Eksportuj do CSV';
+
+  @override
+  String neighboursExportSubject(String name) {
+    return 'Sąsiedzi repeatera $name';
+  }
 }

@@ -6385,6 +6385,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{d} ago'**
   String neighbourAgo(String d);
+
+  /// No description provided for @neighboursExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as CSV'**
+  String get neighboursExport;
+
+  /// No description provided for @neighboursExportSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours of {name}'**
+  String neighboursExportSubject(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -3691,4 +3691,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String neighbourAgo(String d) {
     return '$d ago';
   }
+
+  @override
+  String get neighboursExport => 'Export as CSV';
+
+  @override
+  String neighboursExportSubject(String name) {
+    return 'Neighbours of $name';
+  }
 }

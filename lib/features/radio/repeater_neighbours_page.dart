@@ -5,11 +5,13 @@
 // Opening the page is the request for the list; every other request is its
 // own tap, and nothing is retried by itself (replies get lost on air).
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
@@ -60,6 +62,39 @@ Widget neighboursTitle(BuildContext context, String name) {
     Text(AppLocalizations.of(context).neighboursTitle),
     Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
   ]);
+}
+
+/// The neighbours as CSV (comma, quoted where needed, a UTF-8 BOM so a
+/// spreadsheet reads the names right), [at] the time of the answer: `heard_at`
+/// is counted back from it.
+String neighboursCsv(RepeaterNeighbours data, DateTime at) {
+  String cell(Object? v) {
+    final t = v == null ? '' : '$v';
+    return RegExp(r'[",\r\n]').hasMatch(t) ? '"${t.replaceAll('"', '""')}"' : t;
+  }
+
+  final rows = [
+    ['prefix', 'name', 'snr_db', 'heard_secs_ago', 'heard_at', 'lat', 'lon'],
+    for (final n in data.neighbours)
+      [
+        n.prefix,
+        n.name,
+        n.snr,
+        n.secsAgo,
+        n.secsAgo == null ? null : at.subtract(Duration(seconds: n.secsAgo!)).toUtc().toIso8601String(),
+        n.hasPosition ? n.lat : null,
+        n.hasPosition ? n.lon : null,
+      ],
+  ];
+  return '﻿${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n';
+}
+
+/// `neighbours_<repeater>_<yyyymmdd-hhmm>.csv`, the name kept to safe characters.
+String neighboursCsvName(String repeater, DateTime at) {
+  final safe = repeater.replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+  String two(int v) => v.toString().padLeft(2, '0');
+  final stamp = '${at.year}${two(at.month)}${two(at.day)}-${two(at.hour)}${two(at.minute)}';
+  return 'neighbours_${safe.isEmpty ? 'repeater' : safe}_$stamp.csv';
 }
 
 enum _NoteKind { busy, done, failed }
@@ -293,6 +328,25 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
     }
   }
 
+  /// The list as it was read, as a CSV file handed to the share sheet
+  /// (save it, send it in another app).
+  Future<void> _export() async {
+    final data = _last, at = _lastAt;
+    if (data == null || at == null) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final name = neighboursCsvName(widget.name.isEmpty ? widget.publicKey.substring(0, 8) : widget.name, at);
+    try {
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile.fromData(utf8.encode(neighboursCsv(data, at)), mimeType: 'text/csv', name: name)],
+        fileNameOverrides: [name],
+        subject: l10n.neighboursExportSubject(_name),
+      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(actionErrorText(l10n, e))));
+    }
+  }
+
   Future<void> _openMap({RepeaterNeighbour? focus}) async {
     final data = _last;
     if (data == null) return;
@@ -449,14 +503,27 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
             icon: const Icon(Icons.refresh),
             onPressed: _busy ? null : _load,
           ),
-          if (canAct)
-            PopupMenuButton<String>(
-              key: const Key('neighbours-menu'),
-              enabled: !_busy,
-              onSelected: (v) => v == 'discover' ? _discover() : _removeAll(),
-              itemBuilder: (_) => [
+          PopupMenuButton<String>(
+            key: const Key('neighbours-menu'),
+            onSelected: (v) => switch (v) {
+              'export' => _export(),
+              'discover' => _discover(),
+              _ => _removeAll(),
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'export',
+                enabled: data != null,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.ios_share),
+                  title: Text(l10n.neighboursExport),
+                ),
+              ),
+              if (canAct) ...[
                 PopupMenuItem(
                   value: 'discover',
+                  enabled: !_busy,
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.wifi_tethering),
@@ -465,6 +532,7 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
                 ),
                 PopupMenuItem(
                   value: 'remove_all',
+                  enabled: !_busy,
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.delete_sweep_outlined, color: theme.colorScheme.error),
@@ -472,7 +540,8 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
                   ),
                 ),
               ],
-            ),
+            ],
+          ),
         ],
       ),
       body: RefreshIndicator(

@@ -1783,5 +1783,8 @@
   "repeaterOutcomeUnclear": "The repeater answered: {message}. Refresh to see whether it was done.",
   "@repeaterOutcomeUnclear": {"placeholders": {"message": {"type": "String"}}},
   "neighbourAgo": "{d} ago",
-  "@neighbourAgo": {"placeholders": {"d": {"type": "String"}}}
+  "@neighbourAgo": {"placeholders": {"d": {"type": "String"}}},
+  "neighboursExport": "Export as CSV",
+  "neighboursExportSubject": "Neighbours of {name}",
+  "@neighboursExportSubject": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -1047,5 +1047,7 @@
   "repeaterOutcomeUnsupported": "Repeater nie zna tego polecenia.",
   "repeaterOutcomeRefused": "Repeater odmówił: {message}",
   "repeaterOutcomeUnclear": "Repeater odpowiedział: {message}. Odśwież, żeby sprawdzić, czy się udało.",
-  "neighbourAgo": "{d} temu"
+  "neighbourAgo": "{d} temu",
+  "neighboursExport": "Eksportuj do CSV",
+  "neighboursExportSubject": "Sąsiedzi repeatera {name}"
 }

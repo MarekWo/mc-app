@@ -87,6 +87,10 @@ above the command line. Branch `claude/webview-neighbours`, cut from part 1 (`84
   after it, the answers come to the repeater over the next minute.
 - The map (when anyone has a position): the repeater (its contact's position) in the middle, dashed lines coloured by
   SNR, a note with how many have a position; a tap on a neighbour opens its details on the list page.
+- Export (Marek's request, 2026-12-14, beyond the web pane): the menu's "Export as CSV" hands the list as it was read
+  to Android's share sheet (save, send in another app), for everyone with the list. File
+  `neighbours_<repeater>_<yyyymmdd-hhmm>.csv`, UTF-8 with a BOM, CRLF, columns `prefix, name, snr_db,
+  heard_secs_ago, heard_at` (UTC, counted back from the answer's time), `lat, lon`.
 - Admin actions are hidden for a repeater the server lists without an admin session; for an unlisted one they show
   unless this page's own login was a guest's, and the server checks.
 - All three kinds came with `repeater.cli` (mc-webui `b098ad6`): no feature check.
