@@ -196,7 +196,6 @@ void main() {
   testWidgets('the repeater page opens the native console, not the web pane', (tester) async {
     final b = CliBackend();
     await pumpPage(tester, b, MemoryCliStore(), RepeaterPage(serverId: 's1', publicKey: rptKey, name: 'Hill'));
-    expect(find.text(l10n.repeaterInWebSection.toUpperCase()), findsOneWidget);
     final tile = find.byKey(const Key('repeater-console'));
     await tester.scrollUntilVisible(tile, 200);
     await tester.tap(tile);

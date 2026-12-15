@@ -3,9 +3,10 @@ import 'dart:convert';
 // Repeaters (baseline section 8, the 1.0 part): list, login, status,
 // telemetry, clock, logout, the settings (WebView migration part 3,
 // repeater_settings_page.dart), the neighbours (part 2,
-// repeater_neighbours_page.dart) and the command line (part 1,
-// repeater_console_page.dart). The regions still open the server's web UI
-// on that repeater.
+// repeater_neighbours_page.dart), the command line (part 1,
+// repeater_console_page.dart) and the regions (part 4,
+// repeater_regions_page.dart). The path analyzer of its routes opens the
+// server's web UI.
 // About half of the replies of a repeater can be lost on air: each request
 // is its own tap, shows its tries and keeps the last answer it got.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,7 @@ import 'radio_page.dart' show durationShort;
 import 'radio_providers.dart';
 import 'repeater_console_page.dart';
 import 'repeater_neighbours_page.dart';
+import 'repeater_regions_page.dart';
 import 'repeater_settings_page.dart';
 
 class RepeatersPage extends ConsumerStatefulWidget {
@@ -188,26 +190,37 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     await openWebUi(context, ref, server, path: '/repeaters/manage?pubkey=${widget.publicKey}');
   }
 
-  /// The web UI's panes of this repeater (stage 4.10), signed in, in the
-  /// app's look: what this page does not do natively.
-  List<Widget> _webTools(AppLocalizations l10n, Widget Function(String) header, {required bool owner}) {
+  /// The Path Analyzer of the messages through it (web UI, signed in).
+  Widget _analyzerTile(AppLocalizations l10n) {
     final name = widget.name.isEmpty ? l10n.typeRepeater : widget.name;
-    Widget tile(IconData icon, String title, String subtitle, WebLink link) => ListTile(
-          leading: Icon(icon),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          trailing: const Icon(Icons.open_in_new, size: 18),
-          onTap: () => openWebLink(context, ref, _id, link, title: '$name: $title'),
-        );
-    final key = widget.publicKey;
+    return ListTile(
+      key: const Key('repeater-analyzer'),
+      leading: const Icon(Icons.analytics_outlined),
+      title: Text(l10n.repeaterAnalyzer),
+      subtitle: Text(l10n.repeaterAnalyzerHint),
+      trailing: const Icon(Icons.open_in_new, size: 18),
+      onTap: () => openWebLink(context, ref, _id, WebLink.analyzerRepeater(widget.publicKey),
+          title: '$name: ${l10n.repeaterAnalyzer}'),
+    );
+  }
+
+  /// What the session line does not say: the whole state, the reconnect,
+  /// the saved password, the node's clock at the login.
+  String _sessionInfo(AppLocalizations l10n, RepeaterInfo? r, bool known) {
+    final login = _login;
     return [
-      header(l10n.repeaterInWebSection),
-      // The management panes need the owner; viewers get the routes.
-      if (owner)
-        tile(Icons.public, l10n.repeaterWebRegions, l10n.repeaterWebRegionsHint,
-            WebLink.repeater(key, tool: 'regions')),
-      tile(Icons.analytics_outlined, l10n.webRoutesThrough, l10n.webRoutesThroughHint, WebLink.analyzerRepeater(key)),
-    ];
+      known
+          ? repeaterSessionText(l10n, r!)
+          : (login != null && !_loggedOut
+              ? l10n.repeaterLoggedIn(login.isAdmin ? l10n.roleAdmin : l10n.roleGuest)
+              : l10n.repeaterSessionUnknown),
+      if (r != null && r.stale) l10n.repeaterStaleHint,
+      if (login != null && !_loggedOut) ...[
+        if (login.nodeTime != null) _nodeClockText(l10n, login.nodeTime!),
+        if (login.passwordSaved && !(r?.hasPassword ?? false)) l10n.repeaterPasswordSaved,
+        if (login.warning == 'not_saved') l10n.repeaterNotSaved,
+      ],
+    ].join('\n\n');
   }
 
   @override
@@ -229,6 +242,11 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
         );
     final login = _login;
+    final isAdmin = _login != null && !_loggedOut ? _login!.isAdmin : null;
+    final sessionRole = loggedIn
+        ? ((known ? r!.isAdmin : (login?.isAdmin ?? false)) ? l10n.roleAdminShort : l10n.roleGuestShort)
+        : (known ? l10n.roomNotLoggedIn : l10n.repeaterSessionUnknownShort);
+    const gap = SizedBox(height: 12);
     return Scaffold(
       appBar: AppBar(title: Text(widget.name.isEmpty ? l10n.typeRepeater : widget.name), actions: [
         IconButton(
@@ -238,45 +256,20 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
         ),
       ]),
       body: ListView(children: [
-        if (hybrid)
-          ..._webTools(l10n, header, owner: owner)
-        else
-          Card(
-            margin: const EdgeInsets.all(16),
-            child: ListTile(
-              leading: const Icon(Icons.open_in_browser),
-              title: Text(l10n.repeaterMoreInWeb),
-              subtitle: Text(l10n.repeaterMoreInWebHint),
-              onTap: _webUi,
-            ),
-          ),
         header(l10n.repeaterSession),
         ListTile(
-          title: Text(known
-              ? repeaterSessionText(l10n, r!)
-              : (_login != null && !_loggedOut ? l10n.repeaterLoggedIn(_login!.isAdmin ? l10n.roleAdmin : l10n.roleGuest) : l10n.repeaterSessionUnknown)),
+          key: const Key('repeater-session'),
+          title: Text(sessionRole),
           subtitle: r?.lastLoginAt == null
               ? null
               : Text(l10n.repeaterLastLogin(
                   DateFormat.yMd(locale).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(r!.lastLoginAt! * 1000)))),
+          trailing: InfoHint(
+            _sessionInfo(l10n, r, known),
+            key: const Key('repeater-session-info'),
+            attention: (r != null && r.stale) || login?.warning == 'not_saved',
+          ),
         ),
-        if (r != null && r.stale)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(l10n.repeaterStaleHint, style: theme.textTheme.bodySmall),
-          ),
-        if (login != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              [
-                l10n.repeaterLoggedIn(login.isAdmin ? l10n.roleAdmin : l10n.roleGuest),
-                if (login.nodeTime != null) _nodeClockText(l10n, login.nodeTime!),
-                if (login.passwordSaved) l10n.repeaterPasswordSaved,
-                if (login.warning == 'not_saved') l10n.repeaterNotSaved,
-              ].join('\n'),
-            ),
-          ),
         if (_loginError != null && !_loggingIn)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -309,7 +302,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(l10n.repeaterNotOnRadio, style: TextStyle(color: theme.colorScheme.error)),
           ),
-        header(l10n.repeaterStatus),
+        // One tool each: no headers (Marek, 2026-12-15), the buttons say it.
+        const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: OpRunner<RepeaterStatus>(
@@ -321,7 +315,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             resultBuilder: (context, s) => RepeaterStatusView(status: s),
           ),
         ),
-        header(l10n.repeaterTelemetry),
+        gap,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: OpRunner<List<LppValue>>(
@@ -333,7 +327,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             resultBuilder: (context, v) => LppView(values: v),
           ),
         ),
-        header(l10n.repeaterClock),
+        gap,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: OpRunner<RepeaterClock>(
@@ -365,7 +359,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             },
           ),
         ),
-        header(l10n.rsTitle),
+        const SizedBox(height: 12),
         ListTile(
           key: const Key('repeater-settings'),
           leading: const Icon(Icons.tune),
@@ -378,11 +372,10 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               serverId: _id,
               publicKey: widget.publicKey,
               name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
-              isAdmin: _login != null && !_loggedOut ? _login!.isAdmin : null,
+              isAdmin: isAdmin,
             ),
           )),
         ),
-        header(l10n.neighboursTitle),
         ListTile(
           key: const Key('repeater-neighbours'),
           leading: const Icon(Icons.hub_outlined),
@@ -395,11 +388,10 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               serverId: _id,
               publicKey: widget.publicKey,
               name: widget.name,
-              isAdmin: _login != null && !_loggedOut ? _login!.isAdmin : null,
+              isAdmin: isAdmin,
             ),
           )),
         ),
-        header(l10n.consoleTitle),
         ListTile(
           key: const Key('repeater-console'),
           leading: const Icon(Icons.terminal),
@@ -411,6 +403,33 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             builder: (_) => RepeaterConsolePage(serverId: _id, publicKey: widget.publicKey, name: widget.name),
           )),
         ),
+        ListTile(
+          key: const Key('repeater-regions'),
+          leading: const Icon(Icons.signpost_outlined),
+          title: Text(l10n.rgTitle),
+          subtitle: Text(owner ? l10n.rgHint : l10n.ownerOnly),
+          trailing: const Icon(Icons.chevron_right),
+          enabled: owner,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => RepeaterRegionsPage(
+              serverId: _id,
+              publicKey: widget.publicKey,
+              name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
+              isAdmin: isAdmin,
+            ),
+          )),
+        ),
+        if (hybrid)
+          _analyzerTile(l10n)
+        else
+          ListTile(
+            key: const Key('repeater-web'),
+            leading: const Icon(Icons.open_in_browser),
+            title: Text(l10n.repeaterMoreInWeb),
+            subtitle: Text(l10n.repeaterMoreInWebHint),
+            trailing: const Icon(Icons.open_in_new, size: 18),
+            onTap: _webUi,
+          ),
         header(l10n.diagnostics),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

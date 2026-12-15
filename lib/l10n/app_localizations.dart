@@ -3395,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeaterMoreInWebHint.
   ///
   /// In en, this message translates to:
-  /// **'Regions and the rest: this repeater\'s page of the server\'s web UI.'**
+  /// **'The path analyzer and the rest: this repeater\'s page in the server\'s web UI.'**
   String get repeaterMoreInWebHint;
 
   /// No description provided for @repeaterSession.
@@ -5396,35 +5396,11 @@ abstract class AppLocalizations {
   /// **'Routes through it (Path Analyzer)'**
   String get webRoutesThrough;
 
-  /// No description provided for @webRoutesThroughHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Messages of the last week that this repeater carried'**
-  String get webRoutesThroughHint;
-
   /// No description provided for @webRoutesFrom.
   ///
   /// In en, this message translates to:
   /// **'Its messages\' routes (Path Analyzer)'**
   String get webRoutesFrom;
-
-  /// No description provided for @repeaterInWebSection.
-  ///
-  /// In en, this message translates to:
-  /// **'In the web UI'**
-  String get repeaterInWebSection;
-
-  /// No description provided for @repeaterWebRegions.
-  ///
-  /// In en, this message translates to:
-  /// **'Regions'**
-  String get repeaterWebRegions;
-
-  /// No description provided for @repeaterWebRegionsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Which regions it repeats'**
-  String get repeaterWebRegionsHint;
 
   /// No description provided for @searchChatsAndMessages.
   ///
@@ -7315,6 +7291,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unusual: {rule}. The repeater may refuse it.'**
   String rsWarnUnusual(String rule);
+
+  /// No description provided for @moreInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'More information'**
+  String get moreInfo;
+
+  /// No description provided for @rgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions'**
+  String get rgTitle;
+
+  /// No description provided for @rgHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which regions it repeats'**
+  String get rgHint;
+
+  /// No description provided for @rgListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions on the repeater'**
+  String get rgListTitle;
+
+  /// No description provided for @rgInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Which flood-scoped packets this repeater passes on. A region with flood allowed is repeated, one with flood denied is dropped. The * row is for packets without a region scope. Changes work at once, but live only in the repeater\'s memory until you save them. Tap a region for its actions.'**
+  String get rgInfo;
+
+  /// No description provided for @rgWildcard.
+  ///
+  /// In en, this message translates to:
+  /// **'Packets without a region'**
+  String get rgWildcard;
+
+  /// No description provided for @rgFloodAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood allowed'**
+  String get rgFloodAllowed;
+
+  /// No description provided for @rgFloodDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood denied'**
+  String get rgFloodDenied;
+
+  /// No description provided for @rgHome.
+  ///
+  /// In en, this message translates to:
+  /// **'home'**
+  String get rgHome;
+
+  /// No description provided for @rgNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No regions yet: only the * row.'**
+  String get rgNone;
+
+  /// No description provided for @rgTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'The list may be incomplete.'**
+  String get rgTruncated;
+
+  /// No description provided for @rgTruncatedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater has more regions than fit in one reply (160 bytes): the end is missing and the last name may be cut. See the rest in the command line: region list allowed.'**
+  String get rgTruncatedInfo;
+
+  /// No description provided for @rgLastCut.
+  ///
+  /// In en, this message translates to:
+  /// **'The name may be cut (the list is incomplete): change this region in the command line.'**
+  String get rgLastCut;
+
+  /// No description provided for @rgUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: lost when the repeater restarts.'**
+  String get rgUnsaved;
+
+  /// No description provided for @rgSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get rgSave;
+
+  /// No description provided for @rgSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get rgSaving;
+
+  /// No description provided for @rgSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions saved on the repeater.'**
+  String get rgSaved;
+
+  /// No description provided for @rgWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get rgWorking;
+
+  /// No description provided for @rgDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get rgDone;
+
+  /// No description provided for @rgReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the list again to check.'**
+  String get rgReadAgain;
+
+  /// No description provided for @rgAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add region'**
+  String get rgAdd;
+
+  /// No description provided for @rgAddOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get rgAddOk;
+
+  /// No description provided for @rgName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get rgName;
+
+  /// No description provided for @rgNameInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters, digits and - \$ #, no spaces; up to 30 bytes.'**
+  String get rgNameInfo;
+
+  /// No description provided for @rgNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get rgNameEmpty;
+
+  /// No description provided for @rgNameLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long: up to 30 bytes.'**
+  String get rgNameLong;
+
+  /// No description provided for @rgNameChar.
+  ///
+  /// In en, this message translates to:
+  /// **'Only letters, digits and - \$ #.'**
+  String get rgNameChar;
+
+  /// No description provided for @rgNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater has this region already.'**
+  String get rgNameTaken;
+
+  /// No description provided for @rgParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside'**
+  String get rgParent;
+
+  /// No description provided for @rgTopLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Top level'**
+  String get rgTopLevel;
+
+  /// No description provided for @rgAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {name} added.'**
+  String rgAdded(String name);
+
+  /// No description provided for @rgAddedUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {name} added inside {parent}.'**
+  String rgAddedUnder(String name, String parent);
+
+  /// No description provided for @rgAllowFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow flood'**
+  String get rgAllowFlood;
+
+  /// No description provided for @rgDenyFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny flood'**
+  String get rgDenyFlood;
+
+  /// No description provided for @rgSetHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as home region'**
+  String get rgSetHome;
+
+  /// No description provided for @rgHomeSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is the home region now.'**
+  String rgHomeSet(String name);
+
+  /// No description provided for @rgMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another region'**
+  String get rgMove;
+
+  /// No description provided for @rgMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} into'**
+  String rgMoveTitle(String name);
+
+  /// No description provided for @rgMoveInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the region to nest it in, or the top level. The regions nested in it move along.'**
+  String get rgMoveInfo;
+
+  /// No description provided for @rgMoveOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get rgMoveOk;
+
+  /// No description provided for @rgMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} moved into {parent}.'**
+  String rgMoved(String name, String parent);
+
+  /// No description provided for @rgMovedTop.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} moved to the top level.'**
+  String rgMovedTop(String name);
+
+  /// No description provided for @rgMovedFloodLost.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was moved, but its flood could not be denied again: it allows flood now. Deny it again.'**
+  String rgMovedFloodLost(String name);
+
+  /// No description provided for @rgRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete region'**
+  String get rgRemove;
+
+  /// No description provided for @rgRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete region {name}?'**
+  String rgRemoveTitle(String name);
+
+  /// No description provided for @rgRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A region with regions nested in it cannot be deleted.'**
+  String get rgRemoveBody;
+
+  /// No description provided for @rgRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {name} deleted.'**
+  String rgRemoved(String name);
+
+  /// No description provided for @rgDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Default scope'**
+  String get rgDefaultTitle;
+
+  /// No description provided for @rgDefaultInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The region this repeater puts on the flood packets it sends itself: only repeaters that allow that region pass them on. Saved on the repeater at once, without Save.'**
+  String get rgDefaultInfo;
+
+  /// No description provided for @rgDefaultNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None (unscoped)'**
+  String get rgDefaultNone;
+
+  /// No description provided for @rgDefaultUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be read: refresh'**
+  String get rgDefaultUnknown;
+
+  /// No description provided for @rgDefaultSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Default scope: {name}.'**
+  String rgDefaultSet(String name);
+
+  /// No description provided for @rgDefaultCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'No default scope: its own floods go out unscoped.'**
+  String get rgDefaultCleared;
+
+  /// No description provided for @rgApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get rgApply;
+
+  /// No description provided for @rgLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get rgLeaveTitle;
+
+  /// No description provided for @rgLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The region changes work now, but the repeater forgets them when it restarts. You can save them later from this screen.'**
+  String get rgLeaveBody;
+
+  /// No description provided for @rgLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get rgLeave;
+
+  /// No description provided for @roleAdminShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get roleAdminShort;
+
+  /// No description provided for @roleGuestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get roleGuestShort;
+
+  /// No description provided for @repeaterAnalyzer.
+  ///
+  /// In en, this message translates to:
+  /// **'Path analyzer'**
+  String get repeaterAnalyzer;
+
+  /// No description provided for @repeaterAnalyzerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent messages this repeater passed on'**
+  String get repeaterAnalyzerHint;
+
+  /// No description provided for @repeaterSessionUnknownShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Session not known'**
+  String get repeaterSessionUnknownShort;
 }
 
 class _AppLocalizationsDelegate

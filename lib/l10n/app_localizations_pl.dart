@@ -1908,7 +1908,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterMoreInWebHint =>
-      'Regiony i reszta: strona tego repeatera w interfejsie WWW serwera.';
+      'Analizator tras i reszta: strona tego repeatera w interfejsie WWW serwera.';
 
   @override
   String get repeaterSession => 'Sesja';
@@ -3123,20 +3123,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get webRoutesThrough => 'Trasy przez niego (analizator tras)';
 
   @override
-  String get webRoutesThroughHint =>
-      'Wiadomości z ostatniego tygodnia, które przeniósł ten repeater';
-
-  @override
   String get webRoutesFrom => 'Trasy jego wiadomości (analizator tras)';
-
-  @override
-  String get repeaterInWebSection => 'W interfejsie WWW';
-
-  @override
-  String get repeaterWebRegions => 'Regiony';
-
-  @override
-  String get repeaterWebRegionsHint => 'Które regiony powtarza';
 
   @override
   String get searchChatsAndMessages => 'Szukaj czatów i wiadomości';
@@ -4303,4 +4290,220 @@ class AppLocalizationsPl extends AppLocalizations {
   String rsWarnUnusual(String rule) {
     return 'Nietypowo: $rule. Repeater może to odrzucić.';
   }
+
+  @override
+  String get moreInfo => 'Więcej informacji';
+
+  @override
+  String get rgTitle => 'Regiony';
+
+  @override
+  String get rgHint => 'Które regiony powtarza';
+
+  @override
+  String get rgListTitle => 'Regiony na repeaterze';
+
+  @override
+  String get rgInfo =>
+      'Które pakiety z zakresem regionu ten repeater przekazuje dalej. Region z dozwolonym floodem jest powtarzany, a z zablokowanym odrzucany. Wiersz * dotyczy pakietów bez zakresu regionu. Zmiany działają od razu, ale do zapisania są tylko w pamięci repeatera. Dotknij regionu, żeby zobaczyć akcje.';
+
+  @override
+  String get rgWildcard => 'Pakiety bez regionu';
+
+  @override
+  String get rgFloodAllowed => 'Flood dozwolony';
+
+  @override
+  String get rgFloodDenied => 'Flood zablokowany';
+
+  @override
+  String get rgHome => 'macierzysty';
+
+  @override
+  String get rgNone => 'Brak regionów: jest tylko wiersz *.';
+
+  @override
+  String get rgTruncated => 'Lista może być niepełna.';
+
+  @override
+  String get rgTruncatedInfo =>
+      'Repeater ma więcej regionów, niż mieści jedna odpowiedź (160 bajtów): brakuje końca, a ostatnia nazwa może być ucięta. Resztę zobaczysz w wierszu poleceń: region list allowed.';
+
+  @override
+  String get rgLastCut =>
+      'Nazwa może być ucięta (lista jest niepełna): zmień ten region w wierszu poleceń.';
+
+  @override
+  String get rgUnsaved => 'Niezapisane: przepadną po restarcie repeatera.';
+
+  @override
+  String get rgSave => 'Zapisz';
+
+  @override
+  String get rgSaving => 'Zapisywanie…';
+
+  @override
+  String get rgSaved => 'Regiony zapisane na repeaterze.';
+
+  @override
+  String get rgWorking => 'Wysyłanie…';
+
+  @override
+  String get rgDone => 'Gotowe.';
+
+  @override
+  String get rgReadAgain => 'Odczytaj listę ponownie, żeby sprawdzić.';
+
+  @override
+  String get rgAdd => 'Dodaj region';
+
+  @override
+  String get rgAddOk => 'Dodaj';
+
+  @override
+  String get rgName => 'Nazwa';
+
+  @override
+  String get rgNameInfo =>
+      'Litery, cyfry oraz - \$ #, bez spacji; do 30 bajtów.';
+
+  @override
+  String get rgNameEmpty => 'Podaj nazwę.';
+
+  @override
+  String get rgNameLong => 'Za długa: do 30 bajtów.';
+
+  @override
+  String get rgNameChar => 'Tylko litery, cyfry oraz - \$ #.';
+
+  @override
+  String get rgNameTaken => 'Repeater ma już ten region.';
+
+  @override
+  String get rgParent => 'Wewnątrz';
+
+  @override
+  String get rgTopLevel => 'Najwyższy poziom';
+
+  @override
+  String rgAdded(String name) {
+    return 'Dodano region $name.';
+  }
+
+  @override
+  String rgAddedUnder(String name, String parent) {
+    return 'Dodano region $name wewnątrz $parent.';
+  }
+
+  @override
+  String get rgAllowFlood => 'Zezwól na flood';
+
+  @override
+  String get rgDenyFlood => 'Zablokuj flood';
+
+  @override
+  String get rgSetHome => 'Ustaw jako region macierzysty';
+
+  @override
+  String rgHomeSet(String name) {
+    return '$name jest teraz regionem macierzystym.';
+  }
+
+  @override
+  String get rgMove => 'Przenieś do innego regionu';
+
+  @override
+  String rgMoveTitle(String name) {
+    return 'Przenieś $name do';
+  }
+
+  @override
+  String get rgMoveInfo =>
+      'Wybierz region, w którym ma się znaleźć, albo najwyższy poziom. Zagnieżdżone w nim regiony przenoszą się razem z nim.';
+
+  @override
+  String get rgMoveOk => 'Przenieś';
+
+  @override
+  String rgMoved(String name, String parent) {
+    return 'Przeniesiono $name do $parent.';
+  }
+
+  @override
+  String rgMovedTop(String name) {
+    return 'Przeniesiono $name na najwyższy poziom.';
+  }
+
+  @override
+  String rgMovedFloodLost(String name) {
+    return 'Przeniesiono $name, ale nie udało się z powrotem zablokować floodu: teraz go przepuszcza. Zablokuj go ponownie.';
+  }
+
+  @override
+  String get rgRemove => 'Usuń region';
+
+  @override
+  String rgRemoveTitle(String name) {
+    return 'Usunąć region $name?';
+  }
+
+  @override
+  String get rgRemoveBody =>
+      'Regionu, w którym są zagnieżdżone inne, nie da się usunąć.';
+
+  @override
+  String rgRemoved(String name) {
+    return 'Usunięto region $name.';
+  }
+
+  @override
+  String get rgDefaultTitle => 'Domyślny zakres';
+
+  @override
+  String get rgDefaultInfo =>
+      'Region, którym ten repeater oznacza wysyłane przez siebie pakiety flood: przekażą je tylko repeatery, które ten region przepuszczają. Zapisywany na repeaterze od razu, bez Zapisz.';
+
+  @override
+  String get rgDefaultNone => 'Brak (bez zakresu)';
+
+  @override
+  String get rgDefaultUnknown => 'Nie udało się odczytać: odśwież';
+
+  @override
+  String rgDefaultSet(String name) {
+    return 'Domyślny zakres: $name.';
+  }
+
+  @override
+  String get rgDefaultCleared =>
+      'Bez domyślnego zakresu: własne pakiety flood wychodzą bez zakresu.';
+
+  @override
+  String get rgApply => 'Zastosuj';
+
+  @override
+  String get rgLeaveTitle => 'Wyjść bez zapisywania?';
+
+  @override
+  String get rgLeaveBody =>
+      'Zmiany regionów już działają, ale repeater zapomni je po restarcie. Możesz je zapisać później na tym ekranie.';
+
+  @override
+  String get rgLeave => 'Wyjdź';
+
+  @override
+  String get roleAdminShort => 'Admin';
+
+  @override
+  String get roleGuestShort => 'Gość';
+
+  @override
+  String get repeaterAnalyzer => 'Analizator tras';
+
+  @override
+  String get repeaterAnalyzerHint =>
+      'Ostatnie wiadomości, które przekazał ten repeater';
+
+  @override
+  String get repeaterSessionUnknownShort => 'Sesja nieznana';
 }

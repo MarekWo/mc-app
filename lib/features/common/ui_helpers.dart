@@ -107,3 +107,41 @@ Widget toolTitle(BuildContext context, String tool, String node) =>
       Text(tool, maxLines: 1, overflow: TextOverflow.ellipsis),
       Text(node, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
     ]);
+
+/// The app's one way to an explanation (Marek, 2026-12-15: as little text on
+/// the screens as possible): an (i) next to the thing; a tap shows [message]
+/// in a bubble, a tap anywhere hides it. [attention]: the icon in the error
+/// colour, when the text says something is not right.
+class InfoHint extends StatelessWidget {
+  const InfoHint(this.message, {super.key, this.attention = false});
+  final String message;
+  final bool attention;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: message,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 30),
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.all(12),
+      preferBelow: true,
+      textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
+      decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(8)),
+      child: Semantics(
+        button: true,
+        label: AppLocalizations.of(context).moreInfo,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(
+            Icons.info_outline,
+            size: 20,
+            color: attention ? scheme.error : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -216,8 +216,6 @@ void main() {
   testWidgets('the repeater page opens the native settings, the web tile is gone', (tester) async {
     final b = SetBackend();
     await pump(tester, b, RepeaterPage(serverId: 's1', publicKey: rptKey, name: 'Hill'));
-    // In the web UI: the regions and the routes only.
-    expect(find.byIcon(Icons.open_in_new), findsNWidgets(2));
     final tile = find.byKey(const Key('repeater-settings'));
     await tester.scrollUntilVisible(tile, 200);
     await tester.pumpAndSettle();
