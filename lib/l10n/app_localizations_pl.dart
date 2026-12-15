@@ -3120,9 +3120,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get webFullHint => 'Wszystko, z menu samego interfejsu WWW';
 
   @override
-  String get webRoutesThrough => 'Trasy przez niego (analizator tras)';
-
-  @override
   String get webRoutesFrom => 'Trasy jego wiadomości (analizator tras)';
 
   @override

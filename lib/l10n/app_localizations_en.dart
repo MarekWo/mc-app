@@ -3108,9 +3108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webFullHint => 'Everything, with the web UI\'s own menu';
 
   @override
-  String get webRoutesThrough => 'Routes through it (Path Analyzer)';
-
-  @override
   String get webRoutesFrom => 'Its messages\' routes (Path Analyzer)';
 
   @override

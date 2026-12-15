@@ -5390,12 +5390,6 @@ abstract class AppLocalizations {
   /// **'Everything, with the web UI\'s own menu'**
   String get webFullHint;
 
-  /// No description provided for @webRoutesThrough.
-  ///
-  /// In en, this message translates to:
-  /// **'Routes through it (Path Analyzer)'**
-  String get webRoutesThrough;
-
   /// No description provided for @webRoutesFrom.
   ///
   /// In en, this message translates to:

@@ -882,7 +882,6 @@
   "webUpdater": "Aktualizacje",
   "webUpdaterHint": "Wersja serwera i sprawdzenie aktualizacji",
   "webFullHint": "Wszystko, z menu samego interfejsu WWW",
-  "webRoutesThrough": "Trasy przez niego (analizator tras)",
   "webRoutesFrom": "Trasy jego wiadomości (analizator tras)",
   "searchChatsAndMessages": "Szukaj czatów i wiadomości",
   "searchSectionChats": "Czaty",

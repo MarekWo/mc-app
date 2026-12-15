@@ -1589,7 +1589,6 @@
   "webUpdater": "Updates",
   "webUpdaterHint": "Server version and update check",
   "webFullHint": "Everything, with the web UI's own menu",
-  "webRoutesThrough": "Routes through it (Path Analyzer)",
   "webRoutesFrom": "Its messages' routes (Path Analyzer)",
   "searchChatsAndMessages": "Search chats and messages",
   "searchSectionChats": "Chats",

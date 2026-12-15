@@ -104,7 +104,7 @@ class ContactDetailsPage extends ConsumerWidget {
               if (hybrid && (c.type == NodeType.repeater || c.name.isNotEmpty))
                 PopupMenuItem(
                   value: 'analyzer',
-                  child: Text(c.type == NodeType.repeater ? l10n.webRoutesThrough : l10n.webRoutesFrom),
+                  child: Text(c.type == NodeType.repeater ? l10n.repeaterAnalyzer : l10n.webRoutesFrom),
                 ),
             ],
           ),
