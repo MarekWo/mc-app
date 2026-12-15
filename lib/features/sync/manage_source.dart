@@ -83,6 +83,9 @@ abstract interface class ManageSource {
   Future<RegionResult> setDefaultRegion(int? id, String? radio);
   Future<List<Repeater>> repeaters();
 
+  /// Revision 7: the open sessions, listed repeaters or not.
+  Future<List<RepeaterSessionInfo>> repeaterSessions();
+
   // stage 4.10
   Future<ServerInfo> serverInfo();
   Future<WebSessionCode> webSessionCode();
@@ -352,6 +355,10 @@ class RemoteManageSource implements ManageSource {
 
   @override
   Future<List<Repeater>> repeaters() async => (await api.getRepeatersApi().listRepeaters()).data!.repeaters;
+
+  @override
+  Future<List<RepeaterSessionInfo>> repeaterSessions() async =>
+      (await api.getRepeatersApi().listRepeaterSessions()).data!.sessions;
 
   @override
   Future<ServerInfo> serverInfo() async => (await api.getServerApi().getServer()).data!;

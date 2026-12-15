@@ -1536,11 +1536,32 @@ class RemoteBackend implements MeshBackend {
           if (r.type == v1.RepeaterTypeEnum.number3) continue; // rooms have their own tab
           out[r.publicKey.toLowerCase()] = repeaterInfoOf(r);
         }
+        // The sessions of repeaters not in the list (revision 7); without
+        // them the page knows only its own login.
+        Map<String, v1.RepeaterSession>? open;
+        try {
+          open = {
+            for (final s in await _m.repeaterSessions())
+              if (s.type == v1.RepeaterSessionInfoTypeEnum.number2) s.publicKey.toLowerCase(): s.session,
+          };
+        } catch (e) {
+          _log.i('repeater_sessions_failed', {'reason': describeError(e)});
+        }
         final db = _db;
         if (db != null) {
           for (final c in await db.watchContactRows().first) {
             if (c.type != NodeType.repeater.code || !c.onDevice || out.containsKey(c.publicKey)) continue;
-            out[c.publicKey] = RepeaterInfo(publicKey: c.publicKey, name: c.name);
+            final s = open?[c.publicKey.toLowerCase()];
+            out[c.publicKey] = RepeaterInfo(
+              publicKey: c.publicKey,
+              name: c.name,
+              sessionKnown: open != null,
+              loggedIn: s?.loggedIn ?? false,
+              isAdmin: s?.isAdmin ?? false,
+              stale: s?.stale ?? false,
+              loggedInAt: s?.loggedInAt?.toInt(),
+              permissions: s?.permissions,
+            );
           }
         }
         return out.values.toList()
@@ -1563,6 +1584,7 @@ class RemoteBackend implements MeshBackend {
         return RepeaterLogin(
           role: m['role'] as String?,
           isAdmin: m['is_admin'] == true,
+          permissions: (m['permissions'] as num?)?.toInt(),
           nodeTime: (m['node_time'] as num?)?.toInt(),
           passwordSaved: m['password_saved'] == true,
           warning: m['warning'] as String?,
@@ -1902,6 +1924,7 @@ RepeaterInfo repeaterInfoOf(v1.Repeater r) => RepeaterInfo(
       isAdmin: r.session.isAdmin,
       stale: r.session.stale,
       loggedInAt: r.session.loggedInAt?.toInt(),
+      permissions: r.session.permissions,
     );
 
 RoomInfo roomInfoOf(v1.Room r) => RoomInfo(

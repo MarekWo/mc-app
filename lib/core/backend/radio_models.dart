@@ -408,7 +408,9 @@ class RepeaterInfo {
     this.isAdmin = false,
     this.stale = false,
     this.loggedInAt,
-  });
+    this.permissions,
+    bool? sessionKnown,
+  }) : sessionKnown = sessionKnown ?? listed;
 
   final String publicKey;
   final String name;
@@ -428,6 +430,49 @@ class RepeaterInfo {
   /// us; log in again when it does not answer.
   final bool stale;
   final int? loggedInAt;
+
+  /// The ACL byte the node granted (null: old firmware or no session).
+  final int? permissions;
+
+  /// The server told this session (listed, or in /repeaters/sessions); else
+  /// the app knows only what it did itself.
+  final bool sessionKnown;
+
+  /// The role of the session; null when not logged in.
+  RepeaterRole? get role => loggedIn ? RepeaterRole.of(isAdmin: isAdmin, permissions: permissions) : null;
+}
+
+/// What a repeater granted at the login: `acl_permissions & 3` (firmware
+/// ClientACL). Only an admin gets the CLI, settings, regions and actions; a
+/// guest also gets base telemetry only. Every role gets status, telemetry,
+/// neighbours and owner info.
+enum RepeaterRole {
+  guest,
+  readOnly,
+  readWrite,
+  admin;
+
+  bool get isAdmin => this == admin;
+
+  /// [isAdmin] wins; else the ACL byte; else the server's role name; else
+  /// guest (a repeater before firmware 1.12 tells only admin or not).
+  static RepeaterRole of({required bool isAdmin, int? permissions, String? role}) {
+    if (isAdmin) return admin;
+    if (permissions != null) {
+      return switch (permissions & 3) {
+        3 => admin,
+        2 => readWrite,
+        1 => readOnly,
+        _ => guest,
+      };
+    }
+    return switch (role) {
+      'admin' => admin,
+      'read_write' => readWrite,
+      'read_only' => readOnly,
+      _ => guest,
+    };
+  }
 }
 
 /// The reply of a repeater to one CLI command (`repeater.cli`). The server
@@ -784,9 +829,15 @@ enum RepeaterAction {
 }
 
 class RepeaterLogin {
-  const RepeaterLogin({this.role, this.isAdmin = false, this.nodeTime, this.passwordSaved = false, this.warning});
+  const RepeaterLogin(
+      {this.role, this.isAdmin = false, this.permissions, this.nodeTime, this.passwordSaved = false, this.warning});
   final String? role;
   final bool isAdmin;
+
+  /// The ACL byte the node granted (null: old firmware).
+  final int? permissions;
+
+  RepeaterRole get sessionRole => RepeaterRole.of(isAdmin: isAdmin, permissions: permissions, role: role);
 
   /// The node's clock at the login (unix seconds).
   final int? nodeTime;

@@ -89,6 +89,11 @@ class FakeManage implements ManageSource {
   @override
   Future<List<v1.Repeater>> repeaters() async => listed;
 
+  /// Null: the server has no /repeaters/sessions (it fails).
+  List<v1.RepeaterSessionInfo>? sessions;
+  @override
+  Future<List<v1.RepeaterSessionInfo>> repeaterSessions() async => sessions ?? (throw notFound());
+
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
@@ -100,7 +105,16 @@ class _Sink implements ServerStateSink {
   Future<void> radioChanged(String serverId, String? radio) async {}
 }
 
-v1.Repeater repJson(String key, String name, {int type = 2, bool loggedIn = false, bool hasPassword = false}) =>
+Map<String, Object?> sessionJson({bool loggedIn = false, bool? admin, int? permissions}) => {
+      'logged_in': loggedIn,
+      'is_admin': admin ?? loggedIn,
+      'stale': false,
+      'logged_in_at': null,
+      'permissions': permissions,
+    };
+
+v1.Repeater repJson(String key, String name,
+        {int type = 2, bool loggedIn = false, bool hasPassword = false, bool? admin, int? permissions}) =>
     v1.Repeater.fromJson({
       'public_key': key,
       'name': name,
@@ -110,7 +124,7 @@ v1.Repeater repJson(String key, String name, {int type = 2, bool loggedIn = fals
       'added_at': 1,
       'last_login_at': null,
       'last_login_role': null,
-      'session': {'logged_in': loggedIn, 'is_admin': loggedIn, 'stale': false, 'logged_in_at': null, 'permissions': null},
+      'session': sessionJson(loggedIn: loggedIn, admin: admin, permissions: permissions),
     });
 
 void main() {
@@ -321,12 +335,55 @@ void main() {
       expect(list.first.loggedIn && list.first.hasPassword, isTrue);
     });
 
+    test('T17: the role from the ACL byte; sessions of repeaters not in the list', () async {
+      manage.listed = [repJson(kRep2, 'Zeta', loggedIn: true, admin: false, permissions: 0)];
+      sync.contactsByKey[kRep] = contactJson(kRep, name: 'Alpha', type: 2);
+      sync.contactsByKey[kRep2] = contactJson(kRep2, name: 'Zeta', type: 2);
+      await backend.refresh();
+      await backend.refreshContacts();
+      // An old server: the radio-only one is not known.
+      var list = await backend.repeaters();
+      expect(list.first.role, RepeaterRole.guest);
+      expect(list.last.sessionKnown, isFalse);
+      expect(list.last.role, isNull);
+      manage.sessions = [
+        v1.RepeaterSessionInfo.fromJson({
+          'public_key': kRep.toUpperCase(),
+          'name': 'Alpha',
+          'type': 2,
+          'saved': false,
+          'session': sessionJson(loggedIn: true, admin: false, permissions: 1),
+        }),
+      ];
+      list = await backend.repeaters();
+      expect((list.last.name, list.last.sessionKnown, list.last.role), ('Alpha', true, RepeaterRole.readOnly));
+      // Known, but no session: not logged in.
+      manage.sessions = [];
+      list = await backend.repeaters();
+      expect((list.last.sessionKnown, list.last.loggedIn, list.last.role), (true, false, null));
+    });
+
+    test('T17: RepeaterRole.of', () {
+      expect(RepeaterRole.of(isAdmin: true, permissions: 0), RepeaterRole.admin);
+      expect(RepeaterRole.of(isAdmin: false, permissions: 3), RepeaterRole.admin);
+      expect(RepeaterRole.of(isAdmin: false, permissions: 0x82), RepeaterRole.readWrite); // upper bits are flags
+      expect(RepeaterRole.of(isAdmin: false, permissions: 1), RepeaterRole.readOnly);
+      expect(RepeaterRole.of(isAdmin: false, permissions: 0), RepeaterRole.guest);
+      // Old firmware: no byte; the server's role name, else guest.
+      expect(RepeaterRole.of(isAdmin: false, role: 'read_only'), RepeaterRole.readOnly);
+      expect(RepeaterRole.of(isAdmin: false), RepeaterRole.guest);
+      expect(const RepeaterLogin(role: 'guest', permissions: 1).sessionRole, RepeaterRole.readOnly);
+      expect(const RepeaterInfo(publicKey: 'k', name: 'n').role, isNull);
+    });
+
     test('login: no password = the saved one, an empty one is sent as blank', () async {
       manage.script['repeater.login'] = [
         (id) => opJson(id, 'repeater.login', 'succeeded',
-            cancellable: false, result: {'role': 'admin', 'is_admin': true, 'password_saved': false, 'warning': 'not_saved'}),
+            cancellable: false,
+            result: {'role': 'admin', 'is_admin': true, 'permissions': 3, 'password_saved': false, 'warning': 'not_saved'}),
       ];
       final r = await backend.loginRepeater(kRep, null);
+      expect((r.permissions, r.sessionRole), (3, RepeaterRole.admin));
       expect(manage.started.last.$2, {'public_key': kRep, 'save': false});
       expect(r.isAdmin, isTrue);
       expect(r.warning, 'not_saved');
