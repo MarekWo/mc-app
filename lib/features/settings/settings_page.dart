@@ -7,6 +7,7 @@ import '../../app_providers.dart';
 import '../../core/app_info.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart' show InfoHint;
 import '../conversations/image_preview.dart';
 import '../notifications/notify_switch.dart';
 import '../notifications/battery_banner.dart';
@@ -67,6 +68,13 @@ class SettingsPage extends ConsumerWidget {
     if (ok == true) await ref.read(configProvider.notifier).removeServer(s.id);
   }
 
+  /// A setting's title with its explanation behind an (i) (T16, Marek
+  /// 2026-12-15: the hints took most of the screen).
+  static Widget _hinted(String title, String hint, String key) => Row(children: [
+        Flexible(child: Text(title)),
+        InfoHint(hint, key: Key('hint-$key')),
+      ]);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -76,8 +84,7 @@ class SettingsPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(children: [
         SwitchListTile(
-          title: Text(l10n.notificationsSwitch),
-          subtitle: Text(l10n.notificationsSwitchSubtitle),
+          title: _hinted(l10n.notificationsSwitch, l10n.notificationsSwitchSubtitle, 'notifications'),
           value: cfg?.notificationsEnabled ?? false,
           onChanged: cfg == null ? null : (v) => _toggle(context, ref, v),
         ),
@@ -91,16 +98,14 @@ class SettingsPage extends ConsumerWidget {
           },
         ),
         SwitchListTile(
-          title: Text(l10n.diagnosticLog),
-          subtitle: Text(l10n.diagnosticLogSubtitle('Android/data/<app>/files/logs')),
+          title: _hinted(l10n.diagnosticLog, l10n.diagnosticLogSubtitle('Android/data/<app>/files/logs'), 'diagnostic'),
           value: cfg?.diagnosticLog ?? false,
           onChanged: cfg == null
               ? null
               : (v) => ref.read(configProvider.notifier).setDiagnosticLog(v),
         ),
         SwitchListTile(
-          title: Text(l10n.imagePreviewsSwitch),
-          subtitle: Text(l10n.imagePreviewsSubtitle),
+          title: _hinted(l10n.imagePreviewsSwitch, l10n.imagePreviewsSubtitle, 'image-previews'),
           value: cfg?.imagePreviews ?? true,
           onChanged: cfg == null
               ? null

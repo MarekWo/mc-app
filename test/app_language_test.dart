@@ -114,6 +114,28 @@ void main() {
     expect(sys.sets, ['pl', 'en']);
   });
 
+  testWidgets('T16: the settings show titles; their hints sit behind (i)', (tester) async {
+    FakeSystemLanguage('').install();
+    final c = await tester.runAsync(() => container(dir));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c!, child: const _App()));
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(tester.element(find.byType(SettingsPage)));
+    for (final (key, hint) in [
+      ('notifications', l10n.notificationsSwitchSubtitle),
+      ('image-previews', l10n.imagePreviewsSubtitle),
+    ]) {
+      expect(find.text(hint), findsNothing);
+      await tester.tap(find.byKey(Key('hint-$key')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(hint), findsOneWidget);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const Key('hint-diagnostic')), findsOneWidget);
+    // A tap on the (i) is not a tap on the switch.
+    expect(c.read(configProvider).value!.notificationsEnabled, isFalse);
+  });
+
   test('no system setting (before Android 13): only the app changes', () async {
     final sys = FakeSystemLanguage(null)..install();
     final c = await container(dir);
