@@ -302,6 +302,16 @@ void main() {
       await t.pumpWidget(app(RouteMapPage(serverId: 's', message: msg),
           overrides: [backendProvider.overrideWith((ref, id) async => b)]));
       await t.pumpAndSettle();
+      // Which message: sender and text; the hint behind the (i).
+      expect(find.descendant(of: find.byKey(const Key('route-message')), matching: find.textContaining('hello')),
+          findsOneWidget);
+      expect(find.textContaining('Alice'), findsOneWidget);
+      expect(find.textContaining('From the sender'), findsNothing);
+      await t.tap(find.byKey(const Key('route-map-hint')));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('From the sender'), findsOneWidget);
+      await t.pump(const Duration(seconds: 31));
+      await t.pumpAndSettle();
       // The name is in the legend only, not next to the point.
       expect(find.text('Rep B2'), findsNothing);
       expect(find.text('— Rep B2'), findsOneWidget);

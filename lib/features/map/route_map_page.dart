@@ -340,13 +340,32 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final notDrawn = _copies.length - routed.length;
     final ownPos = ref.watch(ownRadioProvider(widget.serverId)).value?.hasPosition ?? false;
     return ListView(padding: EdgeInsets.only(bottom: 8 + MediaQuery.paddingOf(context).bottom), children: [
-      if (routed.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text(m.own ? l10n.routeMapHintOwn : l10n.routeMapHint, style: small),
-        ),
-      if (routed.isNotEmpty && !ownPos)
-        Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 0), child: Text(l10n.routeMapOwnNoPosition, style: small)),
+      // Which message this is; how to read the map is behind the (i)
+      // (Marek, 2026-12-15).
+      Padding(
+        key: const Key('route-message'),
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                  text: '${[if (m.own) l10n.you else if (m.sender?.isNotEmpty ?? false) m.sender!, chatTimeShort(context, m.ts)].join(' · ')}\n',
+                  style: small?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                TextSpan(text: m.text.replaceAll(RegExp(r'\s+'), ' ').trim()),
+              ]),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (routed.isNotEmpty)
+            InfoHint(
+              [m.own ? l10n.routeMapHintOwn : l10n.routeMapHint, if (!ownPos) l10n.routeMapOwnNoPosition].join('\n\n'),
+              key: const Key('route-map-hint'),
+            ),
+        ]),
+      ),
       if (routed.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
