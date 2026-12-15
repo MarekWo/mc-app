@@ -42,6 +42,13 @@ String? regionNameErrorText(AppLocalizations l10n, String? code) => switch (code
       _ => null,
     };
 
+/// The regions a name may be taken from for a parent or the default: in a
+/// cut tree not the last one, whose name may be cut.
+List<RepeaterRegion> regionTargets(RepeaterRegions t) => [
+      for (final (i, e) in t.entries.indexed)
+        if (!e.isRoot && !(t.truncated && i == t.entries.length - 1)) e,
+    ];
+
 enum _NoteKind { busy, done, failed }
 
 class RepeaterRegionsPage extends ConsumerStatefulWidget {
@@ -269,8 +276,8 @@ class _RepeaterRegionsPageState extends ConsumerState<RepeaterRegionsPage> {
     if (tree == null) return;
     final blocked = tree.descendantsOf(r.name);
     final targets = [
-      for (final e in tree.entries)
-        if (!e.isRoot && e.name != r.name && !blocked.contains(e.name)) e,
+      for (final e in regionTargets(tree))
+        if (e.name != r.name && !blocked.contains(e.name)) e,
     ];
     final to = await showDialog<String>(
       context: context,
@@ -302,7 +309,7 @@ class _RepeaterRegionsPageState extends ConsumerState<RepeaterRegionsPage> {
       builder: (_) => _PickDialog(
         title: l10n.rgDefaultTitle,
         info: l10n.rgDefaultInfo,
-        options: [('', l10n.rgDefaultNone, 0), for (final e in tree.entries) if (!e.isRoot) (e.name, e.name, 0)],
+        options: [('', l10n.rgDefaultNone, 0), for (final e in regionTargets(tree)) (e.name, e.name, 0)],
         // Unread: nothing chosen, so nothing is applied by mistake.
         initial: tree.defaultKnown ? (tree.defaultScope ?? '') : null,
         ok: l10n.rgApply,
@@ -627,11 +634,19 @@ class _AddRegionDialogState extends State<_AddRegionDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final err = _error(l10n);
-    final parents = [for (final e in widget.tree.entries) if (!e.isRoot) e];
+    final parents = regionTargets(widget.tree);
     return AlertDialog(
       title: Text(l10n.rgAdd),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // Past the cut a name may be there already: `region put` would
+          // then move it.
+          if (widget.tree.truncated)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(l10n.rgAddTruncated, key: const Key('region-add-cut'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
           TextField(
             key: const Key('region-name'),
             controller: _name,

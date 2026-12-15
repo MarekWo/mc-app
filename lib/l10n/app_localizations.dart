@@ -7669,6 +7669,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'advert {ago}'**
   String routeBubbleAdvert(String ago);
+
+  /// No description provided for @rgAddTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'The list is incomplete: the repeater may have this name already, and adding it again would move that region.'**
+  String get rgAddTruncated;
 }
 
 class _AppLocalizationsDelegate

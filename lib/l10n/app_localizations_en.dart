@@ -4491,4 +4491,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String routeBubbleAdvert(String ago) {
     return 'advert $ago';
   }
+
+  @override
+  String get rgAddTruncated =>
+      'The list is incomplete: the repeater may have this name already, and adding it again would move that region.';
 }

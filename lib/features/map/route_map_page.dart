@@ -173,6 +173,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
 
   void _pick(String token, String? publicKey) {
     setState(() {
+      _tap = null; // its point may move
       if (publicKey == null) {
         _picks.remove(token);
       } else {
@@ -434,6 +435,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   Widget _legend(BuildContext context, AppLocalizations l10n, RouteCopy c, TextStyle? small) => Padding(
         padding: const EdgeInsets.fromLTRB(56, 0, 16, 8),
         child: HopLegend(route: c.route!, picks: _picks, onPick: _pick, onReset: () => setState(() {
+          _tap = null;
           for (final h in c.route!.hops) {
             _picks.remove(h.token);
           }

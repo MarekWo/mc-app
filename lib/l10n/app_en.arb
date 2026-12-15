@@ -2032,5 +2032,6 @@
   "repeaterAnalyzerHint": "Recent messages this repeater passed on",
   "repeaterSessionUnknownShort": "Session not known",
   "routeBubbleAdvert": "advert {ago}",
-  "@routeBubbleAdvert": {"placeholders": {"ago": {"type": "String"}}}
+  "@routeBubbleAdvert": {"placeholders": {"ago": {"type": "String"}}},
+  "rgAddTruncated": "The list is incomplete: the repeater may have this name already, and adding it again would move that region."
 }

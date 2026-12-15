@@ -240,6 +240,17 @@ void main() {
     expect(b.edits.last, (RegionEdit.setDefault, 'de', null));
   });
 
+  testWidgets('the (i) of a tappable row shows its bubble, not the row\'s dialog', (tester) async {
+    final b = RgBackend();
+    await pumpPage(tester, b, MemoryCliStore(), page());
+    await tester.tap(find.descendant(of: find.byKey(const Key('regions-default')), matching: find.byType(InfoHint)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(l10n.rgDefaultInfo), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a cut tree: the banner, no actions on its last row', (tester) async {
     final b = RgBackend()..rtree = const RepeaterRegions(truncated: true, entries: [
           RepeaterRegion(name: '*', isRoot: true),
@@ -251,6 +262,16 @@ void main() {
     await openRow(tester, 'pl-kr');
     expect(find.text(l10n.rgLastCut), findsOneWidget);
     expect(find.byKey(const Key('region-flood')), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    // Not offered as a default nor as a parent; Add warns.
+    await tapKey(tester, 'regions-default');
+    expect(find.byKey(const Key('pick-pl')), findsOneWidget);
+    expect(find.byKey(const Key('pick-pl-kr')), findsNothing);
+    await tester.tap(find.text(l10n.cancel));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'regions-add');
+    expect(find.byKey(const Key('region-add-cut')), findsOneWidget);
   });
 
   testWidgets('leaving with unsaved changes asks; the flag outlives the page', (tester) async {
@@ -338,7 +359,7 @@ void main() {
     testWidgets('regions are native; one web tile (the analyzer), no headers for single tools', (tester) async {
       final b = RgBackend();
       await pumpPage(tester, b, MemoryCliStore(), RepeaterPage(serverId: 's1', publicKey: rptKey, name: 'Hill'));
-      expect(find.text('W INTERFEJSIE WWW'), findsNothing);
+      expect(find.text('IN THE WEB UI'), findsNothing);
       for (final gone in [l10n.repeaterStatus, l10n.repeaterTelemetry, l10n.repeaterClock, l10n.neighboursTitle]) {
         expect(find.text(gone.toUpperCase()), findsNothing);
       }

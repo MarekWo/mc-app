@@ -57,6 +57,7 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
   }
 
   void _pick(String token, String? key) => setState(() {
+        _tap = null; // its point may move
         if (key == null) {
           _picks.remove(token);
         } else {
@@ -175,7 +176,10 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
                 picks: _picks,
                 onPick: _pick,
                 snrs: t.snrs,
-                onReset: () => setState(_picks.clear),
+                onReset: () => setState(() {
+                  _tap = null;
+                  _picks.clear();
+                }),
               ),
               if (t.endSnr != null)
                 Padding(
