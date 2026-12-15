@@ -3509,7 +3509,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeaterPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone.'**
+  /// **'Admin or guest password, at most 15 characters. Empty: a guest login, when the repeater keeps the default blank guest password. Sent to the server only, never stored on this phone.'**
   String get repeaterPasswordHint;
 
   /// No description provided for @permissionRemoteCli.
@@ -7681,6 +7681,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'System'**
   String get languageSystem;
+
+  /// No description provided for @roleReadOnlyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get roleReadOnlyShort;
+
+  /// No description provided for @roleReadWriteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and write'**
+  String get roleReadWriteShort;
+
+  /// No description provided for @repeaterRoleGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'guest'**
+  String get repeaterRoleGuest;
+
+  /// No description provided for @repeaterRoleGuestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A guest login gets the status, the neighbours and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.'**
+  String get repeaterRoleGuestHelp;
+
+  /// No description provided for @repeaterRoleReadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This login gets the status, the telemetry and the neighbours. The console, the settings and the regions need an admin login.'**
+  String get repeaterRoleReadHelp;
+
+  /// No description provided for @repeaterNotLoggedInHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in for the status, the telemetry and the neighbours. An empty password logs in as a guest when the repeater keeps the default (blank) guest password.'**
+  String get repeaterNotLoggedInHelp;
+
+  /// No description provided for @repeaterAdminToolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater answers this for an admin login only; any other login gets no reply. Log in with the admin password.'**
+  String get repeaterAdminToolHint;
+
+  /// No description provided for @repeaterNoReplyRelogin.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply again. The repeater may have forgotten the login: a reboot ends it, and a guest login is the first to go when the repeater has many. Log in again.'**
+  String get repeaterNoReplyRelogin;
+
+  /// No description provided for @neighboursNoReplyRelogin.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply again. The repeater may have forgotten the login (a reboot, or many logins): log in again on the repeater\'s page.'**
+  String get neighboursNoReplyRelogin;
 }
 
 class _AppLocalizationsDelegate

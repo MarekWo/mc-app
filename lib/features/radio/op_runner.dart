@@ -22,7 +22,12 @@ class OpRunner<T> extends StatefulWidget {
     this.icon = Icons.send,
     this.autoStart = false,
     this.cached,
+    this.failureExtra,
   });
+
+  /// Shown under a failure, given the error and the tries since the last
+  /// answer (e.g. a "log in again" prompt after timeouts).
+  final Widget? Function(BuildContext context, Object error, int failures)? failureExtra;
 
   /// The last answer kept from an earlier visit, shown with its time until a
   /// new one comes (nothing is sent for it).
@@ -175,6 +180,8 @@ class _OpRunnerState<T> extends State<OpRunner<T>> {
           style: TextStyle(color: theme.colorScheme.error),
         ),
       ));
+      final extra = widget.failureExtra?.call(context, err, _failures);
+      if (extra != null) children.add(Padding(padding: const EdgeInsets.only(top: 4), child: extra));
     }
     final last = _last;
     if (last != null) {
@@ -201,6 +208,10 @@ String answerTime(BuildContext context, DateTime at, {DateTime? now}) {
   if (at.year == n.year && at.month == n.month && at.day == n.day) return DateFormat.Hms().format(at);
   return DateFormat.yMd(Localizations.localeOf(context).toLanguageTag()).add_Hm().format(at);
 }
+
+/// The mesh request got no answer in time (not a refusal).
+bool isNoReply(Object e) =>
+    e is ActionFailed && (e.code == 'RadioTimeout' || e.code == 'radio_timeout' || e.code == 'operation_timeout');
 
 /// The text of a failed mesh request.
 String opErrorText(AppLocalizations l10n, Object e) {

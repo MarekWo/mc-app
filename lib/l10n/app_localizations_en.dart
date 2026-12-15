@@ -1972,7 +1972,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterPasswordHint =>
-      'Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone.';
+      'Admin or guest password, at most 15 characters. Empty: a guest login, when the repeater keeps the default blank guest password. Sent to the server only, never stored on this phone.';
 
   @override
   String get permissionRemoteCli => 'Remote commands (CLI)';
@@ -4498,4 +4498,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageSystem => 'System';
+
+  @override
+  String get roleReadOnlyShort => 'Read only';
+
+  @override
+  String get roleReadWriteShort => 'Read and write';
+
+  @override
+  String get repeaterRoleGuest => 'guest';
+
+  @override
+  String get repeaterRoleGuestHelp =>
+      'A guest login gets the status, the neighbours and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.';
+
+  @override
+  String get repeaterRoleReadHelp =>
+      'This login gets the status, the telemetry and the neighbours. The console, the settings and the regions need an admin login.';
+
+  @override
+  String get repeaterNotLoggedInHelp =>
+      'Log in for the status, the telemetry and the neighbours. An empty password logs in as a guest when the repeater keeps the default (blank) guest password.';
+
+  @override
+  String get repeaterAdminToolHint =>
+      'The repeater answers this for an admin login only; any other login gets no reply. Log in with the admin password.';
+
+  @override
+  String get repeaterNoReplyRelogin =>
+      'No reply again. The repeater may have forgotten the login: a reboot ends it, and a guest login is the first to go when the repeater has many. Log in again.';
+
+  @override
+  String get neighboursNoReplyRelogin =>
+      'No reply again. The repeater may have forgotten the login (a reboot, or many logins): log in again on the repeater\'s page.';
 }

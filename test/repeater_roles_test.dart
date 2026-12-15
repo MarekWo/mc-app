@@ -1,0 +1,242 @@
+// T17 (testing week, 2026-12-15): the repeater page shows its tools by the
+// login role, as the firmware answers them (simple_repeater 1.19): every
+// login gets status, telemetry and neighbours; only an admin gets the
+// console, settings and regions. A session the node forgot says so.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mc_app/core/backend/mesh_backend.dart';
+import 'package:mc_app/features/common/ui_helpers.dart';
+import 'package:mc_app/features/radio/repeater_neighbours_page.dart';
+import 'package:mc_app/features/radio/repeaters_page.dart';
+
+import 'repeater_console_test.dart' show CliBackend, MemoryCliStore, l10n, pumpPage, rptKey;
+import 'repeater_console_test.dart' as console show dir;
+import 'repeater_neighbours_test.dart' show menuItems;
+
+const timeout = ActionFailed('RadioTimeout');
+
+class RoleBackend extends CliBackend {
+  RoleBackend(this.info);
+
+  /// Null: the repeater is not in the server's list and its session is not known.
+  final RepeaterInfo? info;
+  Object? statusFails;
+  Object? clockFails;
+  Object? neighboursFails;
+  int statusAsked = 0;
+
+  @override
+  Future<List<RepeaterInfo>> repeaters() async => [?info];
+
+  MeshOp<T> _op<T>(Future<T> f) => MeshOp(id: 'op', result: f, cancellable: false, cancel: () async {});
+
+  @override
+  Future<MeshOp<RepeaterStatus>> repeaterStatus(String publicKey) async {
+    statusAsked++;
+    final f = statusFails;
+    return _op(f != null ? Future.error(f) : Future.value(const RepeaterStatus({'battery_mv': 4100})));
+  }
+
+  @override
+  Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) async {
+    final f = clockFails;
+    return _op(f != null ? Future.error(f) : Future.value(const RepeaterClock(repeaterTime: 1, serverTime: 1, offset: 0)));
+  }
+
+  @override
+  Future<MeshOp<RepeaterNeighbours>> repeaterNeighbours(String publicKey) async {
+    final f = neighboursFails;
+    return _op(f != null
+        ? Future.error(f)
+        : Future.value(const RepeaterNeighbours(total: 0, fetched: 0, neighbours: [])));
+  }
+}
+
+RepeaterInfo listed({bool loggedIn = true, bool admin = false, int? permissions}) => RepeaterInfo(
+    publicKey: rptKey, name: 'Hill', listed: true, loggedIn: loggedIn, isAdmin: admin, permissions: permissions);
+
+/// A tall screen: every tile of the page is built.
+void tall(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 4000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<RoleBackend> open(WidgetTester tester, RepeaterInfo? info) async {
+  tall(tester);
+  final b = RoleBackend(info);
+  await pumpPage(tester, b, MemoryCliStore(), RepeaterPage(serverId: 's1', publicKey: rptKey, name: 'Hill'));
+  return b;
+}
+
+ListTile tile(WidgetTester tester, String key) => tester.widget<ListTile>(find.byKey(Key(key)));
+
+Finder inTile(String key, Finder f) => find.descendant(of: find.byKey(Key(key)), matching: f);
+
+String sessionHint(WidgetTester tester) => tester.widget<InfoHint>(find.byKey(const Key('repeater-session-info'))).message;
+
+/// The tool's button (status, telemetry, clock) by its label.
+bool buttonOn(WidgetTester tester, String label) => tester
+    .widget<FilledButton>(find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is FilledButton)))
+    .onPressed != null;
+
+const adminTools = ['repeater-settings', 'repeater-console', 'repeater-regions'];
+
+Future<void> tapStatus(WidgetTester tester) async {
+  final b = find.ancestor(
+      of: find.text(l10n.repeaterRequestStatus).evaluate().isNotEmpty
+          ? find.text(l10n.repeaterRequestStatus)
+          : find.text(l10n.opTryAgain).first,
+      matching: find.byWidgetPredicate((w) => w is FilledButton));
+  await tester.tap(b.first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() async => console.dir = await Directory.systemTemp.createTemp('roles'));
+
+  testWidgets('admin: every tool, no role help in the bubble', (tester) async {
+    await open(tester, listed(admin: true, permissions: 3));
+    expect(inTile('repeater-session', find.text(l10n.roleAdminShort)), findsOneWidget);
+    for (final k in [...adminTools, 'repeater-neighbours']) {
+      expect(tile(tester, k).enabled, isTrue, reason: k);
+    }
+    expect(find.text(l10n.errAdminRequired), findsNothing);
+    expect(sessionHint(tester), isNot(contains(l10n.repeaterRoleGuestHelp)));
+    expect(buttonOn(tester, l10n.repeaterRequestStatus), isTrue);
+  });
+
+  testWidgets('guest: status, telemetry, clock and neighbours; the admin tools say why not', (tester) async {
+    await open(tester, listed(permissions: 0));
+    expect(inTile('repeater-session', find.text(l10n.roleGuestShort)), findsOneWidget);
+    expect(sessionHint(tester), contains(l10n.repeaterLoggedIn(l10n.repeaterRoleGuest)));
+    expect(sessionHint(tester), contains(l10n.repeaterRoleGuestHelp));
+    for (final label in [l10n.repeaterRequestStatus, l10n.telemetryRequest, l10n.clockRead]) {
+      expect(buttonOn(tester, label), isTrue, reason: label);
+    }
+    expect(tile(tester, 'repeater-neighbours').enabled, isTrue);
+    for (final k in adminTools) {
+      expect(tile(tester, k).enabled, isFalse, reason: k);
+      expect(inTile(k, find.text(l10n.errAdminRequired)), findsOneWidget, reason: k);
+      expect(find.byKey(Key('$k-info')), findsOneWidget, reason: k);
+    }
+    // The (i) of a disabled tool opens; the tool does not.
+    final info = find.byKey(const Key('repeater-console-info'));
+    await tester.scrollUntilVisible(info, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(info);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(l10n.repeaterAdminToolHint), findsOneWidget);
+    expect(find.byType(RepeaterNeighboursPage), findsNothing);
+    await tester.tapAt(const Offset(200, 100));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('guest: the neighbours open without remove', (tester) async {
+    await open(tester, listed(permissions: 0));
+    final t = find.byKey(const Key('repeater-neighbours'));
+    await tester.scrollUntilVisible(t, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(t);
+    await tester.pumpAndSettle();
+    expect(find.byType(RepeaterNeighboursPage), findsOneWidget);
+    // Export only: no remove all, no discover.
+    expect(await menuItems(tester), [l10n.neighboursExport]);
+  });
+
+  testWidgets('read only: its own label and help, still no admin tools', (tester) async {
+    await open(tester, listed(permissions: 1));
+    expect(inTile('repeater-session', find.text(l10n.roleReadOnlyShort)), findsOneWidget);
+    expect(sessionHint(tester), contains(l10n.repeaterRoleReadHelp));
+    for (final k in adminTools) {
+      expect(tile(tester, k).enabled, isFalse, reason: k);
+    }
+    expect(tile(tester, 'repeater-neighbours').enabled, isTrue);
+  });
+
+  testWidgets('an old firmware (no ACL byte) and no admin: a guest', (tester) async {
+    await open(tester, listed());
+    expect(inTile('repeater-session', find.text(l10n.roleGuestShort)), findsOneWidget);
+    expect(tile(tester, 'repeater-console').enabled, isFalse);
+  });
+
+  testWidgets('not logged in: the login, and why each tool waits', (tester) async {
+    await open(tester, listed(loggedIn: false));
+    expect(inTile('repeater-session', find.text(l10n.roomNotLoggedIn)), findsOneWidget);
+    expect(sessionHint(tester), contains(l10n.repeaterNotLoggedInHelp));
+    expect(find.widgetWithText(FilledButton, l10n.login), findsOneWidget);
+    expect(buttonOn(tester, l10n.repeaterRequestStatus), isFalse);
+    expect(find.text(l10n.repeaterLoginFirst), findsWidgets);
+    expect(tile(tester, 'repeater-neighbours').enabled, isFalse);
+    expect(inTile('repeater-neighbours', find.text(l10n.repeaterLoginFirst)), findsOneWidget);
+    for (final k in adminTools) {
+      expect(tile(tester, k).enabled, isFalse, reason: k);
+    }
+  });
+
+  testWidgets('a session not known (not in the list, old server): everything stays open', (tester) async {
+    await open(tester, null);
+    expect(inTile('repeater-session', find.text(l10n.repeaterSessionUnknownShort)), findsOneWidget);
+    for (final k in [...adminTools, 'repeater-neighbours']) {
+      expect(tile(tester, k).enabled, isTrue, reason: k);
+    }
+    expect(buttonOn(tester, l10n.repeaterRequestStatus), isTrue);
+  });
+
+  testWidgets('unlisted, session known from /repeaters/sessions: gated by it', (tester) async {
+    await open(tester,
+        RepeaterInfo(publicKey: rptKey, name: 'Hill', loggedIn: true, permissions: 0, sessionKnown: true));
+    expect(inTile('repeater-session', find.text(l10n.roleGuestShort)), findsOneWidget);
+    expect(tile(tester, 'repeater-console').enabled, isFalse);
+  });
+
+  testWidgets('no reply twice on a logged-in session: log in again', (tester) async {
+    final b = await open(tester, listed(permissions: 0));
+    b.statusFails = timeout;
+    await tapStatus(tester);
+    expect(find.text(l10n.opNoReply), findsOneWidget);
+    expect(find.byKey(const Key('repeater-relogin')), findsNothing); // one lost reply is common
+    await tapStatus(tester);
+    expect(b.statusAsked, 2);
+    expect(find.byKey(const Key('repeater-relogin-hint')), findsOneWidget);
+    expect(find.text(l10n.repeaterNoReplyRelogin), findsOneWidget);
+    await tester.tap(find.byKey(const Key('repeater-relogin')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget); // the login dialog
+    expect(find.text(l10n.repeaterPasswordHint), findsOneWidget);
+  });
+
+  testWidgets('a refusal is not a lost session', (tester) async {
+    final b = await open(tester, listed(permissions: 0));
+    b.statusFails = const ActionFailed('admin_required');
+    await tapStatus(tester);
+    await tapStatus(tester);
+    expect(find.byKey(const Key('repeater-relogin')), findsNothing);
+  });
+
+  testWidgets('the clock is anonymous on air: its timeouts do not ask for a login', (tester) async {
+    final b = await open(tester, listed(permissions: 0));
+    b.clockFails = timeout;
+    for (var i = 0; i < 2; i++) {
+      final btn = find.ancestor(
+          of: find.text(i == 0 ? l10n.clockRead : l10n.opTryAgain),
+          matching: find.byWidgetPredicate((w) => w is FilledButton));
+      await tester.tap(btn.first);
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining(l10n.opNoReply), findsOneWidget);
+    expect(find.byKey(const Key('repeater-relogin')), findsNothing);
+  });
+
+  testWidgets('the neighbours page: no reply twice says the login may be gone', (tester) async {
+    final b = RoleBackend(listed(permissions: 0))..neighboursFails = timeout;
+    await pumpPage(tester, b, MemoryCliStore(),
+        RepeaterNeighboursPage(serverId: 's1', publicKey: rptKey, name: 'Hill', isAdmin: false));
+    expect(find.byKey(const Key('neighbours-relogin-hint')), findsNothing);
+    await tester.tap(find.text(l10n.opTryAgain));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('neighbours-relogin-hint')), findsOneWidget);
+  });
+}

@@ -95,10 +95,27 @@ class _RepeatersPageState extends ConsumerState<RepeatersPage> {
       );
 }
 
+/// The role in a sentence ("Logged in as ...").
+String repeaterRoleText(AppLocalizations l10n, RepeaterRole role) => switch (role) {
+      RepeaterRole.admin => l10n.roleAdmin,
+      RepeaterRole.readWrite => l10n.roleReadWrite,
+      RepeaterRole.readOnly => l10n.roleReadOnly,
+      RepeaterRole.guest => l10n.repeaterRoleGuest,
+    };
+
+/// The role as a label (the session row).
+String repeaterRoleShort(AppLocalizations l10n, RepeaterRole role) => switch (role) {
+      RepeaterRole.admin => l10n.roleAdminShort,
+      RepeaterRole.readWrite => l10n.roleReadWriteShort,
+      RepeaterRole.readOnly => l10n.roleReadOnlyShort,
+      RepeaterRole.guest => l10n.roleGuestShort,
+    };
+
 String repeaterSessionText(AppLocalizations l10n, RepeaterInfo r) {
   final parts = <String>[];
-  if (r.loggedIn) {
-    parts.add(l10n.repeaterLoggedIn(r.isAdmin ? l10n.roleAdmin : l10n.roleGuest));
+  final role = r.role;
+  if (role != null) {
+    parts.add(l10n.repeaterLoggedIn(repeaterRoleText(l10n, role)));
     if (r.stale) parts.add(l10n.roomStale);
   } else {
     parts.add(l10n.roomNotLoggedIn);
@@ -206,21 +223,26 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
 
   /// What the session line does not say: the whole state, the reconnect,
   /// the saved password, the node's clock at the login.
-  String _sessionInfo(AppLocalizations l10n, RepeaterInfo? r, bool known) {
+  String _sessionInfo(AppLocalizations l10n, RepeaterInfo? r, bool known, RepeaterRole? role) {
     final login = _login;
     return [
       known
           ? repeaterSessionText(l10n, r!)
-          : (login != null && !_loggedOut
-              ? l10n.repeaterLoggedIn(login.isAdmin ? l10n.roleAdmin : l10n.roleGuest)
-              : l10n.repeaterSessionUnknown),
+          : (role != null ? l10n.repeaterLoggedIn(repeaterRoleText(l10n, role)) : l10n.repeaterSessionUnknown),
+      // What this login can do (firmware: only an admin gets the CLI).
+      switch (role) {
+        null => known ? l10n.repeaterNotLoggedInHelp : null,
+        RepeaterRole.admin => null,
+        RepeaterRole.guest => l10n.repeaterRoleGuestHelp,
+        _ => l10n.repeaterRoleReadHelp,
+      },
       if (r != null && r.stale) l10n.repeaterStaleHint,
       if (login != null && !_loggedOut) ...[
         if (login.nodeTime != null) _nodeClockText(l10n, login.nodeTime!),
         if (login.passwordSaved && !(r?.hasPassword ?? false)) l10n.repeaterPasswordSaved,
         if (login.warning == 'not_saved') l10n.repeaterNotSaved,
       ],
-    ].join('\n\n');
+    ].nonNulls.join('\n\n');
   }
 
   @override
@@ -233,8 +255,14 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final contact = ref.watch(contactProvider((_id, widget.publicKey))).value;
     // The server lists sessions of saved repeaters only; for the others
     // this page knows what it did itself.
-    final known = r?.listed ?? false;
+    final known = r?.sessionKnown ?? false;
     final loggedIn = known ? r!.loggedIn : (_login != null && !_loggedOut);
+    // null: not logged in, or not known.
+    final RepeaterRole? role = known ? r!.role : (loggedIn ? _login!.sessionRole : null);
+    // Nothing known of the session: every tool stays open (the node answers
+    // when a session is there).
+    final unknown = !known && !loggedIn;
+    final adminOk = unknown || (role?.isAdmin ?? false);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final hybrid = ref.watch(webUiSupportProvider(_id)).value?.hybrid ?? false;
     Widget header(String t) => Padding(
@@ -242,10 +270,40 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
         );
     final login = _login;
-    final isAdmin = _login != null && !_loggedOut ? _login!.isAdmin : null;
-    final sessionRole = loggedIn
-        ? ((known ? r!.isAdmin : (login?.isAdmin ?? false)) ? l10n.roleAdminShort : l10n.roleGuestShort)
+    final bool? isAdmin = unknown ? null : adminOk;
+    final sessionRole = role != null
+        ? repeaterRoleShort(l10n, role)
         : (known ? l10n.roomNotLoggedIn : l10n.repeaterSessionUnknownShort);
+    final loginHint = owner ? l10n.repeaterLoginFirst : l10n.ownerOnly;
+    // A logged-in request that keeps getting no reply: the node may have
+    // dropped the session (reboot, or a guest evicted for a new login).
+    Widget? relogin(BuildContext context, Object e, int failures) => loggedIn && isNoReply(e) && failures > 1
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l10n.repeaterNoReplyRelogin, key: const Key('repeater-relogin-hint')),
+            TextButton.icon(
+              key: const Key('repeater-relogin'),
+              icon: const Icon(Icons.login),
+              label: Text(l10n.repeaterLoginAgain),
+              onPressed: owner && !_loggingIn ? () => _doLogin(r) : null,
+            ),
+          ])
+        : null;
+    // An admin-only tool: open, or why not, the rest behind the (i).
+    Widget adminTile(
+        {required Key key, required IconData icon, required String title, required String hint, required WidgetBuilder page}) {
+      final can = owner && adminOk;
+      return ListTile(
+        key: key,
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(!owner ? l10n.ownerOnly : (can ? hint : l10n.errAdminRequired)),
+        trailing: can || !owner
+            ? const Icon(Icons.chevron_right)
+            : InfoHint(l10n.repeaterAdminToolHint, key: Key('${(key as ValueKey<String>).value}-info')),
+        enabled: can,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: page)),
+      );
+    }
     const gap = SizedBox(height: 12);
     return Scaffold(
       appBar: AppBar(title: Text(widget.name.isEmpty ? l10n.typeRepeater : widget.name), actions: [
@@ -265,7 +323,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               : Text(l10n.repeaterLastLogin(
                   DateFormat.yMd(locale).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(r!.lastLoginAt! * 1000)))),
           trailing: InfoHint(
-            _sessionInfo(l10n, r, known),
+            _sessionInfo(l10n, r, known, role),
             key: const Key('repeater-session-info'),
             attention: (r != null && r.stale) || login?.warning == 'not_saved',
           ),
@@ -310,7 +368,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             actionLabel: l10n.repeaterRequestStatus,
             icon: Icons.monitor_heart_outlined,
             enabled: owner && (loggedIn || !known),
-            disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
+            disabledHint: loginHint,
+            failureExtra: relogin,
             start: () async => (await _backend()).repeaterStatus(widget.publicKey),
             resultBuilder: (context, s) => RepeaterStatusView(status: s),
           ),
@@ -322,7 +381,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             actionLabel: l10n.telemetryRequest,
             icon: Icons.sensors,
             enabled: owner && (loggedIn || !known),
-            disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
+            disabledHint: loginHint,
+            failureExtra: relogin,
             start: () async => (await _backend()).repeaterTelemetry(widget.publicKey),
             resultBuilder: (context, v) => LppView(values: v),
           ),
@@ -334,7 +394,9 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             actionLabel: l10n.clockRead,
             icon: Icons.schedule,
             enabled: owner && (loggedIn || !known),
-            disabledHint: owner ? l10n.repeaterLoginFirst : l10n.ownerOnly,
+            disabledHint: loginHint,
+            // Anonymous on air (direct route only, rate-limited): its
+            // timeout says nothing of the session.
             start: () async => (await _backend()).repeaterClock(widget.publicKey),
             resultBuilder: (context, c) {
               String t(int? ts) => ts == null
@@ -360,29 +422,26 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           ),
         ),
         const SizedBox(height: 12),
-        ListTile(
+        adminTile(
           key: const Key('repeater-settings'),
-          leading: const Icon(Icons.tune),
-          title: Text(l10n.rsTitle),
-          subtitle: Text(owner ? l10n.rsHint : l10n.ownerOnly),
-          trailing: const Icon(Icons.chevron_right),
-          enabled: owner,
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => RepeaterSettingsPage(
-              serverId: _id,
-              publicKey: widget.publicKey,
-              name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
-              isAdmin: isAdmin,
-            ),
-          )),
+          icon: Icons.tune,
+          title: l10n.rsTitle,
+          hint: l10n.rsHint,
+          page: (_) => RepeaterSettingsPage(
+            serverId: _id,
+            publicKey: widget.publicKey,
+            name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
+            isAdmin: isAdmin,
+          ),
         ),
+        // Every login gets the list; removing one needs an admin.
         ListTile(
           key: const Key('repeater-neighbours'),
           leading: const Icon(Icons.hub_outlined),
           title: Text(l10n.neighboursTitle),
-          subtitle: Text(owner ? l10n.neighboursHint : l10n.ownerOnly),
+          subtitle: Text(!owner ? l10n.ownerOnly : (loggedIn || unknown ? l10n.neighboursHint : l10n.repeaterLoginFirst)),
           trailing: const Icon(Icons.chevron_right),
-          enabled: owner,
+          enabled: owner && (loggedIn || unknown),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => RepeaterNeighboursPage(
               serverId: _id,
@@ -392,32 +451,24 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             ),
           )),
         ),
-        ListTile(
+        adminTile(
           key: const Key('repeater-console'),
-          leading: const Icon(Icons.terminal),
-          title: Text(l10n.consoleTitle),
-          subtitle: Text(owner ? l10n.consoleHint : l10n.ownerOnly),
-          trailing: const Icon(Icons.chevron_right),
-          enabled: owner,
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => RepeaterConsolePage(serverId: _id, publicKey: widget.publicKey, name: widget.name),
-          )),
+          icon: Icons.terminal,
+          title: l10n.consoleTitle,
+          hint: l10n.consoleHint,
+          page: (_) => RepeaterConsolePage(serverId: _id, publicKey: widget.publicKey, name: widget.name),
         ),
-        ListTile(
+        adminTile(
           key: const Key('repeater-regions'),
-          leading: const Icon(Icons.signpost_outlined),
-          title: Text(l10n.rgTitle),
-          subtitle: Text(owner ? l10n.rgHint : l10n.ownerOnly),
-          trailing: const Icon(Icons.chevron_right),
-          enabled: owner,
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => RepeaterRegionsPage(
-              serverId: _id,
-              publicKey: widget.publicKey,
-              name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
-              isAdmin: isAdmin,
-            ),
-          )),
+          icon: Icons.signpost_outlined,
+          title: l10n.rgTitle,
+          hint: l10n.rgHint,
+          page: (_) => RepeaterRegionsPage(
+            serverId: _id,
+            publicKey: widget.publicKey,
+            name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
+            isAdmin: isAdmin,
+          ),
         ),
         if (hybrid)
           _analyzerTile(l10n)

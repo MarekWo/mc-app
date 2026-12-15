@@ -205,7 +205,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
 
   bool? _admin(List<RepeaterInfo>? list) {
     for (final r in list ?? const <RepeaterInfo>[]) {
-      if (r.publicKey == widget.publicKey && r.listed) return r.loggedIn && r.isAdmin;
+      if (r.publicKey == widget.publicKey && r.sessionKnown) return r.role?.isAdmin ?? false;
     }
     return widget.isAdmin;
   }

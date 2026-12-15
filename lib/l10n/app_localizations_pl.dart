@@ -1977,7 +1977,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterPasswordHint =>
-      'Hasło administratora lub gościa, najwyżej 15 znaków. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.';
+      'Hasło administratora lub gościa, najwyżej 15 znaków. Puste: logowanie gościa, gdy repeater ma domyślne puste hasło gościa. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.';
 
   @override
   String get permissionRemoteCli => 'Zdalne polecenia (CLI)';
@@ -4518,4 +4518,37 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get languageSystem => 'Systemowy';
+
+  @override
+  String get roleReadOnlyShort => 'Tylko odczyt';
+
+  @override
+  String get roleReadWriteShort => 'Odczyt i zapis';
+
+  @override
+  String get repeaterRoleGuest => 'gość';
+
+  @override
+  String get repeaterRoleGuestHelp =>
+      'Logowanie gościa daje status, sąsiadów i podstawową telemetrię (bateria, a na niektórych płytkach temperatura). Konsola, ustawienia i regiony wymagają logowania jako administrator.';
+
+  @override
+  String get repeaterRoleReadHelp =>
+      'To logowanie daje status, telemetrię i sąsiadów. Konsola, ustawienia i regiony wymagają logowania jako administrator.';
+
+  @override
+  String get repeaterNotLoggedInHelp =>
+      'Zaloguj się, żeby odczytać status, telemetrię i sąsiadów. Puste hasło loguje jako gość, gdy repeater ma domyślne (puste) hasło gościa.';
+
+  @override
+  String get repeaterAdminToolHint =>
+      'Repeater odpowiada na to tylko administratorowi; przy innym logowaniu milczy. Zaloguj się hasłem administratora.';
+
+  @override
+  String get repeaterNoReplyRelogin =>
+      'Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie: kończy je restart, a logowanie gościa znika jako pierwsze, gdy repeater ma ich wiele. Zaloguj się ponownie.';
+
+  @override
+  String get neighboursNoReplyRelogin =>
+      'Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie (restart albo wiele logowań): zaloguj się ponownie na stronie repeatera.';
 }

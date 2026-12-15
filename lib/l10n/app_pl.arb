@@ -568,7 +568,7 @@
   "repeaterClockBehind": "Jego zegar spóźnia się o {d}: zsynchronizuj go w interfejsie WWW.",
   "repeaterClockAhead": "Jego zegar śpieszy się o {d}.",
   "repeaterPassword": "Hasło",
-  "repeaterPasswordHint": "Hasło administratora lub gościa, najwyżej 15 znaków. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.",
+  "repeaterPasswordHint": "Hasło administratora lub gościa, najwyżej 15 znaków. Puste: logowanie gościa, gdy repeater ma domyślne puste hasło gościa. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.",
   "permissionRemoteCli": "Zdalne polecenia (CLI)",
   "permissionRemoteCliHint": "Może uruchamiać polecenia wiersza poleceń w tym radiu (firmware 1.18+).",
   "permissionRemoteCliConfirm": "Kontakt {name} uzyska możliwość uruchamiania poleceń w radiu serwera przez sieć, także takich, które zmieniają jego ustawienia. Zezwolić?",
@@ -1263,5 +1263,14 @@
   "routeBubbleAdvert": "advert {ago}",
   "rgAddTruncated": "Lista jest niepełna: repeater może już mieć tę nazwę, a ponowne dodanie przeniosłoby ten region.",
   "languageTitle": "Język",
-  "languageSystem": "Systemowy"
+  "languageSystem": "Systemowy",
+  "roleReadOnlyShort": "Tylko odczyt",
+  "roleReadWriteShort": "Odczyt i zapis",
+  "repeaterRoleGuest": "gość",
+  "repeaterRoleGuestHelp": "Logowanie gościa daje status, sąsiadów i podstawową telemetrię (bateria, a na niektórych płytkach temperatura). Konsola, ustawienia i regiony wymagają logowania jako administrator.",
+  "repeaterRoleReadHelp": "To logowanie daje status, telemetrię i sąsiadów. Konsola, ustawienia i regiony wymagają logowania jako administrator.",
+  "repeaterNotLoggedInHelp": "Zaloguj się, żeby odczytać status, telemetrię i sąsiadów. Puste hasło loguje jako gość, gdy repeater ma domyślne (puste) hasło gościa.",
+  "repeaterAdminToolHint": "Repeater odpowiada na to tylko administratorowi; przy innym logowaniu milczy. Zaloguj się hasłem administratora.",
+  "repeaterNoReplyRelogin": "Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie: kończy je restart, a logowanie gościa znika jako pierwsze, gdy repeater ma ich wiele. Zaloguj się ponownie.",
+  "neighboursNoReplyRelogin": "Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie (restart albo wiele logowań): zaloguj się ponownie na stronie repeatera."
 }

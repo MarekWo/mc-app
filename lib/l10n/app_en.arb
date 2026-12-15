@@ -1157,7 +1157,7 @@
     }
   },
   "repeaterPassword": "Password",
-  "repeaterPasswordHint": "Admin or guest password, at most 15 characters. Sent to the server only, never stored on this phone.",
+  "repeaterPasswordHint": "Admin or guest password, at most 15 characters. Empty: a guest login, when the repeater keeps the default blank guest password. Sent to the server only, never stored on this phone.",
   "permissionRemoteCli": "Remote commands (CLI)",
   "permissionRemoteCliHint": "May run command-line commands on this radio (firmware 1.18+).",
   "permissionRemoteCliConfirm": "{name} will be able to run commands on the server's radio over the mesh, also ones that change its settings. Allow?",
@@ -2034,5 +2034,14 @@
   "@routeBubbleAdvert": {"placeholders": {"ago": {"type": "String"}}},
   "rgAddTruncated": "The list is incomplete: the repeater may have this name already, and adding it again would move that region.",
   "languageTitle": "Language",
-  "languageSystem": "System"
+  "languageSystem": "System",
+  "roleReadOnlyShort": "Read only",
+  "roleReadWriteShort": "Read and write",
+  "repeaterRoleGuest": "guest",
+  "repeaterRoleGuestHelp": "A guest login gets the status, the neighbours and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.",
+  "repeaterRoleReadHelp": "This login gets the status, the telemetry and the neighbours. The console, the settings and the regions need an admin login.",
+  "repeaterNotLoggedInHelp": "Log in for the status, the telemetry and the neighbours. An empty password logs in as a guest when the repeater keeps the default (blank) guest password.",
+  "repeaterAdminToolHint": "The repeater answers this for an admin login only; any other login gets no reply. Log in with the admin password.",
+  "repeaterNoReplyRelogin": "No reply again. The repeater may have forgotten the login: a reboot ends it, and a guest login is the first to go when the repeater has many. Log in again.",
+  "neighboursNoReplyRelogin": "No reply again. The repeater may have forgotten the login (a reboot, or many logins): log in again on the repeater's page."
 }

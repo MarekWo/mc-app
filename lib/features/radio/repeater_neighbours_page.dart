@@ -20,7 +20,7 @@ import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/contact_details_page.dart';
 import '../map/route_map.dart';
-import 'op_runner.dart' show answerTime, opErrorText;
+import 'op_runner.dart' show answerTime, isNoReply, opErrorText;
 import 'probe_pages.dart' show InfoSectionRows, snrColor, snrText;
 import 'radio_page.dart' show durationShort;
 import 'radio_providers.dart';
@@ -149,7 +149,7 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
   /// Admin of a repeater the server lists: by its session; else as told.
   bool? _admin(List<RepeaterInfo>? list) {
     for (final r in list ?? const <RepeaterInfo>[]) {
-      if (r.publicKey == widget.publicKey && r.listed) return r.loggedIn && r.isAdmin;
+      if (r.publicKey == widget.publicKey && r.sessionKnown) return r.role?.isAdmin ?? false;
     }
     return widget.isAdmin;
   }
@@ -401,6 +401,11 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
             '${opErrorText(l10n, err)}${_failures > 1 ? ' ${l10n.opFailedTimes(_failures)}' : ''}',
             style: TextStyle(color: theme.colorScheme.error),
           ),
+          // The node may have dropped the session (a guest goes first).
+          if (isNoReply(err) && _failures > 1) ...[
+            const SizedBox(height: 4),
+            Text(l10n.neighboursNoReplyRelogin, key: const Key('neighbours-relogin-hint')),
+          ],
           const SizedBox(height: 8),
           FilledButton.tonalIcon(
             icon: const Icon(Icons.refresh),
