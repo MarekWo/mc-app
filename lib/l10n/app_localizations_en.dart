@@ -1972,7 +1972,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterPasswordHint =>
-      'Admin or guest password, at most 15 characters. Empty: a guest login, when the repeater keeps the default blank guest password. Sent to the server only, never stored on this phone.';
+      'Admin or guest password, at most 15 characters. Empty: the role the repeater keeps for this radio, else a guest login when the guest password is the default blank one. Sent to the server only, never stored on this phone.';
 
   @override
   String get permissionRemoteCli => 'Remote commands (CLI)';
@@ -4518,7 +4518,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterNotLoggedInHelp =>
-      'Log in for the status, the telemetry and the neighbours. An empty password logs in as a guest when the repeater keeps the default (blank) guest password.';
+      'Log in for the status, the telemetry and the neighbours. An empty password gets the role the repeater keeps for this radio, else a guest login when its guest password is the default blank one.';
 
   @override
   String get repeaterAdminToolHint =>

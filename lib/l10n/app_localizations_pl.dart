@@ -1977,7 +1977,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterPasswordHint =>
-      'Hasło administratora lub gościa, najwyżej 15 znaków. Puste: logowanie gościa, gdy repeater ma domyślne puste hasło gościa. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.';
+      'Hasło administratora lub gościa, najwyżej 15 znaków. Puste: rola, którą repeater pamięta dla tego radia, a jeśli żadnej, logowanie gościa przy domyślnym pustym haśle gościa. Trafia tylko do serwera, nigdy nie jest zapisywane w tym telefonie.';
 
   @override
   String get permissionRemoteCli => 'Zdalne polecenia (CLI)';
@@ -4538,7 +4538,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterNotLoggedInHelp =>
-      'Zaloguj się, żeby odczytać status, telemetrię i sąsiadów. Puste hasło loguje jako gość, gdy repeater ma domyślne (puste) hasło gościa.';
+      'Zaloguj się, żeby odczytać status, telemetrię i sąsiadów. Puste hasło daje rolę, którą repeater pamięta dla tego radia, a jeśli żadnej, logowanie gościa, gdy hasło gościa jest domyślne (puste).';
 
   @override
   String get repeaterAdminToolHint =>

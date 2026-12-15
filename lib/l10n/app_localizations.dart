@@ -3509,7 +3509,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeaterPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'Admin or guest password, at most 15 characters. Empty: a guest login, when the repeater keeps the default blank guest password. Sent to the server only, never stored on this phone.'**
+  /// **'Admin or guest password, at most 15 characters. Empty: the role the repeater keeps for this radio, else a guest login when the guest password is the default blank one. Sent to the server only, never stored on this phone.'**
   String get repeaterPasswordHint;
 
   /// No description provided for @permissionRemoteCli.
@@ -7715,7 +7715,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeaterNotLoggedInHelp.
   ///
   /// In en, this message translates to:
-  /// **'Log in for the status, the telemetry and the neighbours. An empty password logs in as a guest when the repeater keeps the default (blank) guest password.'**
+  /// **'Log in for the status, the telemetry and the neighbours. An empty password gets the role the repeater keeps for this radio, else a guest login when its guest password is the default blank one.'**
   String get repeaterNotLoggedInHelp;
 
   /// No description provided for @repeaterAdminToolHint.
