@@ -8,6 +8,7 @@
 // their own cursor, no sync events, a server ping every [serverPing] s. A
 // server without the mode streams everything (the 4.3 behaviour).
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -37,6 +38,11 @@ void serviceEntryPoint() {
 abstract final class ServiceMsg {
   /// UI -> service: the config changed (servers, switch).
   static const reload = 'reload';
+
+  /// UI -> service (saved data): the phone's language as the UI sees it, for
+  /// the "System" language: the service's engine has no activity and may
+  /// not see a change of it.
+  static const systemLocaleKey = 'systemLocale';
 
   /// UI -> service: connect every link now.
   static const reconnect = 'reconnect';
@@ -83,8 +89,12 @@ class McTaskHandler extends TaskHandler {
   late AlertPoster _poster;
   late AppLocalizations _l10n;
 
-  /// The app's language setting the texts above are in (T15).
-  String _language = 'system';
+  /// The locale the texts above are in (T15): the app's language setting,
+  /// for "System" the phone's as the UI last told it.
+  Locale? _locale;
+
+  Future<Locale> _wantedLocale(String language) async =>
+      serviceLocaleOf(language, systemLocale: await FlutterForegroundTask.getData<String>(key: ServiceMsg.systemLocaleKey));
   StreamSubscription<List<ConnectivityResult>>? _net;
   bool _networkUp = true;
   bool _freshStart = false;
@@ -98,8 +108,8 @@ class McTaskHandler extends TaskHandler {
     await applyDiagnosticLog((await _config.load()).diagnosticLog, 'svc');
     _log.i('start', {'starter': starter.name});
     _db = NotifyDb.open(dir);
-    _language = (await _config.load()).language;
-    _l10n = lookupAppLocalizations(serviceLocaleOf(_language));
+    _locale = await _wantedLocale((await _config.load()).language);
+    _l10n = lookupAppLocalizations(_locale!);
     _poster = await LocalAlertPoster.create(_l10n, _db);
     _networkUp = _isUp(await Connectivity().checkConnectivity());
     _net = Connectivity().onConnectivityChanged.listen((r) {
@@ -137,12 +147,13 @@ class McTaskHandler extends TaskHandler {
   Future<void> _doReload() async {
     final cfg = await _config.load();
     await applyDiagnosticLog(cfg.diagnosticLog, 'svc');
-    if (cfg.language != _language) {
+    final locale = await _wantedLocale(cfg.language);
+    if (locale != _locale) {
       // New texts for the alerts, the channel names and the notice.
-      _language = cfg.language;
-      _l10n = lookupAppLocalizations(serviceLocaleOf(_language));
+      _locale = locale;
+      _l10n = lookupAppLocalizations(locale);
       _poster = await LocalAlertPoster.create(_l10n, _db);
-      _log.i('language', {'lang': _language});
+      _log.i('language', {'lang': locale.languageCode});
       _updateNotice();
     }
     final wanted = {

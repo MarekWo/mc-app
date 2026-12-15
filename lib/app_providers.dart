@@ -109,14 +109,17 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
 
   /// Keeps the app's language and the system's per-app one (Android 13+) the
   /// same, the last choice winning: a system value that changed since the app
-  /// last saw it was set in the system settings and is taken; otherwise the
-  /// app's choice is written there (also the first time, when the system has
-  /// none yet).
+  /// last saw it was set in the system settings and is taken (so is one found
+  /// the first time while the app is still on its default); otherwise the
+  /// app's choice is written there.
   Future<void> syncSystemLanguage() async {
     final sys = await SystemAppLanguage.instance.read();
     if (sys == null) return;
     final c = state.value ?? await future;
-    if (c.systemLanguage != null && sys != c.systemLanguage) {
+    final changedThere = c.systemLanguage != null
+        ? sys != c.systemLanguage
+        : c.language == 'system' && sys != 'system';
+    if (changedThere) {
       await _update((x) => x.copyWith(language: sys, systemLanguage: sys));
     } else if (sys != c.language) {
       await SystemAppLanguage.instance.write(c.language);

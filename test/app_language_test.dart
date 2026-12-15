@@ -124,6 +124,15 @@ void main() {
     expect(c.read(configProvider).value!.systemLanguage, isNull);
   });
 
+  test('first sync: a system choice is kept while the app is on its default', () async {
+    final sys = FakeSystemLanguage('pl')..install();
+    final c = await container(dir);
+    await c.read(configProvider.notifier).syncSystemLanguage();
+    expect(c.read(configProvider).value!.language, 'pl');
+    expect(c.read(configProvider).value!.systemLanguage, 'pl');
+    expect(sys.sets, isEmpty);
+  });
+
   test('sync: the system choice made meanwhile wins; else the app writes its own', () async {
     final sys = FakeSystemLanguage('')..install();
     final c = await container(dir);

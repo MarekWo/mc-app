@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,7 @@ import 'features/notifications/battery_banner.dart';
 import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_bridge.dart';
 import 'features/notifications/service_control.dart';
+import 'features/notifications/service_handler.dart' show ServiceMsg;
 import 'features/servers/servers_page.dart';
 import 'l10n/app_localizations.dart';
 
@@ -176,13 +178,21 @@ class _RootState extends ConsumerState<_Root> {
     super.dispose();
   }
 
+  /// The phone's language for the service's "System" (it may not see it).
+  static Future<void> _shareSystemLocale() => FlutterForegroundTask.saveData(
+      key: ServiceMsg.systemLocaleKey, value: WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag());
+
   void _applyService(AppConfig cfg, {bool userSwitchedOn = false}) {
     final wanted = cfg.notificationsEnabled && cfg.servers.any((s) => s.active);
-    ServiceControl.apply(
+    // The texts of a service that starts now: in the language just chosen
+    // (this context may still have the one before).
+    final l10n = lookupAppLocalizations(serviceLocaleOf(cfg.language,
+        systemLocale: WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag()));
+    _shareSystemLocale().then((_) => ServiceControl.apply(
       wanted: wanted,
-      l10n: AppLocalizations.of(context),
+      l10n: l10n,
       userSwitchedOn: userSwitchedOn,
-    ).then((_) {
+    )).then((_) {
       ref.read(sessionsProvider).setServiceMode(wanted);
     });
   }
