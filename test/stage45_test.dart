@@ -363,6 +363,24 @@ void main() {
       expect((list.last.sessionKnown, list.last.loggedIn, list.last.role), (true, false, null));
     });
 
+    test('T17: owner info: anonymous repeater.owner, or owner_info with the version', () async {
+      manage.script['repeater.owner'] = [
+        (id) => opJson(id, 'repeater.owner', 'succeeded', result: {'name': 'Hill', 'owner': 'Marek\u0000\u0000'}),
+      ];
+      manage.script['repeater.owner_info'] = [
+        (id) => opJson(id, 'repeater.owner_info', 'succeeded',
+            result: {'name': 'Hill', 'owner': '', 'firmware_version': 'v1.19.0'}),
+      ];
+      final a = await (await backend.repeaterOwnerInfo(kRep)).result;
+      expect(manage.started.last.$1, 'repeater.owner');
+      expect(manage.started.last.$2, {'contact': kRep});
+      expect((a.name, a.owner, a.firmwareVersion, a.versionAsked), ('Hill', 'Marek', null, false));
+      final v = await (await backend.repeaterOwnerInfo(kRep, withVersion: true)).result;
+      expect(manage.started.last.$1, 'repeater.owner_info');
+      expect(manage.started.last.$2, {'public_key': kRep});
+      expect((v.owner, v.firmwareVersion, v.versionAsked), (null, 'v1.19.0', true));
+    });
+
     test('T17: RepeaterRole.of', () {
       expect(RepeaterRole.of(isAdmin: true, permissions: 0), RepeaterRole.admin);
       expect(RepeaterRole.of(isAdmin: false, permissions: 3), RepeaterRole.admin);

@@ -14,6 +14,10 @@ export 'notify_models.dart';
 export 'observer_models.dart';
 export 'radio_models.dart';
 
+/// GET /server feature of the logged-in owner info request (0x07, with the
+/// firmware version); asked for in T18, not in revision 10.
+const repeaterOwnerInfoFeature = 'repeater.owner_info';
+
 /// What kind of conversation a row is.
 enum ConversationKind { channel, direct, room, unknown }
 
@@ -630,6 +634,12 @@ abstract interface class MeshBackend {
   Future<MeshOp<RepeaterStatus>> repeaterStatus(String publicKey);
   Future<MeshOp<List<LppValue>>> repeaterTelemetry(String publicKey);
   Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey);
+
+  /// Name, owner text and, with [withVersion] (the server has
+  /// [repeaterOwnerInfoFeature]), the firmware version: `repeater.owner_info`
+  /// needs a login of any role. Without it the anonymous `repeater.owner`:
+  /// no login, but a direct route only and few answers per minutes.
+  Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false});
 
   /// One line of CLI text to the repeater, sent as typed (`repeater.cli`;
   /// needs an admin login). [confirmName]: the node's name, which the server

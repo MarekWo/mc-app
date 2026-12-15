@@ -265,6 +265,9 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final adminOk = unknown || (role?.isAdmin ?? false);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final hybrid = ref.watch(webUiSupportProvider(_id)).value?.hybrid ?? false;
+    // T18: the owner info with the version (any login); else anonymous.
+    final withVersion =
+        ref.watch(serverFeaturesProvider(_id)).value?.contains(repeaterOwnerInfoFeature) ?? false;
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -385,6 +388,31 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             failureExtra: relogin,
             start: () async => (await _backend()).repeaterTelemetry(widget.publicKey),
             resultBuilder: (context, v) => LppView(values: v),
+          ),
+        ),
+        gap,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: OpRunner<RepeaterOwnerInfo>(
+            key: ValueKey('repeater-owner-$withVersion'),
+            actionLabel: l10n.rpOwnerRequest,
+            icon: Icons.badge_outlined,
+            // The anonymous request needs no login.
+            enabled: owner && (!withVersion || loggedIn || unknown),
+            disabledHint: loginHint,
+            failureExtra: withVersion
+                ? relogin
+                : (context, e, failures) => isNoReply(e) ? Text(l10n.rpOwnerAnonNoReply) : null,
+            start: () async => (await _backend()).repeaterOwnerInfo(widget.publicKey, withVersion: withVersion),
+            resultBuilder: (context, o) => InfoSectionRows(rows: [
+              (l10n.rpOwnerName, o.name ?? '—', null),
+              (l10n.rpOwnerText, o.owner ?? l10n.rpOwnerNone, null),
+              (
+                l10n.rpOwnerFirmware,
+                o.firmwareVersion ?? (o.versionAsked ? '—' : l10n.rpOwnerVersionNeedsServer),
+                null
+              ),
+            ]),
           ),
         ),
         gap,

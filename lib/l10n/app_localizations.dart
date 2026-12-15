@@ -7703,13 +7703,13 @@ abstract class AppLocalizations {
   /// No description provided for @repeaterRoleGuestHelp.
   ///
   /// In en, this message translates to:
-  /// **'A guest login gets the status, the neighbours and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.'**
+  /// **'A guest login gets the status, the neighbours, the owner and version, and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.'**
   String get repeaterRoleGuestHelp;
 
   /// No description provided for @repeaterRoleReadHelp.
   ///
   /// In en, this message translates to:
-  /// **'This login gets the status, the telemetry and the neighbours. The console, the settings and the regions need an admin login.'**
+  /// **'This login gets the status, the telemetry, the neighbours and the owner and version. The console, the settings and the regions need an admin login.'**
   String get repeaterRoleReadHelp;
 
   /// No description provided for @repeaterNotLoggedInHelp.
@@ -7735,6 +7735,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No reply again. The repeater may have forgotten the login (a reboot, or many logins): log in again on the repeater\'s page.'**
   String get neighboursNoReplyRelogin;
+
+  /// No description provided for @rpOwnerRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner and version'**
+  String get rpOwnerRequest;
+
+  /// No description provided for @rpOwnerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get rpOwnerName;
+
+  /// No description provided for @rpOwnerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get rpOwnerText;
+
+  /// No description provided for @rpOwnerFirmware.
+  ///
+  /// In en, this message translates to:
+  /// **'Firmware'**
+  String get rpOwnerFirmware;
+
+  /// No description provided for @rpOwnerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'(none)'**
+  String get rpOwnerNone;
+
+  /// No description provided for @rpOwnerVersionNeedsServer.
+  ///
+  /// In en, this message translates to:
+  /// **'not available: the server cannot ask for it yet'**
+  String get rpOwnerVersionNeedsServer;
+
+  /// No description provided for @rpOwnerAnonNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked without a login: the repeater answers only over a direct route, and only a few such requests (4 per 3 minutes from everyone). Try again later.'**
+  String get rpOwnerAnonNoReply;
 }
 
 class _AppLocalizationsDelegate

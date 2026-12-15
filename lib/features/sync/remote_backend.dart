@@ -1606,6 +1606,11 @@ class RemoteBackend implements MeshBackend {
       _track('repeater.telemetry', {'public_key': publicKey}, lppOf);
 
   @override
+  Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) => withVersion
+      ? _track('repeater.owner_info', {'public_key': publicKey}, (r) => RepeaterOwnerInfo.of(r, versionAsked: true))
+      : _track('repeater.owner', {'contact': publicKey}, RepeaterOwnerInfo.of);
+
+  @override
   Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) =>
       _track('repeater.clock', {'public_key': publicKey}, RepeaterClock.of);
 

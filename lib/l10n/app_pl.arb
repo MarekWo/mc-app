@@ -1267,10 +1267,17 @@
   "roleReadOnlyShort": "Tylko odczyt",
   "roleReadWriteShort": "Odczyt i zapis",
   "repeaterRoleGuest": "gość",
-  "repeaterRoleGuestHelp": "Logowanie gościa daje status, sąsiadów i podstawową telemetrię (bateria, a na niektórych płytkach temperatura). Konsola, ustawienia i regiony wymagają logowania jako administrator.",
-  "repeaterRoleReadHelp": "To logowanie daje status, telemetrię i sąsiadów. Konsola, ustawienia i regiony wymagają logowania jako administrator.",
+  "repeaterRoleGuestHelp": "Logowanie gościa daje status, sąsiadów, właściciela i wersję oraz podstawową telemetrię (bateria, a na niektórych płytkach temperatura). Konsola, ustawienia i regiony wymagają logowania jako administrator.",
+  "repeaterRoleReadHelp": "To logowanie daje status, telemetrię, sąsiadów oraz właściciela i wersję. Konsola, ustawienia i regiony wymagają logowania jako administrator.",
   "repeaterNotLoggedInHelp": "Zaloguj się, żeby odczytać status, telemetrię i sąsiadów. Puste hasło daje rolę, którą repeater pamięta dla tego radia, a jeśli żadnej, logowanie gościa, gdy hasło gościa jest domyślne (puste).",
   "repeaterAdminToolHint": "Repeater odpowiada na to tylko administratorowi; przy innym logowaniu milczy. Zaloguj się hasłem administratora.",
   "repeaterNoReplyRelogin": "Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie: kończy je restart, a logowanie gościa znika jako pierwsze, gdy repeater ma ich wiele. Zaloguj się ponownie.",
-  "neighboursNoReplyRelogin": "Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie (restart albo wiele logowań): zaloguj się ponownie na stronie repeatera."
+  "neighboursNoReplyRelogin": "Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie (restart albo wiele logowań): zaloguj się ponownie na stronie repeatera.",
+  "rpOwnerRequest": "Właściciel i wersja",
+  "rpOwnerName": "Nazwa",
+  "rpOwnerText": "Właściciel",
+  "rpOwnerFirmware": "Firmware",
+  "rpOwnerNone": "(brak)",
+  "rpOwnerVersionNeedsServer": "niedostępne: serwer jeszcze nie umie o nią zapytać",
+  "rpOwnerAnonNoReply": "Zapytanie bez logowania: repeater odpowiada tylko po trasie bezpośredniej i tylko na kilka takich zapytań (4 na 3 minuty od wszystkich razem). Spróbuj później."
 }

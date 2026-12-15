@@ -25,7 +25,26 @@ class RoleBackend extends CliBackend {
   Object? statusFails;
   Object? clockFails;
   Object? neighboursFails;
+  Object? ownerFails;
   int statusAsked = 0;
+  Set<String> features = const {};
+  final ownerAsked = <bool>[];
+
+  @override
+  Future<Set<String>> serverFeatures() async => features;
+
+  @override
+  Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) async {
+    ownerAsked.add(withVersion);
+    final f = ownerFails;
+    return _op(f != null
+        ? Future.error(f)
+        : Future.value(RepeaterOwnerInfo(
+            name: 'Hill',
+            owner: 'Marek',
+            firmwareVersion: withVersion ? 'v1.19.0' : null,
+            versionAsked: withVersion)));
+  }
 
   @override
   Future<List<RepeaterInfo>> repeaters() async => [?info];
@@ -64,9 +83,9 @@ void tall(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<RoleBackend> open(WidgetTester tester, RepeaterInfo? info) async {
+Future<RoleBackend> open(WidgetTester tester, RepeaterInfo? info, {Set<String> features = const {}}) async {
   tall(tester);
-  final b = RoleBackend(info);
+  final b = RoleBackend(info)..features = features;
   await pumpPage(tester, b, MemoryCliStore(), RepeaterPage(serverId: 's1', publicKey: rptKey, name: 'Hill'));
   return b;
 }
@@ -238,5 +257,45 @@ void main() {
     await tester.tap(find.text(l10n.opTryAgain));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('neighbours-relogin-hint')), findsOneWidget);
+  });
+
+  group('owner and version', () {
+    Future<void> ask(WidgetTester tester, [String? label]) async {
+      final btn = find.ancestor(
+          of: find.text(label ?? l10n.rpOwnerRequest), matching: find.byWidgetPredicate((w) => w is FilledButton));
+      await tester.tap(btn.first);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a server without owner_info: the anonymous request, even before a login; no version', (tester) async {
+      final b = await open(tester, listed(loggedIn: false));
+      expect(buttonOn(tester, l10n.rpOwnerRequest), isTrue);
+      await ask(tester);
+      expect(b.ownerAsked, [false]);
+      expect(find.text('Marek'), findsOneWidget);
+      expect(find.text(l10n.rpOwnerVersionNeedsServer), findsOneWidget);
+    });
+
+    testWidgets('anonymous, no reply: why (direct route, few answers), no login prompt', (tester) async {
+      final b = await open(tester, listed(permissions: 0));
+      b.ownerFails = timeout;
+      await ask(tester);
+      await ask(tester, l10n.opTryAgain);
+      expect(find.text(l10n.rpOwnerAnonNoReply), findsOneWidget);
+      expect(find.byKey(const Key('repeater-relogin')), findsNothing);
+    });
+
+    testWidgets('a server with owner_info: a guest gets the version', (tester) async {
+      final b = await open(tester, listed(permissions: 0), features: {repeaterOwnerInfoFeature});
+      await ask(tester);
+      expect(b.ownerAsked, [true]);
+      expect(find.text('v1.19.0'), findsOneWidget);
+      expect(find.text(l10n.rpOwnerVersionNeedsServer), findsNothing);
+    });
+
+    testWidgets('a server with owner_info, not logged in: log in first', (tester) async {
+      await open(tester, listed(loggedIn: false), features: {repeaterOwnerInfoFeature});
+      expect(buttonOn(tester, l10n.rpOwnerRequest), isFalse);
+    });
   });
 }

@@ -4510,11 +4510,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterRoleGuestHelp =>
-      'A guest login gets the status, the neighbours and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.';
+      'A guest login gets the status, the neighbours, the owner and version, and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.';
 
   @override
   String get repeaterRoleReadHelp =>
-      'This login gets the status, the telemetry and the neighbours. The console, the settings and the regions need an admin login.';
+      'This login gets the status, the telemetry, the neighbours and the owner and version. The console, the settings and the regions need an admin login.';
 
   @override
   String get repeaterNotLoggedInHelp =>
@@ -4531,4 +4531,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get neighboursNoReplyRelogin =>
       'No reply again. The repeater may have forgotten the login (a reboot, or many logins): log in again on the repeater\'s page.';
+
+  @override
+  String get rpOwnerRequest => 'Owner and version';
+
+  @override
+  String get rpOwnerName => 'Name';
+
+  @override
+  String get rpOwnerText => 'Owner';
+
+  @override
+  String get rpOwnerFirmware => 'Firmware';
+
+  @override
+  String get rpOwnerNone => '(none)';
+
+  @override
+  String get rpOwnerVersionNeedsServer =>
+      'not available: the server cannot ask for it yet';
+
+  @override
+  String get rpOwnerAnonNoReply =>
+      'Asked without a login: the repeater answers only over a direct route, and only a few such requests (4 per 3 minutes from everyone). Try again later.';
 }

@@ -2038,10 +2038,17 @@
   "roleReadOnlyShort": "Read only",
   "roleReadWriteShort": "Read and write",
   "repeaterRoleGuest": "guest",
-  "repeaterRoleGuestHelp": "A guest login gets the status, the neighbours and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.",
-  "repeaterRoleReadHelp": "This login gets the status, the telemetry and the neighbours. The console, the settings and the regions need an admin login.",
+  "repeaterRoleGuestHelp": "A guest login gets the status, the neighbours, the owner and version, and the base telemetry (battery, and the temperature on some boards). The console, the settings and the regions need an admin login.",
+  "repeaterRoleReadHelp": "This login gets the status, the telemetry, the neighbours and the owner and version. The console, the settings and the regions need an admin login.",
   "repeaterNotLoggedInHelp": "Log in for the status, the telemetry and the neighbours. An empty password gets the role the repeater keeps for this radio, else a guest login when its guest password is the default blank one.",
   "repeaterAdminToolHint": "The repeater answers this for an admin login only; any other login gets no reply. Log in with the admin password.",
   "repeaterNoReplyRelogin": "No reply again. The repeater may have forgotten the login: a reboot ends it, and a guest login is the first to go when the repeater has many. Log in again.",
-  "neighboursNoReplyRelogin": "No reply again. The repeater may have forgotten the login (a reboot, or many logins): log in again on the repeater's page."
+  "neighboursNoReplyRelogin": "No reply again. The repeater may have forgotten the login (a reboot, or many logins): log in again on the repeater's page.",
+  "rpOwnerRequest": "Owner and version",
+  "rpOwnerName": "Name",
+  "rpOwnerText": "Owner",
+  "rpOwnerFirmware": "Firmware",
+  "rpOwnerNone": "(none)",
+  "rpOwnerVersionNeedsServer": "not available: the server cannot ask for it yet",
+  "rpOwnerAnonNoReply": "Asked without a login: the repeater answers only over a direct route, and only a few such requests (4 per 3 minutes from everyone). Try again later."
 }

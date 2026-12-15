@@ -4530,11 +4530,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeaterRoleGuestHelp =>
-      'Logowanie gościa daje status, sąsiadów i podstawową telemetrię (bateria, a na niektórych płytkach temperatura). Konsola, ustawienia i regiony wymagają logowania jako administrator.';
+      'Logowanie gościa daje status, sąsiadów, właściciela i wersję oraz podstawową telemetrię (bateria, a na niektórych płytkach temperatura). Konsola, ustawienia i regiony wymagają logowania jako administrator.';
 
   @override
   String get repeaterRoleReadHelp =>
-      'To logowanie daje status, telemetrię i sąsiadów. Konsola, ustawienia i regiony wymagają logowania jako administrator.';
+      'To logowanie daje status, telemetrię, sąsiadów oraz właściciela i wersję. Konsola, ustawienia i regiony wymagają logowania jako administrator.';
 
   @override
   String get repeaterNotLoggedInHelp =>
@@ -4551,4 +4551,27 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get neighboursNoReplyRelogin =>
       'Znowu brak odpowiedzi. Repeater mógł zapomnieć logowanie (restart albo wiele logowań): zaloguj się ponownie na stronie repeatera.';
+
+  @override
+  String get rpOwnerRequest => 'Właściciel i wersja';
+
+  @override
+  String get rpOwnerName => 'Nazwa';
+
+  @override
+  String get rpOwnerText => 'Właściciel';
+
+  @override
+  String get rpOwnerFirmware => 'Firmware';
+
+  @override
+  String get rpOwnerNone => '(brak)';
+
+  @override
+  String get rpOwnerVersionNeedsServer =>
+      'niedostępne: serwer jeszcze nie umie o nią zapytać';
+
+  @override
+  String get rpOwnerAnonNoReply =>
+      'Zapytanie bez logowania: repeater odpowiada tylko po trasie bezpośredniej i tylko na kilka takich zapytań (4 na 3 minuty od wszystkich razem). Spróbuj później.';
 }

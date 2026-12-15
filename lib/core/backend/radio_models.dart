@@ -862,6 +862,30 @@ class RepeaterStatus {
   }
 }
 
+/// Who runs a repeater, and its firmware: `repeater.owner_info` (request
+/// 0x07, any login) gives the version; the anonymous `repeater.owner`
+/// (0x02) only the name and owner text.
+class RepeaterOwnerInfo {
+  const RepeaterOwnerInfo({this.name, this.owner, this.firmwareVersion, this.versionAsked = false});
+  final String? name;
+  final String? owner;
+  final String? firmwareVersion;
+
+  /// The request that carries the version was used.
+  final bool versionAsked;
+
+  factory RepeaterOwnerInfo.of(Object? res, {bool versionAsked = false}) {
+    final m = res is Map ? res : const {};
+    String? s(String k) {
+      final v = (m[k] as String?)?.replaceAll('\u0000', '').trim();
+      return v == null || v.isEmpty ? null : v;
+    }
+
+    return RepeaterOwnerInfo(
+        name: s('name'), owner: s('owner'), firmwareVersion: s('firmware_version'), versionAsked: versionAsked);
+  }
+}
+
 class RepeaterClock {
   const RepeaterClock({this.repeaterTime, this.serverTime, this.offset});
   final int? repeaterTime;
