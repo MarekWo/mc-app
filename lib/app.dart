@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_providers.dart';
+import 'core/app_language.dart';
 import 'core/backend/mesh_backend.dart';
 import 'core/diag_log.dart';
 import 'core/storage/config_store.dart';
@@ -35,7 +36,9 @@ class McApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(configProvider.select((c) => c.value?.theme ?? 'system'));
+    final language = ref.watch(configProvider.select((c) => c.value?.language ?? 'system'));
     return MaterialApp(
+      locale: appLocaleOf(language),
       themeMode: switch (theme) {
         'light' => ThemeMode.light,
         'dark' => ThemeMode.dark,
@@ -79,6 +82,8 @@ class _RootState extends ConsumerState<_Root> {
       onResume: () {
         ref.read(sessionsProvider).setForeground(true);
         ref.invalidate(batteryExemptProvider);
+        // Changed in the system's per-app language settings meanwhile?
+        ref.read(configProvider.notifier).syncSystemLanguage();
       },
       onPause: () => ref.read(sessionsProvider).setForeground(false),
     );
@@ -87,6 +92,7 @@ class _RootState extends ConsumerState<_Root> {
     _taps = NotificationUi.instance.taps.listen(_open);
     _links = ContactLinks.instance.links.listen(_openLink);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      unawaited(ref.read(configProvider.notifier).syncSystemLanguage());
       final t = NotificationUi.instance.takeLaunchTap();
       if (t != null) _open(t);
       final link = await ContactLinks.instance.initial();
@@ -194,6 +200,7 @@ class _RootState extends ConsumerState<_Root> {
       String sig(AppConfig c) => [
             c.notificationsEnabled,
             c.diagnosticLog,
+            c.language, // its alerts and notice are in it
             // The name: the service shows it under each alert.
             for (final s in c.servers) '${s.id}/${s.name}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}/${s.webOnly}',
           ].join('|');

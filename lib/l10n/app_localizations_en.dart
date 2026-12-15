@@ -4492,4 +4492,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rgAddTruncated =>
       'The list is incomplete: the repeater may have this name already, and adding it again would move that region.';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get languageSystem => 'System';
 }

@@ -118,6 +118,14 @@ class SettingsPage extends ConsumerWidget {
             onChanged: cfg == null ? null : (v) => ref.read(configProvider.notifier).setTheme(v),
           ),
         ),
+        ListTile(
+          leading: const Icon(Icons.translate),
+          title: Text(l10n.languageTitle),
+          trailing: LanguageSelector(
+            value: cfg?.language ?? 'system',
+            onChanged: cfg == null ? null : (v) => ref.read(configProvider.notifier).setLanguage(v),
+          ),
+        ),
         const Divider(),
         for (final s in cfg?.servers ?? const <ServerConfig>[])
           ListTile(
@@ -146,6 +154,30 @@ class SettingsPage extends ConsumerWidget {
           title: Text(l10n.version(appVersion)),
         ),
       ]),
+    );
+  }
+}
+
+/// The app's language (T15): the phone's, English or Polish. The two
+/// languages carry their own names, as language pickers do.
+class LanguageSelector extends StatelessWidget {
+  const LanguageSelector({super.key, required this.value, required this.onChanged});
+  final String value;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return DropdownButton<String>(
+      key: const Key('language-selector'),
+      value: value,
+      underline: const SizedBox.shrink(),
+      borderRadius: BorderRadius.circular(12),
+      onChanged: onChanged == null ? null : (v) => v == null ? null : onChanged!(v),
+      items: [
+        for (final (v, label) in [('system', l10n.languageSystem), ('en', 'English'), ('pl', 'Polski')])
+          DropdownMenuItem(value: v, child: Text(label, maxLines: 1, softWrap: false)),
+      ],
     );
   }
 }

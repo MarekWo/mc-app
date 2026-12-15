@@ -2032,5 +2032,7 @@
   "repeaterSessionUnknownShort": "Session not known",
   "routeBubbleAdvert": "advert {ago}",
   "@routeBubbleAdvert": {"placeholders": {"ago": {"type": "String"}}},
-  "rgAddTruncated": "The list is incomplete: the repeater may have this name already, and adding it again would move that region."
+  "rgAddTruncated": "The list is incomplete: the repeater may have this name already, and adding it again would move that region.",
+  "languageTitle": "Language",
+  "languageSystem": "System"
 }

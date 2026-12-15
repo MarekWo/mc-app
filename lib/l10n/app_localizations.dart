@@ -7669,6 +7669,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The list is incomplete: the repeater may have this name already, and adding it again would move that region.'**
   String get rgAddTruncated;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get languageSystem;
 }
 
 class _AppLocalizationsDelegate

@@ -4512,4 +4512,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get rgAddTruncated =>
       'Lista jest niepełna: repeater może już mieć tę nazwę, a ponowne dodanie przeniosłoby ten region.';
+
+  @override
+  String get languageTitle => 'Język';
+
+  @override
+  String get languageSystem => 'Systemowy';
 }

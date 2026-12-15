@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../../features/servers/server_config.dart';
+import '../app_language.dart' show normalLanguage;
 
 /// Non-secret app configuration, shared by the UI and the background
 /// service isolate. Only the UI writes it; the service re-reads it when told.
@@ -17,6 +18,8 @@ class AppConfig {
     this.chatSort = 'recent',
     this.imagePreviews = true,
     this.routeMapAllPaths = true,
+    this.language = 'system',
+    this.systemLanguage,
   });
 
   final List<ServerConfig> servers;
@@ -47,6 +50,14 @@ class AppConfig {
   /// (the last choice is kept).
   final bool routeMapAllPaths;
 
+  /// The app's language: system (the phone's), en or pl (T15).
+  final String language;
+
+  /// What the system's per-app language (Android 13+) was when the app last
+  /// wrote or read it; null: never. A different value now means it was
+  /// changed in the system settings.
+  final String? systemLanguage;
+
   AppConfig copyWith({
     List<ServerConfig>? servers,
     bool? notificationsEnabled,
@@ -56,6 +67,8 @@ class AppConfig {
     String? chatSort,
     bool? imagePreviews,
     bool? routeMapAllPaths,
+    String? language,
+    String? systemLanguage,
   }) =>
       AppConfig(
         servers: servers ?? this.servers,
@@ -66,6 +79,8 @@ class AppConfig {
         chatSort: chatSort ?? this.chatSort,
         imagePreviews: imagePreviews ?? this.imagePreviews,
         routeMapAllPaths: routeMapAllPaths ?? this.routeMapAllPaths,
+        language: language ?? this.language,
+        systemLanguage: systemLanguage ?? this.systemLanguage,
       );
 
   ServerConfig? server(String id) {
@@ -85,6 +100,8 @@ class AppConfig {
         'chatSort': chatSort,
         'imagePreviews': imagePreviews,
         'routeMapAllPaths': routeMapAllPaths,
+        'language': language,
+        'systemLanguage': systemLanguage,
       };
 
   factory AppConfig.fromJson(Map<String, Object?> j) => AppConfig(
@@ -100,6 +117,8 @@ class AppConfig {
         // Missing (configs before 4.8a): on.
         imagePreviews: j['imagePreviews'] != false,
         routeMapAllPaths: j['routeMapAllPaths'] != false,
+        language: normalLanguage(j['language']),
+        systemLanguage: j['systemLanguage'] == null ? null : normalLanguage(j['systemLanguage']),
       );
 }
 

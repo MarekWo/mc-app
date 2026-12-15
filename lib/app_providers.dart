@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'core/app_language.dart';
 import 'core/backend/mesh_backend.dart';
 import 'core/log.dart';
 import 'core/net/http.dart';
@@ -95,6 +96,35 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   /// recent or name.
   Future<void> setChatSort(String sort) => _update((c) => c.copyWith(chatSort: sort));
   Future<void> setRouteMapAllPaths(bool on) => _update((c) => c.copyWith(routeMapAllPaths: on));
+
+  /// The app's language, also written to the system's per-app language
+  /// (Android 13+) so the two say the same.
+  Future<void> setLanguage(String language) async {
+    final l = normalLanguage(language);
+    await _update((c) => c.copyWith(language: l));
+    if (await SystemAppLanguage.instance.read() == null) return; // no such setting
+    await SystemAppLanguage.instance.write(l);
+    await _update((c) => c.copyWith(systemLanguage: l));
+  }
+
+  /// Keeps the app's language and the system's per-app one (Android 13+) the
+  /// same, the last choice winning: a system value that changed since the app
+  /// last saw it was set in the system settings and is taken; otherwise the
+  /// app's choice is written there (also the first time, when the system has
+  /// none yet).
+  Future<void> syncSystemLanguage() async {
+    final sys = await SystemAppLanguage.instance.read();
+    if (sys == null) return;
+    final c = state.value ?? await future;
+    if (c.systemLanguage != null && sys != c.systemLanguage) {
+      await _update((x) => x.copyWith(language: sys, systemLanguage: sys));
+    } else if (sys != c.language) {
+      await SystemAppLanguage.instance.write(c.language);
+      await _update((x) => x.copyWith(systemLanguage: c.language));
+    } else if (c.systemLanguage != sys) {
+      await _update((x) => x.copyWith(systemLanguage: sys));
+    }
+  }
 
   /// The offer of the old app's addresses is done (used up or dismissed).
   Future<void> finishWrapperImport() async {

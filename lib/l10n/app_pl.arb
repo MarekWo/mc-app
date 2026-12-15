@@ -1261,5 +1261,7 @@
   "repeaterAnalyzerHint": "Ostatnie wiadomości, które przekazał ten repeater",
   "repeaterSessionUnknownShort": "Sesja nieznana",
   "routeBubbleAdvert": "advert {ago}",
-  "rgAddTruncated": "Lista jest niepełna: repeater może już mieć tę nazwę, a ponowne dodanie przeniosłoby ten region."
+  "rgAddTruncated": "Lista jest niepełna: repeater może już mieć tę nazwę, a ponowne dodanie przeniosłoby ten region.",
+  "languageTitle": "Język",
+  "languageSystem": "Systemowy"
 }
