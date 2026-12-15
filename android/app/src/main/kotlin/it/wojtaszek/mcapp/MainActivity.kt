@@ -1,6 +1,7 @@
 package it.wojtaszek.mcapp
 
 import android.Manifest
+import android.app.LocaleManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -52,6 +54,30 @@ class MainActivity : FlutterActivity() {
             }
         }
         initialLink = meshcoreLink(intent)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LANGUAGE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                // Android 13+ per-app language; before it: no such setting (null).
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                val lm = getSystemService(LocaleManager::class.java)
+                if (lm == null) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                when (call.method) {
+                    // "" none (the phone's), else language tags, comma-separated.
+                    "get" -> result.success(lm.applicationLocales.toLanguageTags())
+                    "set" -> {
+                        val tag = call.arguments as? String ?: ""
+                        lm.applicationLocales =
+                            if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     // ---- meshcore:// links (contacts shared from other apps or the camera)
@@ -222,6 +248,7 @@ class MainActivity : FlutterActivity() {
         private const val WRAPPER_CHANNEL = "mc_app/wrapper"
         private const val LOCATION_CHANNEL = "mc_app/location"
         private const val LINK_CHANNEL = "mc_app/links"
+        private const val LANGUAGE_CHANNEL = "mc_app/language"
         private const val LOCATION_REQUEST = 4401
         // Keys of mc-webui android/src MainActivity (branch dev).
         private const val WRAPPER_PREFS = "MC_PREFS"
