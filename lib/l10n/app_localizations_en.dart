@@ -4548,8 +4548,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpOwnerNone => '(none)';
 
   @override
-  String get rpOwnerVersionNeedsServer =>
-      'not available: the server cannot ask for it yet';
+  String get rpOwnerVersionNeedsServer => 'needs a server update';
 
   @override
   String get rpOwnerAnonNoReply =>

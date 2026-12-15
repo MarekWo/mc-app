@@ -7769,7 +7769,7 @@ abstract class AppLocalizations {
   /// No description provided for @rpOwnerVersionNeedsServer.
   ///
   /// In en, this message translates to:
-  /// **'not available: the server cannot ask for it yet'**
+  /// **'needs a server update'**
   String get rpOwnerVersionNeedsServer;
 
   /// No description provided for @rpOwnerAnonNoReply.

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/features/common/ui_helpers.dart';
 import 'package:mc_app/features/radio/repeater_neighbours_page.dart';
+import 'package:mc_app/features/radio/probe_pages.dart' show InfoSectionRows;
 import 'package:mc_app/features/radio/repeaters_page.dart';
 
 import 'repeater_console_test.dart' show CliBackend, MemoryCliStore, l10n, pumpPage, rptKey;
@@ -297,5 +298,18 @@ void main() {
       await open(tester, listed(loggedIn: false), features: {repeaterOwnerInfoFeature});
       expect(buttonOn(tester, l10n.rpOwnerRequest), isFalse);
     });
+  });
+
+  testWidgets('a long value wraps instead of overflowing (narrow phone)', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 300,
+          child: InfoSectionRows(rows: [('Firmware', 'niedostępne: serwer jeszcze nie umie o nią zapytać', null)]),
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.text('Firmware')).height, lessThan(30)); // the label stays on one line
   });
 }

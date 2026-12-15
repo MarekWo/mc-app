@@ -301,9 +301,11 @@ class InfoSectionRows extends StatelessWidget {
       for (final (k, v, color) in rows)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(children: [
-            Expanded(child: Text(k, style: TextStyle(color: theme.hintColor))),
-            Text(v, style: TextStyle(color: color)),
+          // A long value wraps under itself; the label keeps its width.
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k, style: TextStyle(color: theme.hintColor)),
+            const SizedBox(width: 16),
+            Expanded(child: Text(v, textAlign: TextAlign.end, style: TextStyle(color: color))),
           ]),
         ),
     ]);
