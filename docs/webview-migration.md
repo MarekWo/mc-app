@@ -19,9 +19,9 @@ Rules for every part:
 | Repeater page, "In the web UI" | Command line (`/repeaters/manage?tool=cli`) | owner | **native, part 1** (`RepeaterConsolePage`) |
 | Repeater page, "In the web UI" | Settings (`tool=settings`) | owner | **native, part 3** (`RepeaterSettingsPage`) |
 | (not offered by the app before) | Actions (`tool=actions`: adverts, clock, reboot, power off) | owner | **native, part 3** (menu of the settings screen) |
-| Repeater page, "In the web UI" | Regions (`tool=regions`) | owner | web |
+| Repeater page, "In the web UI" | Regions (`tool=regions`) | owner | **native, part 4** (`RepeaterRegionsPage`) |
 | Repeater page, "In the web UI" | Neighbours (`tool=neighbors`) | owner | **native, part 2** (`RepeaterNeighboursPage`) |
-| Repeater page, "In the web UI" | Messages routed through it (Path Analyzer, `token=`) | all | web |
+| Repeater page (no section since part 4) | Path analyzer: messages routed through it (`token=`) | all | web |
 | Repeater page (server without `web.embed`) | The whole repeater page (`/repeaters/manage`) | owner | web |
 | Web tools | Path Analyzer (`/path-analyzer`) | all | web |
 | Web tools | Archive of a day (`/?archive=`) | all | web |
@@ -154,7 +154,47 @@ section opens it (owner), above the neighbours. Branch `claude/webview-settings`
 - Not done: the regions, which the web pane opens from its settings, stay a web tile (part 4 candidate). After a
   name change the app bars keep the old name until the contacts are read again.
 
+### Part 4: repeater regions, and the repeater page tidied, 2026-12-15
+
+`lib/features/radio/repeater_regions_page.dart`; the repeater page's "Regions" row opens it (owner). Branch
+`claude/repeater-regions`, cut from `main` at `ff04537` (beta.18).
+
+- `repeater.regions.read` (the tree and the default scope, two round trips; `default_known` false when the second
+  reply was lost) and `repeater.regions.edit` (add, remove, allow_flood, deny_flood, set_home, move, set_default,
+  clear_default, save). Both came with `repeater.cli` (mc-webui `b098ad6`): no feature check.
+- Opening the page is the read, as the web pane; refresh and pull to read again. The tree indented by depth, flood
+  allowed or denied, the home mark. A row opens its actions: flood, home, move, delete; the root `*` (packets
+  without a region) only flood and home. One command at a time, none retried.
+- Flood, home and the default change the list in place (the command says what it did); add, delete and move read
+  the tree again. A refusal shows the node's words and reads nothing.
+- Add: the firmware's name rule (`-`, `$`, `#`, digits, bytes from `A`; 30 UTF-8 bytes) and no name the tree has
+  (`region put` of an existing name moves it and allows its flood with none of the move's care). Move: never into
+  itself or a region under it; the same place sends nothing; `flood_restored` false is a warning (it now allows
+  flood).
+- The default scope from a dialog; never applied from an unread one (nothing is chosen then). It is saved by the
+  node at once.
+- Unsaved: from the edit's `unsaved`, and after an unanswered edit (it may sit in the node's memory): a banner with
+  Save. The flag lives in a provider per server and repeater (`regionsUnsavedProvider`), so leaving and coming back
+  keeps it; leaving with it asks first.
+- A cut tree (`truncated`) says so and locks its last row (the name may be cut and the firmware takes a part of a
+  name for the region it begins).
+- The web pane's long texts are behind (i) bubbles.
+
+The repeater page at Marek's request (same day): no "In the web UI" section; no headers over single tools (status,
+telemetry, clock, settings, neighbours, command line); Session and Diagnostics keep theirs. The session row shows
+the role (Admin / Guest) and the last login; the whole state, the reconnect note, the saved password and the
+node's clock at the login are in an (i) bubble, red when the session is stale or the password was not saved. Login
+errors stay on the screen. Regions and "Path analyzer" ("Recent messages this repeater passed on", the web UI)
+sit before the diagnostics; a server without `web.embed` gets "More in the web UI" there instead.
+
+`InfoHint` (`ui_helpers.dart`) is the app's one way to an explanation from now on: an (i) icon, a tap shows the
+text in a bubble, a tap anywhere hides it. Other screens still carry long hint texts: a later sweep.
+
+The route map (same day): no name tags next to the hops and the sender (they overlapped); the legend under the map
+has the names. A tap on a hop or the sender opens a bubble (number, name, type, key, last advert; a tap opens the
+contact), a map tap closes it. Lines 2.5 px (shown route) and 2 px (the other copies), were 4 and 3. The trace map
+shares the drawing: no name tags there either, its SNR tags stay.
+
 ## Next
 
-Waiting for Marek to name part 4. Candidates: regions (the last owner tool of the repeater page in the web UI),
-then the web tools list.
+Waiting for Marek. Candidates: the hint-text sweep to (i) bubbles, then the web tools list.
