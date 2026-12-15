@@ -71,7 +71,7 @@ class _Root extends ConsumerStatefulWidget {
   ConsumerState<_Root> createState() => _RootState();
 }
 
-class _RootState extends ConsumerState<_Root> {
+class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
   late final AppLifecycleListener _life;
   StreamSubscription<String>? _revoked;
   StreamSubscription<(String, String?)>? _taps;
@@ -80,6 +80,7 @@ class _RootState extends ConsumerState<_Root> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _life = AppLifecycleListener(
       onResume: () {
         ref.read(sessionsProvider).setForeground(true);
@@ -171,11 +172,20 @@ class _RootState extends ConsumerState<_Root> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _links?.cancel();
     _life.dispose();
     _revoked?.cancel();
     _taps?.cancel();
     super.dispose();
+  }
+
+  /// The phone's language changed, or the app's per-app one (which arrives
+  /// after the setting that asked for it): the service's "System" follows.
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final cfg = ref.read(configProvider).value;
+    if (cfg != null && cfg.language == 'system') _applyService(cfg);
   }
 
   /// The phone's language for the service's "System" (it may not see it).
