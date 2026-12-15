@@ -1,5 +1,7 @@
 // Models of the own radio, mesh probes, telemetry and repeaters (stage 4.5),
 // part of the MeshBackend boundary (ADR-002).
+import 'dart:convert';
+
 import 'mesh_models.dart' show validPosition;
 
 /// Who may ask the radio for one kind of telemetry.
@@ -596,6 +598,173 @@ class RepeaterSettingsWritten {
       warning: m['warning'] as String?,
     );
   }
+}
+
+/// One region of a repeater's tree (`repeater.regions.read`), in the order
+/// the node lists them: a parent before its children. The root `*` stands
+/// for the packets that carry no region scope.
+class RepeaterRegion {
+  const RepeaterRegion({
+    required this.name,
+    this.depth = 0,
+    this.parent,
+    this.floodAllowed = true,
+    this.isHome = false,
+    this.isRoot = false,
+  });
+  final String name;
+  final int depth;
+
+  /// Null or `*`: at the top level.
+  final String? parent;
+  final bool floodAllowed;
+  final bool isHome;
+  final bool isRoot;
+
+  /// The parent's name, '' for the top level.
+  String get parentName => parent == null || parent == '*' ? '' : parent!;
+
+  RepeaterRegion copyWith({bool? floodAllowed, bool? isHome}) => RepeaterRegion(
+        name: name,
+        depth: depth,
+        parent: parent,
+        floodAllowed: floodAllowed ?? this.floodAllowed,
+        isHome: isHome ?? this.isHome,
+        isRoot: isRoot,
+      );
+
+  factory RepeaterRegion.of(Object? v) {
+    final m = v is Map ? v : const {};
+    final name = (m['name'] as String?) ?? '';
+    return RepeaterRegion(
+      name: name,
+      depth: (m['depth'] as num?)?.toInt() ?? 0,
+      parent: m['parent'] as String?,
+      floodAllowed: m['flood_allowed'] != false,
+      isHome: m['is_home'] == true,
+      isRoot: m['is_root'] == true || name == '*',
+    );
+  }
+}
+
+/// A repeater's regions and its default flood scope (two round trips).
+class RepeaterRegions {
+  const RepeaterRegions({
+    required this.entries,
+    this.truncated = false,
+    this.defaultKnown = true,
+    this.defaultScope,
+  });
+  final List<RepeaterRegion> entries;
+
+  /// The tree did not fit in one reply: the end is missing, the last name
+  /// may be cut.
+  final bool truncated;
+
+  /// False: the second reply (the default scope) was lost; [defaultScope]
+  /// then says nothing.
+  final bool defaultKnown;
+
+  /// Null: none (unscoped).
+  final String? defaultScope;
+
+  RepeaterRegions copyWith({List<RepeaterRegion>? entries, bool? defaultKnown, String? Function()? defaultScope}) =>
+      RepeaterRegions(
+        entries: entries ?? this.entries,
+        truncated: truncated,
+        defaultKnown: defaultKnown ?? this.defaultKnown,
+        defaultScope: defaultScope != null ? defaultScope() : this.defaultScope,
+      );
+
+  /// The names nested anywhere under [name].
+  Set<String> descendantsOf(String name) {
+    final children = <String, List<String>>{};
+    for (final e in entries) {
+      children.putIfAbsent(e.parentName, () => []).add(e.name);
+    }
+    final found = <String>{};
+    final stack = [...?children[name]];
+    while (stack.isNotEmpty) {
+      final n = stack.removeLast();
+      if (!found.add(n)) continue; // never spin on a cycle
+      stack.addAll(children[n] ?? const []);
+    }
+    return found;
+  }
+
+  factory RepeaterRegions.of(Object? res) {
+    final m = res is Map ? res : const {};
+    final scope = (m['default_scope'] as String?)?.trim();
+    return RepeaterRegions(
+      entries: [for (final e in (m['entries'] as List?) ?? const []) RepeaterRegion.of(e)],
+      truncated: m['truncated'] == true,
+      defaultKnown: m['default_known'] != false,
+      defaultScope: scope == null || scope.isEmpty ? null : scope,
+    );
+  }
+}
+
+/// What `repeater.regions.edit` does (the web UI's Regions pane).
+enum RegionEdit {
+  add('add'),
+  remove('remove'),
+  allowFlood('allow_flood'),
+  denyFlood('deny_flood'),
+  setHome('set_home'),
+  move('move'),
+  setDefault('set_default'),
+  clearDefault('clear_default'),
+  save('save');
+
+  const RegionEdit(this.wire);
+  final String wire;
+}
+
+/// What a region edit came to, by the node's reply (nothing is read back).
+class RegionEditResult {
+  const RegionEditResult({required this.outcome, this.message, this.unsaved = false, this.floodRestored});
+
+  /// applied, refused, unsupported, failed.
+  final String outcome;
+  final String? message;
+
+  /// Done in the node's memory only: save keeps it over a reboot.
+  final bool unsaved;
+
+  /// A move of a region that denied flood: whether that was put back
+  /// (false: the region now allows flood). Null: nothing to put back.
+  final bool? floodRestored;
+
+  bool get applied => outcome == 'applied';
+
+  RepeaterOutcome get asOutcome => RepeaterOutcome(outcome: outcome, message: message);
+
+  factory RegionEditResult.of(Object? res) {
+    final m = res is Map ? res : const {};
+    final msg = (m['message'] as String?)?.trim();
+    return RegionEditResult(
+      outcome: (m['outcome'] as String?) ?? 'failed',
+      message: msg == null || msg.isEmpty ? null : msg,
+      unsaved: m['unsaved'] == true,
+      floodRestored: m['flood_restored'] as bool?,
+    );
+  }
+}
+
+/// Why [name] is no region name the firmware takes (RegionMap::is_name_char,
+/// mc-webui `is_valid_region_name`): 'empty', 'long' (over 30 UTF-8 bytes),
+/// 'char' (only `-`, `$`, `#`, digits and bytes from `A` up); null: fine.
+String? regionNameError(String name) {
+  if (name.isEmpty) return 'empty';
+  final bytes = utf8.encode(name);
+  if (bytes.length > 30) return 'long';
+  for (final b in bytes) {
+    if (b == 0x2d || b == 0x24 || b == 0x23) continue;
+    if (b >= 0x30 && b <= 0x39) continue;
+    if (b >= 0x41) continue;
+    return 'char';
+  }
+  return null;
 }
 
 /// What `repeater.action` runs (the web UI's Actions pane).

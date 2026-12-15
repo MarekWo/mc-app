@@ -666,6 +666,19 @@ abstract interface class MeshBackend {
   /// read-only: a field that got no reply may have been written.
   Future<MeshOp<RepeaterSettingsWritten>> writeRepeaterSettings(String publicKey, Map<String, String> values);
 
+  /// The repeater's region tree and its default flood scope
+  /// (`repeater.regions.read`; admin): two round trips over the mesh.
+  Future<MeshOp<RepeaterRegions>> repeaterRegions(String publicKey);
+
+  /// One change of the repeater's regions (`repeater.regions.edit`; admin).
+  /// [name]: a name as [repeaterRegions] gave it (the firmware takes a part of
+  /// a name for the region it begins), for all but clear_default and save;
+  /// [parent] for add and move, '' or null the top level. Not read-only: no
+  /// reply may mean it was done. Changes but the default live in the node's
+  /// memory until [RegionEdit.save].
+  Future<MeshOp<RegionEditResult>> editRepeaterRegion(String publicKey, RegionEdit action,
+      {String? name, String? parent});
+
   /// Runs one of the web UI's actions (`repeater.action`; admin).
   /// [confirmName]: the node's name, which [RepeaterAction.poweroff] needs.
   Future<MeshOp<RepeaterOutcome>> repeaterAction(String publicKey, RepeaterAction action, {String? confirmName});

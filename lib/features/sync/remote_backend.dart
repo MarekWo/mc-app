@@ -1641,6 +1641,30 @@ class RemoteBackend implements MeshBackend {
   }
 
   @override
+  Future<MeshOp<RepeaterRegions>> repeaterRegions(String publicKey) =>
+      _track('repeater.regions.read', {'public_key': publicKey}, RepeaterRegions.of);
+
+  @override
+  Future<MeshOp<RegionEditResult>> editRepeaterRegion(String publicKey, RegionEdit action,
+      {String? name, String? parent}) {
+    final n = name?.trim() ?? '';
+    final needsName = action != RegionEdit.save && action != RegionEdit.clearDefault;
+    if (needsName && n.isEmpty) throw ArgumentError.value(name, 'name', 'needed for ${action.wire}');
+    final p = parent?.trim() ?? '';
+    return _track(
+      'repeater.regions.edit',
+      {
+        'public_key': publicKey,
+        'action': action.wire,
+        if (needsName) 'name': n,
+        if (action == RegionEdit.add || action == RegionEdit.move) 'parent': p,
+      },
+      RegionEditResult.of,
+      readOnly: false,
+    );
+  }
+
+  @override
   Future<MeshOp<RepeaterOutcome>> repeaterAction(String publicKey, RepeaterAction action, {String? confirmName}) =>
       _track(
         'repeater.action',
