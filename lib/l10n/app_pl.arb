@@ -1260,5 +1260,6 @@
   "roleGuestShort": "Gość",
   "repeaterAnalyzer": "Analizator tras",
   "repeaterAnalyzerHint": "Ostatnie wiadomości, które przekazał ten repeater",
-  "repeaterSessionUnknownShort": "Sesja nieznana"
+  "repeaterSessionUnknownShort": "Sesja nieznana",
+  "routeBubbleAdvert": "advert {ago}"
 }

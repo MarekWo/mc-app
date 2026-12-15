@@ -4486,4 +4486,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeaterSessionUnknownShort => 'Session not known';
+
+  @override
+  String routeBubbleAdvert(String ago) {
+    return 'advert $ago';
+  }
 }

@@ -2,9 +2,13 @@
 // and the nodes a discovery found. Lines and markers only; which node a hop
 // was is decided in core/routes/route_resolver.dart (the web UI's rules).
 //
-// Look as the web UI Path Analyzer: the shown route red with numbered hops
-// and names, the sender green, ambiguous candidates amber; the other copies
-// in light colours of their own, each line drawn once.
+// Look as the web UI Path Analyzer: the shown route red with numbered hops,
+// the sender green, ambiguous candidates amber; the other copies in light
+// colours of their own, each line drawn once. No name tags on the route
+// (Marek, 2026-12-15: they overlapped on every route): the names are in the
+// legend under the map, and a tap on a point opens its bubble.
+import 'dart:ui' as ui;
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/routes/route_resolver.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart' show agoText, nodeIcon, nodeTypeLabel;
 import 'map_page.dart' show osmTileUrl, tileUserAgent;
 
 /// Every map pans and zooms but never turns: north stays up, as in the
@@ -58,14 +63,15 @@ Widget osmAttribution() => SimpleAttributionLayer.singleLink(
     );
 
 /// A camera over [points] filling the map (none: null), at most at street
-/// level. More room on the right: the names run to the right of the points.
-CameraFit? fitPoints(Iterable<GeoPoint> points, {double maxZoom = 15}) {
+/// level. More room on the right ([right]): the names run to the right of the
+/// points; a map without names (a route) passes less.
+CameraFit? fitPoints(Iterable<GeoPoint> points, {double maxZoom = 15, double right = 140}) {
   final pts = [for (final p in points) latLngOf(p)];
   if (pts.isEmpty) return null;
   if (pts.length == 1) pts.add(pts.first);
   return CameraFit.coordinates(
     coordinates: pts,
-    padding: const EdgeInsets.fromLTRB(28, 36, 140, 56), // the attribution bar at the bottom
+    padding: EdgeInsets.fromLTRB(28, 36, right, 56), // the attribution bar at the bottom
     maxZoom: maxZoom,
     minZoom: 3,
   );
@@ -125,9 +131,115 @@ Marker ownRadioMarker(GeoPoint at, String name) => Marker(
       child: Tooltip(message: name, child: const Icon(Icons.home, color: Colors.red, size: 30)),
     );
 
-/// The layers of [routes]: [primary] decorated (numbered hops, names,
-/// candidates), the others in [colors] (a plain line and where it ends).
-/// [visible]: the routes to draw besides [primary].
+/// A point of the shown route that was tapped: a hop (its number) or the
+/// sender ([hop] null), for the bubble over it.
+class RouteTap {
+  const RouteTap({required this.at, required this.name, this.hop, this.contact});
+  final GeoPoint at;
+  final String name;
+  final int? hop;
+
+  /// The node, when it is a contact of ours.
+  final Contact? contact;
+
+  @override
+  bool operator ==(Object other) => other is RouteTap && other.at == at && other.hop == hop && other.name == name;
+  @override
+  int get hashCode => Object.hash(at, hop, name);
+}
+
+/// A dot of the shown route, with a tap target larger than the dot.
+Marker _tapDot(GeoPoint at, Widget dot, {double size = 24, VoidCallback? onTap, Key? key}) => Marker(
+      key: key,
+      point: latLngOf(at),
+      width: 40,
+      height: 40,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Center(child: SizedBox(width: size, height: size, child: dot)),
+      ),
+    );
+
+/// The bubble over a tapped point of a route: what the node is, and
+/// [onDetails] (its contact page) when it is a contact of ours.
+Marker routeBubble(BuildContext context, RouteTap tap, {VoidCallback? onDetails, VoidCallback? onClose}) {
+  final l10n = AppLocalizations.of(context);
+  final theme = Theme.of(context);
+  final c = tap.contact;
+  final lines = [
+    if (c != null) nodeTypeLabel(l10n, c.type),
+    if (c != null) c.publicKey.substring(0, 8).toUpperCase(),
+    if (c?.lastAdvert != null) l10n.routeBubbleAdvert(agoText(l10n, c!.lastAdvert)),
+  ];
+  return Marker(
+    key: const Key('route-bubble'),
+    point: latLngOf(tap.at),
+    width: 240,
+    height: 150,
+    // Above the point, its tail on it.
+    alignment: Alignment.topCenter,
+    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+      Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(8),
+        color: theme.colorScheme.surfaceContainerHigh,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onDetails,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (c != null) ...[Icon(nodeIcon(c.type), size: 16), const SizedBox(width: 4)],
+                    Flexible(
+                      child: Text(
+                        tap.hop == null ? tap.name : '${tap.hop! + 1}. ${tap.name}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                  ]),
+                  if (lines.isNotEmpty)
+                    Text(lines.join(' · '), style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              if (onDetails != null) const Icon(Icons.chevron_right, size: 20),
+            ]),
+          ),
+        ),
+      ),
+      CustomPaint(size: const Size(14, 8), painter: _Tail(theme.colorScheme.surfaceContainerHigh)),
+      const SizedBox(height: 12), // to the middle of the dot
+    ]),
+  );
+}
+
+class _Tail extends CustomPainter {
+  const _Tail(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = ui.Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_Tail old) => old.color != color;
+}
+
+/// The layers of [routes]: [primary] decorated (numbered hops, candidates),
+/// the others in [colors] (a plain line and where it ends). [visible]: the
+/// routes to draw besides [primary]. [onPoint]: a tap on a hop or the sender
+/// of [primary]; [bubble] is drawn over everything.
 List<Widget> routeLayers(
   BuildContext context, {
   required List<MeshRoute> routes,
@@ -138,9 +250,12 @@ List<Widget> routeLayers(
   GeoPoint? own,
   String? ownName,
   String? originName,
+  Contact? originContact,
   bool snrLabels = false,
   List<Contact> base = const [],
   void Function(int hop, HopMatch match, Contact candidate)? onCandidate,
+  void Function(RouteTap tap)? onPoint,
+  Marker? bubble,
 }) {
   final drawn = [
     for (var i = 0; i < routes.length; i++)
@@ -156,7 +271,7 @@ List<Widget> routeLayers(
         Polyline(
           points: [latLngOf(s.from), latLngOf(s.to)],
           color: colors(drawn[s.route]),
-          strokeWidth: 3,
+          strokeWidth: 2,
           pattern: s.dashed ? StrokePattern.dashed(segments: const [8, 10]) : const StrokePattern.solid(),
         ),
     for (final s in segs)
@@ -164,7 +279,7 @@ List<Widget> routeLayers(
         Polyline(
           points: [latLngOf(s.from), latLngOf(s.to)],
           color: routeColor.withValues(alpha: 0.9),
-          strokeWidth: 4,
+          strokeWidth: 2.5,
           pattern: s.dashed ? StrokePattern.dashed(segments: const [10, 12]) : const StrokePattern.solid(),
         ),
   ];
@@ -238,7 +353,7 @@ List<Widget> routeLayers(
       switch (p.kind) {
         case RoutePointKind.origin:
           if (originName != null) {
-            markers.add(labelledMarker(
+            markers.add(_tapDot(
               p.at,
               Container(
                 decoration: BoxDecoration(
@@ -247,20 +362,25 @@ List<Widget> routeLayers(
                   border: Border.all(color: Colors.white, width: 2),
                 ),
               ),
-              mapLabel(context, originName, border: routeOriginColor),
-              dotSize: 16,
+              size: 16,
+              key: const Key('route-origin'),
+              onTap: onPoint == null ? null : () => onPoint(RouteTap(at: p.at, name: originName, contact: originContact)),
             ));
           }
         case RoutePointKind.hop:
           final h = r.hops[p.hop!];
-          markers.add(labelledMarker(
+          final hop = p.hop!;
+          markers.add(_tapDot(
             p.at,
             Container(
               decoration: BoxDecoration(color: routeColor, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
               alignment: Alignment.center,
-              child: Text('${p.hop! + 1}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+              child: Text('${hop + 1}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
             ),
-            mapLabel(context, nameOf(h.contact!)),
+            key: Key('route-hop-$hop'),
+            onTap: onPoint == null
+                ? null
+                : () => onPoint(RouteTap(at: p.at, name: nameOf(h.contact!), hop: hop, contact: h.contact)),
           ));
         case RoutePointKind.own:
           break;
@@ -297,6 +417,7 @@ List<Widget> routeLayers(
       if (own != null) ownRadioMarker(own, ownName ?? AppLocalizations.of(context).ownRadio),
       ...markers,
     ]),
+    if (bubble != null) MarkerLayer(markers: [bubble]),
   ];
 }
 

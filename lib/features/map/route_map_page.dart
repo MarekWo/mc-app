@@ -14,6 +14,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../core/routes/route_resolver.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import '../contacts/contact_details_page.dart';
 import '../conversations/chat_colors.dart';
 import '../conversations/chat_format.dart';
 import '../conversations/message_actions.dart' show chatTimeShort;
@@ -91,6 +92,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   CameraFit? _start;
   bool _started = false;
 
+  /// The point whose bubble is open.
+  RouteTap? _tap;
+
   // The last computation and what it was made from.
   List<Contact>? _forContacts;
   HopResolver? _resolver;
@@ -155,12 +159,15 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       _others ? routed : routed.where((c) => c.index == _selected);
 
   void _refit() {
-    final fit = fitPoints(_pointsOf(_fitted(_copies.where((c) => c.route != null))));
+    final fit = fitPoints(_pointsOf(_fitted(_copies.where((c) => c.route != null))), right: 28);
     if (fit != null) _map.fitCamera(fit);
   }
 
   void _select(int index) {
-    setState(() => _selected = index);
+    setState(() {
+      _selected = index;
+      _tap = null;
+    });
     _refit();
   }
 
@@ -232,7 +239,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             ? wanted
             : defaultCopy(hopsList, decoded: decoded < 0 ? null : decoded);
         // The shown copy fills the map (the others may run past its edges).
-        _start = fitPoints(_pointsOf(_fitted(routed)));
+        _start = fitPoints(_pointsOf(_fitted(routed)), right: 28);
       }
       body = routed.isEmpty
           ? Column(children: [
@@ -283,6 +290,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             initialZoom: 6,
             initialCameraFit: _start,
             minZoom: 2,
+            onTap: (_, _) {
+              if (_tap != null) setState(() => _tap = null);
+            },
           ),
           children: [
             osmTileLayer(_tiles),
@@ -296,6 +306,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
               own: own,
               ownName: ownRadio?.name,
               originName: originName,
+              originContact: m.own ? null : _resolver?.senderByName(m.sender),
+              onPoint: (t) => setState(() => _tap = t == _tap ? null : t),
+              bubble: _tap == null ? null : routeBubble(context, _tap!, onDetails: _detailsOf(_tap!)),
               base: _allRepeaters
                   ? [for (final c in contacts) if (c.type == NodeType.repeater && c.hasPosition) c]
                   : const [],
@@ -307,6 +320,15 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       ),
       Expanded(flex: 4, child: _copyList(context, l10n, routed)),
     ]);
+  }
+
+  /// The contact page of the tapped node; null: not a contact of ours.
+  VoidCallback? _detailsOf(RouteTap t) {
+    final c = t.contact;
+    if (c == null) return null;
+    return () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ContactDetailsPage(serverId: widget.serverId, publicKey: c.publicKey),
+        ));
   }
 
   Widget _copyList(BuildContext context, AppLocalizations l10n, List<RouteCopy> routed) {

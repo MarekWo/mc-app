@@ -2030,5 +2030,7 @@
   "roleGuestShort": "Guest",
   "repeaterAnalyzer": "Path analyzer",
   "repeaterAnalyzerHint": "Recent messages this repeater passed on",
-  "repeaterSessionUnknownShort": "Session not known"
+  "repeaterSessionUnknownShort": "Session not known",
+  "routeBubbleAdvert": "advert {ago}",
+  "@routeBubbleAdvert": {"placeholders": {"ago": {"type": "String"}}}
 }

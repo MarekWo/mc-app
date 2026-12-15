@@ -11,6 +11,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../core/routes/route_resolver.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import '../contacts/contact_details_page.dart';
 import 'route_map.dart';
 
 /// The route of a trace: our radio, the hops, our radio.
@@ -43,6 +44,9 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
   final Map<String, String> _picks = {};
   CameraFit? _start;
   bool _started = false;
+
+  /// The hop whose bubble is open.
+  RouteTap? _tap;
   List<Contact>? _forContacts;
   HopResolver? _resolver;
 
@@ -110,7 +114,7 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
         for (final p in t.route.points) p.at,
         for (final h in t.route.hops)
           if (h.ambiguous) for (final c in h.candidates) GeoPoint(c.lat!, c.lon!),
-      ]);
+      ], right: 28);
     }
     final small = theme.textTheme.bodySmall;
     return Scaffold(
@@ -126,6 +130,9 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
               initialZoom: 6,
               initialCameraFit: _start,
               minZoom: 2,
+              onTap: (_, _) {
+                if (_tap != null) setState(() => _tap = null);
+              },
             ),
             children: [
               osmTileLayer(_tiles),
@@ -140,6 +147,16 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
                 ownName: ownRadio?.name,
                 snrLabels: true,
                 onCandidate: _candidateSheet,
+                onPoint: (t) => setState(() => _tap = t == _tap ? null : t),
+                bubble: _tap == null
+                    ? null
+                    : routeBubble(context, _tap!,
+                        onDetails: _tap!.contact == null
+                            ? null
+                            : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      ContactDetailsPage(serverId: widget.serverId, publicKey: _tap!.contact!.publicKey),
+                                ))),
               ),
               osmAttribution(),
             ],

@@ -7663,6 +7663,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Session not known'**
   String get repeaterSessionUnknownShort;
+
+  /// No description provided for @routeBubbleAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'advert {ago}'**
+  String routeBubbleAdvert(String ago);
 }
 
 class _AppLocalizationsDelegate

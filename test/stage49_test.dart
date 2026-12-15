@@ -5,7 +5,7 @@ import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/routes/route_resolver.dart';
 import 'package:mc_app/features/conversations/chat_format.dart';
-import 'package:flutter_map/flutter_map.dart' show InteractiveFlag;
+import 'package:flutter_map/flutter_map.dart' show FlutterMap, InteractiveFlag, PolylineLayer;
 import 'package:mc_app/features/map/route_map.dart' show mapInteraction;
 import 'package:mc_app/features/map/route_map_page.dart';
 import 'package:mc_app/features/map/trace_map_page.dart';
@@ -295,6 +295,31 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('— Rep C3 nowhere: no position'), findsOneWidget);
       expect(find.text('No hop of this copy has a known position.'), findsOneWidget);
+    });
+
+    testWidgets('route map: no name tags; a tap on a hop opens its bubble, a map tap closes it', (t) async {
+      final b = RouteBackend(details, contacts);
+      await t.pumpWidget(app(RouteMapPage(serverId: 's', message: msg),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      // The name is in the legend only, not next to the point.
+      expect(find.text('Rep B2'), findsNothing);
+      expect(find.text('— Rep B2'), findsOneWidget);
+      final lines = t.widgetList<PolylineLayer>(find.byType(PolylineLayer)).expand((l) => l.polylines);
+      expect(lines.map((p) => p.strokeWidth).reduce((a, b) => a > b ? a : b), lessThanOrEqualTo(2.5));
+      await t.tap(find.byKey(const Key('route-hop-0')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('route-bubble')), findsOneWidget);
+      expect(find.text('1. Rep B2'), findsOneWidget);
+      await t.tap(find.byKey(const Key('route-hop-0'))); // the same point again closes it
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('route-bubble')), findsNothing);
+      await t.tap(find.byKey(const Key('route-hop-0')));
+      await t.pumpAndSettle();
+      await t.tapAt(t.getTopLeft(find.byType(FlutterMap)) + const Offset(20, 20));
+      await t.pump(const Duration(milliseconds: 600)); // past the double-tap wait
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('route-bubble')), findsNothing);
     });
 
     testWidgets('route map: no copy through a repeater', (t) async {
