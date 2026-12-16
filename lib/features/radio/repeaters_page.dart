@@ -267,9 +267,12 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final hybrid = ref.watch(webUiSupportProvider(_id)).value?.hybrid ?? false;
     // T18: the owner info with the version (any login); else anonymous.
     final features = ref.watch(serverFeaturesProvider(_id)).value ?? const <String>{};
-    final withVersion = features.contains(repeaterOwnerInfoFeature);
+    final ownerInfoOp = features.contains(repeaterOwnerInfoFeature);
     // T18: the clock is an anonymous request; this server asks it without a login.
     final clockAnon = features.contains(repeaterClockAnonymousFeature);
+    // With a login: the request with the version; before one the anonymous
+    // request (name and owner only).
+    final withVersion = ownerInfoOp && (loggedIn || unknown);
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -399,8 +402,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             key: ValueKey('repeater-owner-$withVersion'),
             actionLabel: l10n.rpOwnerRequest,
             icon: Icons.badge_outlined,
-            // The anonymous request needs no login.
-            enabled: owner && (!withVersion || loggedIn || unknown),
+            enabled: owner,
             disabledHint: loginHint,
             failureExtra: withVersion
                 ? relogin
@@ -414,7 +416,9 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
                 o.firmwareVersion ??
                     (o.versionTooOld
                         ? l10n.rpOwnerVersionTooOld
-                        : (o.versionAsked ? '—' : l10n.rpOwnerVersionNeedsServer)),
+                        : (o.versionAsked
+                            ? '—'
+                            : (ownerInfoOp ? l10n.rpOwnerVersionLogin : l10n.rpOwnerVersionNeedsServer))),
                 null
               ),
             ]),

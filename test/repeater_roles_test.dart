@@ -296,9 +296,13 @@ void main() {
       expect(find.text(l10n.rpOwnerVersionNeedsServer), findsNothing);
     });
 
-    testWidgets('a server with owner_info, not logged in: log in first', (tester) async {
-      await open(tester, listed(loggedIn: false), features: {repeaterOwnerInfoFeature});
-      expect(buttonOn(tester, l10n.rpOwnerRequest), isFalse);
+    testWidgets('a server with owner_info, not logged in: the anonymous request (no version)', (tester) async {
+      final b = await open(tester, listed(loggedIn: false), features: {repeaterOwnerInfoFeature});
+      expect(buttonOn(tester, l10n.rpOwnerRequest), isTrue);
+      await ask(tester);
+      expect(b.ownerAsked, [false]);
+      expect(find.text('Marek'), findsOneWidget);
+      expect(find.text(l10n.rpOwnerVersionLogin), findsOneWidget);
     });
   });
 

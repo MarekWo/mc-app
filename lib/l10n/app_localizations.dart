@@ -7783,6 +7783,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'firmware older than 1.12 does not tell it'**
   String get rpOwnerVersionTooOld;
+
+  /// No description provided for @rpOwnerVersionLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'log in to see it'**
+  String get rpOwnerVersionLogin;
 }
 
 class _AppLocalizationsDelegate

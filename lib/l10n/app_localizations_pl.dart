@@ -4576,4 +4576,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rpOwnerVersionTooOld => 'firmware starsze niż 1.12 jej nie podaje';
+
+  @override
+  String get rpOwnerVersionLogin => 'zaloguj się, żeby ją zobaczyć';
 }
