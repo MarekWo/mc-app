@@ -866,13 +866,17 @@ class RepeaterStatus {
 /// 0x07, any login) gives the version; the anonymous `repeater.owner`
 /// (0x02) only the name and owner text.
 class RepeaterOwnerInfo {
-  const RepeaterOwnerInfo({this.name, this.owner, this.firmwareVersion, this.versionAsked = false});
+  const RepeaterOwnerInfo(
+      {this.name, this.owner, this.firmwareVersion, this.versionAsked = false, this.versionTooOld = false});
   final String? name;
   final String? owner;
   final String? firmwareVersion;
 
   /// The request that carries the version was used.
   final bool versionAsked;
+
+  /// The repeater's firmware is too old to tell its version (before 1.12).
+  final bool versionTooOld;
 
   factory RepeaterOwnerInfo.of(Object? res, {bool versionAsked = false}) {
     final m = res is Map ? res : const {};

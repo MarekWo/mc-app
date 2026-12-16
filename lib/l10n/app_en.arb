@@ -2050,5 +2050,6 @@
   "rpOwnerFirmware": "Firmware",
   "rpOwnerNone": "(none)",
   "rpOwnerVersionNeedsServer": "needs a server update",
-  "rpOwnerAnonNoReply": "Asked without a login: the repeater answers only over a direct route, and only a few such requests (4 per 3 minutes from everyone). Try again later."
+  "rpOwnerAnonNoReply": "Asked without a login: the repeater answers only over a direct route, and only a few such requests (4 per 3 minutes from everyone). Try again later.",
+  "rpOwnerVersionTooOld": "firmware older than 1.12 does not tell it"
 }

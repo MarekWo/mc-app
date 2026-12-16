@@ -30,6 +30,7 @@ class RoleBackend extends CliBackend {
   int statusAsked = 0;
   Set<String> features = const {};
   final ownerAsked = <bool>[];
+  bool tooOld = false;
 
   @override
   Future<Set<String>> serverFeatures() async => features;
@@ -43,8 +44,9 @@ class RoleBackend extends CliBackend {
         : Future.value(RepeaterOwnerInfo(
             name: 'Hill',
             owner: 'Marek',
-            firmwareVersion: withVersion ? 'v1.19.0' : null,
-            versionAsked: withVersion)));
+            firmwareVersion: withVersion && !tooOld ? 'v1.19.0' : null,
+            versionAsked: withVersion,
+            versionTooOld: withVersion && tooOld)));
   }
 
   @override
@@ -311,5 +313,25 @@ void main() {
     ));
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.text('Firmware')).height, lessThan(30)); // the label stays on one line
+  });
+
+  testWidgets('a server without repeater.clock.anonymous: no clock before a login', (tester) async {
+    await open(tester, listed(loggedIn: false));
+    expect(buttonOn(tester, l10n.clockRead), isFalse);
+  });
+
+  testWidgets('clock anonymous on this server: open without a login', (tester) async {
+    await open(tester, listed(loggedIn: false), features: {repeaterClockAnonymousFeature});
+    expect(buttonOn(tester, l10n.clockRead), isTrue);
+    expect(buttonOn(tester, l10n.repeaterRequestStatus), isFalse);
+  });
+
+  testWidgets('owner info of a repeater too old for the version says so', (tester) async {
+    final b = await open(tester, listed(permissions: 0), features: {repeaterOwnerInfoFeature});
+    b.tooOld = true;
+    final btn = find.ancestor(of: find.text(l10n.rpOwnerRequest), matching: find.byWidgetPredicate((w) => w is FilledButton));
+    await tester.tap(btn.first);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.rpOwnerVersionTooOld), findsOneWidget);
   });
 }

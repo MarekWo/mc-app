@@ -1606,9 +1606,22 @@ class RemoteBackend implements MeshBackend {
       _track('repeater.telemetry', {'public_key': publicKey}, lppOf);
 
   @override
-  Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) => withVersion
-      ? _track('repeater.owner_info', {'public_key': publicKey}, (r) => RepeaterOwnerInfo.of(r, versionAsked: true))
-      : _track('repeater.owner', {'contact': publicKey}, RepeaterOwnerInfo.of);
+  Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) async {
+    if (!withVersion) return _track('repeater.owner', {'contact': publicKey}, RepeaterOwnerInfo.of);
+    final first = await _track(
+        'repeater.owner_info', {'public_key': publicKey}, (r) => RepeaterOwnerInfo.of(r, versionAsked: true));
+    // Firmware before 1.12 (fw_ver_level < 2) does not know 0x07: the
+    // server refuses before sending; the anonymous request has the rest.
+    final result = first.result.catchError(
+      (Object _) async {
+        final r = await (await repeaterOwnerInfo(publicKey)).result;
+        return RepeaterOwnerInfo(name: r.name, owner: r.owner, versionAsked: true, versionTooOld: true);
+      },
+      test: (e) => e is ActionFailed && (e.code == 'RadioRejected' || e.code == 'radio_rejected'),
+    );
+    return MeshOp(
+        id: first.id, result: result, cancellable: first.cancellable, cancel: first.cancel, progress: first.progress);
+  }
 
   @override
   Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) =>

@@ -266,8 +266,10 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final hybrid = ref.watch(webUiSupportProvider(_id)).value?.hybrid ?? false;
     // T18: the owner info with the version (any login); else anonymous.
-    final withVersion =
-        ref.watch(serverFeaturesProvider(_id)).value?.contains(repeaterOwnerInfoFeature) ?? false;
+    final features = ref.watch(serverFeaturesProvider(_id)).value ?? const <String>{};
+    final withVersion = features.contains(repeaterOwnerInfoFeature);
+    // T18: the clock is an anonymous request; this server asks it without a login.
+    final clockAnon = features.contains(repeaterClockAnonymousFeature);
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -409,7 +411,10 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               (l10n.rpOwnerText, o.owner ?? l10n.rpOwnerNone, null),
               (
                 l10n.rpOwnerFirmware,
-                o.firmwareVersion ?? (o.versionAsked ? '—' : l10n.rpOwnerVersionNeedsServer),
+                o.firmwareVersion ??
+                    (o.versionTooOld
+                        ? l10n.rpOwnerVersionTooOld
+                        : (o.versionAsked ? '—' : l10n.rpOwnerVersionNeedsServer)),
                 null
               ),
             ]),
@@ -421,7 +426,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           child: OpRunner<RepeaterClock>(
             actionLabel: l10n.clockRead,
             icon: Icons.schedule,
-            enabled: owner && (loggedIn || !known),
+            enabled: owner && (loggedIn || !known || clockAnon),
             disabledHint: loginHint,
             // Anonymous on air (direct route only, rate-limited): its
             // timeout says nothing of the session.

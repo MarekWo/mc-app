@@ -7777,6 +7777,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Asked without a login: the repeater answers only over a direct route, and only a few such requests (4 per 3 minutes from everyone). Try again later.'**
   String get rpOwnerAnonNoReply;
+
+  /// No description provided for @rpOwnerVersionTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'firmware older than 1.12 does not tell it'**
+  String get rpOwnerVersionTooOld;
 }
 
 class _AppLocalizationsDelegate

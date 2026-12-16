@@ -4573,4 +4573,7 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get rpOwnerAnonNoReply =>
       'Zapytanie bez logowania: repeater odpowiada tylko po trasie bezpośredniej i tylko na kilka takich zapytań (4 na 3 minuty od wszystkich razem). Spróbuj później.';
+
+  @override
+  String get rpOwnerVersionTooOld => 'firmware starsze niż 1.12 jej nie podaje';
 }

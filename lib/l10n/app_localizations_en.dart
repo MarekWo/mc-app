@@ -4553,4 +4553,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rpOwnerAnonNoReply =>
       'Asked without a login: the repeater answers only over a direct route, and only a few such requests (4 per 3 minutes from everyone). Try again later.';
+
+  @override
+  String get rpOwnerVersionTooOld =>
+      'firmware older than 1.12 does not tell it';
 }

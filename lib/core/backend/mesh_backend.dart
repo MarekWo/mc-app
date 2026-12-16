@@ -18,6 +18,9 @@ export 'radio_models.dart';
 /// firmware version); asked for in T18, not in revision 10.
 const repeaterOwnerInfoFeature = 'repeater.owner_info';
 
+/// GET /server feature: `repeater.clock` needs no login (revision 11).
+const repeaterClockAnonymousFeature = 'repeater.clock.anonymous';
+
 /// What kind of conversation a row is.
 enum ConversationKind { channel, direct, room, unknown }
 

@@ -379,6 +379,13 @@ void main() {
       expect(manage.started.last.$1, 'repeater.owner_info');
       expect(manage.started.last.$2, {'public_key': kRep});
       expect((v.owner, v.firmwareVersion, v.versionAsked), (null, 'v1.19.0', true));
+      // Old firmware: refused before sending; the anonymous request instead.
+      manage.script['repeater.owner_info'] = [
+        (id) => opJson(id, 'repeater.owner_info', 'failed', errorType: 'RadioRejected'),
+      ];
+      final o = await (await backend.repeaterOwnerInfo(kRep, withVersion: true)).result;
+      expect(manage.started.last.$1, 'repeater.owner');
+      expect((o.owner, o.firmwareVersion, o.versionTooOld), ('Marek', null, true));
     });
 
     test('T17: RepeaterRole.of', () {
