@@ -4560,4 +4560,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rpOwnerVersionLogin => 'log in to see it';
+
+  @override
+  String repeaterClockAheadBy(String d) {
+    return 'repeater ahead by $d';
+  }
+
+  @override
+  String repeaterClockBehindBy(String d) {
+    return 'repeater behind by $d';
+  }
 }

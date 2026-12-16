@@ -7789,6 +7789,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'log in to see it'**
   String get rpOwnerVersionLogin;
+
+  /// No description provided for @repeaterClockAheadBy.
+  ///
+  /// In en, this message translates to:
+  /// **'repeater ahead by {d}'**
+  String repeaterClockAheadBy(String d);
+
+  /// No description provided for @repeaterClockBehindBy.
+  ///
+  /// In en, this message translates to:
+  /// **'repeater behind by {d}'**
+  String repeaterClockBehindBy(String d);
 }
 
 class _AppLocalizationsDelegate

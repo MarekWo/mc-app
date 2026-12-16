@@ -4579,4 +4579,14 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rpOwnerVersionLogin => 'zaloguj się, żeby ją zobaczyć';
+
+  @override
+  String repeaterClockAheadBy(String d) {
+    return 'repeater śpieszy się o $d';
+  }
+
+  @override
+  String repeaterClockBehindBy(String d) {
+    return 'repeater spóźnia się o $d';
+  }
 }

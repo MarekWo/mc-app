@@ -1281,5 +1281,7 @@
   "rpOwnerVersionNeedsServer": "wymaga aktualizacji serwera",
   "rpOwnerAnonNoReply": "Zapytanie bez logowania: repeater odpowiada tylko po trasie bezpośredniej i tylko na kilka takich zapytań (4 na 3 minuty od wszystkich razem). Spróbuj później.",
   "rpOwnerVersionTooOld": "firmware starsze niż 1.12 jej nie podaje",
-  "rpOwnerVersionLogin": "zaloguj się, żeby ją zobaczyć"
+  "rpOwnerVersionLogin": "zaloguj się, żeby ją zobaczyć",
+  "repeaterClockAheadBy": "repeater śpieszy się o {d}",
+  "repeaterClockBehindBy": "repeater spóźnia się o {d}"
 }

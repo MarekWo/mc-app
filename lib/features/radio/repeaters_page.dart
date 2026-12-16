@@ -450,8 +450,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
                       : off.abs() <= 2
                           ? l10n.clockInSync
                           : off > 0
-                              ? l10n.clockAheadBy(durationShort(off))
-                              : l10n.clockBehindBy(durationShort(-off)),
+                              ? l10n.repeaterClockAheadBy(durationShort(off))
+                              : l10n.repeaterClockBehindBy(durationShort(-off)),
                   off != null && off.abs() > 60 ? theme.colorScheme.error : null
                 ),
               ]);
