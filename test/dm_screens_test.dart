@@ -54,6 +54,21 @@ class RetryBackend extends FakeBackend {
 
 /// Echoes read slowly: each read waits for [next].
 class SlowEchoBackend extends FakeBackend {
+  SlowEchoBackend({super.conversation});
+  List<ChatMessage> list = const [];
+  final _ctl = StreamController<List<ChatMessage>>.broadcast();
+
+  void emit(List<ChatMessage> l) {
+    list = l;
+    _ctl.add(l);
+  }
+
+  @override
+  Stream<List<ChatMessage>> watchMessages(String conversationId) async* {
+    yield list;
+    yield* _ctl.stream;
+  }
+
   Completer<List<EchoInfo>> next = Completer();
   int reads = 0;
 
@@ -205,6 +220,41 @@ void main() {
     ]);
     expect(find.text('Saved on the server'), findsOneWidget);
     expect(save().onPressed, isNull);
+  });
+
+  testWidgets('T26: in the chat, echoes coming in move no other bubble', (tester) async {
+    final b = SlowEchoBackend(
+      conversation: const ConversationSummary(
+          id: 'c:pub', kind: ConversationKind.channel, name: 'Public', unreadCount: 0, attentionCount: 0,
+          muted: false, favorite: false),
+    );
+    List<ChatMessage> msgs(int echoes) => [
+          chMsg(1, 'older one', ts: 900),
+          chMsg(2, 'older two', ts: 950),
+          chMsg(3, 'mine', own: true, ts: 1000, echoes: echoes),
+        ];
+    b.list = msgs(1);
+    await tester.pumpWidget(app(const MessagesPage(serverId: 's', conversationId: 'c:pub'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+    b.next.complete(const [EchoInfo(path: 'a1', hashSize: 1)]);
+    await tester.pumpAndSettle();
+    final before = tester.getTopLeft(find.text('older one'));
+    // The same list again (a message.updated), then each new echo.
+    b.emit(msgs(1));
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('older one')), before);
+    for (final n in [2, 3]) {
+      b.next = Completer();
+      b.emit(msgs(n));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+        expect(tester.getTopLeft(find.text('older one')), before, reason: 'echo $n, frame $i');
+      }
+      b.next.complete([for (var k = 0; k < n; k++) EchoInfo(path: 'a${k + 1}', hashSize: 1)]);
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 6));
   });
 
   testWidgets('T26: a new echo keeps the badge (and the bubble height) while it is read', (tester) async {
