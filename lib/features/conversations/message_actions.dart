@@ -314,6 +314,26 @@ Future<void> openAnalyzer(BuildContext context, WidgetRef ref, String serverId, 
   await openExternal(context, uri);
 }
 
+/// An own direct message that went through repeaters: its route can be
+/// drawn.
+bool hasDmRoute(ChatMessage m) =>
+    m.own && !m.isChannel && routeSegments(m.deliveryPath, m.deliveryHashSize ?? m.hashSize).isNotEmpty;
+
+/// The route of an own direct message on the route map: one path, from our
+/// radio to the contact (T22).
+Future<void> openDmRoute(BuildContext context, String serverId, ChatMessage m) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RouteMapPage(
+        serverId: serverId,
+        message: m,
+        copy: 0,
+        details: MessageDetails(
+          message: m,
+          echoes: [EchoInfo(path: m.deliveryPath, hashSize: m.deliveryHashSize ?? m.hashSize)],
+        ),
+      ),
+    ));
+
 /// The message as the server has it now, with every copy heard and the
 /// path each came by; a routed copy opens on the map (stage 4.9).
 class MessageDetailsPage extends ConsumerStatefulWidget {
@@ -391,11 +411,17 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     String full(int ts) => DateFormat.yMd(locale).add_Hms().format(DateTime.fromMillisecondsSinceEpoch(ts * 1000));
     final colors = ChatColors.of(context);
-    Widget row(String label, String value, {Widget? trailing, Color? color}) => ListTile(
+    Widget row(String label, String value, {Widget? trailing, Color? color, VoidCallback? onTap, bool mono = false}) =>
+        ListTile(
           dense: true,
           title: Text(label, style: Theme.of(context).textTheme.bodySmall),
-          subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: color)),
+          subtitle: Text(value,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyLarge
+                  ?.copyWith(color: color, fontFamily: mono ? 'monospace' : null)),
           trailing: trailing,
+          onTap: onTap,
         );
     final senderTs = d?.senderTs;
     return [
@@ -422,8 +448,15 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
               l10n.detailsAttempt(m.deliveryAttempt!, m.deliveryMaxAttempts!),
           ].join(', '),
         ),
-      if (m.own && !m.isChannel && routeSegments(m.deliveryPath, m.deliveryHashSize).isNotEmpty)
-        row(l10n.detailsRoute, routeSegments(m.deliveryPath, m.deliveryHashSize).join(' \u2192 ')),
+      // The way a delivered DM went, on the map as a channel copy is (T22).
+      if (hasDmRoute(m))
+        row(
+          l10n.detailsRoute,
+          routeSegments(m.deliveryPath, m.deliveryHashSize ?? m.hashSize).join(' \u2192 '),
+          mono: true,
+          trailing: Icon(Icons.map_outlined, size: 20, semanticLabel: l10n.routeMapOpen),
+          onTap: () => openDmRoute(context, widget.serverId, m),
+        ),
     ];
   }
 

@@ -2072,5 +2072,8 @@
   "setDirect": "Set direct",
   "setDirectTitle": "Set the path to direct?",
   "setDirectBody": "Messages will go straight to the node, with no repeater in between. This changes the path on the radio only; the saved paths are kept.",
-  "directSet": "Path set to direct"
+  "directSet": "Path set to direct",
+  "routeMapHintDm": "From your radio to the contact, the way the message went. Dashed: hops in between have no known position.",
+  "routeMapPeerNoPosition": "The contact has no known position: the route ends at its last placed hop.",
+  "routeMapOpen": "Show the route on the map"
 }

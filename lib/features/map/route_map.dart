@@ -239,7 +239,8 @@ class _Tail extends CustomPainter {
 /// The layers of [routes]: [primary] decorated (numbered hops, candidates),
 /// the others in [colors] (a plain line and where it ends). [visible]: the
 /// routes to draw besides [primary]. [onPoint]: a tap on a hop or the sender
-/// of [primary]; [bubble] is drawn over everything.
+/// of [primary]; [bubble] is drawn over everything. [endName]: the route
+/// ends at a node, not at our radio (a sent direct message: the recipient).
 List<Widget> routeLayers(
   BuildContext context, {
   required List<MeshRoute> routes,
@@ -251,6 +252,8 @@ List<Widget> routeLayers(
   String? ownName,
   String? originName,
   Contact? originContact,
+  String? endName,
+  Contact? endContact,
   bool snrLabels = false,
   List<Contact> base = const [],
   void Function(int hop, HopMatch match, Contact candidate)? onCandidate,
@@ -383,7 +386,21 @@ List<Widget> routeLayers(
                 : () => onPoint(RouteTap(at: p.at, name: nameOf(h.contact!), hop: hop, contact: h.contact)),
           ));
         case RoutePointKind.own:
-          break;
+          if (endName != null) {
+            markers.add(_tapDot(
+              p.at,
+              Container(
+                decoration: BoxDecoration(
+                  color: routeOriginColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+              ),
+              size: 16,
+              key: const Key('route-end'),
+              onTap: onPoint == null ? null : () => onPoint(RouteTap(at: p.at, name: endName, contact: endContact)),
+            ));
+          }
       }
     }
   }

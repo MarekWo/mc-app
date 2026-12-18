@@ -719,7 +719,11 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                         ownName: ownName,
                         onTap: () => _messageActions(m, kind, name),
                         onDetails: () => _openDetails(m, kind, name),
-                        onRoute: kind == ConversationKind.channel ? () => _openRoute(m) : null,
+                        onRoute: kind == ConversationKind.channel
+                            ? () => _openRoute(m)
+                            : hasDmRoute(m)
+                                ? () => openDmRoute(context, widget.serverId, m)
+                                : null,
                         onChannelLink: _openChannel,
                         onStopRetry: owner && kind == ConversationKind.direct
                             ? () => stopDmRetry(context, ref, widget.serverId, m)

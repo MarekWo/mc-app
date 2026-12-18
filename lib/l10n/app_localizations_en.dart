@@ -4620,4 +4620,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get directSet => 'Path set to direct';
+
+  @override
+  String get routeMapHintDm =>
+      'From your radio to the contact, the way the message went. Dashed: hops in between have no known position.';
+
+  @override
+  String get routeMapPeerNoPosition =>
+      'The contact has no known position: the route ends at its last placed hop.';
+
+  @override
+  String get routeMapOpen => 'Show the route on the map';
 }

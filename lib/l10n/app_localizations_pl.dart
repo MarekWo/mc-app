@@ -4640,4 +4640,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get directSet => 'Ustawiono ścieżkę direct';
+
+  @override
+  String get routeMapHintDm =>
+      'Z Twojego radia do kontaktu, tak jak poszła wiadomość. Linia przerywana: przeskoki pomiędzy nie mają znanej pozycji.';
+
+  @override
+  String get routeMapPeerNoPosition =>
+      'Kontakt nie ma znanej pozycji: trasa kończy się na ostatnim przeskoku z pozycją.';
+
+  @override
+  String get routeMapOpen => 'Pokaż trasę na mapie';
 }

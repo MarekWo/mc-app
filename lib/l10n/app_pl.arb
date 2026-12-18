@@ -1299,5 +1299,8 @@
   "setDirect": "Ustaw direct",
   "setDirectTitle": "Ustawić ścieżkę direct?",
   "setDirectBody": "Wiadomości pójdą wprost do węzła, bez repeatera po drodze. Zmienia to tylko ścieżkę w radiu; zapisane ścieżki zostają.",
-  "directSet": "Ustawiono ścieżkę direct"
+  "directSet": "Ustawiono ścieżkę direct",
+  "routeMapHintDm": "Z Twojego radia do kontaktu, tak jak poszła wiadomość. Linia przerywana: przeskoki pomiędzy nie mają znanej pozycji.",
+  "routeMapPeerNoPosition": "Kontakt nie ma znanej pozycji: trasa kończy się na ostatnim przeskoku z pozycją.",
+  "routeMapOpen": "Pokaż trasę na mapie"
 }

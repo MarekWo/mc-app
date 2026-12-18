@@ -150,7 +150,7 @@ class MessageBubble extends ConsumerWidget {
     final footer = <Widget>[
       if (!own) _StatusLine(m: m, channel: channel, onRouteTap: onRoute ?? onDetails),
       if (own && channel && (m.echoes ?? 0) > 0) _EchoBadge(serverId: serverId, m: m, onTap: onRoute),
-      if (own && !channel) _DeliveryLine(m: m),
+      if (own && !channel) _DeliveryLine(m: m, onRouteTap: onRoute),
       if (own && !channel && m.deliveryStatus == 'pending' && onStopRetry != null)
         Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -357,8 +357,11 @@ class _DeliveryIcon extends StatelessWidget {
 
 /// "attempt 2 of 3, route: A1\u2192B2" under a delivered or failed own DM.
 class _DeliveryLine extends StatelessWidget {
-  const _DeliveryLine({required this.m});
+  const _DeliveryLine({required this.m, this.onRouteTap});
   final ChatMessage m;
+
+  /// A tap on the line when it has a route: the route on the map (T22).
+  final VoidCallback? onRouteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -373,10 +376,18 @@ class _DeliveryLine extends StatelessWidget {
         '${l10n.detailsRoute}: ${shortRoute(m.deliveryPath, m.deliveryHashSize ?? m.hashSize)}',
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
-    return Padding(
+    final routed = onRouteTap != null && status == 'delivered';
+    final line = Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Text(parts.join(', '), style: TextStyle(fontSize: 12, color: colors.meta)),
+      child: Text(parts.join(', '),
+          style: TextStyle(
+            fontSize: 12,
+            color: colors.meta,
+            decoration: routed ? TextDecoration.underline : null,
+            decorationStyle: TextDecorationStyle.dotted,
+          )),
     );
+    return routed ? GestureDetector(onTap: onRouteTap, child: line) : line;
   }
 }
 

@@ -7897,6 +7897,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Path set to direct'**
   String get directSet;
+
+  /// No description provided for @routeMapHintDm.
+  ///
+  /// In en, this message translates to:
+  /// **'From your radio to the contact, the way the message went. Dashed: hops in between have no known position.'**
+  String get routeMapHintDm;
+
+  /// No description provided for @routeMapPeerNoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact has no known position: the route ends at its last placed hop.'**
+  String get routeMapPeerNoPosition;
+
+  /// No description provided for @routeMapOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the route on the map'**
+  String get routeMapOpen;
 }
 
 class _AppLocalizationsDelegate

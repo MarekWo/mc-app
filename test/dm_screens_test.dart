@@ -9,8 +9,12 @@ import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/features/conversations/chat_bubble.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/contacts/paths_page.dart';
+import 'package:mc_app/core/routes/route_resolver.dart';
+import 'package:mc_app/features/conversations/message_actions.dart';
+import 'package:mc_app/features/map/route_map_page.dart';
 
 import 'chat_widgets_test.dart' show FakeBackend, chMsg, app;
+import 'stage49_test.dart' show RouteBackend;
 
 const bobKey = 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0';
 
@@ -100,6 +104,59 @@ void main() {
       await pump(tester, '');
       final button = tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Set direct'));
       expect(button.onPressed, isNull);
+    });
+  });
+
+  group('T22: the route of a sent DM', () {
+    final rep = const Contact(publicKey: 'a1aa000000000000000000000000000000000000000000000000000000000000',
+        name: 'Rep A1', type: NodeType.repeater, lat: 50.1, lon: 19.9);
+    final rep2 = const Contact(publicKey: 'b2aa000000000000000000000000000000000000000000000000000000000000',
+        name: 'Rep B2', type: NodeType.repeater, lat: 50.0, lon: 19.5);
+    final bob = const Contact(publicKey: bobKey, name: 'Bob', type: NodeType.chat, lat: 49.8, lon: 19.0,
+        onDevice: true, conversationId: 'd:$bobKey');
+    final sent = const ChatMessage(
+        id: 'dm:5', conversationId: 'd:$bobKey', text: 'hi Bob', ts: 100, own: true,
+        deliveryStatus: 'delivered', deliveryAttempt: 1, deliveryMaxAttempts: 3,
+        deliveryPath: 'a1b2', deliveryHashSize: 1);
+
+    test('from our radio through the hops to the contact', () {
+      final copies = routeCopies(sent, const [EchoInfo(path: 'a1b2', hashSize: 1)], HopResolver([rep, rep2, bob]),
+          own: const GeoPoint(50.06, 19.94), peer: bob);
+      final points = copies.single.route!.points;
+      expect(points.first.kind, RoutePointKind.origin);
+      expect((points.first.at.lat, points.first.at.lon), (50.06, 19.94));
+      expect([for (final p in points) if (p.kind == RoutePointKind.hop) p.hop], [0, 1]);
+      expect(points.last.kind, RoutePointKind.own);
+      expect((points.last.at.lat, points.last.at.lon), (49.8, 19.0));
+    });
+
+    test('a received DM: from the contact to our radio', () {
+      final got = const ChatMessage(id: 'dm:6', conversationId: 'd:$bobKey', text: 'yo', ts: 100, own: false, hops: 1);
+      final points = routeCopies(got, const [EchoInfo(path: 'a1', hashSize: 1)], HopResolver([rep, bob]),
+              own: const GeoPoint(50.06, 19.94), peer: bob)
+          .single
+          .route!
+          .points;
+      expect((points.first.at.lat, points.first.at.lon), (49.8, 19.0));
+      expect((points.last.at.lat, points.last.at.lon), (50.06, 19.94));
+    });
+
+    testWidgets('details: the route opens the map with that one path', (t) async {
+      final b = RouteBackend(MessageDetails(message: sent, echoes: const []), [rep, rep2, bob]);
+      await t.pumpWidget(app(
+          MessageDetailsPage(serverId: 's', initial: sent, kind: ConversationKind.direct, senderName: 'Bob'),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      expect(find.text('A1 \u2192 B2'), findsOneWidget);
+      await t.tap(find.text('A1 \u2192 B2'));
+      await t.pumpAndSettle();
+      expect(find.byType(RouteMapPage), findsOneWidget);
+      expect(find.text('A1 → B2'), findsOneWidget);
+      // One path: no "other paths" switch, no paths count.
+      expect(find.text('All paths'), findsNothing);
+      expect(find.textContaining('Message paths'), findsNothing);
+      expect(find.byKey(const Key('route-end')), findsOneWidget);
+      expect(find.textContaining('SNR'), findsNothing);
     });
   });
 

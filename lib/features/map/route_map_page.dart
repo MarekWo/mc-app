@@ -35,15 +35,25 @@ class RouteCopy {
 }
 
 /// The copies of [message] with their routes. [own]: our radio's position.
+/// [peer]: the other side of a direct message (placed): a sent one goes
+/// from our radio to it, a received one from it to our radio.
 List<RouteCopy> routeCopies(
   ChatMessage message,
   List<EchoInfo> echoes,
   HopResolver resolver, {
   GeoPoint? own,
   Map<String, String> picks = const {},
+  Contact? peer,
 }) {
   final views = echoViews(message, echoes);
-  final origin = message.own ? own : resolver.senderByName(message.sender)?.let((c) => GeoPoint(c.lat!, c.lon!));
+  final peerAt = peer != null && peer.hasPosition ? GeoPoint(peer.lat!, peer.lon!) : null;
+  final direct = !message.isChannel;
+  final origin = message.own
+      ? own
+      : direct
+          ? peerAt
+          : resolver.senderByName(message.sender)?.let((c) => GeoPoint(c.lat!, c.lon!));
+  final end = direct && message.own ? peerAt : own;
   return [
     for (final (i, v) in views.indexed)
       RouteCopy(
@@ -51,7 +61,7 @@ List<RouteCopy> routeCopies(
         view: v,
         route: v.damaged || v.hops == 0
             ? null
-            : buildRoute(resolver, v.segments, origin: origin, end: own, picks: picks, endSnr: v.snr),
+            : buildRoute(resolver, v.segments, origin: origin, end: end, picks: picks, endSnr: v.snr),
       ),
   ];
 }
@@ -138,12 +148,28 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     if (!identical(contacts, _forContacts)) {
       _forContacts = contacts;
       _resolver = HopResolver(contacts);
+      _peer = _peerIn(contacts);
     }
     final key = (_resolver, own, Object.hashAll(_picks.entries.map((e) => '${e.key}=${e.value}')), d);
     if (key == _computedFor) return;
     _computedFor = key;
-    _copies = routeCopies(d.message, d.echoes, _resolver!, own: own, picks: _picks);
+    _copies = routeCopies(d.message, d.echoes, _resolver!, own: own, picks: _picks, peer: _peer);
   }
+
+  /// The other side of a direct message, when it is a contact of ours.
+  Contact? _peer;
+
+  Contact? _peerIn(List<Contact> contacts) {
+    final id = widget.message.conversationId;
+    if (widget.message.isChannel || !id.startsWith('d:')) return null;
+    final key = id.substring(2).toLowerCase();
+    for (final c in contacts) {
+      if (c.publicKey == key) return c;
+    }
+    return null;
+  }
+
+  bool get _direct => !widget.message.isChannel;
 
   Iterable<GeoPoint> _pointsOf(Iterable<RouteCopy> copies) sync* {
     for (final c in copies) {
@@ -279,7 +305,12 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final routes = [for (final c in routed) c.route!];
     final primary = routed.indexWhere((c) => c.index == _selected);
     final m = _details!.message;
-    final originName = m.own ? null : m.sender;
+    final peer = _peer;
+    final peerName = peer?.name ?? m.sender;
+    // A direct message: the contact at the far end (a sent one) or as the
+    // sender (a received one).
+    final originName = m.own ? null : (_direct ? peerName : m.sender);
+    final originContact = m.own ? null : (_direct ? peer : _resolver?.senderByName(m.sender));
     return Column(children: [
       Expanded(
         flex: 5,
@@ -307,7 +338,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
               own: own,
               ownName: ownRadio?.name,
               originName: originName,
-              originContact: m.own ? null : _resolver?.senderByName(m.sender),
+              originContact: originContact,
+              endName: _direct && m.own ? peerName : null,
+              endContact: _direct && m.own ? peer : null,
               onPoint: (t) => setState(() => _tap = t == _tap ? null : t),
               bubble: _tap == null ? null : routeBubble(context, _tap!, onDetails: _detailsOf(_tap!)),
               base: _allRepeaters
@@ -361,7 +394,15 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
           ),
           if (routed.isNotEmpty)
             InfoHint(
-              [m.own ? l10n.routeMapHintOwn : l10n.routeMapHint, if (!ownPos) l10n.routeMapOwnNoPosition].join('\n\n'),
+              [
+                _direct && m.own
+                    ? l10n.routeMapHintDm
+                    : m.own
+                        ? l10n.routeMapHintOwn
+                        : l10n.routeMapHint,
+                if (!ownPos) l10n.routeMapOwnNoPosition,
+                if (_direct && (_peer == null || !_peer!.hasPosition)) l10n.routeMapPeerNoPosition,
+              ].join('\n\n'),
               key: const Key('route-map-hint'),
             ),
         ]),
@@ -414,7 +455,8 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final selected = c.index == _selected;
     final ts = _details!.echoes[c.index].ts;
     final detail = [
-      'SNR: ${v.snr == null ? '?' : '${v.snr!.toStringAsFixed(1)} dB'}',
+      // A sent DM's route is what the radio reported, not a copy heard.
+      if (!(_direct && _details!.message.own)) 'SNR: ${v.snr == null ? '?' : '${v.snr!.toStringAsFixed(1)} dB'}',
       l10n.hops(v.hops),
       l10n.hashBytesShort(v.hashSize),
       if (ts != null) chatTimeShort(context, ts),
