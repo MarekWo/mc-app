@@ -279,17 +279,38 @@ class _StatusLine extends StatelessWidget {
 }
 
 /// "📡 2": how many repeaters were heard repeating an own channel message.
-class _EchoBadge extends ConsumerWidget {
+///
+/// A new echo changes the provider's key, and the new key has no value until
+/// it is read: the badge keeps the last list meanwhile (and on a failed
+/// read). Without it the badge went away and came back on every echo, the
+/// bubble shrank and grew, and the whole chat above it jumped (T26).
+class _EchoBadge extends ConsumerStatefulWidget {
   const _EchoBadge({required this.serverId, required this.m, this.onTap});
   final String serverId;
   final ChatMessage m;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_EchoBadge> createState() => _EchoBadgeState();
+}
+
+class _EchoBadgeState extends ConsumerState<_EchoBadge> {
+  List<EchoInfo>? _last;
+
+  @override
+  void didUpdateWidget(_EchoBadge old) {
+    super.didUpdateWidget(old);
+    if (old.m.id != widget.m.id || old.serverId != widget.serverId) _last = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.m;
+    final onTap = widget.onTap;
     final l10n = AppLocalizations.of(context);
     final colors = ChatColors.of(context);
-    final echoes = ref.watch(ownEchoesProvider((serverId, m.id, m.echoes ?? 0))).value;
+    final echoes = ref.watch(ownEchoesProvider((widget.serverId, m.id, m.echoes ?? 0))).value ?? _last;
+    _last = echoes;
     if (echoes == null) return const SizedBox.shrink();
     final reps = echoRepeaters(echoes, m.hashSize);
     if (reps.isEmpty) return const SizedBox.shrink();
