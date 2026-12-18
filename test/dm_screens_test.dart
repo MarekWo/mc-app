@@ -16,6 +16,9 @@ import 'package:mc_app/features/radio/message_settings_page.dart';
 
 import 'chat_widgets_test.dart' show FakeBackend, chMsg, app;
 import 'stage49_test.dart' show RouteBackend;
+import 'support/fake_server.dart' show msgJson;
+import 'package:mc_api/mc_api.dart' as v1;
+import 'package:mc_app/features/sync/sync_engine.dart' show messageRow;
 
 const bobKey = 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0';
 
@@ -38,6 +41,20 @@ class DmBackend extends FakeBackend {
 
 /// DM retry settings kept as a server would.
 class RetryBackend extends FakeBackend {
+  RetryBackend({this.features = const {}});
+  final Set<String> features;
+  ChannelResendSettings resendSettings = ChannelResendSettings.defaults;
+  final resendWrites = <(bool?, int?)>[];
+  @override
+  Future<Set<String>> serverFeatures() async => features;
+  @override
+  Future<ChannelResendSettings> channelResend() async => resendSettings;
+  @override
+  Future<ChannelResendSettings> setChannelResend({bool? enabled, int? delay}) async {
+    resendWrites.add((enabled, delay));
+    return resendSettings = ChannelResendSettings(enabled: enabled ?? resendSettings.enabled, delay: delay ?? resendSettings.delay);
+  }
+
   DmRetrySettings stored = DmRetrySettings.defaults;
   final writes = <Map<DmRetryField, int>>[];
   @override
@@ -220,6 +237,74 @@ void main() {
     ]);
     expect(find.text('Saved on the server'), findsOneWidget);
     expect(save().onPressed, isNull);
+  });
+
+  group('T25: channel resend', () {
+    testWidgets('the setting shows only with the feature; changes are sent', (t) async {
+      final old = RetryBackend();
+      await t.pumpWidget(app(const MessageSettingsPage(serverId: 's'),
+          overrides: [backendProvider.overrideWith((ref, id) async => old)]));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('channel-resend-on')), findsNothing);
+      await t.pumpWidget(const SizedBox());
+
+      final b = RetryBackend(features: {channelResendFeature});
+      await t.pumpWidget(app(const MessageSettingsPage(serverId: 's'),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('channel-resend-delay')), 100, scrollable: find.byType(Scrollable).first);
+      final delay = find.descendant(of: find.byKey(const Key('channel-resend-delay')), matching: find.byType(TextField));
+      expect(t.widget<TextField>(delay).controller!.text, '10');
+      await t.enterText(delay, '200');
+      await t.pump();
+      expect(find.text('From 1 to 120'), findsOneWidget);
+      await t.enterText(delay, '7');
+      await t.pump();
+      await t.tap(find.widgetWithText(TextButton, 'Save'));
+      await t.pumpAndSettle();
+      expect(b.resendWrites, [(null, 7)]);
+      expect(b.writes, isEmpty);
+    });
+
+    test('echo_state and auto_resent are stored; unknown or absent: none', () {
+      final row = messageRow(v1.Message.fromJson(
+          {...msgJson('cm:4', 'c:pub', 'x', own: true), 'echo_state': 'failed', 'auto_resent': true}))!;
+      expect(row.echoState.value, 'failed');
+      expect(row.autoResent.value, isTrue);
+      final old = messageRow(v1.Message.fromJson(msgJson('cm:5', 'c:pub', 'y', own: true)))!;
+      expect(old.echoState.value, isNull);
+      expect(old.autoResent.value, isFalse);
+      final odd = messageRow(v1.Message.fromJson({...msgJson('cm:6', 'c:pub', 'z'), 'echo_state': 'later'}))!;
+      expect(odd.echoState.value, isNull);
+    });
+
+    Future<void> bubble(WidgetTester t, ChatMessage m) => t.pumpWidget(app(
+          Scaffold(body: MessageBubble(serverId: 's', m: m, kind: ConversationKind.channel, onTap: () {})),
+          overrides: [backendProvider.overrideWith((ref, id) async => FakeBackend())],
+        ));
+
+    testWidgets('failed: the not-heard icon in place of the repeater count', (t) async {
+      await bubble(t, const ChatMessage(id: 'cm:9', conversationId: 'c:pub', text: 'x', ts: 1, own: true,
+          echoState: 'failed', autoResent: true));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('echo-not-heard')), findsOneWidget);
+      expect(find.byTooltip('No repeater was heard repeating it, also after the automatic resend'), findsOneWidget);
+    });
+
+    testWidgets('waiting, heard or an old server: no such icon', (t) async {
+      for (final s in [null, 'waiting', 'resent']) {
+        await bubble(t, ChatMessage(id: 'cm:9', conversationId: 'c:pub', text: 'x', ts: 1, own: true, echoState: s));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('echo-not-heard')), findsNothing, reason: '$s');
+      }
+      await bubble(t, const ChatMessage(id: 'cm:9', conversationId: 'c:pub', text: 'x', ts: 1, own: true,
+          echoState: 'heard', echoes: 1));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('echo-not-heard')), findsNothing);
+      expect(find.byIcon(Icons.wifi_tethering), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(minutes: 6));
+    });
   });
 
   testWidgets('T26: in the chat, echoes coming in move no other bubble', (tester) async {

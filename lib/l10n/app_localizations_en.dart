@@ -4636,7 +4636,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageSettingsTitle => 'Message sending';
 
   @override
-  String get messageSettingsSubtitle => 'Retries of direct messages';
+  String get messageSettingsSubtitle =>
+      'Retries of direct messages, channel resend';
 
   @override
   String get messageSettingsSaved => 'Saved on the server';
@@ -4700,4 +4701,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String valueRange(int min, int max) {
     return 'From $min to $max';
   }
+
+  @override
+  String get echoNotHeard => 'No repeater was heard repeating it';
+
+  @override
+  String get echoNotHeardResent =>
+      'No repeater was heard repeating it, also after the automatic resend';
+
+  @override
+  String get detailsRssi => 'RSSI';
+
+  @override
+  String get channelResendTitle => 'Channels: automatic resend';
+
+  @override
+  String get channelResendOn => 'Resend when no repeater repeats it';
+
+  @override
+  String get channelResendHint =>
+      'After a channel send the server listens for a repeater repeating the message. When none is heard, it sends the same packet once more (as \"Repeat on air\" does), listens again, and marks the message as not heard if still nothing. Only once, never in a loop.';
+
+  @override
+  String get channelResendDelay => 'Delay (s)';
+
+  @override
+  String get channelResendDelayHint =>
+      'Seconds to wait after the first check before sending again';
 }

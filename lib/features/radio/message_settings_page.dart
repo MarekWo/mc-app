@@ -1,5 +1,7 @@
 // How the server sends messages (T24): the DM retries, as the web UI's
-// Settings > Messages has them, with its hints behind (i).
+// Settings > Messages has them, with its hints behind (i); and, from
+// revision 13, the automatic resend of channel messages no repeater
+// repeated (T25).
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +25,11 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
   bool _busy = false;
   final _fields = {for (final f in DmRetryField.values) f: TextEditingController()};
 
+  /// Null: the server has no such setting (before revision 13).
+  ChannelResendSettings? _resend;
+  bool _resendOn = true;
+  final _delay = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -34,6 +41,7 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
     for (final c in _fields.values) {
       c.dispose();
     }
+    _delay.dispose();
     super.dispose();
   }
 
@@ -42,8 +50,16 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
     try {
       final b = await ref.read(backendProvider(widget.serverId).future);
       final s = await b.dmRetry();
+      Set<String> features;
+      try {
+        features = await b.serverFeatures();
+      } catch (_) {
+        features = const {}; // not known now: the retries alone
+      }
+      final r = features.contains(channelResendFeature) ? await b.channelResend() : null;
       if (!mounted) return;
       _show(s);
+      if (r != null) _showResend(r);
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -55,6 +71,23 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
           _fields[f]!.text = '${s[f]}';
         }
       });
+
+  void _showResend(ChannelResendSettings r) => setState(() {
+        _resend = r;
+        _resendOn = r.enabled;
+        _delay.text = '${r.delay}';
+      });
+
+  int? get _delayValue {
+    final v = int.tryParse(_delay.text.trim());
+    return v == null || v < ChannelResendSettings.delayMin || v > ChannelResendSettings.delayMax ? null : v;
+  }
+
+  bool get _resendChanged {
+    final r = _resend;
+    if (r == null || _delayValue == null) return false;
+    return r.enabled != _resendOn || r.delay != _delayValue;
+  }
 
   int? _value(DmRetryField f) {
     final v = int.tryParse(_fields[f]!.text.trim());
@@ -72,17 +105,31 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
     };
   }
 
+  bool get _canSave =>
+      (_changes.isNotEmpty || _resendChanged) && _valid && (_resend == null || _delayValue != null);
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final changes = _changes;
-    if (changes.isEmpty) return;
+    final resend = _resendChanged;
+    if (!_canSave) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
       final b = await ref.read(backendProvider(widget.serverId).future);
-      final s = await b.setDmRetry(changes);
+      if (changes.isNotEmpty) {
+        final s = await b.setDmRetry(changes);
+        if (mounted) _show(s);
+      }
+      if (resend) {
+        final was = _resend!;
+        final r = await b.setChannelResend(
+          enabled: _resendOn != was.enabled ? _resendOn : null,
+          delay: _delayValue != was.delay ? _delayValue : null,
+        );
+        if (mounted) _showResend(r);
+      }
       if (!mounted) return;
-      _show(s);
       messenger.showSnackBar(SnackBar(content: Text(l10n.messageSettingsSaved)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(actionErrorText(l10n, e))));
@@ -133,6 +180,47 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
     );
   }
 
+  List<Widget> _resendSection(AppLocalizations l10n, bool owner) {
+    final bad = _delayValue == null;
+    return [
+      const Divider(height: 32),
+      _header(l10n.channelResendTitle),
+      SwitchListTile(
+        key: const Key('channel-resend-on'),
+        title: Row(children: [
+          Flexible(child: Text(l10n.channelResendOn)),
+          InfoHint(l10n.channelResendHint),
+        ]),
+        value: _resendOn,
+        onChanged: owner && !_busy ? (v) => setState(() => _resendOn = v) : null,
+      ),
+      ListTile(
+        key: const Key('channel-resend-delay'),
+        enabled: _resendOn,
+        title: Row(children: [
+          Flexible(child: Text(l10n.channelResendDelay)),
+          InfoHint(l10n.channelResendDelayHint),
+        ]),
+        subtitle: bad
+            ? Text(l10n.valueRange(ChannelResendSettings.delayMin, ChannelResendSettings.delayMax),
+                style: TextStyle(color: Theme.of(context).colorScheme.error))
+            : null,
+        trailing: SizedBox(
+          width: 84,
+          child: TextField(
+            controller: _delay,
+            enabled: owner && !_busy && _resendOn,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textAlign: TextAlign.end,
+            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+      ),
+    ];
+  }
+
   Widget _header(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Text(text.toUpperCase(),
@@ -169,13 +257,14 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
         for (final f in [DmRetryField.floodMaxRetries, DmRetryField.floodInterval]) _field(l10n, f, owner),
         _header(l10n.dmRetryOtherHeader),
         _field(l10n, DmRetryField.gracePeriod, owner),
+        if (_resend != null) ..._resendSection(l10n, owner),
       ]);
     }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.messageSettingsTitle), actions: [
         if (owner && stored != null)
           TextButton(
-            onPressed: _busy || _changes.isEmpty ? null : _save,
+            onPressed: _busy || !_canSave ? null : _save,
             child: Text(l10n.save),
           ),
       ]),

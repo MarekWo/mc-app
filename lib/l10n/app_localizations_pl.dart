@@ -4656,7 +4656,8 @@ class AppLocalizationsPl extends AppLocalizations {
   String get messageSettingsTitle => 'Wysyłanie wiadomości';
 
   @override
-  String get messageSettingsSubtitle => 'Ponawianie wiadomości prywatnych';
+  String get messageSettingsSubtitle =>
+      'Ponawianie wiadomości prywatnych, kanały';
 
   @override
   String get messageSettingsSaved => 'Zapisano na serwerze';
@@ -4720,4 +4721,32 @@ class AppLocalizationsPl extends AppLocalizations {
   String valueRange(int min, int max) {
     return 'Od $min do $max';
   }
+
+  @override
+  String get echoNotHeard => 'Żaden repeater nie powtórzył tej wiadomości';
+
+  @override
+  String get echoNotHeardResent =>
+      'Żaden repeater nie powtórzył tej wiadomości, także po automatycznym ponownym wysłaniu';
+
+  @override
+  String get detailsRssi => 'RSSI';
+
+  @override
+  String get channelResendTitle => 'Kanały: automatyczne ponowne wysłanie';
+
+  @override
+  String get channelResendOn =>
+      'Wyślij ponownie, gdy żaden repeater nie powtórzy';
+
+  @override
+  String get channelResendHint =>
+      'Po wysłaniu na kanał serwer nasłuchuje, czy jakiś repeater powtórzy wiadomość. Gdy żadnego nie usłyszy, wysyła ten sam pakiet jeszcze raz (jak „Powtórz w eterze”), nasłuchuje ponownie i oznacza wiadomość jako nieusłyszaną, jeśli dalej nic. Tylko raz, nigdy w pętli.';
+
+  @override
+  String get channelResendDelay => 'Opóźnienie (s)';
+
+  @override
+  String get channelResendDelayHint =>
+      'Ile sekund czekać po pierwszym sprawdzeniu przed ponownym wysłaniem';
 }

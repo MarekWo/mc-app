@@ -49,3 +49,24 @@ class DmRetrySettings {
   @override
   int get hashCode => Object.hashAll(DmRetryField.values.map((f) => this[f]));
 }
+
+/// The server's automatic resend of an own channel message no repeater was
+/// heard repeating (/settings channel_resend, revision 13, T25).
+class ChannelResendSettings {
+  const ChannelResendSettings({required this.enabled, required this.delay});
+
+  static const defaults = ChannelResendSettings(enabled: true, delay: 10);
+  static const delayMin = 1;
+  static const delayMax = 120;
+
+  final bool enabled;
+
+  /// Seconds after the first check window before the resend.
+  final int delay;
+
+  @override
+  bool operator ==(Object other) => other is ChannelResendSettings && other.enabled == enabled && other.delay == delay;
+
+  @override
+  int get hashCode => Object.hash(enabled, delay);
+}

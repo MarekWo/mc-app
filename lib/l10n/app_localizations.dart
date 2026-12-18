@@ -7925,7 +7925,7 @@ abstract class AppLocalizations {
   /// No description provided for @messageSettingsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Retries of direct messages'**
+  /// **'Retries of direct messages, channel resend'**
   String get messageSettingsSubtitle;
 
   /// No description provided for @messageSettingsSaved.
@@ -8035,6 +8035,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From {min} to {max}'**
   String valueRange(int min, int max);
+
+  /// No description provided for @echoNotHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater was heard repeating it'**
+  String get echoNotHeard;
+
+  /// No description provided for @echoNotHeardResent.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater was heard repeating it, also after the automatic resend'**
+  String get echoNotHeardResent;
+
+  /// No description provided for @detailsRssi.
+  ///
+  /// In en, this message translates to:
+  /// **'RSSI'**
+  String get detailsRssi;
+
+  /// No description provided for @channelResendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels: automatic resend'**
+  String get channelResendTitle;
+
+  /// No description provided for @channelResendOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend when no repeater repeats it'**
+  String get channelResendOn;
+
+  /// No description provided for @channelResendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After a channel send the server listens for a repeater repeating the message. When none is heard, it sends the same packet once more (as \"Repeat on air\" does), listens again, and marks the message as not heard if still nothing. Only once, never in a loop.'**
+  String get channelResendHint;
+
+  /// No description provided for @channelResendDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay (s)'**
+  String get channelResendDelay;
+
+  /// No description provided for @channelResendDelayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds to wait after the first check before sending again'**
+  String get channelResendDelayHint;
 }
 
 class _AppLocalizationsDelegate

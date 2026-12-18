@@ -91,7 +91,9 @@ void main() {
       await db.putTelemetry(kKey.toUpperCase(), '[]', 7);
       expect((await db.telemetry(kKey))!.receivedAt, 7);
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.data.values.single, 6); // upgraded all the way (schema 6: stage 4.8)
+      expect(v.data.values.single, 7); // upgraded all the way (schema 7: T25)
+      final cols = [for (final r in await db.customSelect('PRAGMA table_info(messages)').get()) r.data['name']];
+      expect(cols, containsAll(['echo_state', 'auto_resent', 'rssi']));
     });
 
     test('a new database has every table', () async {

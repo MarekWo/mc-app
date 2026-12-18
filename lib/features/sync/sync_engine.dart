@@ -536,8 +536,19 @@ MessagesCompanion? messageRow(Message m) {
     deliveryMaxAttempts: Value(m.delivery?.maxAttempts),
     deliveryPath: Value(m.delivery?.path),
     deliveryHashSize: Value(m.delivery?.hashSize),
+    echoState: Value(echoStateOf(m)),
+    autoResent: Value(m.autoResent ?? false),
   );
 }
+
+/// echo_state as its wire name (T25); null when absent or unknown.
+String? echoStateOf(Message m) => switch (m.echoState) {
+      MessageEchoStateEnum.waiting => 'waiting',
+      MessageEchoStateEnum.resent => 'resent',
+      MessageEchoStateEnum.heard => 'heard',
+      MessageEchoStateEnum.failed => 'failed',
+      _ => null,
+    };
 
 /// Channel sender, or the author of a room post; null for a DM.
 String? senderOf(Message m) =>

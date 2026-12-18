@@ -149,7 +149,12 @@ class MessageBubble extends ConsumerWidget {
 
     final footer = <Widget>[
       if (!own) _StatusLine(m: m, channel: channel, onRouteTap: onRoute ?? onDetails),
-      if (own && channel && (m.echoes ?? 0) > 0) _EchoBadge(serverId: serverId, m: m, onTap: onRoute),
+      // No repeater heard it after the server's checks (T25): in place of
+      // the repeater count.
+      if (own && channel && m.echoState == 'failed' && (m.echoes ?? 0) == 0)
+        _NotHeardBadge(resent: m.autoResent)
+      else if (own && channel && (m.echoes ?? 0) > 0)
+        _EchoBadge(serverId: serverId, m: m, onTap: onRoute),
       if (own && !channel) _DeliveryLine(m: m, onRouteTap: onRoute),
       if (own && !channel && m.deliveryStatus == 'pending' && onStopRetry != null)
         Padding(
@@ -332,6 +337,32 @@ class _EchoBadgeState extends ConsumerState<_EchoBadge> {
       ),
     );
     return onTap == null ? badge : GestureDetector(onTap: onTap, child: badge);
+  }
+}
+
+/// An own channel message no repeater was heard repeating (echo_state
+/// failed): the server checked (and resent it once, [resent]) in vain.
+class _NotHeardBadge extends StatelessWidget {
+  const _NotHeardBadge({required this.resent});
+  final bool resent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final color = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Tooltip(
+        message: resent ? l10n.echoNotHeardResent : l10n.echoNotHeard,
+        triggerMode: TooltipTriggerMode.tap,
+        child: Container(
+          key: const Key('echo-not-heard'),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
+          child: Icon(Icons.portable_wifi_off, size: 13, color: color),
+        ),
+      ),
+    );
   }
 }
 

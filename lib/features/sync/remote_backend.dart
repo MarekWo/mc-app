@@ -358,6 +358,9 @@ class RemoteBackend implements MeshBackend {
         deliveryMaxAttempts: r.deliveryMaxAttempts,
         deliveryPath: r.deliveryPath,
         deliveryHashSize: r.deliveryHashSize,
+        echoState: r.echoState,
+        autoResent: r.autoResent,
+        rssi: r.rssi,
       );
 
   // ------------------------------------------------------- message details
@@ -916,6 +919,17 @@ class RemoteBackend implements MeshBackend {
           ),
         ));
         return dmRetryOf(s.dmRetry);
+      });
+
+  @override
+  Future<ChannelResendSettings> channelResend() => _write(() async => channelResendOf((await _m.settings()).channelResend));
+
+  @override
+  Future<ChannelResendSettings> setChannelResend({bool? enabled, int? delay}) => _write(() async {
+        final s = await _m.updateSettings(v1.SettingsUpdate(
+          channelResend: v1.SettingsUpdateChannelResend(enabled: enabled, delay: delay),
+        ));
+        return channelResendOf(s.channelResend);
       });
 
   // ------------------------------------------------------------------- rooms
@@ -1772,6 +1786,9 @@ MessageRow _rowOf(MessagesCompanion c) => MessageRow(
       deliveryMaxAttempts: c.deliveryMaxAttempts.value,
       deliveryPath: c.deliveryPath.value,
       deliveryHashSize: c.deliveryHashSize.value,
+      echoState: c.echoState.present ? c.echoState.value : null,
+      autoResent: c.autoResent.present ? c.autoResent.value : false,
+      rssi: c.rssi.present ? c.rssi.value : null,
     );
 
 /// A message of no conversation (DM of an unknown contact) as the UI's model.
@@ -1795,6 +1812,8 @@ ChatMessage chatMessageFromApi(v1.Message m) => ChatMessage(
       deliveryMaxAttempts: m.delivery?.maxAttempts,
       deliveryPath: m.delivery?.path,
       deliveryHashSize: m.delivery?.hashSize,
+      echoState: echoStateOf(m),
+      autoResent: m.autoResent ?? false,
     );
 
 EchoInfo echoFromApi(v1.Echo e) => EchoInfo(
@@ -2016,3 +2035,6 @@ DmRetrySettings dmRetryOf(v1.SettingsDmRetry r) => DmRetrySettings({
       DmRetryField.floodInterval: r.floodInterval,
       DmRetryField.gracePeriod: r.gracePeriod,
     });
+
+ChannelResendSettings channelResendOf(v1.SettingsChannelResend? r) =>
+    r == null ? ChannelResendSettings.defaults : ChannelResendSettings(enabled: r.enabled, delay: r.delay);

@@ -477,6 +477,10 @@ void main() {
       await fresh.setState('cursor', 'r.1');
       await fresh.setState('radio', 'aa11');
       await fresh.customStatement('ALTER TABLE conversations DROP COLUMN notify_profile');
+      // Nor did those of schema 7.
+      for (final c in ['echo_state', 'auto_resent', 'rssi']) {
+        await fresh.customStatement('ALTER TABLE messages DROP COLUMN $c');
+      }
       final cols = await fresh.customSelect('PRAGMA table_info(conversations)').get();
       expect(cols.map((r) => r.data['name']), isNot(contains('notify_profile')));
       await fresh.customStatement('PRAGMA user_version = 5');
@@ -487,7 +491,7 @@ void main() {
       expect((await db.watchConversationRows().first).single.name, 'Public');
       expect(await db.getState('conversations_reload'), '1');
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.data.values.single, 6);
+      expect(v.data.values.single, 7); // the latest schema (7: echo_state, T25)
 
       // The next sync reads the conversations although no event says so.
       final sync = FakeSyncSource()..convs = [{...convJson('c:pub', 'Public'), 'notify_profile': 'p1'}];

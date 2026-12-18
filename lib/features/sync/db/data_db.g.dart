@@ -992,6 +992,41 @@ class $MessagesTable extends Messages
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _echoStateMeta = const VerificationMeta(
+    'echoState',
+  );
+  @override
+  late final GeneratedColumn<String> echoState = GeneratedColumn<String>(
+    'echo_state',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _autoResentMeta = const VerificationMeta(
+    'autoResent',
+  );
+  @override
+  late final GeneratedColumn<bool> autoResent = GeneratedColumn<bool>(
+    'auto_resent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_resent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _rssiMeta = const VerificationMeta('rssi');
+  @override
+  late final GeneratedColumn<int> rssi = GeneratedColumn<int>(
+    'rssi',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1014,6 +1049,9 @@ class $MessagesTable extends Messages
     deliveryMaxAttempts,
     deliveryPath,
     deliveryHashSize,
+    echoState,
+    autoResent,
+    rssi,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1169,6 +1207,24 @@ class $MessagesTable extends Messages
         ),
       );
     }
+    if (data.containsKey('echo_state')) {
+      context.handle(
+        _echoStateMeta,
+        echoState.isAcceptableOrUnknown(data['echo_state']!, _echoStateMeta),
+      );
+    }
+    if (data.containsKey('auto_resent')) {
+      context.handle(
+        _autoResentMeta,
+        autoResent.isAcceptableOrUnknown(data['auto_resent']!, _autoResentMeta),
+      );
+    }
+    if (data.containsKey('rssi')) {
+      context.handle(
+        _rssiMeta,
+        rssi.isAcceptableOrUnknown(data['rssi']!, _rssiMeta),
+      );
+    }
     return context;
   }
 
@@ -1258,6 +1314,18 @@ class $MessagesTable extends Messages
         DriftSqlType.int,
         data['${effectivePrefix}delivery_hash_size'],
       ),
+      echoState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}echo_state'],
+      ),
+      autoResent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_resent'],
+      )!,
+      rssi: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rssi'],
+      ),
     );
   }
 
@@ -1302,6 +1370,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
   final int? deliveryMaxAttempts;
   final String? deliveryPath;
   final int? deliveryHashSize;
+  final String? echoState;
+  final bool autoResent;
+  final int? rssi;
   const MessageRow({
     required this.id,
     required this.conversationId,
@@ -1323,6 +1394,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     this.deliveryMaxAttempts,
     this.deliveryPath,
     this.deliveryHashSize,
+    this.echoState,
+    required this.autoResent,
+    this.rssi,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1373,6 +1447,13 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     if (!nullToAbsent || deliveryHashSize != null) {
       map['delivery_hash_size'] = Variable<int>(deliveryHashSize);
     }
+    if (!nullToAbsent || echoState != null) {
+      map['echo_state'] = Variable<String>(echoState);
+    }
+    map['auto_resent'] = Variable<bool>(autoResent);
+    if (!nullToAbsent || rssi != null) {
+      map['rssi'] = Variable<int>(rssi);
+    }
     return map;
   }
 
@@ -1420,6 +1501,11 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       deliveryHashSize: deliveryHashSize == null && nullToAbsent
           ? const Value.absent()
           : Value(deliveryHashSize),
+      echoState: echoState == null && nullToAbsent
+          ? const Value.absent()
+          : Value(echoState),
+      autoResent: Value(autoResent),
+      rssi: rssi == null && nullToAbsent ? const Value.absent() : Value(rssi),
     );
   }
 
@@ -1451,6 +1537,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       ),
       deliveryPath: serializer.fromJson<String?>(json['deliveryPath']),
       deliveryHashSize: serializer.fromJson<int?>(json['deliveryHashSize']),
+      echoState: serializer.fromJson<String?>(json['echoState']),
+      autoResent: serializer.fromJson<bool>(json['autoResent']),
+      rssi: serializer.fromJson<int?>(json['rssi']),
     );
   }
   @override
@@ -1477,6 +1566,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       'deliveryMaxAttempts': serializer.toJson<int?>(deliveryMaxAttempts),
       'deliveryPath': serializer.toJson<String?>(deliveryPath),
       'deliveryHashSize': serializer.toJson<int?>(deliveryHashSize),
+      'echoState': serializer.toJson<String?>(echoState),
+      'autoResent': serializer.toJson<bool>(autoResent),
+      'rssi': serializer.toJson<int?>(rssi),
     };
   }
 
@@ -1501,6 +1593,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     Value<int?> deliveryMaxAttempts = const Value.absent(),
     Value<String?> deliveryPath = const Value.absent(),
     Value<int?> deliveryHashSize = const Value.absent(),
+    Value<String?> echoState = const Value.absent(),
+    bool? autoResent,
+    Value<int?> rssi = const Value.absent(),
   }) => MessageRow(
     id: id ?? this.id,
     conversationId: conversationId ?? this.conversationId,
@@ -1530,6 +1625,9 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     deliveryHashSize: deliveryHashSize.present
         ? deliveryHashSize.value
         : this.deliveryHashSize,
+    echoState: echoState.present ? echoState.value : this.echoState,
+    autoResent: autoResent ?? this.autoResent,
+    rssi: rssi.present ? rssi.value : this.rssi,
   );
   MessageRow copyWithCompanion(MessagesCompanion data) {
     return MessageRow(
@@ -1567,6 +1665,11 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
       deliveryHashSize: data.deliveryHashSize.present
           ? data.deliveryHashSize.value
           : this.deliveryHashSize,
+      echoState: data.echoState.present ? data.echoState.value : this.echoState,
+      autoResent: data.autoResent.present
+          ? data.autoResent.value
+          : this.autoResent,
+      rssi: data.rssi.present ? data.rssi.value : this.rssi,
     );
   }
 
@@ -1592,13 +1695,16 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           ..write('deliveryAttempt: $deliveryAttempt, ')
           ..write('deliveryMaxAttempts: $deliveryMaxAttempts, ')
           ..write('deliveryPath: $deliveryPath, ')
-          ..write('deliveryHashSize: $deliveryHashSize')
+          ..write('deliveryHashSize: $deliveryHashSize, ')
+          ..write('echoState: $echoState, ')
+          ..write('autoResent: $autoResent, ')
+          ..write('rssi: $rssi')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     conversationId,
     seq,
@@ -1619,7 +1725,10 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
     deliveryMaxAttempts,
     deliveryPath,
     deliveryHashSize,
-  );
+    echoState,
+    autoResent,
+    rssi,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1643,7 +1752,10 @@ class MessageRow extends DataClass implements Insertable<MessageRow> {
           other.deliveryAttempt == this.deliveryAttempt &&
           other.deliveryMaxAttempts == this.deliveryMaxAttempts &&
           other.deliveryPath == this.deliveryPath &&
-          other.deliveryHashSize == this.deliveryHashSize);
+          other.deliveryHashSize == this.deliveryHashSize &&
+          other.echoState == this.echoState &&
+          other.autoResent == this.autoResent &&
+          other.rssi == this.rssi);
 }
 
 class MessagesCompanion extends UpdateCompanion<MessageRow> {
@@ -1667,6 +1779,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
   final Value<int?> deliveryMaxAttempts;
   final Value<String?> deliveryPath;
   final Value<int?> deliveryHashSize;
+  final Value<String?> echoState;
+  final Value<bool> autoResent;
+  final Value<int?> rssi;
   final Value<int> rowid;
   const MessagesCompanion({
     this.id = const Value.absent(),
@@ -1689,6 +1804,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     this.deliveryMaxAttempts = const Value.absent(),
     this.deliveryPath = const Value.absent(),
     this.deliveryHashSize = const Value.absent(),
+    this.echoState = const Value.absent(),
+    this.autoResent = const Value.absent(),
+    this.rssi = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MessagesCompanion.insert({
@@ -1712,6 +1830,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     this.deliveryMaxAttempts = const Value.absent(),
     this.deliveryPath = const Value.absent(),
     this.deliveryHashSize = const Value.absent(),
+    this.echoState = const Value.absent(),
+    this.autoResent = const Value.absent(),
+    this.rssi = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        conversationId = Value(conversationId),
@@ -1739,6 +1860,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Expression<int>? deliveryMaxAttempts,
     Expression<String>? deliveryPath,
     Expression<int>? deliveryHashSize,
+    Expression<String>? echoState,
+    Expression<bool>? autoResent,
+    Expression<int>? rssi,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1763,6 +1887,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
         'delivery_max_attempts': deliveryMaxAttempts,
       if (deliveryPath != null) 'delivery_path': deliveryPath,
       if (deliveryHashSize != null) 'delivery_hash_size': deliveryHashSize,
+      if (echoState != null) 'echo_state': echoState,
+      if (autoResent != null) 'auto_resent': autoResent,
+      if (rssi != null) 'rssi': rssi,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1788,6 +1915,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     Value<int?>? deliveryMaxAttempts,
     Value<String?>? deliveryPath,
     Value<int?>? deliveryHashSize,
+    Value<String?>? echoState,
+    Value<bool>? autoResent,
+    Value<int?>? rssi,
     Value<int>? rowid,
   }) {
     return MessagesCompanion(
@@ -1811,6 +1941,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
       deliveryMaxAttempts: deliveryMaxAttempts ?? this.deliveryMaxAttempts,
       deliveryPath: deliveryPath ?? this.deliveryPath,
       deliveryHashSize: deliveryHashSize ?? this.deliveryHashSize,
+      echoState: echoState ?? this.echoState,
+      autoResent: autoResent ?? this.autoResent,
+      rssi: rssi ?? this.rssi,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1878,6 +2011,15 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
     if (deliveryHashSize.present) {
       map['delivery_hash_size'] = Variable<int>(deliveryHashSize.value);
     }
+    if (echoState.present) {
+      map['echo_state'] = Variable<String>(echoState.value);
+    }
+    if (autoResent.present) {
+      map['auto_resent'] = Variable<bool>(autoResent.value);
+    }
+    if (rssi.present) {
+      map['rssi'] = Variable<int>(rssi.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1907,6 +2049,9 @@ class MessagesCompanion extends UpdateCompanion<MessageRow> {
           ..write('deliveryMaxAttempts: $deliveryMaxAttempts, ')
           ..write('deliveryPath: $deliveryPath, ')
           ..write('deliveryHashSize: $deliveryHashSize, ')
+          ..write('echoState: $echoState, ')
+          ..write('autoResent: $autoResent, ')
+          ..write('rssi: $rssi, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4622,6 +4767,9 @@ typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
   Value<int?> deliveryMaxAttempts,
   Value<String?> deliveryPath,
   Value<int?> deliveryHashSize,
+  Value<String?> echoState,
+  Value<bool> autoResent,
+  Value<int?> rssi,
   Value<int> rowid,
 });
 typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
@@ -4645,6 +4793,9 @@ typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
   Value<int?> deliveryMaxAttempts,
   Value<String?> deliveryPath,
   Value<int?> deliveryHashSize,
+  Value<String?> echoState,
+  Value<bool> autoResent,
+  Value<int?> rssi,
   Value<int> rowid,
 });
 
@@ -4753,6 +4904,21 @@ class $$MessagesTableFilterComposer extends Composer<_$DataDb, $MessagesTable> {
 
   ColumnFilters<int> get deliveryHashSize => $composableBuilder(
     column: $table.deliveryHashSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get echoState => $composableBuilder(
+    column: $table.echoState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoResent => $composableBuilder(
+    column: $table.autoResent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rssi => $composableBuilder(
+    column: $table.rssi,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4865,6 +5031,21 @@ class $$MessagesTableOrderingComposer
     column: $table.deliveryHashSize,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get echoState => $composableBuilder(
+    column: $table.echoState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoResent => $composableBuilder(
+    column: $table.autoResent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rssi => $composableBuilder(
+    column: $table.rssi,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MessagesTableAnnotationComposer
@@ -4949,6 +5130,17 @@ class $$MessagesTableAnnotationComposer
     column: $table.deliveryHashSize,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get echoState =>
+      $composableBuilder(column: $table.echoState, builder: (column) => column);
+
+  GeneratedColumn<bool> get autoResent => $composableBuilder(
+    column: $table.autoResent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get rssi =>
+      $composableBuilder(column: $table.rssi, builder: (column) => column);
 }
 
 class $$MessagesTableTableManager
@@ -4999,6 +5191,9 @@ class $$MessagesTableTableManager
                 Value<int?> deliveryMaxAttempts = const Value.absent(),
                 Value<String?> deliveryPath = const Value.absent(),
                 Value<int?> deliveryHashSize = const Value.absent(),
+                Value<String?> echoState = const Value.absent(),
+                Value<bool> autoResent = const Value.absent(),
+                Value<int?> rssi = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion(
                 id: id,
@@ -5021,6 +5216,9 @@ class $$MessagesTableTableManager
                 deliveryMaxAttempts: deliveryMaxAttempts,
                 deliveryPath: deliveryPath,
                 deliveryHashSize: deliveryHashSize,
+                echoState: echoState,
+                autoResent: autoResent,
+                rssi: rssi,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5045,6 +5243,9 @@ class $$MessagesTableTableManager
                 Value<int?> deliveryMaxAttempts = const Value.absent(),
                 Value<String?> deliveryPath = const Value.absent(),
                 Value<int?> deliveryHashSize = const Value.absent(),
+                Value<String?> echoState = const Value.absent(),
+                Value<bool> autoResent = const Value.absent(),
+                Value<int?> rssi = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion.insert(
                 id: id,
@@ -5067,6 +5268,9 @@ class $$MessagesTableTableManager
                 deliveryMaxAttempts: deliveryMaxAttempts,
                 deliveryPath: deliveryPath,
                 deliveryHashSize: deliveryHashSize,
+                echoState: echoState,
+                autoResent: autoResent,
+                rssi: rssi,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

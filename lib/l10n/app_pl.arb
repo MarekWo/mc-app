@@ -1304,7 +1304,7 @@
   "routeMapPeerNoPosition": "Kontakt nie ma znanej pozycji: trasa kończy się na ostatnim przeskoku z pozycją.",
   "routeMapOpen": "Pokaż trasę na mapie",
   "messageSettingsTitle": "Wysyłanie wiadomości",
-  "messageSettingsSubtitle": "Ponawianie wiadomości prywatnych",
+  "messageSettingsSubtitle": "Ponawianie wiadomości prywatnych, kanały",
   "messageSettingsSaved": "Zapisano na serwerze",
   "dmRetryTitle": "Wiadomości prywatne: ponawianie",
   "dmRetryIntro": "Gdy nie przychodzi potwierdzenie, serwer wysyła wiadomość prywatną ponownie. Ponowienia liczone są po pierwszym wysłaniu: 3 ponowienia = 4 próby.",
@@ -1322,5 +1322,13 @@
   "dmRetryFloodIntervalHint": "Ile sekund czekać między próbami flood",
   "dmRetryGrace": "Okres karencji (s)",
   "dmRetryGraceHint": "Czekaj na spóźnione potwierdzenie po ostatniej próbie",
-  "valueRange": "Od {min} do {max}"
+  "valueRange": "Od {min} do {max}",
+  "echoNotHeard": "Żaden repeater nie powtórzył tej wiadomości",
+  "echoNotHeardResent": "Żaden repeater nie powtórzył tej wiadomości, także po automatycznym ponownym wysłaniu",
+  "detailsRssi": "RSSI",
+  "channelResendTitle": "Kanały: automatyczne ponowne wysłanie",
+  "channelResendOn": "Wyślij ponownie, gdy żaden repeater nie powtórzy",
+  "channelResendHint": "Po wysłaniu na kanał serwer nasłuchuje, czy jakiś repeater powtórzy wiadomość. Gdy żadnego nie usłyszy, wysyła ten sam pakiet jeszcze raz (jak „Powtórz w eterze”), nasłuchuje ponownie i oznacza wiadomość jako nieusłyszaną, jeśli dalej nic. Tylko raz, nigdy w pętli.",
+  "channelResendDelay": "Opóźnienie (s)",
+  "channelResendDelayHint": "Ile sekund czekać po pierwszym sprawdzeniu przed ponownym wysłaniem"
 }

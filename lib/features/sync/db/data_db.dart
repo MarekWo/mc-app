@@ -76,6 +76,11 @@ class Messages extends Table {
   TextColumn get deliveryPath => text().nullable()();
   IntColumn get deliveryHashSize => integer().nullable()();
 
+  // Schema 7 (revision 13, T23/T25).
+  TextColumn get echoState => text().nullable()();
+  BoolColumn get autoResent => boolean().withDefault(const Constant(false))();
+  IntColumn get rssi => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -200,7 +205,7 @@ class DataDb extends _$DataDb {
   }
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -241,6 +246,13 @@ class DataDb extends _$DataDb {
             // Stored conversations lack it: the next sync reads them again.
             await customStatement(
                 "INSERT OR REPLACE INTO sync_state (key, value) VALUES ('conversations_reload', '1')");
+          }
+          if (from < 7) {
+            // Null on stored rows: the server has none for them either
+            // (before revision 13), and events bring the new ones.
+            for (final c in [messages.echoState, messages.autoResent, messages.rssi]) {
+              await m.addColumn(messages, c);
+            }
           }
         },
       );

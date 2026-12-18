@@ -27,6 +27,17 @@ const repeaterClockAnonymousFeature = 'repeater.clock.anonymous';
 /// regions a repeater floods for, without a login (revision 12, T19).
 const repeaterRegionsAnonymousFeature = 'repeater.regions.anonymous';
 
+/// GET /server feature: copies heard of an incoming DM (echoes, packet hash,
+/// rssi; GET /messages/dm:{id}/echoes), revision 13 (T23).
+const dmEchoesFeature = 'message.dm_echoes';
+
+/// GET /server feature: echo_state / auto_resent of own channel messages,
+/// revision 13 (T25).
+const echoStateFeature = 'message.echo_state';
+
+/// GET /server feature: the channel_resend group of /settings (T25).
+const channelResendFeature = 'settings.channel_resend';
+
 /// What kind of conversation a row is.
 enum ConversationKind { channel, direct, room, unknown }
 
@@ -91,6 +102,9 @@ class ChatMessage {
     this.deliveryMaxAttempts,
     this.deliveryPath,
     this.deliveryHashSize,
+    this.echoState,
+    this.autoResent = false,
+    this.rssi,
   });
 
   /// `cm:<n>` or `dm:<n>`.
@@ -137,12 +151,25 @@ class ChatMessage {
   final String? deliveryPath;
   final int? deliveryHashSize;
 
+  /// Own channel messages (revision 13): waiting, resent, heard or failed
+  /// (no repeater heard it after the server's checks); null before.
+  final String? echoState;
+
+  /// The server's automatic resend went out (T25).
+  final bool autoResent;
+
+  /// dBm of the delivered copy (correlated incoming DMs, revision 13).
+  final int? rssi;
+
   bool get isChannel => id.startsWith('cm:');
 }
 
 /// One copy of a channel message the radio heard (GET /messages/{id}/echoes).
 class EchoInfo {
-  const EchoInfo({this.path, this.snr, this.hops, this.hashSize, this.ts, this.sent = false});
+  const EchoInfo({this.path, this.snr, this.hops, this.hashSize, this.ts, this.sent = false, this.rssi});
+
+  /// dBm; null on rows before revision 13.
+  final int? rssi;
 
   /// Repeaters it came through (hex, [hashSize] bytes each); '' straight
   /// from the sender; null when the stored one is damaged.
@@ -469,6 +496,12 @@ abstract interface class MeshBackend {
 
   /// Stores [changes] (owner) and answers what the server has now.
   Future<DmRetrySettings> setDmRetry(Map<DmRetryField, int> changes);
+
+  /// The server's automatic channel resend (feature settings.channel_resend).
+  Future<ChannelResendSettings> channelResend();
+
+  /// Stores what is given (owner) and answers what the server has now.
+  Future<ChannelResendSettings> setChannelResend({bool? enabled, int? delay});
   Future<AutoAddPolicy> setAutoAddPolicy({
     bool? manual,
     Map<String, bool>? types,
