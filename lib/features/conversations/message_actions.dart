@@ -371,7 +371,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.detailsTitle), actions: [
-        if (widget.initial.isChannel)
+        if (widget.initial.isChannel || _dmCopies(widget.initial))
           IconButton(
             icon: const Icon(Icons.map_outlined),
             tooltip: l10n.routeMapShow,
@@ -399,7 +399,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
                 ),
               if (snap.connectionState != ConnectionState.done)
                 const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-              if (d != null && m.isChannel) ..._echoes(context, l10n, m, d),
+              if (d != null && (m.isChannel || (_dmCopies(m) && d.echoes.isNotEmpty))) ..._echoes(context, l10n, m, d),
             ]),
           );
         },
@@ -429,6 +429,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
       row(m.own ? l10n.detailsSentAt : l10n.detailsTime, full(m.ts)),
       if (!m.own && senderTs != null && senderTs != m.ts) row(l10n.detailsSenderClock, full(senderTs)),
       if (m.snr != null) row(l10n.detailsSnr, '${m.snr!.toStringAsFixed(1)} dB'),
+      if (m.rssi != null) row(l10n.detailsRssi, '${m.rssi} dBm'),
       if (m.hops != null && !m.own) row(l10n.detailsHops, l10n.hops(m.hops!)),
       if (m.hashSize != null) row(l10n.detailsHashSize, l10n.hashBytes(m.hashSize!), color: colors.hash(m.hashSize)),
       if (m.region != null && m.region!.isNotEmpty) row(l10n.detailsRegion, m.region!),
@@ -490,6 +491,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
         'SNR: ${v.snr == null ? '?' : '${v.snr!.toStringAsFixed(1)} dB'}',
         l10n.hops(v.hops),
         l10n.hashBytesShort(v.hashSize),
+        if (e.rssi != null) 'RSSI: ${e.rssi} dBm',
         if (e.ts != null) chatTimeShort(context, e.ts!),
       ].join(' | ');
       out.add(ListTile(
@@ -526,6 +528,10 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
     return out;
   }
 }
+
+/// An incoming DM whose copies the server correlated (revision 13, T23:
+/// echoes stays null otherwise, and on older servers).
+bool _dmCopies(ChatMessage m) => !m.isChannel && !m.own && m.echoes != null;
 
 /// HH:mm:ss of a copy heard.
 String chatTimeShort(BuildContext context, int ts) =>

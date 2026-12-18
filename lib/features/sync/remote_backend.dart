@@ -369,7 +369,7 @@ class RemoteBackend implements MeshBackend {
   Future<MessageDetails> messageDetails(String messageId) => _write(() async {
         final results = await Future.wait([
           _m.message(messageId),
-          messageId.startsWith('cm:') ? _m.echoes(messageId) : Future<v1.EchoList?>.value(null),
+          await _hasEchoes(messageId) ? _m.echoes(messageId) : Future<v1.EchoList?>.value(null),
         ]);
         final m = results[0] as v1.Message;
         final echoes = results[1] as v1.EchoList?;
@@ -387,10 +387,22 @@ class RemoteBackend implements MeshBackend {
 
   @override
   Future<List<EchoInfo>> echoes(String messageId) => _write(() async {
-        if (!messageId.startsWith('cm:')) return const <EchoInfo>[];
+        if (!await _hasEchoes(messageId)) return const <EchoInfo>[];
         final l = await _m.echoes(messageId);
         return [for (final e in l.echoes) echoFromApi(e)];
       });
+
+  /// Channel messages have copies heard; direct ones from revision 13
+  /// (T23), asked only then (older servers have no such list).
+  Future<bool> _hasEchoes(String messageId) async {
+    if (messageId.startsWith('cm:')) return true;
+    if (!messageId.startsWith('dm:')) return false;
+    try {
+      return (await serverFeatures()).contains(dmEchoesFeature);
+    } catch (_) {
+      return false;
+    }
+  }
 
   List<AnalyzerLink>? _analyzers;
   DateTime? _analyzersAt;

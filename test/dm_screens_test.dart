@@ -239,6 +239,50 @@ void main() {
     expect(save().onPressed, isNull);
   });
 
+  group('T23: details of a received DM', () {
+    final rep = const Contact(publicKey: 'a1aa000000000000000000000000000000000000000000000000000000000000',
+        name: 'Rep A1', type: NodeType.repeater, lat: 50.1, lon: 19.9);
+    final bob = const Contact(publicKey: bobKey, name: 'Bob', type: NodeType.chat, lat: 49.8, lon: 19.0,
+        onDevice: true, conversationId: 'd:$bobKey');
+    ChatMessage got({int? echoes}) => ChatMessage(
+        id: 'dm:8', conversationId: 'd:$bobKey', text: 'hello', ts: 100, own: false, hops: 1, snr: 5.0,
+        hashSize: 1, echoes: echoes, rssi: -97, packetHash: '0011223344556677');
+
+    testWidgets('correlated: the copies with RSSI, the path opens the map', (t) async {
+      final m = got(echoes: 2);
+      final b = RouteBackend(
+          MessageDetails(message: m, senderTs: 90, echoes: const [
+            EchoInfo(path: 'a1', snr: 5.0, hashSize: 1, ts: 100, rssi: -97),
+            EchoInfo(path: 'c3d4', snr: 1.0, hashSize: 1, ts: 101),
+          ]),
+          [rep, bob]);
+      await t.pumpWidget(app(MessageDetailsPage(serverId: 's', initial: m, kind: ConversationKind.direct, senderName: 'Bob'),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      expect(find.text('-97 dBm'), findsOneWidget);
+      expect(find.text('0011223344556677'), findsOneWidget);
+      expect(find.textContaining('RSSI: -97 dBm'), findsOneWidget);
+      expect(find.text('A1'), findsOneWidget);
+      expect(find.byTooltip('Show on the map'), findsOneWidget);
+      await t.tap(find.text('A1'));
+      await t.pumpAndSettle();
+      expect(find.byType(RouteMapPage), findsOneWidget);
+      // From Bob, through A1, to our radio: Bob is the origin.
+      expect(find.byKey(const Key('route-origin')), findsOneWidget);
+    });
+
+    testWidgets('not correlated (older server): today\'s view, no copies, no map', (t) async {
+      final m = got();
+      final b = RouteBackend(MessageDetails(message: m, echoes: const []), [rep, bob]);
+      await t.pumpWidget(app(MessageDetailsPage(serverId: 's', initial: m, kind: ConversationKind.direct, senderName: 'Bob'),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Show on the map'), findsNothing);
+      expect(find.textContaining('Message paths'), findsNothing);
+      expect(find.textContaining('Paths it arrived by'), findsNothing);
+    });
+  });
+
   group('T25: channel resend', () {
     testWidgets('the setting shows only with the feature; changes are sent', (t) async {
       final old = RetryBackend();
