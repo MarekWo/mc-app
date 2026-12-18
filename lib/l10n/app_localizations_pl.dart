@@ -4621,4 +4621,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String repeaterClockBehindBy(String d) {
     return 'repeater spóźnia się o $d';
   }
+
+  @override
+  String get contactInfo => 'Kontakt';
+
+  @override
+  String get contactMenu => 'Działania kontaktu';
 }

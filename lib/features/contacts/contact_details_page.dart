@@ -60,6 +60,64 @@ Future<bool> pushContactToRadio(BuildContext context, MeshBackend b, Contact c) 
   }, done: hidden ? l10n.pushedToRadioCleared : l10n.pushedToRadio);
 }
 
+void openContactDetails(BuildContext context, String serverId, String publicKey) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ContactDetailsPage(serverId: serverId, publicKey: publicKey),
+    ));
+
+Future<bool> toggleContactFavourite(BuildContext context, WidgetRef ref, String serverId, Contact c) =>
+    runAction(context, () async => (await ref.read(backendProvider(serverId).future)).setFavourite(c.publicKey, !c.favourite));
+
+enum ContactActionId { details, chat, map, share, paths, repeater, ping, trace, favourite }
+
+/// One thing to do with a contact: a button on the contact screen, an item
+/// of the DM chat's menu (T20), the same code behind both.
+class ContactAction {
+  const ContactAction(this.id, this.icon, this.label, this.run);
+  final ContactActionId id;
+  final IconData icon;
+  final String label;
+  final VoidCallback run;
+}
+
+/// What can be done with [c] now, in the contact screen's order. The
+/// contact screen leaves out [ContactActionId.details] and shows
+/// [ContactActionId.favourite] as its star; the DM chat leaves out
+/// [ContactActionId.chat] (it is that chat).
+List<ContactAction> contactActions(BuildContext context, WidgetRef ref, String serverId, Contact c,
+    {required bool owner}) {
+  final l10n = AppLocalizations.of(context);
+  return [
+    ContactAction(ContactActionId.details, Icons.person_outline, l10n.contactInfo,
+        () => openContactDetails(context, serverId, c.publicKey)),
+    if (canDmContact(c))
+      ContactAction(ContactActionId.chat, Icons.chat, l10n.openChat, () => openContactChat(context, serverId, c)),
+    if (c.hasPosition)
+      ContactAction(ContactActionId.map, Icons.map, l10n.showOnMap, () => openContactOnMap(context, serverId, c)),
+    ContactAction(ContactActionId.share, Icons.qr_code, l10n.share, () async {
+      final b = await ref.read(backendProvider(serverId).future);
+      if (!context.mounted) return;
+      ContactLink? link;
+      final ok = await runAction(context, () async => link = await b.contactLink(c.publicKey));
+      if (ok && link != null && context.mounted) await showContactShare(context, c.name, link!);
+    }),
+    if (c.onDevice)
+      ContactAction(ContactActionId.paths, Icons.alt_route, l10n.paths, () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => PathsPage(serverId: serverId, publicKey: c.publicKey)),
+          )),
+    if (canAdminRepeater(c, owner: owner))
+      ContactAction(ContactActionId.repeater, Icons.cell_tower, l10n.repeaterManage,
+          () => openRepeaterAdmin(context, serverId, c)),
+    if (canPingContact(c, owner: owner))
+      ContactAction(ContactActionId.ping, Icons.network_ping, l10n.pingStart, () => showPingSheet(context, ref, serverId, c)),
+    if (owner && traceHopsTo(c) != null)
+      ContactAction(ContactActionId.trace, Icons.route, l10n.traceTitle, () => openTraceTo(context, serverId, c)),
+    if (owner && c.onDevice)
+      ContactAction(ContactActionId.favourite, c.favourite ? Icons.star : Icons.star_border,
+          c.favourite ? l10n.unfavourite : l10n.favourite, () => toggleContactFavourite(context, ref, serverId, c)),
+  ];
+}
+
 class ContactDetailsPage extends ConsumerWidget {
   const ContactDetailsPage({super.key, required this.serverId, required this.publicKey});
   final String serverId;
@@ -83,7 +141,6 @@ class ContactDetailsPage extends ConsumerWidget {
         ? distanceKm(own.lat!, own.lon!, c.lat!, c.lon!)
         : null;
     final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
-    final canDm = canDmContact(c);
     return Scaffold(
       appBar: AppBar(
         title: Text(c.name.isEmpty ? l10n.typeUnknown : c.name),
@@ -92,7 +149,7 @@ class ContactDetailsPage extends ConsumerWidget {
             IconButton(
               tooltip: c.favourite ? l10n.unfavourite : l10n.favourite,
               icon: Icon(c.favourite ? Icons.star : Icons.star_border, color: c.favourite ? Colors.amber : null),
-              onPressed: () => runAction(context, () async => (await backend()).setFavourite(publicKey, !c.favourite)),
+              onPressed: () => toggleContactFavourite(context, ref, serverId, c),
             ),
           PopupMenuButton<String>(
             onSelected: (v) => _menu(context, ref, c, v),
@@ -114,55 +171,11 @@ class ContactDetailsPage extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
-            if (canDm)
-              FilledButton.icon(
-                icon: const Icon(Icons.chat),
-                label: Text(l10n.openChat),
-                onPressed: () => openContactChat(context, serverId, c),
-              ),
-            if (c.hasPosition)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.map),
-                label: Text(l10n.showOnMap),
-                onPressed: () => openContactOnMap(context, serverId, c),
-              ),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.qr_code),
-              label: Text(l10n.share),
-              onPressed: () async {
-                final b = await backend();
-                if (!context.mounted) return;
-                ContactLink? link;
-                final ok = await runAction(context, () async => link = await b.contactLink(publicKey));
-                if (ok && link != null && context.mounted) await showContactShare(context, c.name, link!);
-              },
-            ),
-            if (c.onDevice)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.alt_route),
-                label: Text(l10n.paths),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => PathsPage(serverId: serverId, publicKey: publicKey),
-                )),
-              ),
-            if (canAdminRepeater(c, owner: owner))
-              OutlinedButton.icon(
-                icon: const Icon(Icons.cell_tower),
-                label: Text(l10n.repeaterManage),
-                onPressed: () => openRepeaterAdmin(context, serverId, c),
-              ),
-            if (canPingContact(c, owner: owner))
-              OutlinedButton.icon(
-                icon: const Icon(Icons.network_ping),
-                label: Text(l10n.pingStart),
-                onPressed: () => showPingSheet(context, ref, serverId, c),
-              ),
-            if (owner && traceHopsTo(c) != null)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.route),
-                label: Text(l10n.traceTitle),
-                onPressed: () => openTraceTo(context, serverId, c),
-              ),
+            for (final a in contactActions(context, ref, serverId, c, owner: owner))
+              if (a.id == ContactActionId.chat)
+                FilledButton.icon(icon: Icon(a.icon), label: Text(a.label), onPressed: a.run)
+              else if (a.id != ContactActionId.favourite && a.id != ContactActionId.details)
+                OutlinedButton.icon(icon: Icon(a.icon), label: Text(a.label), onPressed: a.run),
           ]),
         ),
         const Divider(),

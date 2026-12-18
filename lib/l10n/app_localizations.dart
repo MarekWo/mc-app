@@ -7861,6 +7861,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'repeater behind by {d}'**
   String repeaterClockBehindBy(String d);
+
+  /// No description provided for @contactInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get contactInfo;
+
+  /// No description provided for @contactMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact actions'**
+  String get contactMenu;
 }
 
 class _AppLocalizationsDelegate

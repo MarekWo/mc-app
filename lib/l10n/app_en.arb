@@ -2066,5 +2066,7 @@
   "repeaterClockAheadBy": "repeater ahead by {d}",
   "@repeaterClockAheadBy": {"placeholders": {"d": {"type": "String"}}},
   "repeaterClockBehindBy": "repeater behind by {d}",
-  "@repeaterClockBehindBy": {"placeholders": {"d": {"type": "String"}}}
+  "@repeaterClockBehindBy": {"placeholders": {"d": {"type": "String"}}},
+  "contactInfo": "Contact",
+  "contactMenu": "Contact actions"
 }

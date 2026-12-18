@@ -10,6 +10,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import '../channels/channel_actions.dart';
+import '../contacts/contact_details_page.dart' show contactActions, ContactActionId;
 import '../common/swipe_tile.dart' show HorizontalSwipe;
 import '../common/ui_helpers.dart' show actionErrorText;
 import '../channels/channel_info_page.dart';
@@ -641,6 +642,8 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                 builder: (_) => RoomSettingsPage(serverId: widget.serverId, publicKey: widget.conversationId.substring(2)),
               )),
             ),
+          if (widget.conversationId.startsWith('d:'))
+            _ContactMenu(serverId: widget.serverId, publicKey: widget.conversationId.substring(2)),
           if (widget.conversationId.startsWith('c:'))
             IconButton(
               tooltip: l10n.channelInfo,
@@ -792,6 +795,37 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
           },
         ),
       ]),
+    );
+  }
+}
+
+/// The contact's actions in a direct chat or a room (T20): the contact
+/// screen's own, from [contactActions], without "Message" (this chat). Not
+/// shown before the contact is known.
+class _ContactMenu extends ConsumerWidget {
+  const _ContactMenu({required this.serverId, required this.publicKey});
+  final String serverId;
+  final String publicKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(contactProvider((serverId, publicKey.toLowerCase()))).value;
+    if (c == null) return const SizedBox.shrink();
+    final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    final actions = [
+      for (final a in contactActions(context, ref, serverId, c, owner: owner))
+        if (a.id != ContactActionId.chat) a,
+    ];
+    return PopupMenuButton<ContactActionId>(
+      tooltip: AppLocalizations.of(context).contactMenu,
+      onSelected: (id) => actions.firstWhere((a) => a.id == id).run(),
+      itemBuilder: (_) => [
+        for (final a in actions)
+          PopupMenuItem(
+            value: a.id,
+            child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(a.icon), title: Text(a.label)),
+          ),
+      ],
     );
   }
 }

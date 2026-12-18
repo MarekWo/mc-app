@@ -1293,5 +1293,7 @@
   "rpOwnerVersionTooOld": "firmware starsze niż 1.12 jej nie podaje",
   "rpOwnerVersionLogin": "zaloguj się, żeby ją zobaczyć",
   "repeaterClockAheadBy": "repeater śpieszy się o {d}",
-  "repeaterClockBehindBy": "repeater spóźnia się o {d}"
+  "repeaterClockBehindBy": "repeater spóźnia się o {d}",
+  "contactInfo": "Kontakt",
+  "contactMenu": "Działania kontaktu"
 }
