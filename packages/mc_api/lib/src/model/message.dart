@@ -24,11 +24,15 @@ class Message {
 
     required  this.author,
 
+     this.autoResent,
+
     required  this.canResend,
 
     required  this.conversation,
 
     required  this.delivery,
+
+     this.echoState,
 
     required  this.echoes,
 
@@ -78,6 +82,19 @@ class Message {
 
 
 
+      /// Revision 13: the server resent this own channel message by itself (at most once)
+  @JsonKey(
+    
+    name: r'auto_resent',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final bool? autoResent;
+
+
+
       /// An own channel message whose packet is stored (the firmware is checked by the resend)
   @JsonKey(
     
@@ -113,6 +130,20 @@ class Message {
 
 
   final Delivery? delivery;
+
+
+
+      /// Own channel messages (revision 13, feature message.echo_state): waiting: no repeater echo yet, the server is checking (and resends once by itself after channel_resend.delay, see Settings); resent: put on air again (automatically or by a resend), checked again; heard: a repeater echoed it (also after failed); failed: no echo after the checks. Null for anything else and for messages sent before revision 13. Changes come as message.updated
+  @JsonKey(
+    
+    name: r'echo_state',
+    required: false,
+    includeIfNull: false,
+  unknownEnumValue: MessageEchoStateEnum.unknownDefaultOpenApi,
+  )
+
+
+  final MessageEchoStateEnum? echoState;
 
 
 
@@ -338,9 +369,11 @@ class Message {
     @override
     bool operator ==(Object other) => identical(this, other) || other is Message &&
       other.author == author &&
+      other.autoResent == autoResent &&
       other.canResend == canResend &&
       other.conversation == conversation &&
       other.delivery == delivery &&
+      other.echoState == echoState &&
       other.echoes == echoes &&
       other.hashSize == hashSize &&
       other.hops == hops &&
@@ -362,9 +395,11 @@ class Message {
     @override
     int get hashCode =>
         (author == null ? 0 : author.hashCode) +
+        autoResent.hashCode +
         canResend.hashCode +
         (conversation == null ? 0 : conversation.hashCode) +
         (delivery == null ? 0 : delivery.hashCode) +
+        (echoState == null ? 0 : echoState.hashCode) +
         (echoes == null ? 0 : echoes.hashCode) +
         (hashSize == null ? 0 : hashSize.hashCode) +
         (hops == null ? 0 : hops.hashCode) +
@@ -393,6 +428,28 @@ class Message {
   }
 
 }
+
+/// Own channel messages (revision 13, feature message.echo_state): waiting: no repeater echo yet, the server is checking (and resends once by itself after channel_resend.delay, see Settings); resent: put on air again (automatically or by a resend), checked again; heard: a repeater echoed it (also after failed); failed: no echo after the checks. Null for anything else and for messages sent before revision 13. Changes come as message.updated
+enum MessageEchoStateEnum {
+@JsonValue(r'waiting')
+waiting(r'waiting'),
+@JsonValue(r'resent')
+resent(r'resent'),
+@JsonValue(r'heard')
+heard(r'heard'),
+@JsonValue(r'failed')
+failed(r'failed'),
+@JsonValue(r'unknown_default_open_api')
+unknownDefaultOpenApi(r'unknown_default_open_api');
+
+const MessageEchoStateEnum(this.value);
+
+final String value;
+
+@override
+String toString() => value;
+}
+
 
 enum MessageKindEnum {
 @JsonValue(r'channel')

@@ -7,6 +7,8 @@ part of 'settings_update.dart';
 // **************************************************************************
 
 abstract class _$SettingsUpdateCWProxy {
+  SettingsUpdate channelResend(SettingsUpdateChannelResend? channelResend);
+
   SettingsUpdate contacts(SettingsUpdateContacts? contacts);
 
   SettingsUpdate dmRetry(SettingsUpdateDmRetry? dmRetry);
@@ -18,6 +20,7 @@ abstract class _$SettingsUpdateCWProxy {
   /// SettingsUpdate(...).copyWith(id: 12, name: "My name")
   /// ````
   SettingsUpdate call({
+    SettingsUpdateChannelResend? channelResend,
     SettingsUpdateContacts? contacts,
     SettingsUpdateDmRetry? dmRetry,
   });
@@ -28,6 +31,10 @@ class _$SettingsUpdateCWProxyImpl implements _$SettingsUpdateCWProxy {
   const _$SettingsUpdateCWProxyImpl(this._value);
 
   final SettingsUpdate _value;
+
+  @override
+  SettingsUpdate channelResend(SettingsUpdateChannelResend? channelResend) =>
+      this(channelResend: channelResend);
 
   @override
   SettingsUpdate contacts(SettingsUpdateContacts? contacts) =>
@@ -45,10 +52,15 @@ class _$SettingsUpdateCWProxyImpl implements _$SettingsUpdateCWProxy {
   /// SettingsUpdate(...).copyWith(id: 12, name: "My name")
   /// ````
   SettingsUpdate call({
+    Object? channelResend = const $CopyWithPlaceholder(),
     Object? contacts = const $CopyWithPlaceholder(),
     Object? dmRetry = const $CopyWithPlaceholder(),
   }) {
     return SettingsUpdate(
+      channelResend: channelResend == const $CopyWithPlaceholder()
+          ? _value.channelResend
+          // ignore: cast_nullable_to_non_nullable
+          : channelResend as SettingsUpdateChannelResend?,
       contacts: contacts == const $CopyWithPlaceholder()
           ? _value.contacts
           // ignore: cast_nullable_to_non_nullable
@@ -71,27 +83,40 @@ extension $SettingsUpdateCopyWith on SettingsUpdate {
 // JsonSerializableGenerator
 // **************************************************************************
 
-SettingsUpdate _$SettingsUpdateFromJson(Map<String, dynamic> json) =>
-    $checkedCreate('SettingsUpdate', json, ($checkedConvert) {
-      final val = SettingsUpdate(
-        contacts: $checkedConvert(
-          'contacts',
-          (v) => v == null
-              ? null
-              : SettingsUpdateContacts.fromJson(v as Map<String, dynamic>),
-        ),
-        dmRetry: $checkedConvert(
-          'dm_retry',
-          (v) => v == null
-              ? null
-              : SettingsUpdateDmRetry.fromJson(v as Map<String, dynamic>),
-        ),
-      );
-      return val;
-    }, fieldKeyMap: const {'dmRetry': 'dm_retry'});
+SettingsUpdate _$SettingsUpdateFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate(
+  'SettingsUpdate',
+  json,
+  ($checkedConvert) {
+    final val = SettingsUpdate(
+      channelResend: $checkedConvert(
+        'channel_resend',
+        (v) => v == null
+            ? null
+            : SettingsUpdateChannelResend.fromJson(v as Map<String, dynamic>),
+      ),
+      contacts: $checkedConvert(
+        'contacts',
+        (v) => v == null
+            ? null
+            : SettingsUpdateContacts.fromJson(v as Map<String, dynamic>),
+      ),
+      dmRetry: $checkedConvert(
+        'dm_retry',
+        (v) => v == null
+            ? null
+            : SettingsUpdateDmRetry.fromJson(v as Map<String, dynamic>),
+      ),
+    );
+    return val;
+  },
+  fieldKeyMap: const {'channelResend': 'channel_resend', 'dmRetry': 'dm_retry'},
+);
 
 Map<String, dynamic> _$SettingsUpdateToJson(SettingsUpdate instance) =>
     <String, dynamic>{
+      'channel_resend': ?instance.channelResend?.toJson(),
       'contacts': ?instance.contacts?.toJson(),
       'dm_retry': ?instance.dmRetry?.toJson(),
     };

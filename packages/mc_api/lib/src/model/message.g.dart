@@ -9,11 +9,15 @@ part of 'message.dart';
 abstract class _$MessageCWProxy {
   Message author(MessageAuthor? author);
 
+  Message autoResent(bool? autoResent);
+
   Message canResend(bool canResend);
 
   Message conversation(String? conversation);
 
   Message delivery(Delivery? delivery);
+
+  Message echoState(MessageEchoStateEnum? echoState);
 
   Message echoes(int? echoes);
 
@@ -57,9 +61,11 @@ abstract class _$MessageCWProxy {
   /// ````
   Message call({
     MessageAuthor? author,
+    bool? autoResent,
     bool canResend,
     String? conversation,
     Delivery? delivery,
+    MessageEchoStateEnum? echoState,
     int? echoes,
     int? hashSize,
     int? hops,
@@ -90,6 +96,9 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
   Message author(MessageAuthor? author) => this(author: author);
 
   @override
+  Message autoResent(bool? autoResent) => this(autoResent: autoResent);
+
+  @override
   Message canResend(bool canResend) => this(canResend: canResend);
 
   @override
@@ -98,6 +107,10 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
 
   @override
   Message delivery(Delivery? delivery) => this(delivery: delivery);
+
+  @override
+  Message echoState(MessageEchoStateEnum? echoState) =>
+      this(echoState: echoState);
 
   @override
   Message echoes(int? echoes) => this(echoes: echoes);
@@ -160,9 +173,11 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
   /// ````
   Message call({
     Object? author = const $CopyWithPlaceholder(),
+    Object? autoResent = const $CopyWithPlaceholder(),
     Object? canResend = const $CopyWithPlaceholder(),
     Object? conversation = const $CopyWithPlaceholder(),
     Object? delivery = const $CopyWithPlaceholder(),
+    Object? echoState = const $CopyWithPlaceholder(),
     Object? echoes = const $CopyWithPlaceholder(),
     Object? hashSize = const $CopyWithPlaceholder(),
     Object? hops = const $CopyWithPlaceholder(),
@@ -186,6 +201,10 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
           ? _value.author
           // ignore: cast_nullable_to_non_nullable
           : author as MessageAuthor?,
+      autoResent: autoResent == const $CopyWithPlaceholder()
+          ? _value.autoResent
+          // ignore: cast_nullable_to_non_nullable
+          : autoResent as bool?,
       canResend: canResend == const $CopyWithPlaceholder()
           ? _value.canResend
           // ignore: cast_nullable_to_non_nullable
@@ -198,6 +217,10 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
           ? _value.delivery
           // ignore: cast_nullable_to_non_nullable
           : delivery as Delivery?,
+      echoState: echoState == const $CopyWithPlaceholder()
+          ? _value.echoState
+          // ignore: cast_nullable_to_non_nullable
+          : echoState as MessageEchoStateEnum?,
       echoes: echoes == const $CopyWithPlaceholder()
           ? _value.echoes
           // ignore: cast_nullable_to_non_nullable
@@ -316,11 +339,20 @@ Message _$MessageFromJson(Map<String, dynamic> json) => $checkedCreate(
             ? null
             : MessageAuthor.fromJson(v as Map<String, dynamic>),
       ),
+      autoResent: $checkedConvert('auto_resent', (v) => v as bool?),
       canResend: $checkedConvert('can_resend', (v) => v as bool),
       conversation: $checkedConvert('conversation', (v) => v as String?),
       delivery: $checkedConvert(
         'delivery',
         (v) => v == null ? null : Delivery.fromJson(v as Map<String, dynamic>),
+      ),
+      echoState: $checkedConvert(
+        'echo_state',
+        (v) => $enumDecodeNullable(
+          _$MessageEchoStateEnumEnumMap,
+          v,
+          unknownValue: MessageEchoStateEnum.unknownDefaultOpenApi,
+        ),
       ),
       echoes: $checkedConvert('echoes', (v) => (v as num?)?.toInt()),
       hashSize: $checkedConvert('hash_size', (v) => (v as num?)?.toInt()),
@@ -353,7 +385,9 @@ Message _$MessageFromJson(Map<String, dynamic> json) => $checkedCreate(
     return val;
   },
   fieldKeyMap: const {
+    'autoResent': 'auto_resent',
     'canResend': 'can_resend',
+    'echoState': 'echo_state',
     'hashSize': 'hash_size',
     'packetHash': 'packet_hash',
     'pathLen': 'path_len',
@@ -365,9 +399,11 @@ Message _$MessageFromJson(Map<String, dynamic> json) => $checkedCreate(
 
 Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'author': instance.author?.toJson(),
+  'auto_resent': ?instance.autoResent,
   'can_resend': instance.canResend,
   'conversation': instance.conversation,
   'delivery': instance.delivery?.toJson(),
+  'echo_state': ?_$MessageEchoStateEnumEnumMap[instance.echoState],
   'echoes': instance.echoes,
   'hash_size': instance.hashSize,
   'hops': instance.hops,
@@ -385,6 +421,14 @@ Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'text': instance.text,
   'ts': instance.ts,
   'txt_type': instance.txtType,
+};
+
+const _$MessageEchoStateEnumEnumMap = {
+  MessageEchoStateEnum.waiting: 'waiting',
+  MessageEchoStateEnum.resent: 'resent',
+  MessageEchoStateEnum.heard: 'heard',
+  MessageEchoStateEnum.failed: 'failed',
+  MessageEchoStateEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
 };
 
 const _$MessageKindEnumEnumMap = {

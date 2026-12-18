@@ -7,6 +7,8 @@ part of 'repeater_login_result.dart';
 // **************************************************************************
 
 abstract class _$RepeaterLoginResultCWProxy {
+  RepeaterLoginResult fwVerLevel(int? fwVerLevel);
+
   RepeaterLoginResult isAdmin(bool isAdmin);
 
   RepeaterLoginResult loggedInAt(num? loggedInAt);
@@ -28,6 +30,7 @@ abstract class _$RepeaterLoginResultCWProxy {
   /// RepeaterLoginResult(...).copyWith(id: 12, name: "My name")
   /// ````
   RepeaterLoginResult call({
+    int? fwVerLevel,
     bool isAdmin,
     num? loggedInAt,
     num? nodeTime,
@@ -43,6 +46,10 @@ class _$RepeaterLoginResultCWProxyImpl implements _$RepeaterLoginResultCWProxy {
   const _$RepeaterLoginResultCWProxyImpl(this._value);
 
   final RepeaterLoginResult _value;
+
+  @override
+  RepeaterLoginResult fwVerLevel(int? fwVerLevel) =>
+      this(fwVerLevel: fwVerLevel);
 
   @override
   RepeaterLoginResult isAdmin(bool isAdmin) => this(isAdmin: isAdmin);
@@ -77,6 +84,7 @@ class _$RepeaterLoginResultCWProxyImpl implements _$RepeaterLoginResultCWProxy {
   /// RepeaterLoginResult(...).copyWith(id: 12, name: "My name")
   /// ````
   RepeaterLoginResult call({
+    Object? fwVerLevel = const $CopyWithPlaceholder(),
     Object? isAdmin = const $CopyWithPlaceholder(),
     Object? loggedInAt = const $CopyWithPlaceholder(),
     Object? nodeTime = const $CopyWithPlaceholder(),
@@ -86,6 +94,10 @@ class _$RepeaterLoginResultCWProxyImpl implements _$RepeaterLoginResultCWProxy {
     Object? warning = const $CopyWithPlaceholder(),
   }) {
     return RepeaterLoginResult(
+      fwVerLevel: fwVerLevel == const $CopyWithPlaceholder()
+          ? _value.fwVerLevel
+          // ignore: cast_nullable_to_non_nullable
+          : fwVerLevel as int?,
       isAdmin: isAdmin == const $CopyWithPlaceholder()
           ? _value.isAdmin
           // ignore: cast_nullable_to_non_nullable
@@ -129,55 +141,56 @@ extension $RepeaterLoginResultCopyWith on RepeaterLoginResult {
 // JsonSerializableGenerator
 // **************************************************************************
 
-RepeaterLoginResult _$RepeaterLoginResultFromJson(Map<String, dynamic> json) =>
-    $checkedCreate(
-      'RepeaterLoginResult',
+RepeaterLoginResult _$RepeaterLoginResultFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate(
+  'RepeaterLoginResult',
+  json,
+  ($checkedConvert) {
+    $checkKeys(
       json,
-      ($checkedConvert) {
-        $checkKeys(
-          json,
-          requiredKeys: const [
-            'is_admin',
-            'logged_in_at',
-            'node_time',
-            'password_saved',
-            'permissions',
-            'role',
-            'warning',
-          ],
-        );
-        final val = RepeaterLoginResult(
-          isAdmin: $checkedConvert('is_admin', (v) => v as bool),
-          loggedInAt: $checkedConvert('logged_in_at', (v) => v as num?),
-          nodeTime: $checkedConvert('node_time', (v) => v as num?),
-          passwordSaved: $checkedConvert('password_saved', (v) => v as bool),
-          permissions: $checkedConvert(
-            'permissions',
-            (v) => (v as num?)?.toInt(),
-          ),
-          role: $checkedConvert(
-            'role',
-            (v) => $enumDecode(
-              _$RepeaterLoginResultRoleEnumEnumMap,
-              v,
-              unknownValue: RepeaterLoginResultRoleEnum.unknownDefaultOpenApi,
-            ),
-          ),
-          warning: $checkedConvert('warning', (v) => v as String?),
-        );
-        return val;
-      },
-      fieldKeyMap: const {
-        'isAdmin': 'is_admin',
-        'loggedInAt': 'logged_in_at',
-        'nodeTime': 'node_time',
-        'passwordSaved': 'password_saved',
-      },
+      requiredKeys: const [
+        'is_admin',
+        'logged_in_at',
+        'node_time',
+        'password_saved',
+        'permissions',
+        'role',
+        'warning',
+      ],
     );
+    final val = RepeaterLoginResult(
+      fwVerLevel: $checkedConvert('fw_ver_level', (v) => (v as num?)?.toInt()),
+      isAdmin: $checkedConvert('is_admin', (v) => v as bool),
+      loggedInAt: $checkedConvert('logged_in_at', (v) => v as num?),
+      nodeTime: $checkedConvert('node_time', (v) => v as num?),
+      passwordSaved: $checkedConvert('password_saved', (v) => v as bool),
+      permissions: $checkedConvert('permissions', (v) => (v as num?)?.toInt()),
+      role: $checkedConvert(
+        'role',
+        (v) => $enumDecode(
+          _$RepeaterLoginResultRoleEnumEnumMap,
+          v,
+          unknownValue: RepeaterLoginResultRoleEnum.unknownDefaultOpenApi,
+        ),
+      ),
+      warning: $checkedConvert('warning', (v) => v as String?),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'fwVerLevel': 'fw_ver_level',
+    'isAdmin': 'is_admin',
+    'loggedInAt': 'logged_in_at',
+    'nodeTime': 'node_time',
+    'passwordSaved': 'password_saved',
+  },
+);
 
 Map<String, dynamic> _$RepeaterLoginResultToJson(
   RepeaterLoginResult instance,
 ) => <String, dynamic>{
+  'fw_ver_level': ?instance.fwVerLevel,
   'is_admin': instance.isAdmin,
   'logged_in_at': instance.loggedInAt,
   'node_time': instance.nodeTime,

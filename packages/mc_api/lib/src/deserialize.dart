@@ -141,9 +141,11 @@ import 'package:mc_api/src/model/repeater_neighbour.dart';
 import 'package:mc_api/src/model/repeater_neighbour_remove_params.dart';
 import 'package:mc_api/src/model/repeater_neighbour_remove_result.dart';
 import 'package:mc_api/src/model/repeater_neighbours_result.dart';
+import 'package:mc_api/src/model/repeater_owner_info_result.dart';
 import 'package:mc_api/src/model/repeater_region.dart';
 import 'package:mc_api/src/model/repeater_region_edit_params.dart';
 import 'package:mc_api/src/model/repeater_region_edit_result.dart';
+import 'package:mc_api/src/model/repeater_regions_anonymous_result.dart';
 import 'package:mc_api/src/model/repeater_regions_result.dart';
 import 'package:mc_api/src/model/repeater_session.dart';
 import 'package:mc_api/src/model/repeater_session_info.dart';
@@ -179,10 +181,12 @@ import 'package:mc_api/src/model/send_request.dart';
 import 'package:mc_api/src/model/server_info.dart';
 import 'package:mc_api/src/model/server_info_auth.dart';
 import 'package:mc_api/src/model/settings.dart';
+import 'package:mc_api/src/model/settings_channel_resend.dart';
 import 'package:mc_api/src/model/settings_contacts.dart';
 import 'package:mc_api/src/model/settings_dm_retry.dart';
 import 'package:mc_api/src/model/settings_envelope.dart';
 import 'package:mc_api/src/model/settings_update.dart';
+import 'package:mc_api/src/model/settings_update_channel_resend.dart';
 import 'package:mc_api/src/model/settings_update_contacts.dart';
 import 'package:mc_api/src/model/settings_update_dm_retry.dart';
 import 'package:mc_api/src/model/sync_event.dart';
@@ -496,12 +500,16 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return RepeaterNeighbourRemoveResult.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterNeighboursResult':
           return RepeaterNeighboursResult.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'RepeaterOwnerInfoResult':
+          return RepeaterOwnerInfoResult.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterRegion':
           return RepeaterRegion.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterRegionEditParams':
           return RepeaterRegionEditParams.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterRegionEditResult':
           return RepeaterRegionEditResult.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'RepeaterRegionsAnonymousResult':
+          return RepeaterRegionsAnonymousResult.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterRegionsResult':
           return RepeaterRegionsResult.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'RepeaterSession':
@@ -572,6 +580,8 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return ServerInfoAuth.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Settings':
           return Settings.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'SettingsChannelResend':
+          return SettingsChannelResend.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'SettingsContacts':
           return SettingsContacts.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'SettingsDmRetry':
@@ -580,6 +590,8 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return SettingsEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'SettingsUpdate':
           return SettingsUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'SettingsUpdateChannelResend':
+          return SettingsUpdateChannelResend.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'SettingsUpdateContacts':
           return SettingsUpdateContacts.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'SettingsUpdateDmRetry':

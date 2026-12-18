@@ -1553,6 +1553,10 @@
             "nullable": true,
             "type": "object"
           },
+          "auto_resent": {
+            "description": "Revision 13: the server resent this own channel message by itself (at most once)",
+            "type": "boolean"
+          },
           "can_resend": {
             "description": "An own channel message whose packet is stored (the firmware is checked by the resend)",
             "type": "boolean"
@@ -1570,6 +1574,18 @@
             ],
             "nullable": true,
             "type": "object"
+          },
+          "echo_state": {
+            "description": "Own channel messages (revision 13, feature message.echo_state): waiting: no repeater echo yet, the server is checking (and resends once by itself after channel_resend.delay, see Settings); resent: put on air again (automatically or by a resend), checked again; heard: a repeater echoed it (also after failed); failed: no echo after the checks. Null for anything else and for messages sent before revision 13. Changes come as message.updated",
+            "enum": [
+              "waiting",
+              "resent",
+              "heard",
+              "failed",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
           },
           "echoes": {
             "description": "Copies heard (channel messages); the list: GET /messages/{id}/echoes",
@@ -3456,6 +3472,7 @@
             "type": "integer"
           },
           "last_login_role": {
+            "description": "admin or guest only (read-only and read-write are guest here, an enum v1 cannot widen); session.role has the role",
             "enum": [
               "admin",
               "guest",
@@ -3595,6 +3612,7 @@
         "type": "object"
       },
       "RepeaterClockResult": {
+        "description": "Revision 11, feature repeater.clock.anonymous: no login needed (anonymous request 0x03; the node answers it on a direct route only and rate-limits it). Before it: 409 login_required without a session",
         "properties": {
           "offset": {
             "description": "Seconds the repeater is ahead, the way back included",
@@ -3696,6 +3714,11 @@
       },
       "RepeaterLoginResult": {
         "properties": {
+          "fw_ver_level": {
+            "description": "Revision 11: FIRMWARE_VER_LEVEL of the node; null: old firmware",
+            "nullable": true,
+            "type": "integer"
+          },
           "is_admin": {
             "type": "boolean"
           },
@@ -3717,7 +3740,7 @@
             "type": "integer"
           },
           "role": {
-            "description": "Of a repeater: admin or guest",
+            "description": "Revision 11: of a repeater too from the ACL byte (admin, read_write, read_only, guest); before it, and with old firmware, admin or guest",
             "enum": [
               "admin",
               "read_write",
@@ -3733,6 +3756,7 @@
           }
         },
         "required": [
+          "fw_ver_level",
           "is_admin",
           "logged_in_at",
           "node_time",
@@ -3866,6 +3890,29 @@
         ],
         "type": "object"
       },
+      "RepeaterOwnerInfoResult": {
+        "description": "Revision 11, feature repeater.owner_info: request 0x07, any logged-in role (guest too). Firmware before FIRMWARE_VER_LEVEL 2 does not answer it: RadioRejected without sending when the session says so (fw_ver_level), else RadioTimeout",
+        "properties": {
+          "firmware_version": {
+            "description": "As the firmware writes it, e.g. \"v1.19.0 (Build: ...)\"",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name the node keeps",
+            "type": "string"
+          },
+          "owner": {
+            "description": "Owner info as set on the node (owner.info), may hold newlines; empty when none is set",
+            "type": "string"
+          }
+        },
+        "required": [
+          "firmware_version",
+          "name",
+          "owner"
+        ],
+        "type": "object"
+      },
       "RepeaterRegion": {
         "properties": {
           "depth": {
@@ -3987,6 +4034,27 @@
         ],
         "type": "object"
       },
+      "RepeaterRegionsAnonymousResult": {
+        "description": "Revision 12, feature repeater.regions.anonymous: the anonymous request 0x01, no login needed (any role, or none). The node answers it on a direct route only, and answers 4 anonymous requests (this one, the clock, any other) per 3 minutes for all senders together: RadioTimeout past that. Admins read the full tree with regions.read",
+        "properties": {
+          "regions": {
+            "description": "Names of the regions the node forwards flood for, in its order, without #; * when the wildcard allows flood. Flat: no hierarchy, no deny flags, no home or default marker; names that do not fit in one reply are left out by the node without saying so",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "repeater_time": {
+            "description": "The node's clock, unix seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "regions",
+          "repeater_time"
+        ],
+        "type": "object"
+      },
       "RepeaterRegionsResult": {
         "properties": {
           "default_known": {
@@ -4020,9 +4088,19 @@
       "RepeaterSession": {
         "description": "The radio's session with the node. In memory: a restart or another radio ends it",
         "properties": {
+          "fw_ver_level": {
+            "description": "Revision 11: FIRMWARE_VER_LEVEL the node sent at the login (2: has owner_info); null: old firmware or no session",
+            "nullable": true,
+            "type": "integer"
+          },
           "is_admin": {
             "description": "CLI, settings and regions need it",
             "type": "boolean"
+          },
+          "last_answer_at": {
+            "description": "Revision 11: unix seconds of the last answer to a request of this session (the login counts); anonymous ones (clock, owner, regions) do not count",
+            "nullable": true,
+            "type": "number"
           },
           "logged_in": {
             "type": "boolean"
@@ -4037,17 +4115,37 @@
             "nullable": true,
             "type": "integer"
           },
+          "role": {
+            "description": "Revision 11: from the ACL byte (permissions & 3); null: old firmware or no session",
+            "enum": [
+              "admin",
+              "read_write",
+              "read_only",
+              "guest",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "stale": {
             "description": "The radio reconnected since. The node usually still knows us; log in again when it does not answer",
             "type": "boolean"
+          },
+          "unanswered": {
+            "description": "Revision 11: requests of this session unanswered since that answer. A node that dropped us (a guest evicted from a full ACL, a reboot) answers none: log in again",
+            "type": "integer"
           }
         },
         "required": [
+          "fw_ver_level",
           "is_admin",
+          "last_answer_at",
           "logged_in",
           "logged_in_at",
           "permissions",
-          "stale"
+          "role",
+          "stale",
+          "unanswered"
         ],
         "type": "object"
       },
@@ -4964,6 +5062,24 @@
       "Settings": {
         "description": "As stored on this server. Read again after setting.changed with the name of a group as its id. More groups may follow",
         "properties": {
+          "channel_resend": {
+            "description": "Revision 13 (feature settings.channel_resend): an own channel message no repeater echoed within 15 s is put on air again once (the same packet), then checked another 15 s; Message.echo_state follows it",
+            "properties": {
+              "delay": {
+                "description": "Seconds between the first 15 s without an echo and the resend (default 10)",
+                "type": "integer"
+              },
+              "enabled": {
+                "description": "The automatic resend is on (default true). Off: failed after the first 15 s",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "delay",
+              "enabled"
+            ],
+            "type": "object"
+          },
           "contacts": {
             "properties": {
               "auto_ignore_new_adverts": {
@@ -5038,6 +5154,22 @@
       },
       "SettingsUpdate": {
         "properties": {
+          "channel_resend": {
+            "description": "Revision 13 (feature settings.channel_resend): an own channel message no repeater echoed within 15 s is put on air again once (the same packet), then checked another 15 s; Message.echo_state follows it",
+            "properties": {
+              "delay": {
+                "description": "Seconds between the first 15 s without an echo and the resend (default 10)",
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "enabled": {
+                "description": "The automatic resend is on (default true). Off: failed after the first 15 s",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
           "contacts": {
             "properties": {
               "auto_ignore_new_adverts": {
@@ -9506,7 +9638,7 @@
         "x-mc-role": "owner"
       },
       "post": {
-        "description": "Validates first (400 starts nothing). 202 with the running operation; a quick kind finished within 5 s is answered 200 with its outcome, succeeded or failed. Follow operation.* events or poll GET. device.configure: radio {freq, bw, sf, cr, repeat?}; with client repeat on the firmware takes only its repeat frequencies. repeat absent: kept; false: turned off.\n\nrepeater.* (GET /repeaters; also for room servers, by their key): params and results are the\ncomponent schemas Repeater<Kind>Params (RepeaterTarget where there is none) and\nRepeater<Kind>Result: login, logout, status, telemetry, neighbours, neighbour_remove, clock,\nsettings.read, settings.write, regions.read, regions.edit, action, cli.\n409 before anything starts: login_required, admin_required, password_required,\npassword_unreadable, not_on_device (the node is not a contact on the radio). 400 for what a room\nserver does not have (neighbours, neighbour_remove, clock). 429 too_many_operations also while one\nof the same kind runs for the same node. All of them wait for the radio's one request slot: after\n30 s the operation fails with RadioBusy. RadioTimeout: the node did not answer, which is also what\na wrong password looks like; a command may have been carried out. Failures of sensitive kinds\nhave only an error_type (RadioTimeout, RadioRejected, RadioBusy, LoginRequired, AdminRequired,\nRadioChanged, NotOnDevice, RepeaterRefused, NotConnected, Revoked: whoever started it was\nrevoked, signed out or is no owner any more; asked before every command). settings.*: operation.progress info is\n{field, status, done, total}; a cancel stops before the next field and the operation succeeds\nwith the untried ones failed (cancelled); a field that is not answered ends it too (not_tried). A repeater.login to a room counts for its chat too;\nrepeater.logout ends that session but leaves its auto-login on (POST /rooms/{public_key}/logout\nswitches it off).",
+        "description": "Validates first (400 starts nothing). 202 with the running operation; a quick kind finished within 5 s is answered 200 with its outcome, succeeded or failed. Follow operation.* events or poll GET. device.configure: radio {freq, bw, sf, cr, repeat?}; with client repeat on the firmware takes only its repeat frequencies. repeat absent: kept; false: turned off.\n\nrepeater.* (GET /repeaters; also for room servers, by their key): params and results are the\ncomponent schemas Repeater<Kind>Params (RepeaterTarget where there is none) and\nRepeater<Kind>Result: login, logout, status, telemetry, neighbours, neighbour_remove, clock,\nowner_info (revision 11, feature repeater.owner_info), settings.read, settings.write, regions.read, regions.edit,\nregions.anonymous (revision 12, feature repeater.regions.anonymous; no login, direct route only,\n4 anonymous requests per 3 minutes for all senders together), action, cli.\n409 before anything starts: login_required (never for clock since revision 11, nor for\nregions.anonymous), admin_required, password_required,\npassword_unreadable, not_on_device (the node is not a contact on the radio). 400 for what a room\nserver does not have (neighbours, neighbour_remove, clock, owner_info,\nregions.anonymous). 429 too_many_operations also while one\nof the same kind runs for the same node. All of them wait for the radio's one request slot: after\n30 s the operation fails with RadioBusy. RadioTimeout: the node did not answer, which is also what\na wrong password looks like; a command may have been carried out. Failures of sensitive kinds\nhave only an error_type (RadioTimeout, RadioRejected, RadioBusy, LoginRequired, AdminRequired,\nRadioChanged, NotOnDevice, RepeaterRefused, NotConnected, Revoked: whoever started it was\nrevoked, signed out or is no owner any more; asked before every command). settings.*: operation.progress info is\n{field, status, done, total}; a cancel stops before the next field and the operation succeeds\nwith the untried ones failed (cancelled); a field that is not answered ends it too (not_tried). A repeater.login to a room counts for its chat too;\nrepeater.logout ends that session but leaves its auto-login on (POST /rooms/{public_key}/logout\nswitches it off).",
         "operationId": "startOperation",
         "parameters": [
           {

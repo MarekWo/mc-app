@@ -92,6 +92,7 @@ class Repeater {
 
 
 
+      /// admin or guest only (read-only and read-write are guest here, an enum v1 cannot widen); session.role has the role
   @JsonKey(
     
     name: r'last_login_role',
@@ -192,6 +193,7 @@ class Repeater {
 
 }
 
+/// admin or guest only (read-only and read-write are guest here, an enum v1 cannot widen); session.role has the role
 enum RepeaterLastLoginRoleEnum {
 @JsonValue(r'admin')
 admin(r'admin'),

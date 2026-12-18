@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:mc_api/src/model/settings_update_contacts.dart';
 import 'package:mc_api/src/model/settings_update_dm_retry.dart';
+import 'package:mc_api/src/model/settings_update_channel_resend.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -22,10 +23,24 @@ class SettingsUpdate {
   /// Returns a new [SettingsUpdate] instance.
   SettingsUpdate({
 
+     this.channelResend,
+
      this.contacts,
 
      this.dmRetry,
   });
+
+  @JsonKey(
+    
+    name: r'channel_resend',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final SettingsUpdateChannelResend? channelResend;
+
+
 
   @JsonKey(
     
@@ -55,11 +70,13 @@ class SettingsUpdate {
 
     @override
     bool operator ==(Object other) => identical(this, other) || other is SettingsUpdate &&
+      other.channelResend == channelResend &&
       other.contacts == contacts &&
       other.dmRetry == dmRetry;
 
     @override
     int get hashCode =>
+        channelResend.hashCode +
         contacts.hashCode +
         dmRetry.hashCode;
 

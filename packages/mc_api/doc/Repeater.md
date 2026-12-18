@@ -12,7 +12,7 @@ Name | Type | Description | Notes
 **conversation** | **String** | d:<public key> | 
 **hasPassword** | **bool** | A password is saved (never readable) | 
 **lastLoginAt** | **int** | Unix seconds | 
-**lastLoginRole** | **String** |  | 
+**lastLoginRole** | **String** | admin or guest only (read-only and read-write are guest here, an enum v1 cannot widen); session.role has the role | 
 **name** | **String** |  | 
 **publicKey** | **String** |  | 
 **session** | [**RepeaterSession**](RepeaterSession.md) |  | 

@@ -20,6 +20,8 @@ class RepeaterLoginResult {
   /// Returns a new [RepeaterLoginResult] instance.
   RepeaterLoginResult({
 
+     this.fwVerLevel,
+
     required  this.isAdmin,
 
     required  this.loggedInAt,
@@ -34,6 +36,19 @@ class RepeaterLoginResult {
 
     required  this.warning,
   });
+
+      /// Revision 11: FIRMWARE_VER_LEVEL of the node; null: old firmware
+  @JsonKey(
+    
+    name: r'fw_ver_level',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final int? fwVerLevel;
+
+
 
   @JsonKey(
     
@@ -97,7 +112,7 @@ class RepeaterLoginResult {
 
 
 
-      /// Of a repeater: admin or guest
+      /// Revision 11: of a repeater too from the ACL byte (admin, read_write, read_only, guest); before it, and with old firmware, admin or guest
   @JsonKey(
     
     name: r'role',
@@ -128,6 +143,7 @@ class RepeaterLoginResult {
 
     @override
     bool operator ==(Object other) => identical(this, other) || other is RepeaterLoginResult &&
+      other.fwVerLevel == fwVerLevel &&
       other.isAdmin == isAdmin &&
       other.loggedInAt == loggedInAt &&
       other.nodeTime == nodeTime &&
@@ -138,6 +154,7 @@ class RepeaterLoginResult {
 
     @override
     int get hashCode =>
+        (fwVerLevel == null ? 0 : fwVerLevel.hashCode) +
         isAdmin.hashCode +
         (loggedInAt == null ? 0 : loggedInAt.hashCode) +
         (nodeTime == null ? 0 : nodeTime.hashCode) +
@@ -157,7 +174,7 @@ class RepeaterLoginResult {
 
 }
 
-/// Of a repeater: admin or guest
+/// Revision 11: of a repeater too from the ACL byte (admin, read_write, read_only, guest); before it, and with old firmware, admin or guest
 enum RepeaterLoginResultRoleEnum {
 @JsonValue(r'admin')
 admin(r'admin'),

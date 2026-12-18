@@ -8,6 +8,7 @@ import 'package:mc_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**channelResend** | [**SettingsChannelResend**](SettingsChannelResend.md) |  | [optional] 
 **contacts** | [**SettingsContacts**](SettingsContacts.md) |  | 
 **dmRetry** | [**SettingsDmRetry**](SettingsDmRetry.md) |  | 
 

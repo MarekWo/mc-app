@@ -9,9 +9,11 @@ import 'package:mc_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **author** | [**MessageAuthor**](MessageAuthor.md) | Who wrote a room post (R18); null for anything else | 
+**autoResent** | **bool** | Revision 13: the server resent this own channel message by itself (at most once) | [optional] 
 **canResend** | **bool** | An own channel message whose packet is stored (the firmware is checked by the resend) | 
 **conversation** | **String** | c:<channel id> | d:<public key>; d:<12-hex sender prefix> for an incoming DM stored without a contact (revision 4); null for a sent DM whose contact was deleted and an incoming one stored without a contact whose sender prefix is not readable (old rows) | 
 **delivery** | [**Delivery**](Delivery.md) |  | 
+**echoState** | **String** | Own channel messages (revision 13, feature message.echo_state): waiting: no repeater echo yet, the server is checking (and resends once by itself after channel_resend.delay, see Settings); resent: put on air again (automatically or by a resend), checked again; heard: a repeater echoed it (also after failed); failed: no echo after the checks. Null for anything else and for messages sent before revision 13. Changes come as message.updated | [optional] 
 **echoes** | **int** | Copies heard (channel messages); the list: GET /messages/{id}/echoes | 
 **hashSize** | **int** | Bytes per hop of the path, 1 to 3 | 
 **hops** | **int** | From path_len; 0 also for a direct route | 
