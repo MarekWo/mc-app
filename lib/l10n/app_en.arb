@@ -2068,5 +2068,9 @@
   "repeaterClockBehindBy": "repeater behind by {d}",
   "@repeaterClockBehindBy": {"placeholders": {"d": {"type": "String"}}},
   "contactInfo": "Contact",
-  "contactMenu": "Contact actions"
+  "contactMenu": "Contact actions",
+  "setDirect": "Set direct",
+  "setDirectTitle": "Set the path to direct?",
+  "setDirectBody": "Messages will go straight to the node, with no repeater in between. This changes the path on the radio only; the saved paths are kept.",
+  "directSet": "Path set to direct"
 }

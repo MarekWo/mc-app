@@ -92,6 +92,17 @@ class _PathsPageState extends ConsumerState<PathsPage> {
                     : () => _act((b) => b.resetPath(widget.publicKey), done: l10n.pathReset),
                 child: Text(l10n.resetPath),
               ),
+              // Zero hops, no repeater in between: an empty device path (the
+              // web UI's "Set Direct"); the saved paths stay (T21).
+              OutlinedButton(
+                onPressed: c.path != null && c.path!.isEmpty
+                    ? null
+                    : () async {
+                        if (!await confirm(context, l10n.setDirectTitle, l10n.setDirectBody, l10n.setDirect)) return;
+                        await _act((b) => b.setPath(widget.publicKey, '', c.hashSize ?? 1), done: l10n.directSet);
+                      },
+                child: Text(l10n.setDirect),
+              ),
               if (c.path != null && c.path!.isNotEmpty)
                 OutlinedButton(
                   onPressed: () => _act(

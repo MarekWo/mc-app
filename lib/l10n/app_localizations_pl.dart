@@ -4627,4 +4627,17 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get contactMenu => 'Działania kontaktu';
+
+  @override
+  String get setDirect => 'Ustaw direct';
+
+  @override
+  String get setDirectTitle => 'Ustawić ścieżkę direct?';
+
+  @override
+  String get setDirectBody =>
+      'Wiadomości pójdą wprost do węzła, bez repeatera po drodze. Zmienia to tylko ścieżkę w radiu; zapisane ścieżki zostają.';
+
+  @override
+  String get directSet => 'Ustawiono ścieżkę direct';
 }

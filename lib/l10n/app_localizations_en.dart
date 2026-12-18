@@ -4607,4 +4607,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactMenu => 'Contact actions';
+
+  @override
+  String get setDirect => 'Set direct';
+
+  @override
+  String get setDirectTitle => 'Set the path to direct?';
+
+  @override
+  String get setDirectBody =>
+      'Messages will go straight to the node, with no repeater in between. This changes the path on the radio only; the saved paths are kept.';
+
+  @override
+  String get directSet => 'Path set to direct';
 }

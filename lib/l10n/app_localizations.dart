@@ -7873,6 +7873,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact actions'**
   String get contactMenu;
+
+  /// No description provided for @setDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Set direct'**
+  String get setDirect;
+
+  /// No description provided for @setDirectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the path to direct?'**
+  String get setDirectTitle;
+
+  /// No description provided for @setDirectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages will go straight to the node, with no repeater in between. This changes the path on the radio only; the saved paths are kept.'**
+  String get setDirectBody;
+
+  /// No description provided for @directSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Path set to direct'**
+  String get directSet;
 }
 
 class _AppLocalizationsDelegate

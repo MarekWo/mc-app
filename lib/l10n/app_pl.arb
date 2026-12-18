@@ -1295,5 +1295,9 @@
   "repeaterClockAheadBy": "repeater śpieszy się o {d}",
   "repeaterClockBehindBy": "repeater spóźnia się o {d}",
   "contactInfo": "Kontakt",
-  "contactMenu": "Działania kontaktu"
+  "contactMenu": "Działania kontaktu",
+  "setDirect": "Ustaw direct",
+  "setDirectTitle": "Ustawić ścieżkę direct?",
+  "setDirectBody": "Wiadomości pójdą wprost do węzła, bez repeatera po drodze. Zmienia to tylko ścieżkę w radiu; zapisane ścieżki zostają.",
+  "directSet": "Ustawiono ścieżkę direct"
 }

@@ -8,6 +8,7 @@ import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/features/conversations/chat_bubble.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
+import 'package:mc_app/features/contacts/paths_page.dart';
 
 import 'chat_widgets_test.dart' show FakeBackend, chMsg, app;
 
@@ -21,8 +22,13 @@ class DmBackend extends FakeBackend {
               id: 'd:$bobKey', kind: ConversationKind.direct, name: 'Bob', unreadCount: 0, attentionCount: 0, muted: false, favorite: false),
         );
   final Contact? contact;
+  final setPaths = <(String, String, int)>[];
   @override
   Stream<Contact?> watchContact(String publicKey) => Stream.value(publicKey == bobKey ? contact : null);
+  @override
+  Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
+  @override
+  Future<void> setPath(String publicKey, String path, int hashSize) async => setPaths.add((publicKey, path, hashSize));
 }
 
 /// Echoes read slowly: each read waits for [next].
@@ -67,6 +73,34 @@ void main() {
         overrides: [backendProvider.overrideWith((ref, id) async => b)]));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Contact actions'), findsNothing);
+  });
+
+  group('T21: Set direct in the Paths screen', () {
+    Future<DmBackend> pump(WidgetTester tester, String? path) async {
+      final b = DmBackend(
+        contact: Contact(publicKey: bobKey, name: 'Bob', type: NodeType.chat, onDevice: true, path: path, hashSize: 2),
+      );
+      await tester.pumpWidget(app(const PathsPage(serverId: 's', publicKey: bobKey),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await tester.pumpAndSettle();
+      return b;
+    }
+
+    testWidgets('a flood contact: confirmed, an empty device path', (tester) async {
+      final b = await pump(tester, null);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Set direct'));
+      await tester.pumpAndSettle();
+      expect(find.text('Set the path to direct?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Set direct'));
+      await tester.pumpAndSettle();
+      expect(b.setPaths, [(bobKey, '', 2)]);
+    });
+
+    testWidgets('already direct: greyed', (tester) async {
+      await pump(tester, '');
+      final button = tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Set direct'));
+      expect(button.onPressed, isNull);
+    });
   });
 
   testWidgets('T26: a new echo keeps the badge (and the bubble height) while it is read', (tester) async {
