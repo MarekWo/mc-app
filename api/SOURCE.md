@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Repository | MarekWo/mc-webui, branch `v3` (revision 13 from branch `claude/keen-herschel-e8a4ad` until it is merged) |
+| Repository | MarekWo/mc-webui, branch `v3` (revision 13 at `31dc074`; the file last changed in `1d1aa9e`) |
 | Server commit pinned | `1d1aa9e` (api_revision 13: `Message.echo_state` / `auto_resent` / `rssi`, `Echo.rssi`, `Settings.channel_resend`, DM echoes; features `message.dm_echoes`, `message.echo_state`, `settings.channel_resend`) |
 | Last commit that changed the file | revision 10: analyzer writes (`include_disabled`, POST/PATCH/DELETE, default), `GET /observer`, observer settings and brokers (features `analyzers.write`, `observer`, `ws.observer_status`); revision 9 made `RadioStats.battery_read_at` required (the app reads stats as a raw map); revision 8: `POST /api/v1/auth/web-session-code` (features `auth.web_session`, `web.embed`); revision 7 added `/settings/chat`, `/repeaters/sessions`, `/repeaters/{key}/session`, `Message.repeaters` |
 | File | `docs/v3/openapi-v1.json` |
