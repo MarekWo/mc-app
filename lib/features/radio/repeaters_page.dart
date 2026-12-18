@@ -143,6 +143,9 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
   Object? _loginError;
   int _loginFailures = 0;
 
+  /// The advert being sent (one at a time).
+  RepeaterAction? _advert;
+
   String get _id => widget.serverId;
   Future<MeshBackend> _backend() => ref.read(backendProvider(_id).future);
 
@@ -199,6 +202,32 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
         _loggedOut = true;
       });
     }
+  }
+
+  /// Sends a zero-hop or flood advert (admin), the outcome in a snack bar.
+  Future<void> _sendAdvert(RepeaterAction a) async {
+    final l10n = AppLocalizations.of(context);
+    if (_advert != null) return;
+    if (a == RepeaterAction.floodAdvert &&
+        !await confirm(context, l10n.rsActFlood, l10n.rsActFloodBody, l10n.rsActSend)) {
+      return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _advert = a);
+    String text;
+    try {
+      final o = await (await (await _backend()).repeaterAction(widget.publicKey, a)).result;
+      text = o.applied
+          ? (a == RepeaterAction.floodAdvert ? l10n.rpFloodAdvertSent : l10n.rpAdvertSent)
+          : repeaterOutcomeText(l10n, o);
+    } catch (e) {
+      final t = opErrorText(l10n, e);
+      text = e is ActionFailed && e.maybeDone && !t.contains(l10n.maybeDone) ? '$t ${l10n.maybeDone}' : t;
+    } finally {
+      if (mounted) setState(() => _advert = null);
+    }
+    messenger.showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _webUi() async {
@@ -270,6 +299,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final ownerInfoOp = features.contains(repeaterOwnerInfoFeature);
     // T18: the clock is an anonymous request; this server asks it without a login.
     final clockAnon = features.contains(repeaterClockAnonymousFeature);
+    // T19: below an admin, the names of the regions it floods for (anonymous).
+    final regionsAnon = features.contains(repeaterRegionsAnonymousFeature);
     // With a login: the request with the version; before one the anonymous
     // request (name and owner only).
     final withVersion = ownerInfoOp && (loggedIn || unknown);
@@ -297,19 +328,30 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           ])
         : null;
     // An admin-only tool: open, or why not, the rest behind the (i).
+    // [page] opens a page; else [action] runs here.
     Widget adminTile(
-        {required Key key, required IconData icon, required String title, required String hint, required WidgetBuilder page}) {
-      final can = owner && adminOk;
+        {required Key key,
+        required IconData icon,
+        required String title,
+        required String hint,
+        WidgetBuilder? page,
+        RepeaterAction? action}) {
+      final running = action != null && _advert == action;
+      final can = owner && adminOk && (action == null || _advert == null);
       return ListTile(
         key: key,
         leading: Icon(icon),
         title: Text(title),
-        subtitle: Text(!owner ? l10n.ownerOnly : (can ? hint : l10n.errAdminRequired)),
-        trailing: can || !owner
-            ? const Icon(Icons.chevron_right)
-            : InfoHint(l10n.repeaterAdminToolHint, key: Key('${(key as ValueKey<String>).value}-info')),
+        subtitle: Text(!owner ? l10n.ownerOnly : (owner && adminOk ? hint : l10n.errAdminRequired)),
+        trailing: running
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : (owner && adminOk) || !owner
+                ? (action == null ? const Icon(Icons.chevron_right) : null)
+                : InfoHint(l10n.repeaterAdminToolHint, key: Key('${(key as ValueKey<String>).value}-info')),
         enabled: can,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: page)),
+        onTap: action != null
+            ? () => _sendAdvert(action)
+            : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: page!)),
       );
     }
     const gap = SizedBox(height: 12);
@@ -495,17 +537,51 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           hint: l10n.consoleHint,
           page: (_) => RepeaterConsolePage(serverId: _id, publicKey: widget.publicKey, name: widget.name),
         ),
-        adminTile(
-          key: const Key('repeater-regions'),
-          icon: Icons.signpost_outlined,
-          title: l10n.rgTitle,
-          hint: l10n.rgHint,
-          page: (_) => RepeaterRegionsPage(
-            serverId: _id,
-            publicKey: widget.publicKey,
-            name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
-            isAdmin: isAdmin,
+        // Below an admin (any login or none) the server may ask the
+        // anonymous list of names; an admin gets the tree to edit.
+        if (owner && !adminOk && regionsAnon)
+          ListTile(
+            key: const Key('repeater-regions'),
+            leading: const Icon(Icons.signpost_outlined),
+            title: Text(l10n.rgTitle),
+            subtitle: Text(l10n.rgAnonHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => RepeaterRegionNamesPage(
+                serverId: _id,
+                publicKey: widget.publicKey,
+                name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
+              ),
+            )),
+          )
+        else
+          adminTile(
+            key: const Key('repeater-regions'),
+            icon: Icons.signpost_outlined,
+            title: l10n.rgTitle,
+            hint: l10n.rgHint,
+            page: (_) => RepeaterRegionsPage(
+              serverId: _id,
+              publicKey: widget.publicKey,
+              name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
+              isAdmin: isAdmin,
+            ),
           ),
+        // T19: the web UI's adverts, admin only (the firmware runs no CLI
+        // for another login).
+        adminTile(
+          key: const Key('repeater-advert'),
+          icon: Icons.campaign_outlined,
+          title: l10n.rpAdvert,
+          hint: l10n.rpAdvertHint,
+          action: RepeaterAction.zerohopAdvert,
+        ),
+        adminTile(
+          key: const Key('repeater-flood-advert'),
+          icon: Icons.podcasts,
+          title: l10n.rpFloodAdvert,
+          hint: l10n.rpFloodAdvertHint,
+          action: RepeaterAction.floodAdvert,
         ),
         if (hybrid)
           _analyzerTile(l10n)

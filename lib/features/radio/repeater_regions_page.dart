@@ -13,7 +13,7 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
-import 'op_runner.dart' show answerTime, opErrorText;
+import 'op_runner.dart' show OpRunner, answerTime, isNoReply, opErrorText;
 import 'radio_providers.dart';
 import 'repeater_neighbours_page.dart' show repeaterOutcomeText;
 
@@ -734,6 +734,58 @@ class _PickDialogState extends State<_PickDialog> {
           child: Text(widget.ok),
         ),
       ],
+    );
+  }
+}
+
+/// T19: the regions a repeater floods for, for a login below admin or none:
+/// its anonymous request 0x01 (`repeater.regions.anonymous`). A flat list
+/// of names, read only; opening the page is the request.
+class RepeaterRegionNamesPage extends ConsumerWidget {
+  const RepeaterRegionNamesPage({super.key, required this.serverId, required this.publicKey, required this.name});
+  final String serverId;
+  final String publicKey;
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: toolTitle(context, l10n.rgTitle, name.isEmpty ? l10n.typeRepeater : name),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: InfoHint(l10n.rgAnonInfo, key: const Key('regions-anon-info')),
+          ),
+        ],
+      ),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        OpRunner<RepeaterRegionNames>(
+          autoStart: true,
+          actionLabel: l10n.rgAnonRead,
+          icon: Icons.signpost_outlined,
+          // Anonymous on air: a timeout says nothing of a session.
+          failureExtra: (context, e, failures) => isNoReply(e) ? Text(l10n.rpOwnerAnonNoReply) : null,
+          start: () async => (await ref.read(backendProvider(serverId).future)).repeaterRegionsAnonymous(publicKey),
+          resultBuilder: (context, r) => r.regions.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(l10n.rgAnonNone, key: const Key('regions-anon-none')),
+                )
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SizedBox(height: 8),
+                  for (final n in r.regions)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
+                      title: Text(n == '*' ? l10n.rgWildcard : n),
+                    ),
+                ]),
+        ),
+      ]),
     );
   }
 }

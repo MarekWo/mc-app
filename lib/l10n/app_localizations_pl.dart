@@ -4308,6 +4308,38 @@ class AppLocalizationsPl extends AppLocalizations {
   String get rgWildcard => 'Pakiety bez regionu';
 
   @override
+  String get rpAdvert => 'Advert';
+
+  @override
+  String get rpAdvertHint =>
+      'Zero-hop: do węzłów, które słyszą go bezpośrednio';
+
+  @override
+  String get rpAdvertSent => 'Advert wysłany.';
+
+  @override
+  String get rpFloodAdvert => 'Flood advert';
+
+  @override
+  String get rpFloodAdvertHint => 'Po całej sieci';
+
+  @override
+  String get rpFloodAdvertSent => 'Flood advert wysłany.';
+
+  @override
+  String get rgAnonHint => 'Tylko podgląd: regiony, które przekazuje floodem';
+
+  @override
+  String get rgAnonRead => 'Odczytaj regiony';
+
+  @override
+  String get rgAnonInfo =>
+      'Bez logowania administratora repeater podaje tylko płaską listę: nazwy regionów, dla których przekazuje pakiety flood. Bez drzewa, bez regionów zablokowanych, bez regionu domowego i domyślnego zakresu. „Pakiety bez regionu” znaczy, że przekazuje też pakiety bez zakresu regionu. Zapytanie idzie bez logowania: repeater odpowiada na nie tylko po trasie bezpośredniej (nie, gdy trasa do niego to flood) i tylko na 4 takie zapytania na 3 minuty od wszystkich razem.';
+
+  @override
+  String get rgAnonNone => 'Repeater nie przekazuje floodem żadnego regionu.';
+
+  @override
   String get rgFloodAllowed => 'Flood dozwolony';
 
   @override

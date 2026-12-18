@@ -692,6 +692,30 @@ class RepeaterRegion {
   }
 }
 
+/// The regions a repeater floods for, as its anonymous request 0x01 gives
+/// them (`repeater.regions.anonymous`, no login): names only, no tree, no
+/// deny flags, no home or default. `*` when unscoped packets are flooded.
+class RepeaterRegionNames {
+  const RepeaterRegionNames({required this.regions, this.repeaterTime});
+  final List<String> regions;
+
+  /// The repeater's clock in the reply (Unix seconds).
+  final int? repeaterTime;
+
+  factory RepeaterRegionNames.of(Object? res) {
+    final m = res is Map ? res : const {};
+    final list = m['regions'];
+    return RepeaterRegionNames(
+      regions: [
+        if (list is List)
+          for (final v in list)
+            if (v is String && v.trim().isNotEmpty) v.trim(),
+      ],
+      repeaterTime: (m['repeater_time'] as num?)?.toInt(),
+    );
+  }
+}
+
 /// A repeater's regions and its default flood scope (two round trips).
 class RepeaterRegions {
   const RepeaterRegions({

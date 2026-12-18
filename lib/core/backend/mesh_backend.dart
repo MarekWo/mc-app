@@ -21,6 +21,10 @@ const repeaterOwnerInfoFeature = 'repeater.owner_info';
 /// GET /server feature: `repeater.clock` needs no login (revision 11).
 const repeaterClockAnonymousFeature = 'repeater.clock.anonymous';
 
+/// GET /server feature: `repeater.regions.anonymous`, the names of the
+/// regions a repeater floods for, without a login (revision 12, T19).
+const repeaterRegionsAnonymousFeature = 'repeater.regions.anonymous';
+
 /// What kind of conversation a row is.
 enum ConversationKind { channel, direct, room, unknown }
 
@@ -682,6 +686,12 @@ abstract interface class MeshBackend {
   /// The repeater's region tree and its default flood scope
   /// (`repeater.regions.read`; admin): two round trips over the mesh.
   Future<MeshOp<RepeaterRegions>> repeaterRegions(String publicKey);
+
+  /// The names of the regions the repeater floods for, by its anonymous
+  /// request (`repeater.regions.anonymous`; no login, the server has
+  /// [repeaterRegionsAnonymousFeature]). A direct route only, and the node
+  /// answers 4 anonymous requests per 3 minutes from everyone together.
+  Future<MeshOp<RepeaterRegionNames>> repeaterRegionsAnonymous(String publicKey);
 
   /// One change of the repeater's regions (`repeater.regions.edit`; admin).
   /// [name]: a name as [repeaterRegions] gave it (the firmware takes a part of

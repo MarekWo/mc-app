@@ -4289,6 +4289,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rgWildcard => 'Packets without a region';
 
   @override
+  String get rpAdvert => 'Advert';
+
+  @override
+  String get rpAdvertHint => 'Zero-hop: to the nodes that hear it directly';
+
+  @override
+  String get rpAdvertSent => 'Advert sent.';
+
+  @override
+  String get rpFloodAdvert => 'Flood advert';
+
+  @override
+  String get rpFloodAdvertHint => 'Across the whole mesh';
+
+  @override
+  String get rpFloodAdvertSent => 'Flood advert sent.';
+
+  @override
+  String get rgAnonHint => 'Read only: the regions it floods for';
+
+  @override
+  String get rgAnonRead => 'Read the regions';
+
+  @override
+  String get rgAnonInfo =>
+      'Without an admin login the repeater gives only a flat list: the names of the regions it passes flood packets on for. No tree, no denied regions, no home region and no default scope. \"Packets without a region\" means it also floods packets with no region scope. The request goes without a login: the repeater answers it only over a direct route (not when the route to it is flood), and only 4 such requests per 3 minutes from everyone together.';
+
+  @override
+  String get rgAnonNone => 'The repeater floods for no region.';
+
+  @override
   String get rgFloodAllowed => 'Flood allowed';
 
   @override

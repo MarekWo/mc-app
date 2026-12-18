@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/features/common/ui_helpers.dart';
 import 'package:mc_app/features/radio/repeater_neighbours_page.dart';
+import 'package:mc_app/features/radio/repeater_regions_page.dart';
 import 'package:mc_app/features/radio/probe_pages.dart' show InfoSectionRows;
 import 'package:mc_app/features/radio/repeaters_page.dart';
 
@@ -31,6 +32,31 @@ class RoleBackend extends CliBackend {
   Set<String> features = const {};
   final ownerAsked = <bool>[];
   bool tooOld = false;
+  final actions = <RepeaterAction>[];
+  RepeaterOutcome actionOutcome = const RepeaterOutcome(outcome: 'applied', message: 'OK');
+  int regionsAnonAsked = 0;
+  int regionsTreeAsked = 0;
+  Object? regionsAnonFails;
+  List<String> regionNames = const ['*', 'pl-kra'];
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> repeaterAction(String publicKey, RepeaterAction action, {String? confirmName}) async {
+    actions.add(action);
+    return _op(Future.value(actionOutcome));
+  }
+
+  @override
+  Future<MeshOp<RepeaterRegionNames>> repeaterRegionsAnonymous(String publicKey) async {
+    regionsAnonAsked++;
+    final f = regionsAnonFails;
+    return _op(f != null ? Future.error(f) : Future.value(RepeaterRegionNames(regions: regionNames, repeaterTime: 1)));
+  }
+
+  @override
+  Future<MeshOp<RepeaterRegions>> repeaterRegions(String publicKey) async {
+    regionsTreeAsked++;
+    return _op(Future.value(const RepeaterRegions(entries: [RepeaterRegion(name: '*', isRoot: true)])));
+  }
 
   @override
   Future<Set<String>> serverFeatures() async => features;
@@ -104,7 +130,13 @@ bool buttonOn(WidgetTester tester, String label) => tester
     .widget<FilledButton>(find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is FilledButton)))
     .onPressed != null;
 
-const adminTools = ['repeater-settings', 'repeater-console', 'repeater-regions'];
+const adminTools = [
+  'repeater-settings',
+  'repeater-console',
+  'repeater-regions',
+  'repeater-advert',
+  'repeater-flood-advert',
+];
 
 Future<void> tapStatus(WidgetTester tester) async {
   final b = find.ancestor(
@@ -337,5 +369,108 @@ void main() {
     await tester.tap(btn.first);
     await tester.pumpAndSettle();
     expect(find.text(l10n.rpOwnerVersionTooOld), findsOneWidget);
+  });
+
+  group('T19 adverts', () {
+    Future<void> tapTile(WidgetTester tester, String key) async {
+      final t = find.byKey(Key(key));
+      await tester.scrollUntilVisible(t, 200);
+      await tester.pumpAndSettle();
+      await tester.tap(t);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('admin: zero-hop advert at once, the outcome in a snack bar', (tester) async {
+      final b = await open(tester, listed(admin: true, permissions: 3));
+      await tapTile(tester, 'repeater-advert');
+      expect(b.actions, [RepeaterAction.zerohopAdvert]);
+      expect(find.text(l10n.rpAdvertSent), findsOneWidget);
+    });
+
+    testWidgets('admin: flood advert asks first', (tester) async {
+      final b = await open(tester, listed(admin: true, permissions: 3));
+      await tapTile(tester, 'repeater-flood-advert');
+      expect(find.text(l10n.rsActFloodBody), findsOneWidget);
+      await tester.tap(find.text(l10n.rsActSend));
+      await tester.pumpAndSettle();
+      expect(b.actions, [RepeaterAction.floodAdvert]);
+      expect(find.text(l10n.rpFloodAdvertSent), findsOneWidget);
+    });
+
+    testWidgets('a refusal is said as the repeater said it', (tester) async {
+      final b = await open(tester, listed(admin: true, permissions: 3));
+      b.actionOutcome = const RepeaterOutcome(outcome: 'refused', message: 'Err');
+      await tapTile(tester, 'repeater-advert');
+      expect(find.text(l10n.repeaterOutcomeRefused('Err')), findsOneWidget);
+    });
+
+    testWidgets('guest: greyed out, nothing sent', (tester) async {
+      final b = await open(tester, listed(permissions: 0));
+      await tapTile(tester, 'repeater-advert');
+      expect(b.actions, isEmpty);
+    });
+  });
+
+  group('T19 regions below admin', () {
+    Future<void> openRegions(WidgetTester tester) async {
+      final t = find.byKey(const Key('repeater-regions'));
+      await tester.scrollUntilVisible(t, 200);
+      await tester.pumpAndSettle();
+      await tester.tap(t);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('guest, server with the feature: the flat list of names', (tester) async {
+      final b = await open(tester, listed(permissions: 0), features: {repeaterRegionsAnonymousFeature});
+      expect(tile(tester, 'repeater-regions').enabled, isTrue);
+      expect(inTile('repeater-regions', find.text(l10n.rgAnonHint)), findsOneWidget);
+      await openRegions(tester);
+      expect(find.byType(RepeaterRegionNamesPage), findsOneWidget);
+      expect(b.regionsAnonAsked, 1);
+      expect(b.regionsTreeAsked, 0);
+      expect(find.text(l10n.rgWildcard), findsOneWidget);
+      expect(find.text('pl-kra'), findsOneWidget);
+      expect(find.byKey(const Key('regions-anon-info')), findsOneWidget);
+    });
+
+    testWidgets('not logged in, with the feature: open too', (tester) async {
+      final b = await open(tester, listed(loggedIn: false), features: {repeaterRegionsAnonymousFeature});
+      await openRegions(tester);
+      expect(b.regionsAnonAsked, 1);
+    });
+
+    testWidgets('read only, no reply: why, no login prompt; an empty list says so', (tester) async {
+      final b = await open(tester, listed(permissions: 1), features: {repeaterRegionsAnonymousFeature});
+      b.regionsAnonFails = timeout;
+      await openRegions(tester);
+      expect(find.text(l10n.rpOwnerAnonNoReply), findsOneWidget);
+      b
+        ..regionsAnonFails = null
+        ..regionNames = const [];
+      await tester.tap(find.text(l10n.opTryAgain));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('regions-anon-none')), findsOneWidget);
+    });
+
+    testWidgets('guest, server without the feature: greyed out as before', (tester) async {
+      await open(tester, listed(permissions: 0));
+      expect(tile(tester, 'repeater-regions').enabled, isFalse);
+      expect(find.byKey(const Key('repeater-regions-info')), findsOneWidget);
+    });
+
+    testWidgets('admin with the feature: the tree to edit', (tester) async {
+      final b = await open(tester, listed(admin: true, permissions: 3), features: {repeaterRegionsAnonymousFeature});
+      await openRegions(tester);
+      expect(find.byType(RepeaterRegionsPage), findsOneWidget);
+      expect(b.regionsTreeAsked, 1);
+      expect(b.regionsAnonAsked, 0);
+    });
+
+    testWidgets('session not known, with the feature: the tree, as before', (tester) async {
+      final b = await open(tester, null, features: {repeaterRegionsAnonymousFeature});
+      await openRegions(tester);
+      expect(find.byType(RepeaterRegionsPage), findsOneWidget);
+      expect(b.regionsAnonAsked, 0);
+    });
   });
 }

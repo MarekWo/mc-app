@@ -1684,6 +1684,11 @@ class RemoteBackend implements MeshBackend {
   Future<MeshOp<RepeaterRegions>> repeaterRegions(String publicKey) =>
       _track('repeater.regions.read', {'public_key': publicKey}, RepeaterRegions.of);
 
+  // Not in the generated client before revision 12: the kind is a string.
+  @override
+  Future<MeshOp<RepeaterRegionNames>> repeaterRegionsAnonymous(String publicKey) =>
+      _track('repeater.regions.anonymous', {'public_key': publicKey}, RepeaterRegionNames.of);
+
   @override
   Future<MeshOp<RegionEditResult>> editRepeaterRegion(String publicKey, RegionEdit action,
       {String? name, String? parent}) {

@@ -388,6 +388,18 @@ void main() {
       expect((o.owner, o.firmwareVersion, o.versionTooOld), ('Marek', null, true));
     });
 
+    test('T19: repeater.regions.anonymous: names and the clock', () async {
+      manage.script['repeater.regions.anonymous'] = [
+        (id) => opJson(id, 'repeater.regions.anonymous', 'succeeded',
+            result: {'regions': ['*', 'pl-kra', ' ', 7], 'repeater_time': 1765000000}),
+      ];
+      final r = await (await backend.repeaterRegionsAnonymous(kRep)).result;
+      expect(manage.started.last.$1, 'repeater.regions.anonymous');
+      expect(manage.started.last.$2, {'public_key': kRep});
+      expect(r.regions, ['*', 'pl-kra']);
+      expect(r.repeaterTime, 1765000000);
+    });
+
     test('T17: RepeaterRole.of', () {
       expect(RepeaterRole.of(isAdmin: true, permissions: 0), RepeaterRole.admin);
       expect(RepeaterRole.of(isAdmin: false, permissions: 3), RepeaterRole.admin);

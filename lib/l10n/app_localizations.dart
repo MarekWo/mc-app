@@ -7322,6 +7322,66 @@ abstract class AppLocalizations {
   /// **'Packets without a region'**
   String get rgWildcard;
 
+  /// No description provided for @rpAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert'**
+  String get rpAdvert;
+
+  /// No description provided for @rpAdvertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero-hop: to the nodes that hear it directly'**
+  String get rpAdvertHint;
+
+  /// No description provided for @rpAdvertSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert sent.'**
+  String get rpAdvertSent;
+
+  /// No description provided for @rpFloodAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood advert'**
+  String get rpFloodAdvert;
+
+  /// No description provided for @rpFloodAdvertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Across the whole mesh'**
+  String get rpFloodAdvertHint;
+
+  /// No description provided for @rpFloodAdvertSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood advert sent.'**
+  String get rpFloodAdvertSent;
+
+  /// No description provided for @rgAnonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only: the regions it floods for'**
+  String get rgAnonHint;
+
+  /// No description provided for @rgAnonRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the regions'**
+  String get rgAnonRead;
+
+  /// No description provided for @rgAnonInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Without an admin login the repeater gives only a flat list: the names of the regions it passes flood packets on for. No tree, no denied regions, no home region and no default scope. \"Packets without a region\" means it also floods packets with no region scope. The request goes without a login: the repeater answers it only over a direct route (not when the route to it is flood), and only 4 such requests per 3 minutes from everyone together.'**
+  String get rgAnonInfo;
+
+  /// No description provided for @rgAnonNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeater floods for no region.'**
+  String get rgAnonNone;
+
   /// No description provided for @rgFloodAllowed.
   ///
   /// In en, this message translates to:
