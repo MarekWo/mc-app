@@ -459,6 +459,8 @@ void main() {
       await t.pumpWidget(tab(features: {observerFeature, analyzersWriteFeature}, hybrid: true, role: DeviceRole.viewer));
       await t.pumpAndSettle();
       expect(tile(t, 'Observer (MQTT)').enabled, isFalse);
+      // Below the viewer hint and Message sending (T24): scrolled to.
+      await t.scrollUntilVisible(find.text('Analyzers'), 100);
       expect(tile(t, 'Analyzers').enabled, isTrue);
     });
 

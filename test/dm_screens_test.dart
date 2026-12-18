@@ -12,6 +12,7 @@ import 'package:mc_app/features/contacts/paths_page.dart';
 import 'package:mc_app/core/routes/route_resolver.dart';
 import 'package:mc_app/features/conversations/message_actions.dart';
 import 'package:mc_app/features/map/route_map_page.dart';
+import 'package:mc_app/features/radio/message_settings_page.dart';
 
 import 'chat_widgets_test.dart' show FakeBackend, chMsg, app;
 import 'stage49_test.dart' show RouteBackend;
@@ -33,6 +34,22 @@ class DmBackend extends FakeBackend {
   Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
   @override
   Future<void> setPath(String publicKey, String path, int hashSize) async => setPaths.add((publicKey, path, hashSize));
+}
+
+/// DM retry settings kept as a server would.
+class RetryBackend extends FakeBackend {
+  DmRetrySettings stored = DmRetrySettings.defaults;
+  final writes = <Map<DmRetryField, int>>[];
+  @override
+  Future<DmRetrySettings> dmRetry() async => stored;
+  @override
+  Future<DmRetrySettings> setDmRetry(Map<DmRetryField, int> changes) async {
+    writes.add(changes);
+    for (final e in changes.entries) {
+      stored = stored.copyWith(e.key, e.value);
+    }
+    return stored;
+  }
 }
 
 /// Echoes read slowly: each read waits for [next].
@@ -158,6 +175,36 @@ void main() {
       expect(find.byKey(const Key('route-end')), findsOneWidget);
       expect(find.textContaining('SNR'), findsNothing);
     });
+  });
+
+  testWidgets('T24: DM retries: only what changed is sent; out of range cannot be saved', (t) async {
+    final b = RetryBackend();
+    await t.pumpWidget(app(const MessageSettingsPage(serverId: 's'),
+        overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+    await t.pumpAndSettle();
+    TextField field(DmRetryField f) =>
+        t.widget<TextField>(find.descendant(of: find.byKey(Key('dm-retry-${f.name}')), matching: find.byType(TextField)));
+    expect(field(DmRetryField.directInterval).controller!.text, '30');
+    expect(field(DmRetryField.gracePeriod).controller!.text, '60');
+    TextButton save() => t.widget<TextButton>(find.widgetWithText(TextButton, 'Save'));
+    expect(save().onPressed, isNull);
+
+    await t.enterText(find.descendant(of: find.byKey(const Key('dm-retry-gracePeriod')), matching: find.byType(TextField)), '5');
+    await t.pump();
+    expect(find.text('From 10 to 300'), findsOneWidget);
+    expect(save().onPressed, isNull);
+
+    await t.enterText(find.descendant(of: find.byKey(const Key('dm-retry-gracePeriod')), matching: find.byType(TextField)), '90');
+    await t.enterText(
+        find.descendant(of: find.byKey(const Key('dm-retry-directMaxRetries')), matching: find.byType(TextField)), '5');
+    await t.pump();
+    await t.tap(find.widgetWithText(TextButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(b.writes, [
+      {DmRetryField.directMaxRetries: 5, DmRetryField.gracePeriod: 90}
+    ]);
+    expect(find.text('Saved on the server'), findsOneWidget);
+    expect(save().onPressed, isNull);
   });
 
   testWidgets('T26: a new echo keeps the badge (and the bubble height) while it is read', (tester) async {

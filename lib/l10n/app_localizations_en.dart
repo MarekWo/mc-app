@@ -4631,4 +4631,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routeMapOpen => 'Show the route on the map';
+
+  @override
+  String get messageSettingsTitle => 'Message sending';
+
+  @override
+  String get messageSettingsSubtitle => 'Retries of direct messages';
+
+  @override
+  String get messageSettingsSaved => 'Saved on the server';
+
+  @override
+  String get dmRetryTitle => 'Direct messages: retries';
+
+  @override
+  String get dmRetryIntro =>
+      'When no acknowledgement comes, the server sends a direct message again. Retries are counted after the first send: 3 retries = 4 attempts.';
+
+  @override
+  String get dmRetryDirectHeader => 'When the path is known (direct)';
+
+  @override
+  String get dmRetryFloodHeader => 'When no path is known (flood)';
+
+  @override
+  String get dmRetryOtherHeader => 'Other';
+
+  @override
+  String get dmRetryDirectRetries => 'Direct retries';
+
+  @override
+  String get dmRetryDirectRetriesHint =>
+      'Attempts via the known path before switching to flood';
+
+  @override
+  String get dmRetryFloodAfterDirect => 'Flood retries';
+
+  @override
+  String get dmRetryFloodAfterDirectHint =>
+      'Flood attempts after the direct retries are used up (when the contact has no saved paths)';
+
+  @override
+  String get dmRetryInterval => 'Interval (s)';
+
+  @override
+  String get dmRetryDirectIntervalHint =>
+      'Seconds to wait between direct retries';
+
+  @override
+  String get dmRetryFloodRetries => 'Max retries';
+
+  @override
+  String get dmRetryFloodRetriesHint =>
+      'Flood retry attempts (also used after the saved paths were tried in turn)';
+
+  @override
+  String get dmRetryFloodIntervalHint =>
+      'Seconds to wait between flood retries';
+
+  @override
+  String get dmRetryGrace => 'Grace period (s)';
+
+  @override
+  String get dmRetryGraceHint =>
+      'Wait for a late acknowledgement after the last retry';
+
+  @override
+  String valueRange(int min, int max) {
+    return 'From $min to $max';
+  }
 }

@@ -4,12 +4,14 @@
 // client of mc-server); direct mode will add a second one.
 import 'channel_models.dart';
 import 'mesh_models.dart';
+import 'message_settings.dart';
 import 'notify_models.dart';
 import 'observer_models.dart';
 import 'radio_models.dart';
 
 export 'channel_models.dart';
 export 'mesh_models.dart';
+export 'message_settings.dart';
 export 'notify_models.dart';
 export 'observer_models.dart';
 export 'radio_models.dart';
@@ -461,6 +463,12 @@ abstract interface class MeshBackend {
   Future<Map<String, String>> approvePending(List<String> keys);
   Future<void> rejectPending(List<String> keys);
   Future<AutoAddPolicy> autoAddPolicy();
+
+  /// The server's DM retry settings (GET /settings, dm_retry; T24).
+  Future<DmRetrySettings> dmRetry();
+
+  /// Stores [changes] (owner) and answers what the server has now.
+  Future<DmRetrySettings> setDmRetry(Map<DmRetryField, int> changes);
   Future<AutoAddPolicy> setAutoAddPolicy({
     bool? manual,
     Map<String, bool>? types,

@@ -10,6 +10,7 @@ import '../webui/web_links.dart';
 import '../webui/web_tools_page.dart';
 import 'analyzers_page.dart';
 import 'discover_page.dart';
+import 'message_settings_page.dart';
 import 'observer_page.dart';
 import 'op_runner.dart';
 import 'probe_pages.dart';
@@ -82,6 +83,14 @@ class RadioTab extends ConsumerWidget {
             subtitle: Text(l10n.discoverSubtitle),
             enabled: owner,
             onTap: () => push(DiscoverPage(serverId: serverId)),
+          ),
+          // DM retries (T24), today in the web UI's Settings > Messages.
+          ListTile(
+            leading: const Icon(Icons.forward_to_inbox_outlined),
+            title: Text(l10n.messageSettingsTitle),
+            subtitle: Text(l10n.messageSettingsSubtitle),
+            enabled: owner,
+            onTap: () => push(MessageSettingsPage(serverId: serverId)),
           ),
           if (nativeObserver || hybrid)
             ListTile(

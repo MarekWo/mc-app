@@ -4651,4 +4651,73 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get routeMapOpen => 'Pokaż trasę na mapie';
+
+  @override
+  String get messageSettingsTitle => 'Wysyłanie wiadomości';
+
+  @override
+  String get messageSettingsSubtitle => 'Ponawianie wiadomości prywatnych';
+
+  @override
+  String get messageSettingsSaved => 'Zapisano na serwerze';
+
+  @override
+  String get dmRetryTitle => 'Wiadomości prywatne: ponawianie';
+
+  @override
+  String get dmRetryIntro =>
+      'Gdy nie przychodzi potwierdzenie, serwer wysyła wiadomość prywatną ponownie. Ponowienia liczone są po pierwszym wysłaniu: 3 ponowienia = 4 próby.';
+
+  @override
+  String get dmRetryDirectHeader => 'Gdy ścieżka jest znana (direct)';
+
+  @override
+  String get dmRetryFloodHeader => 'Gdy brak ścieżki (flood)';
+
+  @override
+  String get dmRetryOtherHeader => 'Inne';
+
+  @override
+  String get dmRetryDirectRetries => 'Próby direct';
+
+  @override
+  String get dmRetryDirectRetriesHint =>
+      'Próby znaną ścieżką przed przełączeniem na flood';
+
+  @override
+  String get dmRetryFloodAfterDirect => 'Próby flood';
+
+  @override
+  String get dmRetryFloodAfterDirectHint =>
+      'Próby flood po wyczerpaniu prób direct (gdy kontakt nie ma zapisanych ścieżek)';
+
+  @override
+  String get dmRetryInterval => 'Interwał (s)';
+
+  @override
+  String get dmRetryDirectIntervalHint =>
+      'Ile sekund czekać między próbami direct';
+
+  @override
+  String get dmRetryFloodRetries => 'Maks. prób';
+
+  @override
+  String get dmRetryFloodRetriesHint =>
+      'Próby flood (używane także po wypróbowaniu po kolei zapisanych ścieżek)';
+
+  @override
+  String get dmRetryFloodIntervalHint =>
+      'Ile sekund czekać między próbami flood';
+
+  @override
+  String get dmRetryGrace => 'Okres karencji (s)';
+
+  @override
+  String get dmRetryGraceHint =>
+      'Czekaj na spóźnione potwierdzenie po ostatniej próbie';
+
+  @override
+  String valueRange(int min, int max) {
+    return 'Od $min do $max';
+  }
 }

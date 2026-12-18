@@ -7915,6 +7915,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show the route on the map'**
   String get routeMapOpen;
+
+  /// No description provided for @messageSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sending'**
+  String get messageSettingsTitle;
+
+  /// No description provided for @messageSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Retries of direct messages'**
+  String get messageSettingsSubtitle;
+
+  /// No description provided for @messageSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on the server'**
+  String get messageSettingsSaved;
+
+  /// No description provided for @dmRetryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct messages: retries'**
+  String get dmRetryTitle;
+
+  /// No description provided for @dmRetryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'When no acknowledgement comes, the server sends a direct message again. Retries are counted after the first send: 3 retries = 4 attempts.'**
+  String get dmRetryIntro;
+
+  /// No description provided for @dmRetryDirectHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'When the path is known (direct)'**
+  String get dmRetryDirectHeader;
+
+  /// No description provided for @dmRetryFloodHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'When no path is known (flood)'**
+  String get dmRetryFloodHeader;
+
+  /// No description provided for @dmRetryOtherHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get dmRetryOtherHeader;
+
+  /// No description provided for @dmRetryDirectRetries.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct retries'**
+  String get dmRetryDirectRetries;
+
+  /// No description provided for @dmRetryDirectRetriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts via the known path before switching to flood'**
+  String get dmRetryDirectRetriesHint;
+
+  /// No description provided for @dmRetryFloodAfterDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood retries'**
+  String get dmRetryFloodAfterDirect;
+
+  /// No description provided for @dmRetryFloodAfterDirectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood attempts after the direct retries are used up (when the contact has no saved paths)'**
+  String get dmRetryFloodAfterDirectHint;
+
+  /// No description provided for @dmRetryInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval (s)'**
+  String get dmRetryInterval;
+
+  /// No description provided for @dmRetryDirectIntervalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds to wait between direct retries'**
+  String get dmRetryDirectIntervalHint;
+
+  /// No description provided for @dmRetryFloodRetries.
+  ///
+  /// In en, this message translates to:
+  /// **'Max retries'**
+  String get dmRetryFloodRetries;
+
+  /// No description provided for @dmRetryFloodRetriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood retry attempts (also used after the saved paths were tried in turn)'**
+  String get dmRetryFloodRetriesHint;
+
+  /// No description provided for @dmRetryFloodIntervalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds to wait between flood retries'**
+  String get dmRetryFloodIntervalHint;
+
+  /// No description provided for @dmRetryGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace period (s)'**
+  String get dmRetryGrace;
+
+  /// No description provided for @dmRetryGraceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for a late acknowledgement after the last retry'**
+  String get dmRetryGraceHint;
+
+  /// No description provided for @valueRange.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} to {max}'**
+  String valueRange(int min, int max);
 }
 
 class _AppLocalizationsDelegate

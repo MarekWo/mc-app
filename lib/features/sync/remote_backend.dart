@@ -899,6 +899,25 @@ class RemoteBackend implements MeshBackend {
         return autoAddOf(res, ignore);
       });
 
+  @override
+  Future<DmRetrySettings> dmRetry() => _write(() async => dmRetryOf((await _m.settings()).dmRetry));
+
+  @override
+  Future<DmRetrySettings> setDmRetry(Map<DmRetryField, int> changes) => _write(() async {
+        int? v(DmRetryField f) => changes[f];
+        final s = await _m.updateSettings(v1.SettingsUpdate(
+          dmRetry: v1.SettingsUpdateDmRetry(
+            directMaxRetries: v(DmRetryField.directMaxRetries),
+            directFloodRetries: v(DmRetryField.directFloodRetries),
+            directInterval: v(DmRetryField.directInterval),
+            floodMaxRetries: v(DmRetryField.floodMaxRetries),
+            floodInterval: v(DmRetryField.floodInterval),
+            gracePeriod: v(DmRetryField.gracePeriod),
+          ),
+        ));
+        return dmRetryOf(s.dmRetry);
+      });
+
   // ------------------------------------------------------------------- rooms
 
   @override
@@ -1988,3 +2007,12 @@ NotifyProfile notifyProfileOf(v1.NotificationProfile p) => NotifyProfile(
             NotifyRule(t, t == NotifyRuleType.mention ? null : r.value),
       ],
     );
+
+DmRetrySettings dmRetryOf(v1.SettingsDmRetry r) => DmRetrySettings({
+      DmRetryField.directMaxRetries: r.directMaxRetries,
+      DmRetryField.directFloodRetries: r.directFloodRetries,
+      DmRetryField.directInterval: r.directInterval,
+      DmRetryField.floodMaxRetries: r.floodMaxRetries,
+      DmRetryField.floodInterval: r.floodInterval,
+      DmRetryField.gracePeriod: r.gracePeriod,
+    });
