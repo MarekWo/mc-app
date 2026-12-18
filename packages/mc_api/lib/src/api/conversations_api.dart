@@ -556,8 +556,8 @@ _responseData = rawData == null ? null : deserialize<ConversationList, Conversat
     );
   }
 
-  /// The copies of a channel message this radio heard
-  /// Empty for a direct message. Re-read after message.echoes_changed.
+  /// The copies of a message this radio heard
+  /// Channel messages; incoming DMs since revision 13 (feature message.dm_echoes): the copies of its packet, matched on the server, in the order heard (the first is normally the one delivered; a flood path runs sender to this radio, a direct-routed DM has one copy with an empty path). Empty for a sent DM and for an incoming one whose packet was not heard. Re-read after message.echoes_changed.
   ///
   /// Parameters:
   /// * [messageId] 

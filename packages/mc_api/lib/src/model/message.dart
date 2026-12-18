@@ -54,6 +54,8 @@ class Message {
 
      this.repeaters,
 
+     this.rssi,
+
     required  this.sender,
 
     required  this.senderPrefix,
@@ -147,7 +149,7 @@ class Message {
 
 
 
-      /// Copies heard (channel messages); the list: GET /messages/{id}/echoes
+      /// Copies heard (channel messages; incoming DMs since revision 13, feature message.dm_echoes: null when its packet was not heard, e.g. queued while nothing was connected); the list: GET /messages/{id}/echoes
   @JsonKey(
     
     name: r'echoes',
@@ -225,7 +227,7 @@ class Message {
 
 
 
-      /// For analyzer links (channel messages); null when the packet is not known
+      /// For analyzer links (channel messages; incoming DMs whose packet was heard, revision 13); null when the packet is not known
   @JsonKey(
     
     name: r'packet_hash',
@@ -273,6 +275,19 @@ class Message {
 
 
   final List<String>? repeaters;
+
+
+
+      /// Revision 13: RSSI (dBm) of the copy of an incoming DM the radio delivered; null for anything else
+  @JsonKey(
+    
+    name: r'rssi',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final int? rssi;
 
 
 
@@ -384,6 +399,7 @@ class Message {
       other.pathLen == pathLen &&
       other.region == region &&
       other.repeaters == repeaters &&
+      other.rssi == rssi &&
       other.sender == sender &&
       other.senderPrefix == senderPrefix &&
       other.senderTs == senderTs &&
@@ -410,6 +426,7 @@ class Message {
         (pathLen == null ? 0 : pathLen.hashCode) +
         (region == null ? 0 : region.hashCode) +
         (repeaters == null ? 0 : repeaters.hashCode) +
+        (rssi == null ? 0 : rssi.hashCode) +
         (sender == null ? 0 : sender.hashCode) +
         (senderPrefix == null ? 0 : senderPrefix.hashCode) +
         (senderTs == null ? 0 : senderTs.hashCode) +

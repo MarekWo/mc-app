@@ -15,6 +15,8 @@ abstract class _$EchoCWProxy {
 
   Echo path(String? path);
 
+  Echo rssi(int? rssi);
+
   Echo snr(num? snr);
 
   Echo ts(int? ts);
@@ -30,6 +32,7 @@ abstract class _$EchoCWProxy {
     int? hashSize,
     int? hops,
     String? path,
+    int? rssi,
     num? snr,
     int? ts,
   });
@@ -54,6 +57,9 @@ class _$EchoCWProxyImpl implements _$EchoCWProxy {
   Echo path(String? path) => this(path: path);
 
   @override
+  Echo rssi(int? rssi) => this(rssi: rssi);
+
+  @override
   Echo snr(num? snr) => this(snr: snr);
 
   @override
@@ -71,6 +77,7 @@ class _$EchoCWProxyImpl implements _$EchoCWProxy {
     Object? hashSize = const $CopyWithPlaceholder(),
     Object? hops = const $CopyWithPlaceholder(),
     Object? path = const $CopyWithPlaceholder(),
+    Object? rssi = const $CopyWithPlaceholder(),
     Object? snr = const $CopyWithPlaceholder(),
     Object? ts = const $CopyWithPlaceholder(),
   }) {
@@ -91,6 +98,10 @@ class _$EchoCWProxyImpl implements _$EchoCWProxy {
           ? _value.path
           // ignore: cast_nullable_to_non_nullable
           : path as String?,
+      rssi: rssi == const $CopyWithPlaceholder()
+          ? _value.rssi
+          // ignore: cast_nullable_to_non_nullable
+          : rssi as int?,
       snr: snr == const $CopyWithPlaceholder()
           ? _value.snr
           // ignore: cast_nullable_to_non_nullable
@@ -132,6 +143,7 @@ Echo _$EchoFromJson(Map<String, dynamic> json) => $checkedCreate('Echo', json, (
     hashSize: $checkedConvert('hash_size', (v) => (v as num?)?.toInt()),
     hops: $checkedConvert('hops', (v) => (v as num?)?.toInt()),
     path: $checkedConvert('path', (v) => v as String?),
+    rssi: $checkedConvert('rssi', (v) => (v as num?)?.toInt()),
     snr: $checkedConvert('snr', (v) => v as num?),
     ts: $checkedConvert('ts', (v) => (v as num?)?.toInt()),
   );
@@ -143,6 +155,7 @@ Map<String, dynamic> _$EchoToJson(Echo instance) => <String, dynamic>{
   'hash_size': instance.hashSize,
   'hops': instance.hops,
   'path': instance.path,
+  'rssi': ?instance.rssi,
   'snr': instance.snr,
   'ts': instance.ts,
 };

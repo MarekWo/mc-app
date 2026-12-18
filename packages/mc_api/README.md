@@ -125,7 +125,7 @@ Class | Method | HTTP request | Description
 [*ConversationsApi*](doc/ConversationsApi.md) | [**listAnalyzers**](doc/ConversationsApi.md#listanalyzers) | **GET** /api/v1/analyzers | Packet analyzer links
 [*ConversationsApi*](doc/ConversationsApi.md) | [**listConversationMessages**](doc/ConversationsApi.md#listconversationmessages) | **GET** /api/v1/conversations/{conversation_id}/messages | A page of messages, oldest first
 [*ConversationsApi*](doc/ConversationsApi.md) | [**listConversations**](doc/ConversationsApi.md#listconversations) | **GET** /api/v1/conversations | Channels and direct conversations
-[*ConversationsApi*](doc/ConversationsApi.md) | [**listMessageEchoes**](doc/ConversationsApi.md#listmessageechoes) | **GET** /api/v1/messages/{message_id}/echoes | The copies of a channel message this radio heard
+[*ConversationsApi*](doc/ConversationsApi.md) | [**listMessageEchoes**](doc/ConversationsApi.md#listmessageechoes) | **GET** /api/v1/messages/{message_id}/echoes | The copies of a message this radio heard
 [*ConversationsApi*](doc/ConversationsApi.md) | [**markConversationRead**](doc/ConversationsApi.md#markconversationread) | **POST** /api/v1/conversations/{conversation_id}/read | Move the read marker
 [*ConversationsApi*](doc/ConversationsApi.md) | [**resendMessage**](doc/ConversationsApi.md#resendmessage) | **POST** /api/v1/messages/{message_id}/resend | Put an own channel message on air again
 [*ConversationsApi*](doc/ConversationsApi.md) | [**searchMessages**](doc/ConversationsApi.md#searchmessages) | **GET** /api/v1/search | Search in messages

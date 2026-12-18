@@ -538,6 +538,7 @@ MessagesCompanion? messageRow(Message m) {
     deliveryHashSize: Value(m.delivery?.hashSize),
     echoState: Value(echoStateOf(m)),
     autoResent: Value(m.autoResent ?? false),
+    rssi: Value(m.rssi),
   );
 }
 

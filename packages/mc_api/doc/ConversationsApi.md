@@ -15,7 +15,7 @@ Method | HTTP request | Description
 [**listAnalyzers**](ConversationsApi.md#listanalyzers) | **GET** /api/v1/analyzers | Packet analyzer links
 [**listConversationMessages**](ConversationsApi.md#listconversationmessages) | **GET** /api/v1/conversations/{conversation_id}/messages | A page of messages, oldest first
 [**listConversations**](ConversationsApi.md#listconversations) | **GET** /api/v1/conversations | Channels and direct conversations
-[**listMessageEchoes**](ConversationsApi.md#listmessageechoes) | **GET** /api/v1/messages/{message_id}/echoes | The copies of a channel message this radio heard
+[**listMessageEchoes**](ConversationsApi.md#listmessageechoes) | **GET** /api/v1/messages/{message_id}/echoes | The copies of a message this radio heard
 [**markConversationRead**](ConversationsApi.md#markconversationread) | **POST** /api/v1/conversations/{conversation_id}/read | Move the read marker
 [**resendMessage**](ConversationsApi.md#resendmessage) | **POST** /api/v1/messages/{message_id}/resend | Put an own channel message on air again
 [**searchMessages**](ConversationsApi.md#searchmessages) | **GET** /api/v1/search | Search in messages
@@ -327,9 +327,9 @@ This endpoint does not need any parameter.
 # **listMessageEchoes**
 > EchoList listMessageEchoes(messageId)
 
-The copies of a channel message this radio heard
+The copies of a message this radio heard
 
-Empty for a direct message. Re-read after message.echoes_changed.
+Channel messages; incoming DMs since revision 13 (feature message.dm_echoes): the copies of its packet, matched on the server, in the order heard (the first is normally the one delivered; a flood path runs sender to this radio, a direct-routed DM has one copy with an empty path). Empty for a sent DM and for an incoming one whose packet was not heard. Re-read after message.echoes_changed.
 
 ### Example
 ```dart

@@ -12,6 +12,7 @@ Name | Type | Description | Notes
 **hashSize** | **int** | Bytes per hop | 
 **hops** | **int** |  | 
 **path** | **String** | Repeaters it came through, hex, hash_size bytes each; empty: straight from the sender; null: the stored one is damaged | 
+**rssi** | **int** | Revision 13: dBm; null for copies stored before | [optional] 
 **snr** | **num** |  | 
 **ts** | **int** | When it was heard (unix seconds) | 
 

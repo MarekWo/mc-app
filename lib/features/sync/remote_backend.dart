@@ -1826,6 +1826,7 @@ ChatMessage chatMessageFromApi(v1.Message m) => ChatMessage(
       deliveryHashSize: m.delivery?.hashSize,
       echoState: echoStateOf(m),
       autoResent: m.autoResent ?? false,
+      rssi: m.rssi,
     );
 
 EchoInfo echoFromApi(v1.Echo e) => EchoInfo(
@@ -1835,6 +1836,7 @@ EchoInfo echoFromApi(v1.Echo e) => EchoInfo(
       hashSize: e.hashSize,
       ts: e.ts,
       sent: e.direction == v1.EchoDirectionEnum.sent,
+      rssi: e.rssi,
     );
 
 Contact contactOf(ContactRow r) => Contact(

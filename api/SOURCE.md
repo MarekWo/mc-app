@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Repository | MarekWo/mc-webui, branch `v3` (revision 13 from branch `claude/keen-herschel-e8a4ad`, its T25 part, until it is merged) |
-| Server commit pinned | `f0ff350` (api_revision 13, T25 part: `Message.echo_state` / `auto_resent`, `Settings.channel_resend`; the T23 part, `rssi` and DM echoes, still to come) |
+| Repository | MarekWo/mc-webui, branch `v3` (revision 13 from branch `claude/keen-herschel-e8a4ad` until it is merged) |
+| Server commit pinned | `1d1aa9e` (api_revision 13: `Message.echo_state` / `auto_resent` / `rssi`, `Echo.rssi`, `Settings.channel_resend`, DM echoes; features `message.dm_echoes`, `message.echo_state`, `settings.channel_resend`) |
 | Last commit that changed the file | revision 10: analyzer writes (`include_disabled`, POST/PATCH/DELETE, default), `GET /observer`, observer settings and brokers (features `analyzers.write`, `observer`, `ws.observer_status`); revision 9 made `RadioStats.battery_read_at` required (the app reads stats as a raw map); revision 8: `POST /api/v1/auth/web-session-code` (features `auth.web_session`, `web.embed`); revision 7 added `/settings/chat`, `/repeaters/sessions`, `/repeaters/{key}/session`, `Message.repeaters` |
 | File | `docs/v3/openapi-v1.json` |
-| sha256 | `b003846b45a07ed82072202b9d574b126844bde16ddc10cfce75e358ff4cc739` |
+| sha256 | `f4fe7ed5f16d53c95ecbebc3892ea618fe75f60a2ea2b76781bb79f6a7ffc111` |
 | Generator | openapi-generator-cli v7.28.0 (Docker image `openapitools/openapi-generator-cli:v7.28.0`), generator `dart-dio`, `serializationLibrary=json_serializable`, `enumUnknownDefaultCase=true` (no enum name mappings since revision 3) |
 
 The client jumped from revision 3 to 6 at once. Revision 4 made `Message.sender_prefix` and

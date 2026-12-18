@@ -19,6 +19,7 @@ import 'stage49_test.dart' show RouteBackend;
 import 'support/fake_server.dart' show msgJson;
 import 'package:mc_api/mc_api.dart' as v1;
 import 'package:mc_app/features/sync/sync_engine.dart' show messageRow;
+import 'package:mc_app/features/sync/remote_backend.dart' show echoFromApi;
 
 const bobKey = 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0';
 
@@ -315,6 +316,9 @@ void main() {
           {...msgJson('cm:4', 'c:pub', 'x', own: true), 'echo_state': 'failed', 'auto_resent': true}))!;
       expect(row.echoState.value, 'failed');
       expect(row.autoResent.value, isTrue);
+      final dm = messageRow(v1.Message.fromJson({...msgJson('dm:7', 'd:bb', 'hi'), 'rssi': -101, 'echoes': 2}))!;
+      expect(dm.rssi.value, -101);
+      expect(echoFromApi(v1.Echo.fromJson({'path': 'a1', 'snr': 4.5, 'hops': 1, 'hash_size': 1, 'ts': 5, 'direction': 'incoming', 'rssi': -99})).rssi, -99);
       final old = messageRow(v1.Message.fromJson(msgJson('cm:5', 'c:pub', 'y', own: true)))!;
       expect(old.echoState.value, isNull);
       expect(old.autoResent.value, isFalse);

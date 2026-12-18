@@ -28,6 +28,8 @@ class Echo {
 
     required  this.path,
 
+     this.rssi,
+
     required  this.snr,
 
     required  this.ts,
@@ -85,6 +87,19 @@ class Echo {
 
 
 
+      /// Revision 13: dBm; null for copies stored before
+  @JsonKey(
+    
+    name: r'rssi',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final int? rssi;
+
+
+
   @JsonKey(
     
     name: r'snr',
@@ -118,6 +133,7 @@ class Echo {
       other.hashSize == hashSize &&
       other.hops == hops &&
       other.path == path &&
+      other.rssi == rssi &&
       other.snr == snr &&
       other.ts == ts;
 
@@ -127,6 +143,7 @@ class Echo {
         (hashSize == null ? 0 : hashSize.hashCode) +
         (hops == null ? 0 : hops.hashCode) +
         (path == null ? 0 : path.hashCode) +
+        (rssi == null ? 0 : rssi.hashCode) +
         (snr == null ? 0 : snr.hashCode) +
         (ts == null ? 0 : ts.hashCode);
 

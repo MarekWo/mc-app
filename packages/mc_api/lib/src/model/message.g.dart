@@ -39,6 +39,8 @@ abstract class _$MessageCWProxy {
 
   Message repeaters(List<String>? repeaters);
 
+  Message rssi(int? rssi);
+
   Message sender(String? sender);
 
   Message senderPrefix(String? senderPrefix);
@@ -76,6 +78,7 @@ abstract class _$MessageCWProxy {
     int? pathLen,
     String? region,
     List<String>? repeaters,
+    int? rssi,
     String? sender,
     String? senderPrefix,
     int? senderTs,
@@ -143,6 +146,9 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
   Message repeaters(List<String>? repeaters) => this(repeaters: repeaters);
 
   @override
+  Message rssi(int? rssi) => this(rssi: rssi);
+
+  @override
   Message sender(String? sender) => this(sender: sender);
 
   @override
@@ -188,6 +194,7 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
     Object? pathLen = const $CopyWithPlaceholder(),
     Object? region = const $CopyWithPlaceholder(),
     Object? repeaters = const $CopyWithPlaceholder(),
+    Object? rssi = const $CopyWithPlaceholder(),
     Object? sender = const $CopyWithPlaceholder(),
     Object? senderPrefix = const $CopyWithPlaceholder(),
     Object? senderTs = const $CopyWithPlaceholder(),
@@ -261,6 +268,10 @@ class _$MessageCWProxyImpl implements _$MessageCWProxy {
           ? _value.repeaters
           // ignore: cast_nullable_to_non_nullable
           : repeaters as List<String>?,
+      rssi: rssi == const $CopyWithPlaceholder()
+          ? _value.rssi
+          // ignore: cast_nullable_to_non_nullable
+          : rssi as int?,
       sender: sender == const $CopyWithPlaceholder()
           ? _value.sender
           // ignore: cast_nullable_to_non_nullable
@@ -374,6 +385,7 @@ Message _$MessageFromJson(Map<String, dynamic> json) => $checkedCreate(
         'repeaters',
         (v) => (v as List<dynamic>?)?.map((e) => e as String).toList(),
       ),
+      rssi: $checkedConvert('rssi', (v) => (v as num?)?.toInt()),
       sender: $checkedConvert('sender', (v) => v as String?),
       senderPrefix: $checkedConvert('sender_prefix', (v) => v as String?),
       senderTs: $checkedConvert('sender_ts', (v) => (v as num?)?.toInt()),
@@ -414,6 +426,7 @@ Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'path_len': instance.pathLen,
   'region': instance.region,
   'repeaters': ?instance.repeaters,
+  'rssi': ?instance.rssi,
   'sender': instance.sender,
   'sender_prefix': instance.senderPrefix,
   'sender_ts': instance.senderTs,
