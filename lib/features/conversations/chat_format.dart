@@ -457,10 +457,11 @@ List<String> routeSegments(String? path, int? hashSize) {
   ];
 }
 
-/// `A1\u2192B2\u2192C3`, or `A1\u2192...\u2192D4` past four hops (dm.js formatDmRoute).
+/// `A1\u2192B2\u2192C3`, or `A1\u2192\u2026\u2192D4` past three hops (as the route
+/// map's list; Marek, 2026-12-18: four 3-byte hops took two lines).
 String shortRoute(String? path, int? hashSize) {
   final s = routeSegments(path, hashSize);
-  if (s.length > 4) return '${s.first}\u2192...\u2192${s.last}';
+  if (s.length > 3) return '${s.first}\u2192\u2026\u2192${s.last}';
   return s.join('\u2192');
 }
 

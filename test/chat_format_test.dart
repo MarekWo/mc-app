@@ -189,7 +189,9 @@ void main() {
       expect(routeSegments('a1b2c3', 1), ['A1', 'B2', 'C3']);
       expect(routeSegments('a1b2c3d4', 2), ['A1B2', 'C3D4']);
       expect(routeSegments('xyz', 1), isEmpty);
-      expect(shortRoute('a1b2c3d4e5', 1), 'A1\u2192...\u2192E5');
+      expect(shortRoute('a1b2c3d4e5', 1), 'A1\u2192\u2026\u2192E5');
+      expect(shortRoute('a1b2c3d4', 1), 'A1\u2192\u2026\u2192D4');
+      expect(shortRoute('a1b2c3', 1), 'A1\u2192B2\u2192C3');
       expect(shortRoute('a1b2', 1), 'A1\u2192B2');
     });
 

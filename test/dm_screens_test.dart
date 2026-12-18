@@ -240,6 +240,35 @@ void main() {
     expect(save().onPressed, isNull);
   });
 
+  testWidgets('sent DM bubble: icon 2/3 | icon short route, only the route a link', (t) async {
+    var routeTaps = 0;
+    var bubbleTaps = 0;
+    await t.pumpWidget(app(
+      Scaffold(
+        body: MessageBubble(
+          serverId: 's',
+          m: const ChatMessage(
+              id: 'dm:5', conversationId: 'd:$bobKey', text: 'Hej, test', ts: 100, own: true,
+              deliveryStatus: 'delivered', deliveryAttempt: 2, deliveryMaxAttempts: 3,
+              deliveryPath: 'd103df175673a6a89511220c', deliveryHashSize: 3),
+          kind: ConversationKind.direct,
+          onTap: () => bubbleTaps++,
+          onRoute: () => routeTaps++,
+        ),
+      ),
+      overrides: [backendProvider.overrideWith((ref, id) async => FakeBackend())],
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('2/3'), findsOneWidget);
+    expect(find.byIcon(Icons.replay), findsOneWidget);
+    expect(find.text('D103DF\u2192\u2026\u219211220C'), findsOneWidget);
+    expect(find.byIcon(Icons.alt_route), findsOneWidget);
+    await t.tap(find.text('2/3'));
+    expect(routeTaps, 0);
+    await t.tap(find.byKey(const Key('dm-route')));
+    expect(routeTaps, 1);
+  });
+
   group('T23: details of a received DM', () {
     final rep = const Contact(publicKey: 'a1aa000000000000000000000000000000000000000000000000000000000000',
         name: 'Rep A1', type: NodeType.repeater, lat: 50.1, lon: 19.9);

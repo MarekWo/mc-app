@@ -386,7 +386,9 @@ class _DeliveryIcon extends StatelessWidget {
   }
 }
 
-/// "attempt 2 of 3, route: A1\u2192B2" under a delivered or failed own DM.
+/// "⟳ 2/3 | ⑂ A1\u2192B2" under a delivered or failed own DM, on the right
+/// as the channel status line is laid out (Marek, 2026-12-18); only the
+/// route is a link (to the map).
 class _DeliveryLine extends StatelessWidget {
   const _DeliveryLine({required this.m, this.onRouteTap});
   final ChatMessage m;
@@ -401,24 +403,46 @@ class _DeliveryLine extends StatelessWidget {
     final status = m.deliveryStatus;
     final attempt = m.deliveryAttempt;
     if ((status != 'delivered' && status != 'failed') || attempt == null) return const SizedBox.shrink();
-    final parts = <String>[
-      if (m.deliveryMaxAttempts != null) l10n.detailsAttempt(attempt, m.deliveryMaxAttempts!),
-      if (status == 'delivered' && shortRoute(m.deliveryPath, m.deliveryHashSize ?? m.hashSize).isNotEmpty)
-        '${l10n.detailsRoute}: ${shortRoute(m.deliveryPath, m.deliveryHashSize ?? m.hashSize)}',
+    final style = TextStyle(fontSize: 12, color: colors.meta);
+    final max = m.deliveryMaxAttempts;
+    final route = status == 'delivered' ? shortRoute(m.deliveryPath, m.deliveryHashSize ?? m.hashSize) : '';
+    Widget fact(IconData icon, Widget value, String tooltip) => Tooltip(
+          message: tooltip,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Padding(padding: const EdgeInsets.only(right: 3), child: Icon(icon, size: 13, color: colors.meta)),
+            value,
+          ]),
+        );
+    final facts = <Widget>[
+      if (max != null) fact(Icons.replay, Text('$attempt/$max', style: style), l10n.detailsAttempt(attempt, max)),
+      if (route.isNotEmpty)
+        () {
+          final link = fact(
+            Icons.alt_route,
+            Text(route,
+                key: const Key('dm-route'),
+                style: onRouteTap == null
+                    ? style
+                    : style.copyWith(decoration: TextDecoration.underline, decorationStyle: TextDecorationStyle.dotted)),
+            l10n.detailsRoute,
+          );
+          return onRouteTap == null ? link : GestureDetector(onTap: onRouteTap, child: link);
+        }(),
     ];
-    if (parts.isEmpty) return const SizedBox.shrink();
-    final routed = onRouteTap != null && status == 'delivered';
-    final line = Padding(
+    if (facts.isEmpty) return const SizedBox.shrink();
+    return Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Text(parts.join(', '),
-          style: TextStyle(
-            fontSize: 12,
-            color: colors.meta,
-            decoration: routed ? TextDecoration.underline : null,
-            decorationStyle: TextDecorationStyle.dotted,
-          )),
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (var i = 0; i < facts.length; i++) ...[
+            if (i > 0) Text(' | ', style: style),
+            facts[i],
+          ],
+        ],
+      ),
     );
-    return routed ? GestureDetector(onTap: onRouteTap, child: line) : line;
   }
 }
 
