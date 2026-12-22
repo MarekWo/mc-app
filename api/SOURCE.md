@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Repository | MarekWo/mc-webui, branch `claude/quirky-booth-381052` (revision 14, not on `v3` yet) |
+| Repository | MarekWo/mc-webui, branch `v3` (revision 14 at `502bf71`; the file last changed in `8826642`) |
 | Server commit pinned | `8826642` (api_revision 14: 409 `not_on_device`, contact cleanup, `OperationWithResult.progress`; features `dm.not_on_device`, `contacts.cleanup`, `contacts.cleanup.nightly`, `operations.progress`) |
 | Last commit that changed the file | revision 13: `Message.echo_state` / `auto_resent` / `rssi`, `Echo.rssi`, `Settings.channel_resend`, DM echoes; revision 10: analyzer writes (`include_disabled`, POST/PATCH/DELETE, default), `GET /observer`, observer settings and brokers (features `analyzers.write`, `observer`, `ws.observer_status`); revision 9 made `RadioStats.battery_read_at` required (the app reads stats as a raw map); revision 8: `POST /api/v1/auth/web-session-code` (features `auth.web_session`, `web.embed`); revision 7 added `/settings/chat`, `/repeaters/sessions`, `/repeaters/{key}/session`, `Message.repeaters` |
 | File | `docs/v3/openapi-v1.json` |
