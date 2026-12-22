@@ -93,6 +93,7 @@
   "outgoingFailed": "nie wysłano ({reason}), dotknij",
   "pushAndSendAgain": "Wgraj do radia i wyślij ponownie",
   "outNotOnRadio": "kontaktu nie ma w radiu",
+  "dmNotOnRadioHint": "Tego kontaktu nie ma w radiu, więc wiadomości nie wyjdą.",
   "outContactUnknown": "serwer nie zna tego kontaktu",
   "outChannelUnknown": "serwer nie ma już tego kanału",
   "outNotConnected": "serwer nie ma połączenia z radiem",

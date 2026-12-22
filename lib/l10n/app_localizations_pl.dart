@@ -355,6 +355,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get outNotOnRadio => 'kontaktu nie ma w radiu';
 
   @override
+  String get dmNotOnRadioHint =>
+      'Tego kontaktu nie ma w radiu, więc wiadomości nie wyjdą.';
+
+  @override
   String get outContactUnknown => 'serwer nie zna tego kontaktu';
 
   @override

@@ -656,6 +656,12 @@ abstract class AppLocalizations {
   /// **'the contact is not on the radio'**
   String get outNotOnRadio;
 
+  /// No description provided for @dmNotOnRadioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This contact is not on the radio, so messages will not go out.'**
+  String get dmNotOnRadioHint;
+
   /// No description provided for @outContactUnknown.
   ///
   /// In en, this message translates to:

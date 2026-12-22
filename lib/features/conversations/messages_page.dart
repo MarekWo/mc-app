@@ -629,6 +629,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     // rebuilding the page on every contact change.
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
     ref.listen(contactsProvider(widget.serverId), (_, _) {});
+    // T32: an owner can put the contact (a room too) on the radio before
+    // writing. Not for a contact that is unknown or still loading.
+    final offRadio = owner &&
+        widget.conversationId.startsWith('d:') &&
+        ref.watch(contactProvider((widget.serverId, widget.conversationId.substring(2).toLowerCase()))
+            .select((c) => c.value?.onDevice == false));
     // A channel deleted (here or elsewhere) or the radio switched: the
     // conversation left the list, so this page has nothing left to show.
     if (widget.conversationId.startsWith('c:')) {
@@ -793,8 +799,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
             ),
           ),
         ),
-        if (kind == ConversationKind.room) _RoomBanner(serverId: widget.serverId, conversationId: widget.conversationId),
+        // One hint at a time: off the radio comes first (a room login or an
+        // answer of the contact needs it there).
+        if (kind == ConversationKind.room && !offRadio)
+          _RoomBanner(serverId: widget.serverId, conversationId: widget.conversationId),
         if (kind == ConversationKind.direct &&
+            !offRadio &&
             !_mutualHintClosed &&
             ref.watch(contactsProvider(widget.serverId).select((a) => _isChatContact(a.value))) &&
             needsMutualHint(msgs.value))
@@ -803,6 +813,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
             content: Text(l10n.dmMutualHint),
             actions: [TextButton(onPressed: () => setState(() => _mutualHintClosed = true), child: Text(l10n.hideHint))],
           ),
+        if (offRadio) _OffRadioHint(serverId: widget.serverId, publicKey: widget.conversationId.substring(2).toLowerCase()),
         _Composer(
           serverId: widget.serverId,
           conversationId: widget.conversationId,
@@ -863,6 +874,66 @@ class _ContactMenu extends ConsumerWidget {
 bool needsMutualHint(List<ChatMessage>? messages) {
   if (messages == null) return false;
   return !messages.any((m) => !m.own || m.deliveryStatus == 'delivered');
+}
+
+/// Over the message field (T32): the contact is not on the radio, with the
+/// action that puts it there. It goes away with the contact's change, from
+/// here or from the sync; the page decides when it shows.
+class _OffRadioHint extends ConsumerStatefulWidget {
+  const _OffRadioHint({required this.serverId, required this.publicKey});
+  final String serverId;
+  final String publicKey;
+
+  @override
+  ConsumerState<_OffRadioHint> createState() => _OffRadioHintState();
+}
+
+class _OffRadioHintState extends ConsumerState<_OffRadioHint> {
+  bool _busy = false;
+
+  Future<void> _push() async {
+    final contact = ref.read(contactProvider((widget.serverId, widget.publicKey))).value;
+    if (_busy || contact == null) return;
+    setState(() => _busy = true);
+    try {
+      final backend = await ref.read(backendProvider(widget.serverId).future);
+      // Says how it went, also when it failed (no room on the radio, ...).
+      if (mounted) await pushContactToRadio(context, backend, contact);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('off-radio-hint'),
+      color: theme.colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
+      child: Row(children: [
+        SizedBox.square(
+          dimension: 20,
+          child: _busy
+              ? const Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2))
+              : Icon(Icons.memory, size: 20, color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(width: 8),
+        Expanded(flex: 3, child: Text(l10n.dmNotOnRadioHint, style: theme.textTheme.bodySmall)),
+        const SizedBox(width: 4),
+        // Flexible: large text wraps on a narrow phone.
+        Flexible(
+          flex: 2,
+          child: TextButton(
+            key: const Key('off-radio-push'),
+            onPressed: _busy ? null : _push,
+            child: Text(l10n.pushToRadio, textAlign: TextAlign.center),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 /// A room whose posts cannot be sent now (not logged in, stale session,

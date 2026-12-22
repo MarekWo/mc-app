@@ -354,6 +354,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outNotOnRadio => 'the contact is not on the radio';
 
   @override
+  String get dmNotOnRadioHint =>
+      'This contact is not on the radio, so messages will not go out.';
+
+  @override
   String get outContactUnknown => 'the server does not know this contact';
 
   @override

@@ -207,6 +207,7 @@
   },
   "pushAndSendAgain": "Put on the radio and send again",
   "outNotOnRadio": "the contact is not on the radio",
+  "dmNotOnRadioHint": "This contact is not on the radio, so messages will not go out.",
   "outContactUnknown": "the server does not know this contact",
   "outChannelUnknown": "the server no longer has this channel",
   "outNotConnected": "the server has no radio connected",
