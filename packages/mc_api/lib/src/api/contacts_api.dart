@@ -11,6 +11,11 @@ import 'package:dio/dio.dart';
 
 import 'package:mc_api/src/model/block_name.dart';
 import 'package:mc_api/src/model/blocklist.dart';
+import 'package:mc_api/src/model/cleanup_preview.dart';
+import 'package:mc_api/src/model/cleanup_preview_request.dart';
+import 'package:mc_api/src/model/cleanup_request.dart';
+import 'package:mc_api/src/model/cleanup_settings_envelope.dart';
+import 'package:mc_api/src/model/cleanup_settings_update.dart';
 import 'package:mc_api/src/model/contact_create.dart';
 import 'package:mc_api/src/model/contact_deleted.dart';
 import 'package:mc_api/src/model/contact_envelope.dart';
@@ -990,6 +995,88 @@ _responseData = rawData == null ? null : deserialize<ContactEnvelope, ContactEnv
     );
   }
 
+  /// The nightly contact cleanup
+  /// Revision 14 (feature contacts.cleanup.nightly). Off by default. It deletes every night, without a preview, by its own copy of the filters; the same contacts are kept back. Read again after setting.changed with the id contact_cleanup.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CleanupSettingsEnvelope] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CleanupSettingsEnvelope>> getContactCleanupSettings({ 
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/contacts/cleanup/settings';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CleanupSettingsEnvelope? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<CleanupSettingsEnvelope, CleanupSettingsEnvelope>(rawData, 'CleanupSettingsEnvelope', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CleanupSettingsEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// How new contacts are handled
   /// Revision 5 (feature contacts.policy): one resource for manual approval, auto-ignore of new adverts and the auto-add config of the firmware, which are also in PATCH /settings (contacts.*) and the operations device.autoadd(.set); those stay. Asks the radio when it is connected.
   ///
@@ -1618,6 +1705,112 @@ _responseData = rawData == null ? null : deserialize<SavedPathList, SavedPathLis
     );
   }
 
+  /// Which contacts a cleanup would delete
+  /// Revision 14 (feature contacts.cleanup). Changes nothing and does not ask the radio. 400 invalid_request carries field and reason: filters no_filter (nothing is on), filters.no_position exclusive, filters.&lt;name&gt; unknown, else invalid. 409 own_position_unknown: farther_than_km, and the radio has no position.
+  ///
+  /// Parameters:
+  /// * [cleanupPreviewRequest] 
+  /// * [xMCRadio] - Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CleanupPreview] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CleanupPreview>> previewContactCleanup({ 
+    required CleanupPreviewRequest cleanupPreviewRequest,
+    String? xMCRadio,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/contacts/cleanup/preview';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (xMCRadio != null) r'X-MC-Radio': xMCRadio,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(cleanupPreviewRequest);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CleanupPreview? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<CleanupPreview, CleanupPreview>(rawData, 'CleanupPreview', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CleanupPreview>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Put a known contact on the radio
   /// The reply of the radio is checked against the contact read back from it. 409 radio_changed, also without the header: the radio changed meanwhile. Without its earlier flags. On the radio already: 200. 409 contacts_full. 409 contact_hidden: it is ignored or blocked. 400: it has no name.
   ///
@@ -2093,6 +2286,112 @@ _responseData = rawData == null ? null : deserialize<ContactEnvelope, ContactEnv
     );
   }
 
+  /// Delete contacts in bulk
+  /// Revision 14 (feature contacts.cleanup). Starts the operation contacts.cleanup, one at a time (429). 503 without the radio for the scopes device and all. A backup of the database comes first; when that fails nothing is deleted. Contacts kept back by the preview are kept back here too. Result: {\&quot;deleted\&quot;, \&quot;failed\&quot;, \&quot;outcomes\&quot;: {&lt;outcome&gt;: &lt;count&gt;}, \&quot;failures\&quot;: [{\&quot;public_key\&quot;, \&quot;name\&quot;, \&quot;outcome\&quot;}] (the first 200), \&quot;backup\&quot;: &lt;file name, null when there was nothing to delete&gt;}. Outcomes: deleted; the reasons of kept_back; not_found; on_device (scope cache); not_on_device (scope device); radio_timeout, radio_rejected, failed; not_connected and radio_changed, which the rest gets untried (so does radio_timeout after five in a row). Cancellable: what is deleted stays deleted, the counts are in progress. Each contact has its usual event (contact.changed or contact.deleted); thousands may come within a minute.
+  ///
+  /// Parameters:
+  /// * [cleanupRequest] 
+  /// * [xMCRadio] - Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [OperationEnvelope] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<OperationEnvelope>> startContactCleanup({ 
+    required CleanupRequest cleanupRequest,
+    String? xMCRadio,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/contacts/cleanup';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (xMCRadio != null) r'X-MC-Radio': xMCRadio,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(cleanupRequest);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    OperationEnvelope? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<OperationEnvelope, OperationEnvelope>(rawData, 'OperationEnvelope', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OperationEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Unblock a sender name
   /// A name that is not blocked is no error. Messages of blocked senders are in no list: after blocklist.changed, and after contact.changed of a contact whose blocked changed, read the conversations again.
   ///
@@ -2296,6 +2595,112 @@ _responseData = rawData == null ? null : deserialize<ContactEnvelope, ContactEnv
     }
 
     return Response<ContactEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Change the nightly contact cleanup
+  /// Revision 14. 400 with field and reason, as in the preview; filters.not_heard_days required: it cannot be on without that filter. Everything is checked first, a 400 changes nothing.
+  ///
+  /// Parameters:
+  /// * [cleanupSettingsUpdate] 
+  /// * [xMCRadio] - Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CleanupSettingsEnvelope] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CleanupSettingsEnvelope>> updateContactCleanupSettings({ 
+    required CleanupSettingsUpdate cleanupSettingsUpdate,
+    String? xMCRadio,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/contacts/cleanup/settings';
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        if (xMCRadio != null) r'X-MC-Radio': xMCRadio,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'browserSession',
+            'keyName': 'mc_session_&lt;instance&gt;',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'deviceToken',
+            'keyName': 'X-MC-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(cleanupSettingsUpdate);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CleanupSettingsEnvelope? _responseData;
+
+    try {
+final rawData = _response.data;
+_responseData = rawData == null ? null : deserialize<CleanupSettingsEnvelope, CleanupSettingsEnvelope>(rawData, 'CleanupSettingsEnvelope', growable: true);
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CleanupSettingsEnvelope>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

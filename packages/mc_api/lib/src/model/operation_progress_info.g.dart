@@ -7,11 +7,17 @@ part of 'operation_progress_info.dart';
 // **************************************************************************
 
 abstract class _$OperationProgressInfoCWProxy {
+  OperationProgressInfo deleted(int? deleted);
+
   OperationProgressInfo done(int? done);
+
+  OperationProgressInfo failed(int? failed);
 
   OperationProgressInfo field(String? field);
 
   OperationProgressInfo outcome(String? outcome);
+
+  OperationProgressInfo phase(String? phase);
 
   OperationProgressInfo publicKey(String? publicKey);
 
@@ -26,9 +32,12 @@ abstract class _$OperationProgressInfoCWProxy {
   /// OperationProgressInfo(...).copyWith(id: 12, name: "My name")
   /// ````
   OperationProgressInfo call({
+    int? deleted,
     int? done,
+    int? failed,
     String? field,
     String? outcome,
+    String? phase,
     String? publicKey,
     String? status,
     int? total,
@@ -43,13 +52,22 @@ class _$OperationProgressInfoCWProxyImpl
   final OperationProgressInfo _value;
 
   @override
+  OperationProgressInfo deleted(int? deleted) => this(deleted: deleted);
+
+  @override
   OperationProgressInfo done(int? done) => this(done: done);
+
+  @override
+  OperationProgressInfo failed(int? failed) => this(failed: failed);
 
   @override
   OperationProgressInfo field(String? field) => this(field: field);
 
   @override
   OperationProgressInfo outcome(String? outcome) => this(outcome: outcome);
+
+  @override
+  OperationProgressInfo phase(String? phase) => this(phase: phase);
 
   @override
   OperationProgressInfo publicKey(String? publicKey) =>
@@ -69,18 +87,29 @@ class _$OperationProgressInfoCWProxyImpl
   /// OperationProgressInfo(...).copyWith(id: 12, name: "My name")
   /// ````
   OperationProgressInfo call({
+    Object? deleted = const $CopyWithPlaceholder(),
     Object? done = const $CopyWithPlaceholder(),
+    Object? failed = const $CopyWithPlaceholder(),
     Object? field = const $CopyWithPlaceholder(),
     Object? outcome = const $CopyWithPlaceholder(),
+    Object? phase = const $CopyWithPlaceholder(),
     Object? publicKey = const $CopyWithPlaceholder(),
     Object? status = const $CopyWithPlaceholder(),
     Object? total = const $CopyWithPlaceholder(),
   }) {
     return OperationProgressInfo(
+      deleted: deleted == const $CopyWithPlaceholder()
+          ? _value.deleted
+          // ignore: cast_nullable_to_non_nullable
+          : deleted as int?,
       done: done == const $CopyWithPlaceholder()
           ? _value.done
           // ignore: cast_nullable_to_non_nullable
           : done as int?,
+      failed: failed == const $CopyWithPlaceholder()
+          ? _value.failed
+          // ignore: cast_nullable_to_non_nullable
+          : failed as int?,
       field: field == const $CopyWithPlaceholder()
           ? _value.field
           // ignore: cast_nullable_to_non_nullable
@@ -89,6 +118,10 @@ class _$OperationProgressInfoCWProxyImpl
           ? _value.outcome
           // ignore: cast_nullable_to_non_nullable
           : outcome as String?,
+      phase: phase == const $CopyWithPlaceholder()
+          ? _value.phase
+          // ignore: cast_nullable_to_non_nullable
+          : phase as String?,
       publicKey: publicKey == const $CopyWithPlaceholder()
           ? _value.publicKey
           // ignore: cast_nullable_to_non_nullable
@@ -120,9 +153,12 @@ OperationProgressInfo _$OperationProgressInfoFromJson(
   Map<String, dynamic> json,
 ) => $checkedCreate('OperationProgressInfo', json, ($checkedConvert) {
   final val = OperationProgressInfo(
+    deleted: $checkedConvert('deleted', (v) => (v as num?)?.toInt()),
     done: $checkedConvert('done', (v) => (v as num?)?.toInt()),
+    failed: $checkedConvert('failed', (v) => (v as num?)?.toInt()),
     field: $checkedConvert('field', (v) => v as String?),
     outcome: $checkedConvert('outcome', (v) => v as String?),
+    phase: $checkedConvert('phase', (v) => v as String?),
     publicKey: $checkedConvert('public_key', (v) => v as String?),
     status: $checkedConvert('status', (v) => v as String?),
     total: $checkedConvert('total', (v) => (v as num?)?.toInt()),
@@ -133,9 +169,12 @@ OperationProgressInfo _$OperationProgressInfoFromJson(
 Map<String, dynamic> _$OperationProgressInfoToJson(
   OperationProgressInfo instance,
 ) => <String, dynamic>{
+  'deleted': ?instance.deleted,
   'done': ?instance.done,
+  'failed': ?instance.failed,
   'field': ?instance.field,
   'outcome': ?instance.outcome,
+  'phase': ?instance.phase,
   'public_key': ?instance.publicKey,
   'status': ?instance.status,
   'total': ?instance.total,

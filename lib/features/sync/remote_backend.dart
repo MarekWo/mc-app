@@ -890,7 +890,13 @@ class RemoteBackend implements MeshBackend {
           try {
             // Thousands from the memory take a minute, a radio some seconds
             // per contact.
-            return cleanupResultOf(await followOperation(_m, started, limit: const Duration(hours: 1)));
+            return cleanupResultOf(await followOperation(_m, started, limit: const Duration(hours: 1), onPoll: (op) {
+              // Also without the socket (operations.progress).
+              final p = op.progress;
+              if (p == null) return;
+              last = OpProgress.of(p.toJson());
+              if (!_progress.isClosed) _progress.add((started.id, last!));
+            }));
           } catch (e) {
             final a = actionFailedOf(e);
             if (a.code == 'cancelled') {

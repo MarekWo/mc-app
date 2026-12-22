@@ -21,6 +21,8 @@ abstract class _$OperationWithResultCWProxy {
 
   OperationWithResult kind(String kind);
 
+  OperationWithResult progress(OperationProgressInfo? progress);
+
   OperationWithResult result(Object? result);
 
   OperationWithResult state(OperationWithResultStateEnum state);
@@ -41,6 +43,7 @@ abstract class _$OperationWithResultCWProxy {
     num? finishedAt,
     String id,
     String kind,
+    OperationProgressInfo? progress,
     Object? result,
     OperationWithResultStateEnum state,
     String? target,
@@ -78,6 +81,10 @@ class _$OperationWithResultCWProxyImpl implements _$OperationWithResultCWProxy {
   OperationWithResult kind(String kind) => this(kind: kind);
 
   @override
+  OperationWithResult progress(OperationProgressInfo? progress) =>
+      this(progress: progress);
+
+  @override
   OperationWithResult result(Object? result) => this(result: result);
 
   @override
@@ -102,6 +109,7 @@ class _$OperationWithResultCWProxyImpl implements _$OperationWithResultCWProxy {
     Object? finishedAt = const $CopyWithPlaceholder(),
     Object? id = const $CopyWithPlaceholder(),
     Object? kind = const $CopyWithPlaceholder(),
+    Object? progress = const $CopyWithPlaceholder(),
     Object? result = const $CopyWithPlaceholder(),
     Object? state = const $CopyWithPlaceholder(),
     Object? target = const $CopyWithPlaceholder(),
@@ -135,6 +143,10 @@ class _$OperationWithResultCWProxyImpl implements _$OperationWithResultCWProxy {
           ? _value.kind
           // ignore: cast_nullable_to_non_nullable
           : kind as String,
+      progress: progress == const $CopyWithPlaceholder()
+          ? _value.progress
+          // ignore: cast_nullable_to_non_nullable
+          : progress as OperationProgressInfo?,
       result: result == const $CopyWithPlaceholder()
           ? _value.result
           // ignore: cast_nullable_to_non_nullable
@@ -189,6 +201,12 @@ OperationWithResult _$OperationWithResultFromJson(Map<String, dynamic> json) =>
           finishedAt: $checkedConvert('finished_at', (v) => v as num?),
           id: $checkedConvert('id', (v) => v as String),
           kind: $checkedConvert('kind', (v) => v as String),
+          progress: $checkedConvert(
+            'progress',
+            (v) => v == null
+                ? null
+                : OperationProgressInfo.fromJson(v as Map<String, dynamic>),
+          ),
           result: $checkedConvert('result', (v) => v),
           state: $checkedConvert(
             'state',
@@ -219,6 +237,7 @@ Map<String, dynamic> _$OperationWithResultToJson(
   'finished_at': instance.finishedAt,
   'id': instance.id,
   'kind': instance.kind,
+  'progress': ?instance.progress?.toJson(),
   'result': ?instance.result,
   'state': _$OperationWithResultStateEnumEnumMap[instance.state]!,
   'target': instance.target,

@@ -1,9 +1,11 @@
 // T27-T30 (2026-12-22): a DM to a contact off the radio, the repeater
 // screen's buttons, "Keep path", contact cleanup.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_api/mc_api.dart' as v1;
 import 'package:material_ui/material_ui.dart';
 import 'package:mc_app/app.dart';
 import 'package:mc_app/app_providers.dart';
@@ -13,13 +15,16 @@ import 'package:mc_app/features/contacts/cleanup_page.dart';
 import 'package:mc_app/features/contacts/contacts_page.dart';
 import 'package:mc_app/features/contacts/paths_page.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
+import 'package:mc_app/features/sync/db/data_db.dart';
 import 'package:mc_app/features/sync/outbox.dart';
-import 'package:mc_app/features/sync/remote_backend.dart' show cleanupNightlyOf, cleanupPreviewOf, cleanupResultOf;
+import 'package:mc_app/features/sync/remote_backend.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
 import 'package:mc_app/l10n/app_localizations_en.dart';
 
 import 'chat_widgets_test.dart' show FakeBackend, app;
-import 'support/fake_server.dart' show httpError;
+import 'outbox_test.dart' show FakeWrites;
+import 'stage45_test.dart' as s45;
+import 'support/fake_server.dart' show FakeSyncSource, httpError;
 
 const bobKey = 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0';
 final en = AppLocalizationsEn();
@@ -144,7 +149,67 @@ class CleanupBackend extends FakeBackend {
   }
 }
 
+class _Sink implements ServerStateSink {
+  @override
+  Future<void> authRevoked(String serverId) async {}
+  @override
+  Future<void> radioChanged(String serverId, String? radio) async {}
+}
+
+/// Answers POST /contacts/cleanup with an operation of the stage 4.5 script.
+class CleanupManage extends s45.FakeManage {
+  (String, List<String>)? asked;
+  @override
+  Future<v1.OperationWithResult> startCleanup(String scope, List<String> keys, String? radio) {
+    asked = (scope, keys);
+    return startOperation('contacts.cleanup', const {}, radio);
+  }
+}
+
 void main() {
+  group('T30: RemoteBackend', () {
+    late CleanupManage m;
+    late RemoteBackend b;
+    setUp(() async {
+      m = CleanupManage();
+      b = RemoteBackend(
+        serverId: 's1',
+        dataDir: Directory.systemTemp,
+        source: FakeSyncSource(),
+        writes: FakeWrites(),
+        manage: m,
+        sink: _Sink(),
+        lastRadio: 'aa11',
+        openDb: (_, _, _) => DataDb.memory(),
+      );
+      await b.start();
+    });
+    tearDown(() => b.dispose());
+
+    Map<String, dynamic> step(String id, String state) => {
+          ...s45.opJson(id, 'contacts.cleanup', state),
+          'progress': {'phase': 'delete', 'done': 5, 'total': 9, 'deleted': 4, 'failed': 1},
+        };
+
+    test('progress comes with the polls; a cancelled one ends with its counts', () async {
+      m.script['contacts.cleanup'] = [(id) => step(id, 'running'), (id) => step(id, 'cancelled')];
+      final op = await b.cleanupContacts(CleanupScope.cache, [cKey(1)]);
+      final seen = op.progress.first;
+      final r = await op.result;
+      expect(m.asked!.$1, 'cache');
+      expect(m.asked!.$2, [cKey(1)]);
+      expect(((await seen).phase, (await seen).deleted), ('delete', 4));
+      expect((r.cancelled, r.deleted, r.failed), (true, 4, 1));
+    });
+
+    test('an operation that failed (no backup): an error, not a result', () async {
+      m.script['contacts.cleanup'] = [(id) => s45.opJson(id, 'contacts.cleanup', 'failed', errorType: 'OSError')];
+      final op = await b.cleanupContacts(CleanupScope.device, [cKey(1)]);
+      await expectLater(op.result, throwsA(isA<ActionFailed>().having((e) => e.code, 'code', 'OSError')));
+    });
+  });
+
+
   group('T30: contact cleanup', () {
     Future<CleanupBackend> open(WidgetTester t, CleanupBackend b, {String? scope}) async {
       t.view.physicalSize = const Size(1200, 3000);

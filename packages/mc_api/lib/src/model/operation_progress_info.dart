@@ -20,11 +20,17 @@ class OperationProgressInfo {
   /// Returns a new [OperationProgressInfo] instance.
   OperationProgressInfo({
 
+     this.deleted,
+
      this.done,
+
+     this.failed,
 
      this.field,
 
      this.outcome,
+
+     this.phase,
 
      this.publicKey,
 
@@ -32,6 +38,19 @@ class OperationProgressInfo {
 
      this.total,
   });
+
+      /// contacts.cleanup: contacts deleted so far
+  @JsonKey(
+    
+    name: r'deleted',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final int? deleted;
+
+
 
       /// Steps done; may be absent
   @JsonKey(
@@ -43,6 +62,19 @@ class OperationProgressInfo {
 
 
   final int? done;
+
+
+
+      /// contacts.cleanup: contacts not deleted so far
+  @JsonKey(
+    
+    name: r'failed',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final int? failed;
 
 
 
@@ -69,6 +101,19 @@ class OperationProgressInfo {
 
 
   final String? outcome;
+
+
+
+      /// contacts.cleanup: backup, then delete
+  @JsonKey(
+    
+    name: r'phase',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final String? phase;
 
 
 
@@ -115,18 +160,24 @@ class OperationProgressInfo {
 
     @override
     bool operator ==(Object other) => identical(this, other) || other is OperationProgressInfo &&
+      other.deleted == deleted &&
       other.done == done &&
+      other.failed == failed &&
       other.field == field &&
       other.outcome == outcome &&
+      other.phase == phase &&
       other.publicKey == publicKey &&
       other.status == status &&
       other.total == total;
 
     @override
     int get hashCode =>
+        deleted.hashCode +
         done.hashCode +
+        failed.hashCode +
         field.hashCode +
         outcome.hashCode +
+        phase.hashCode +
         publicKey.hashCode +
         status.hashCode +
         total.hashCode;

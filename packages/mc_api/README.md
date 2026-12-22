@@ -103,6 +103,7 @@ Class | Method | HTTP request | Description
 [*ContactsApi*](doc/ContactsApi.md) | [**deleteContactPath**](doc/ContactsApi.md#deletecontactpath) | **DELETE** /api/v1/contacts/{public_key}/paths/{path_id} | Delete a saved path
 [*ContactsApi*](doc/ContactsApi.md) | [**getBlocklist**](doc/ContactsApi.md#getblocklist) | **GET** /api/v1/blocklist | Blocked sender names and contacts
 [*ContactsApi*](doc/ContactsApi.md) | [**getContact**](doc/ContactsApi.md#getcontact) | **GET** /api/v1/contacts/{public_key} | One contact
+[*ContactsApi*](doc/ContactsApi.md) | [**getContactCleanupSettings**](doc/ContactsApi.md#getcontactcleanupsettings) | **GET** /api/v1/contacts/cleanup/settings | The nightly contact cleanup
 [*ContactsApi*](doc/ContactsApi.md) | [**getContactPolicy**](doc/ContactsApi.md#getcontactpolicy) | **GET** /api/v1/contacts/policy | How new contacts are handled
 [*ContactsApi*](doc/ContactsApi.md) | [**getContactUri**](doc/ContactsApi.md#getcontacturi) | **GET** /api/v1/contacts/{public_key}/uri | A contact as a link
 [*ContactsApi*](doc/ContactsApi.md) | [**listContactPaths**](doc/ContactsApi.md#listcontactpaths) | **GET** /api/v1/contacts/{public_key}/paths | Saved paths of a contact
@@ -110,13 +111,16 @@ Class | Method | HTTP request | Description
 [*ContactsApi*](doc/ContactsApi.md) | [**listPendingContacts**](doc/ContactsApi.md#listpendingcontacts) | **GET** /api/v1/contacts/pending | Contacts waiting for approval
 [*ContactsApi*](doc/ContactsApi.md) | [**moveContactToCache**](doc/ContactsApi.md#movecontacttocache) | **POST** /api/v1/contacts/{public_key}/move-to-cache | Take a contact off the radio
 [*ContactsApi*](doc/ContactsApi.md) | [**orderContactPaths**](doc/ContactsApi.md#ordercontactpaths) | **PUT** /api/v1/contacts/{public_key}/paths/order | Order the saved paths
+[*ContactsApi*](doc/ContactsApi.md) | [**previewContactCleanup**](doc/ContactsApi.md#previewcontactcleanup) | **POST** /api/v1/contacts/cleanup/preview | Which contacts a cleanup would delete
 [*ContactsApi*](doc/ContactsApi.md) | [**pushContact**](doc/ContactsApi.md#pushcontact) | **POST** /api/v1/contacts/{public_key}/push | Put a known contact on the radio
 [*ContactsApi*](doc/ContactsApi.md) | [**rejectPendingContacts**](doc/ContactsApi.md#rejectpendingcontacts) | **POST** /api/v1/contacts/pending/reject | Take contacts off the pending list
 [*ContactsApi*](doc/ContactsApi.md) | [**resetContactPath**](doc/ContactsApi.md#resetcontactpath) | **DELETE** /api/v1/contacts/{public_key}/path | Back to flood
 [*ContactsApi*](doc/ContactsApi.md) | [**setContactPath**](doc/ContactsApi.md#setcontactpath) | **PUT** /api/v1/contacts/{public_key}/path | Set the path of a contact on the radio
 [*ContactsApi*](doc/ContactsApi.md) | [**shareContact**](doc/ContactsApi.md#sharecontact) | **POST** /api/v1/contacts/{public_key}/share | Send the last advert of a contact to direct neighbours
+[*ContactsApi*](doc/ContactsApi.md) | [**startContactCleanup**](doc/ContactsApi.md#startcontactcleanup) | **POST** /api/v1/contacts/cleanup | Delete contacts in bulk
 [*ContactsApi*](doc/ContactsApi.md) | [**unblockName**](doc/ContactsApi.md#unblockname) | **POST** /api/v1/blocklist/names/remove | Unblock a sender name
 [*ContactsApi*](doc/ContactsApi.md) | [**updateContact**](doc/ContactsApi.md#updatecontact) | **PATCH** /api/v1/contacts/{public_key} | Protect, ignore or block a contact, keep its path
+[*ContactsApi*](doc/ContactsApi.md) | [**updateContactCleanupSettings**](doc/ContactsApi.md#updatecontactcleanupsettings) | **PATCH** /api/v1/contacts/cleanup/settings | Change the nightly contact cleanup
 [*ContactsApi*](doc/ContactsApi.md) | [**updateContactPath**](doc/ContactsApi.md#updatecontactpath) | **PATCH** /api/v1/contacts/{public_key}/paths/{path_id} | Change a saved path
 [*ContactsApi*](doc/ContactsApi.md) | [**updateContactPolicy**](doc/ContactsApi.md#updatecontactpolicy) | **PATCH** /api/v1/contacts/policy | Change how new contacts are handled
 [*ConversationsApi*](doc/ConversationsApi.md) | [**getConversation**](doc/ConversationsApi.md#getconversation) | **GET** /api/v1/conversations/{conversation_id} | One conversation
@@ -208,6 +212,17 @@ Class | Method | HTTP request | Description
  - [ChatSettings](doc/ChatSettings.md)
  - [ChatSettingsEnvelope](doc/ChatSettingsEnvelope.md)
  - [ChatSettingsUpdate](doc/ChatSettingsUpdate.md)
+ - [CleanupContact](doc/CleanupContact.md)
+ - [CleanupContactNewer](doc/CleanupContactNewer.md)
+ - [CleanupFilters](doc/CleanupFilters.md)
+ - [CleanupKeptBack](doc/CleanupKeptBack.md)
+ - [CleanupKeptBackReasons](doc/CleanupKeptBackReasons.md)
+ - [CleanupPreview](doc/CleanupPreview.md)
+ - [CleanupPreviewRequest](doc/CleanupPreviewRequest.md)
+ - [CleanupRequest](doc/CleanupRequest.md)
+ - [CleanupSettings](doc/CleanupSettings.md)
+ - [CleanupSettingsEnvelope](doc/CleanupSettingsEnvelope.md)
+ - [CleanupSettingsUpdate](doc/CleanupSettingsUpdate.md)
  - [Contact](doc/Contact.md)
  - [ContactAutoAdd](doc/ContactAutoAdd.md)
  - [ContactAutoAddTypes](doc/ContactAutoAddTypes.md)

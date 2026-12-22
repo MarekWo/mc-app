@@ -19,6 +19,7 @@ Method | HTTP request | Description
 [**deleteContactPath**](ContactsApi.md#deletecontactpath) | **DELETE** /api/v1/contacts/{public_key}/paths/{path_id} | Delete a saved path
 [**getBlocklist**](ContactsApi.md#getblocklist) | **GET** /api/v1/blocklist | Blocked sender names and contacts
 [**getContact**](ContactsApi.md#getcontact) | **GET** /api/v1/contacts/{public_key} | One contact
+[**getContactCleanupSettings**](ContactsApi.md#getcontactcleanupsettings) | **GET** /api/v1/contacts/cleanup/settings | The nightly contact cleanup
 [**getContactPolicy**](ContactsApi.md#getcontactpolicy) | **GET** /api/v1/contacts/policy | How new contacts are handled
 [**getContactUri**](ContactsApi.md#getcontacturi) | **GET** /api/v1/contacts/{public_key}/uri | A contact as a link
 [**listContactPaths**](ContactsApi.md#listcontactpaths) | **GET** /api/v1/contacts/{public_key}/paths | Saved paths of a contact
@@ -26,13 +27,16 @@ Method | HTTP request | Description
 [**listPendingContacts**](ContactsApi.md#listpendingcontacts) | **GET** /api/v1/contacts/pending | Contacts waiting for approval
 [**moveContactToCache**](ContactsApi.md#movecontacttocache) | **POST** /api/v1/contacts/{public_key}/move-to-cache | Take a contact off the radio
 [**orderContactPaths**](ContactsApi.md#ordercontactpaths) | **PUT** /api/v1/contacts/{public_key}/paths/order | Order the saved paths
+[**previewContactCleanup**](ContactsApi.md#previewcontactcleanup) | **POST** /api/v1/contacts/cleanup/preview | Which contacts a cleanup would delete
 [**pushContact**](ContactsApi.md#pushcontact) | **POST** /api/v1/contacts/{public_key}/push | Put a known contact on the radio
 [**rejectPendingContacts**](ContactsApi.md#rejectpendingcontacts) | **POST** /api/v1/contacts/pending/reject | Take contacts off the pending list
 [**resetContactPath**](ContactsApi.md#resetcontactpath) | **DELETE** /api/v1/contacts/{public_key}/path | Back to flood
 [**setContactPath**](ContactsApi.md#setcontactpath) | **PUT** /api/v1/contacts/{public_key}/path | Set the path of a contact on the radio
 [**shareContact**](ContactsApi.md#sharecontact) | **POST** /api/v1/contacts/{public_key}/share | Send the last advert of a contact to direct neighbours
+[**startContactCleanup**](ContactsApi.md#startcontactcleanup) | **POST** /api/v1/contacts/cleanup | Delete contacts in bulk
 [**unblockName**](ContactsApi.md#unblockname) | **POST** /api/v1/blocklist/names/remove | Unblock a sender name
 [**updateContact**](ContactsApi.md#updatecontact) | **PATCH** /api/v1/contacts/{public_key} | Protect, ignore or block a contact, keep its path
+[**updateContactCleanupSettings**](ContactsApi.md#updatecontactcleanupsettings) | **PATCH** /api/v1/contacts/cleanup/settings | Change the nightly contact cleanup
 [**updateContactPath**](ContactsApi.md#updatecontactpath) | **PATCH** /api/v1/contacts/{public_key}/paths/{path_id} | Change a saved path
 [**updateContactPolicy**](ContactsApi.md#updatecontactpolicy) | **PATCH** /api/v1/contacts/policy | Change how new contacts are handled
 
@@ -563,6 +567,53 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **getContactCleanupSettings**
+> CleanupSettingsEnvelope getContactCleanupSettings()
+
+The nightly contact cleanup
+
+Revision 14 (feature contacts.cleanup.nightly). Off by default. It deletes every night, without a preview, by its own copy of the filters; the same contacts are kept back. Read again after setting.changed with the id contact_cleanup.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getContactsApi();
+
+try {
+    final response = api.getContactCleanupSettings();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling ContactsApi->getContactCleanupSettings: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**CleanupSettingsEnvelope**](CleanupSettingsEnvelope.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **getContactPolicy**
 > ContactPolicyEnvelope getContactPolicy()
 
@@ -924,6 +975,59 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **previewContactCleanup**
+> CleanupPreview previewContactCleanup(cleanupPreviewRequest, xMCRadio)
+
+Which contacts a cleanup would delete
+
+Revision 14 (feature contacts.cleanup). Changes nothing and does not ask the radio. 400 invalid_request carries field and reason: filters no_filter (nothing is on), filters.no_position exclusive, filters.<name> unknown, else invalid. 409 own_position_unknown: farther_than_km, and the radio has no position.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getContactsApi();
+final CleanupPreviewRequest cleanupPreviewRequest = ; // CleanupPreviewRequest | 
+final String xMCRadio = xMCRadio_example; // String | Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+
+try {
+    final response = api.previewContactCleanup(cleanupPreviewRequest, xMCRadio);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling ContactsApi->previewContactCleanup: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **cleanupPreviewRequest** | [**CleanupPreviewRequest**](CleanupPreviewRequest.md)|  | 
+ **xMCRadio** | **String**| Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done | [optional] 
+
+### Return type
+
+[**CleanupPreview**](CleanupPreview.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **pushContact**
 > ContactEnvelope pushContact(publicKey, xMCRadio)
 
@@ -1191,6 +1295,59 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **startContactCleanup**
+> OperationEnvelope startContactCleanup(cleanupRequest, xMCRadio)
+
+Delete contacts in bulk
+
+Revision 14 (feature contacts.cleanup). Starts the operation contacts.cleanup, one at a time (429). 503 without the radio for the scopes device and all. A backup of the database comes first; when that fails nothing is deleted. Contacts kept back by the preview are kept back here too. Result: {\"deleted\", \"failed\", \"outcomes\": {<outcome>: <count>}, \"failures\": [{\"public_key\", \"name\", \"outcome\"}] (the first 200), \"backup\": <file name, null when there was nothing to delete>}. Outcomes: deleted; the reasons of kept_back; not_found; on_device (scope cache); not_on_device (scope device); radio_timeout, radio_rejected, failed; not_connected and radio_changed, which the rest gets untried (so does radio_timeout after five in a row). Cancellable: what is deleted stays deleted, the counts are in progress. Each contact has its usual event (contact.changed or contact.deleted); thousands may come within a minute.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getContactsApi();
+final CleanupRequest cleanupRequest = ; // CleanupRequest | 
+final String xMCRadio = xMCRadio_example; // String | Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+
+try {
+    final response = api.startContactCleanup(cleanupRequest, xMCRadio);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling ContactsApi->startContactCleanup: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **cleanupRequest** | [**CleanupRequest**](CleanupRequest.md)|  | 
+ **xMCRadio** | **String**| Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done | [optional] 
+
+### Return type
+
+[**OperationEnvelope**](OperationEnvelope.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **unblockName**
 > Blocklist unblockName(unblockName, xMCRadio)
 
@@ -1287,6 +1444,59 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**ContactEnvelope**](ContactEnvelope.md)
+
+### Authorization
+
+[browserSession](../README.md#browserSession), [deviceToken](../README.md#deviceToken)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updateContactCleanupSettings**
+> CleanupSettingsEnvelope updateContactCleanupSettings(cleanupSettingsUpdate, xMCRadio)
+
+Change the nightly contact cleanup
+
+Revision 14. 400 with field and reason, as in the preview; filters.not_heard_days required: it cannot be on without that filter. Everything is checked first, a 400 changes nothing.
+
+### Example
+```dart
+import 'package:mc_api/api.dart';
+// TODO Configure API key authorization: browserSession
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('browserSession').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: deviceToken
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('deviceToken').apiKeyPrefix = 'Bearer';
+
+final api = McApi().getContactsApi();
+final CleanupSettingsUpdate cleanupSettingsUpdate = ; // CleanupSettingsUpdate | 
+final String xMCRadio = xMCRadio_example; // String | Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done
+
+try {
+    final response = api.updateContactCleanupSettings(cleanupSettingsUpdate, xMCRadio);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling ContactsApi->updateContactCleanupSettings: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **cleanupSettingsUpdate** | [**CleanupSettingsUpdate**](CleanupSettingsUpdate.md)|  | 
+ **xMCRadio** | **String**| Public key of the radio this write is meant for; another radio: 409 radio_changed, nothing is done | [optional] 
+
+### Return type
+
+[**CleanupSettingsEnvelope**](CleanupSettingsEnvelope.md)
 
 ### Authorization
 

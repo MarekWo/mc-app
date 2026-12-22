@@ -15,6 +15,7 @@ Name | Type | Description | Notes
 **finishedAt** | **num** | Unix seconds; null while running | 
 **id** | **String** |  | 
 **kind** | **String** |  | 
+**progress** | [**OperationProgressInfo**](OperationProgressInfo.md) | Revision 14 (feature operations.progress): the info of its last operation.progress; also of a cancelled one. Null when it made none; absent on a 202 | [optional] 
 **result** | **Object** | Kind-specific; null unless succeeded, absent on a 202 | [optional] 
 **state** | **String** |  | 
 **target** | **String** | What it acts on (a contact, a path...) | 

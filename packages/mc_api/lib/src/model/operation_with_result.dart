@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:mc_api/src/model/operation_progress_info.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -33,6 +34,8 @@ class OperationWithResult {
     required  this.id,
 
     required  this.kind,
+
+     this.progress,
 
      this.result,
 
@@ -128,6 +131,19 @@ class OperationWithResult {
 
 
 
+      /// Revision 14 (feature operations.progress): the info of its last operation.progress; also of a cancelled one. Null when it made none; absent on a 202
+  @JsonKey(
+    
+    name: r'progress',
+    required: false,
+    includeIfNull: false,
+  )
+
+
+  final OperationProgressInfo? progress;
+
+
+
       /// Kind-specific; null unless succeeded, absent on a 202
   @JsonKey(
     
@@ -178,6 +194,7 @@ class OperationWithResult {
       other.finishedAt == finishedAt &&
       other.id == id &&
       other.kind == kind &&
+      other.progress == progress &&
       other.result == result &&
       other.state == state &&
       other.target == target;
@@ -191,6 +208,7 @@ class OperationWithResult {
         (finishedAt == null ? 0 : finishedAt.hashCode) +
         id.hashCode +
         kind.hashCode +
+        (progress == null ? 0 : progress.hashCode) +
         (result == null ? 0 : result.hashCode) +
         state.hashCode +
         (target == null ? 0 : target.hashCode);

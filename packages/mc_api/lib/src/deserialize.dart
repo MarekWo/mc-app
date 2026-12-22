@@ -23,6 +23,17 @@ import 'package:mc_api/src/model/channel_update.dart';
 import 'package:mc_api/src/model/chat_settings.dart';
 import 'package:mc_api/src/model/chat_settings_envelope.dart';
 import 'package:mc_api/src/model/chat_settings_update.dart';
+import 'package:mc_api/src/model/cleanup_contact.dart';
+import 'package:mc_api/src/model/cleanup_contact_newer.dart';
+import 'package:mc_api/src/model/cleanup_filters.dart';
+import 'package:mc_api/src/model/cleanup_kept_back.dart';
+import 'package:mc_api/src/model/cleanup_kept_back_reasons.dart';
+import 'package:mc_api/src/model/cleanup_preview.dart';
+import 'package:mc_api/src/model/cleanup_preview_request.dart';
+import 'package:mc_api/src/model/cleanup_request.dart';
+import 'package:mc_api/src/model/cleanup_settings.dart';
+import 'package:mc_api/src/model/cleanup_settings_envelope.dart';
+import 'package:mc_api/src/model/cleanup_settings_update.dart';
 import 'package:mc_api/src/model/contact.dart';
 import 'package:mc_api/src/model/contact_auto_add.dart';
 import 'package:mc_api/src/model/contact_auto_add_types.dart';
@@ -264,6 +275,28 @@ final _regMap = RegExp(r'^Map<String,(.*)>$');
           return ChatSettingsEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ChatSettingsUpdate':
           return ChatSettingsUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupContact':
+          return CleanupContact.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupContactNewer':
+          return CleanupContactNewer.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupFilters':
+          return CleanupFilters.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupKeptBack':
+          return CleanupKeptBack.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupKeptBackReasons':
+          return CleanupKeptBackReasons.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupPreview':
+          return CleanupPreview.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupPreviewRequest':
+          return CleanupPreviewRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupRequest':
+          return CleanupRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupSettings':
+          return CleanupSettings.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupSettingsEnvelope':
+          return CleanupSettingsEnvelope.fromJson(value as Map<String, dynamic>) as ReturnType;
+        case 'CleanupSettingsUpdate':
+          return CleanupSettingsUpdate.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'Contact':
           return Contact.fromJson(value as Map<String, dynamic>) as ReturnType;
         case 'ContactAutoAdd':
