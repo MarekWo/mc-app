@@ -1404,5 +1404,12 @@
   "cleanupBackupFile": "Kopia: {file}",
   "cleanupOutGone": "już go nie było",
   "cleanupOutOnRadio": "jest teraz w radiu",
-  "cleanupOutNotOnRadio": "nie było go w radiu"
+  "cleanupOutNotOnRadio": "nie było go w radiu",
+  "cleanupNightlyOn": "Co noc",
+  "cleanupNightlyInfo": "Serwer sam usuwa pasujące kontakty, bez pytania. Te filtry są osobne od filtrów ręcznych porządków, a „Niesłyszane od” musi być ustawione.",
+  "cleanupNightlyHour": "Godzina",
+  "cleanupNightlyPaused": "Wyłączone przy aktualizacji serwera: starych ustawień nie dało się bezpiecznie przenieść. Sprawdź filtry i włącz ponownie.",
+  "cleanupNightlyNeedsDays": "Ustaw „Niesłyszane od (dni)”",
+  "cleanupNightlyConfirmTitle": "Robić porządki co noc?",
+  "cleanupNightlyConfirmBody": "O {hour} serwer usunie wszystkie pasujące kontakty, bez pytania."
 }

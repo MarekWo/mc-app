@@ -1,7 +1,6 @@
 // Contact cleanup (T30): filters, a preview with ticks, then the deletion of
 // exactly the ticked contacts with progress and cancel. Owners, with the
 // server feature `contacts.cleanup`; without it the web page opens.
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +13,8 @@ import '../radio/op_runner.dart' show opErrorText;
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
 import 'cleanup_controller.dart';
+import 'cleanup_filters.dart';
+import 'cleanup_nightly_page.dart';
 import 'contact_details_page.dart' show openContactDetails;
 
 class ContactCleanupPage extends ConsumerStatefulWidget {
@@ -25,62 +26,12 @@ class ContactCleanupPage extends ConsumerStatefulWidget {
 }
 
 class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
-  final _name = TextEditingController();
-  final _notName = TextEditingController();
-  final _days = TextEditingController();
-  final _km = TextEditingController();
-  late CleanupScope _scope;
-  late Set<NodeType> _types;
-  late bool _noPosition, _oneDay, _sameName;
+  late CleanupInput _input = () {
+    final s = ref.read(contactCleanupProvider(widget.serverId));
+    return CleanupInput(s.scope, s.filters);
+  }();
 
   ContactCleanup get _ctl => ref.read(contactCleanupProvider(widget.serverId).notifier);
-
-  @override
-  void initState() {
-    super.initState();
-    final s = ref.read(contactCleanupProvider(widget.serverId));
-    final f = s.filters;
-    _scope = s.scope;
-    _name.text = f.nameContains;
-    _notName.text = f.nameExcludes;
-    _days.text = f.notHeardDays?.toString() ?? '';
-    _km.text = f.fartherThanKm == null ? '' : _kmText(f.fartherThanKm!);
-    _types = {...f.types};
-    _noPosition = f.noPosition;
-    _oneDay = f.heardOneDay;
-    _sameName = f.sameName;
-    for (final c in [_name, _notName, _days, _km]) {
-      c.addListener(() => setState(() {}));
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_name, _notName, _days, _km]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  int? get _daysValue => int.tryParse(_days.text.trim());
-  double? get _kmValue => double.tryParse(_km.text.trim().replaceAll(',', '.'));
-  bool get _daysBad =>
-      _days.text.trim().isNotEmpty && ((_daysValue ?? 0) < 1 || _daysValue! > CleanupFilters.maxDays);
-  bool get _kmBad {
-    final v = _kmValue;
-    return _km.text.trim().isNotEmpty && (v == null || !v.isFinite || v <= 0 || v > CleanupFilters.maxKm);
-  }
-
-  CleanupFilters get _filters => CleanupFilters(
-        nameContains: _name.text,
-        nameExcludes: _notName.text,
-        types: _types,
-        notHeardDays: _daysValue,
-        fartherThanKm: _kmValue,
-        noPosition: _noPosition,
-        heardOneDay: _oneDay,
-        sameName: _sameName,
-      );
 
   Future<void> _delete(CleanupState s) async {
     final l10n = AppLocalizations.of(context);
@@ -134,113 +85,31 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
 
   // ---------------------------------------------------------------- filters
 
-  Widget _header(String text, [String? info]) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-        child: Row(children: [
-          Text(text.toUpperCase(),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
-          if (info != null) InfoHint(info),
-        ]),
-      );
-
-  Widget _number(Key key, String title, String info, TextEditingController c, String? error, {bool enabled = true}) =>
-      ListTile(
-        key: key,
-        enabled: enabled,
-        title: Row(children: [Flexible(child: Text(title)), InfoHint(info)]),
-        subtitle: error == null ? null : Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        trailing: SizedBox(
-          width: 84,
-          child: TextField(
-            controller: c,
-            enabled: enabled,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))],
-            textAlign: TextAlign.end,
-            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), hintText: '—'),
-          ),
-        ),
-      );
-
-  Widget _text(Key key, String label, TextEditingController c) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: TextField(
-          key: key,
-          controller: c,
-          maxLength: 64,
-          decoration: InputDecoration(labelText: label, isDense: true, border: const OutlineInputBorder(), counterText: ''),
-        ),
-      );
-
   Widget _filterForm(AppLocalizations l10n, CleanupState s) {
     final hybrid = ref.watch(webUiSupportProvider(widget.serverId)).value?.hybrid ?? false;
-    final filters = _filters;
-    final bad = _daysBad || _kmBad;
+    final nightly = ref.watch(serverFeaturesProvider(widget.serverId)).value?.contains(cleanupNightlyFeature) ?? false;
+    final filters = _input.filters;
     final error = s.searchError;
     return Column(children: [
       Expanded(
         child: ListView(children: [
-          _header(l10n.cleanupWhere, l10n.cleanupWhereInfo),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<CleanupScope>(
-              key: const Key('cleanup-scope'),
-              segments: [
-                ButtonSegment(value: CleanupScope.device, label: Text(l10n.cleanupScopeRadio)),
-                ButtonSegment(value: CleanupScope.cache, label: Text(l10n.cleanupScopeCache)),
-                ButtonSegment(value: CleanupScope.all, label: Text(l10n.cleanupScopeBoth)),
-              ],
-              selected: {_scope},
-              onSelectionChanged: (v) => setState(() => _scope = v.first),
-            ),
+          CleanupFilterFields(
+            key: const Key('cleanup-filters'),
+            initial: _input,
+            onChanged: (v) => setState(() => _input = v),
           ),
-          _header(l10n.cleanupFilters, l10n.cleanupFiltersInfo),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final t in const [NodeType.chat, NodeType.repeater, NodeType.room, NodeType.sensor])
-                FilterChip(
-                  label: Text(nodeTypeLabel(l10n, t)),
-                  selected: _types.contains(t),
-                  onSelected: (on) => setState(() => on ? _types.add(t) : _types.remove(t)),
-                ),
-            ]),
-          ),
-          _number(const Key('cleanup-days'), l10n.cleanupNotHeard, l10n.cleanupNotHeardInfo, _days,
-              _daysBad ? l10n.valueRange(1, CleanupFilters.maxDays) : null),
-          _number(const Key('cleanup-km'), l10n.cleanupFarther, l10n.cleanupFartherInfo, _km,
-              _kmBad ? l10n.valueRange(1, CleanupFilters.maxKm) : null,
-              enabled: !_noPosition),
-          SwitchListTile(
-            key: const Key('cleanup-no-position'),
-            title: Text(l10n.cleanupNoPosition),
-            value: _noPosition,
-            // Nothing is both far away and without a position.
-            onChanged: _km.text.trim().isEmpty ? (v) => setState(() => _noPosition = v) : null,
-          ),
-          SwitchListTile(
-            key: const Key('cleanup-one-day'),
-            title: Row(children: [Flexible(child: Text(l10n.cleanupOneDay)), InfoHint(l10n.cleanupOneDayInfo)]),
-            value: _oneDay,
-            onChanged: (v) => setState(() => _oneDay = v),
-          ),
-          SwitchListTile(
-            key: const Key('cleanup-same-name'),
-            title: Row(children: [Flexible(child: Text(l10n.cleanupSameName)), InfoHint(l10n.cleanupSameNameInfo)]),
-            value: _sameName,
-            onChanged: (v) => setState(() => _sameName = v),
-          ),
-          const SizedBox(height: 8),
-          _text(const Key('cleanup-name'), l10n.cleanupNameContains, _name),
-          _text(const Key('cleanup-not-name'), l10n.cleanupNameExcludes, _notName),
-          if (hybrid) ...[
+          if (nightly || hybrid) ...[
             const Divider(),
             ListTile(
               key: const Key('cleanup-nightly'),
               leading: const Icon(Icons.bedtime_outlined),
               title: Text(l10n.cleanupNightly),
-              trailing: const Icon(Icons.open_in_new, size: 18),
-              onTap: () => openWebLink(context, ref, widget.serverId, WebLink.contactCleanup, title: l10n.cleanupNightly),
+              trailing: nightly ? const Icon(Icons.chevron_right) : const Icon(Icons.open_in_new, size: 18),
+              onTap: () => nightly
+                  ? Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => CleanupNightlyPage(serverId: widget.serverId),
+                    ))
+                  : openWebLink(context, ref, widget.serverId, WebLink.contactCleanup, title: l10n.cleanupNightly),
             ),
           ],
         ]),
@@ -264,12 +133,12 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
             icon: s.searching
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.search),
-            label: Text(filters.any || bad ? l10n.cleanupShow : l10n.cleanupPickFilter),
-            onPressed: s.searching || bad || !filters.any
+            label: Text(filters.any || _input.bad ? l10n.cleanupShow : l10n.cleanupPickFilter),
+            onPressed: s.searching || _input.bad || !filters.any
                 ? null
                 : () {
                     FocusScope.of(context).unfocus();
-                    _ctl.search(_scope, filters);
+                    _ctl.search(_input.scope, filters);
                   },
           ),
         ),
@@ -354,7 +223,7 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final facts = [
       agoText(l10n, c.lastSeen),
-      if (c.distanceKm != null) l10n.distanceKm(_kmText(c.distanceKm!)),
+      if (c.distanceKm != null) l10n.distanceKm(cleanupKmText(c.distanceKm!)),
       if (p.scope == CleanupScope.all) c.onDevice ? l10n.storedOnRadio : l10n.storedInCache,
     ];
     return ListTile(
@@ -454,7 +323,7 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
               subtitle: before > 0 ? Text(l10n.cleanupDone(before)) : null,
             ),
           if (r != null && r.failed > 0) ...[
-            _header(l10n.cleanupFailed(r.failed)),
+            CleanupHeader(l10n.cleanupFailed(r.failed)),
             for (final f in r.failures)
               ListTile(
                 dense: true,
@@ -478,8 +347,6 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
     ]);
   }
 }
-
-String _kmText(double km) => km == km.roundToDouble() || km >= 10 ? '${km.round()}' : km.toStringAsFixed(1);
 
 /// Why a contact was kept back or not deleted.
 String cleanupOutcomeText(AppLocalizations l10n, String outcome) => switch (outcome) {

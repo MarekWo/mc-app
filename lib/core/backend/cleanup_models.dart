@@ -4,6 +4,9 @@ import 'mesh_models.dart' show NodeType;
 /// GET /server feature: POST /contacts/cleanup/preview and /contacts/cleanup.
 const contactsCleanupFeature = 'contacts.cleanup';
 
+/// GET /server feature: GET / PATCH /contacts/cleanup/settings.
+const cleanupNightlyFeature = 'contacts.cleanup.nightly';
+
 /// The server takes this many keys in one cleanup.
 const cleanupMaxKeys = 10000;
 
@@ -46,6 +49,19 @@ class CleanupFilters {
   final bool heardOneDay;
   final bool sameName;
 
+  /// As the server sends them (only those that are on).
+  factory CleanupFilters.fromJson(Map<Object?, Object?> j) => CleanupFilters(
+        nameContains: j['name_contains'] as String? ?? '',
+        nameExcludes: j['name_excludes'] as String? ?? '',
+        types: {for (final t in j['types'] as List? ?? const []) NodeType.of((t as num?)?.toInt())}
+          ..remove(NodeType.unknown),
+        notHeardDays: (j['not_heard_days'] as num?)?.toInt(),
+        fartherThanKm: (j['farther_than_km'] as num?)?.toDouble(),
+        noPosition: j['no_position'] == true,
+        heardOneDay: j['heard_one_day'] == true,
+        sameName: j['same_name'] == true,
+      );
+
   /// Something narrows the list (the server refuses a cleanup of everything).
   bool get any =>
       nameContains.trim().isNotEmpty ||
@@ -68,6 +84,29 @@ class CleanupFilters {
         if (heardOneDay) 'heard_one_day': true,
         if (sameName) 'same_name': true,
       };
+}
+
+/// The server's nightly cleanup, with filters of its own.
+class CleanupNightly {
+  const CleanupNightly({
+    this.enabled = false,
+    this.hour = 1,
+    this.scope = CleanupScope.device,
+    this.filters = const CleanupFilters(),
+    this.paused = false,
+    this.timezone,
+  });
+  final bool enabled;
+
+  /// 0 to 23, in [timezone].
+  final int hour;
+  final CleanupScope scope;
+  final CleanupFilters filters;
+
+  /// It was on, and the server's upgrade switched it off (its old settings
+  /// could not be carried over safely). Writing enabled clears it.
+  final bool paused;
+  final String? timezone;
 }
 
 class CleanupContact {

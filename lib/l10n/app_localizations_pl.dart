@@ -5032,4 +5032,29 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cleanupOutNotOnRadio => 'nie było go w radiu';
+
+  @override
+  String get cleanupNightlyOn => 'Co noc';
+
+  @override
+  String get cleanupNightlyInfo =>
+      'Serwer sam usuwa pasujące kontakty, bez pytania. Te filtry są osobne od filtrów ręcznych porządków, a „Niesłyszane od” musi być ustawione.';
+
+  @override
+  String get cleanupNightlyHour => 'Godzina';
+
+  @override
+  String get cleanupNightlyPaused =>
+      'Wyłączone przy aktualizacji serwera: starych ustawień nie dało się bezpiecznie przenieść. Sprawdź filtry i włącz ponownie.';
+
+  @override
+  String get cleanupNightlyNeedsDays => 'Ustaw „Niesłyszane od (dni)”';
+
+  @override
+  String get cleanupNightlyConfirmTitle => 'Robić porządki co noc?';
+
+  @override
+  String cleanupNightlyConfirmBody(String hour) {
+    return 'O $hour serwer usunie wszystkie pasujące kontakty, bez pytania.';
+  }
 }

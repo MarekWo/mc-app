@@ -912,6 +912,17 @@ class RemoteBackend implements MeshBackend {
         );
       });
 
+  @override
+  Future<CleanupNightly> cleanupNightly() => _write(() async => cleanupNightlyOf(await _m.cleanupSettings()));
+
+  @override
+  Future<CleanupNightly> setCleanupNightly(
+          {required bool enabled, required int hour, required CleanupScope scope, required CleanupFilters filters}) =>
+      _write(() async => cleanupNightlyOf(await _m.cleanupSettings(
+            changes: {'enabled': enabled, 'hour': hour, 'scope': scope.name, 'filters': filters.toJson()},
+            radio: _radio,
+          )));
+
   Future<void> _cancelOp(String id) async {
     try {
       await _m.cancelOperation(id, _radio);
@@ -2125,6 +2136,16 @@ CleanupPreview cleanupPreviewOf(CleanupScope scope, Map<String, Object?> j) {
     },
   );
 }
+
+/// The `settings` of GET /contacts/cleanup/settings.
+CleanupNightly cleanupNightlyOf(Map<String, Object?> j) => CleanupNightly(
+      enabled: j['enabled'] == true,
+      hour: (j['hour'] as num?)?.toInt() ?? 1,
+      scope: CleanupScope.values.asNameMap()[j['scope']] ?? CleanupScope.device,
+      filters: CleanupFilters.fromJson(j['filters'] as Map? ?? const {}),
+      paused: j['paused'] == true,
+      timezone: j['timezone'] as String?,
+    );
 
 /// The result of a `contacts.cleanup` operation.
 CleanupResult cleanupResultOf(Object? res) {

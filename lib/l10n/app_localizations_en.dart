@@ -5011,4 +5011,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cleanupOutNotOnRadio => 'was not on the radio';
+
+  @override
+  String get cleanupNightlyOn => 'Every night';
+
+  @override
+  String get cleanupNightlyInfo =>
+      'The server deletes the matching contacts by itself, without asking. These filters are separate from the ones for a cleanup by hand, and \"Not heard for\" must be set.';
+
+  @override
+  String get cleanupNightlyHour => 'Hour';
+
+  @override
+  String get cleanupNightlyPaused =>
+      'Switched off by the server\'s update: its old settings could not be carried over safely. Check the filters and switch it on again.';
+
+  @override
+  String get cleanupNightlyNeedsDays => 'Set \"Not heard for (days)\"';
+
+  @override
+  String get cleanupNightlyConfirmTitle => 'Clean up every night?';
+
+  @override
+  String cleanupNightlyConfirmBody(String hour) {
+    return 'At $hour the server deletes all matching contacts, without asking.';
+  }
 }

@@ -38,6 +38,9 @@ abstract interface class ManageSource {
   Future<Map<String, Object?>> previewCleanup(Map<String, Object?> body, String? radio);
   Future<OperationWithResult> startCleanup(String scope, List<String> keys, String? radio);
 
+  /// The `settings` of the nightly cleanup; [changes] null: only read.
+  Future<Map<String, Object?>> cleanupSettings({Map<String, Object?>? changes, String? radio});
+
   Future<Settings> settings();
   Future<Settings> updateSettings(SettingsUpdate body);
 
@@ -218,6 +221,15 @@ class RemoteManageSource implements ManageSource {
         data: {'scope': scope, 'public_keys': keys}, options: Options(headers: {'X-MC-Radio': ?radio}));
     final op = ((r.data as Map)['operation'] as Map).cast<String, dynamic>();
     return OperationWithResult.fromJson({'result': null, ...op});
+  }
+
+  @override
+  Future<Map<String, Object?>> cleanupSettings({Map<String, Object?>? changes, String? radio}) async {
+    const path = '/api/v1/contacts/cleanup/settings';
+    final r = changes == null
+        ? await api.dio.get<Object?>(path)
+        : await api.dio.patch<Object?>(path, data: changes, options: Options(headers: {'X-MC-Radio': ?radio}));
+    return ((r.data as Map)['settings'] as Map).cast<String, Object?>();
   }
 
   @override

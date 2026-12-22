@@ -2278,5 +2278,19 @@
   },
   "cleanupOutGone": "no longer there",
   "cleanupOutOnRadio": "is on the radio now",
-  "cleanupOutNotOnRadio": "was not on the radio"
+  "cleanupOutNotOnRadio": "was not on the radio",
+  "cleanupNightlyOn": "Every night",
+  "cleanupNightlyInfo": "The server deletes the matching contacts by itself, without asking. These filters are separate from the ones for a cleanup by hand, and \"Not heard for\" must be set.",
+  "cleanupNightlyHour": "Hour",
+  "cleanupNightlyPaused": "Switched off by the server's update: its old settings could not be carried over safely. Check the filters and switch it on again.",
+  "cleanupNightlyNeedsDays": "Set \"Not heard for (days)\"",
+  "cleanupNightlyConfirmTitle": "Clean up every night?",
+  "cleanupNightlyConfirmBody": "At {hour} the server deletes all matching contacts, without asking.",
+  "@cleanupNightlyConfirmBody": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      }
+    }
+  }
 }

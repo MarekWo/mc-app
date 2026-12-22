@@ -8527,6 +8527,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'was not on the radio'**
   String get cleanupOutNotOnRadio;
+
+  /// No description provided for @cleanupNightlyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Every night'**
+  String get cleanupNightlyOn;
+
+  /// No description provided for @cleanupNightlyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The server deletes the matching contacts by itself, without asking. These filters are separate from the ones for a cleanup by hand, and \"Not heard for\" must be set.'**
+  String get cleanupNightlyInfo;
+
+  /// No description provided for @cleanupNightlyHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get cleanupNightlyHour;
+
+  /// No description provided for @cleanupNightlyPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off by the server\'s update: its old settings could not be carried over safely. Check the filters and switch it on again.'**
+  String get cleanupNightlyPaused;
+
+  /// No description provided for @cleanupNightlyNeedsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Set \"Not heard for (days)\"'**
+  String get cleanupNightlyNeedsDays;
+
+  /// No description provided for @cleanupNightlyConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up every night?'**
+  String get cleanupNightlyConfirmTitle;
+
+  /// No description provided for @cleanupNightlyConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At {hour} the server deletes all matching contacts, without asking.'**
+  String cleanupNightlyConfirmBody(String hour);
 }
 
 class _AppLocalizationsDelegate

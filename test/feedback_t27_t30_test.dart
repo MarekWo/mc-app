@@ -8,12 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mc_app/app.dart';
 import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
+import 'package:mc_app/features/contacts/cleanup_nightly_page.dart';
 import 'package:mc_app/features/contacts/cleanup_page.dart';
 import 'package:mc_app/features/contacts/contacts_page.dart';
 import 'package:mc_app/features/contacts/paths_page.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/sync/outbox.dart';
-import 'package:mc_app/features/sync/remote_backend.dart' show cleanupPreviewOf, cleanupResultOf;
+import 'package:mc_app/features/sync/remote_backend.dart' show cleanupNightlyOf, cleanupPreviewOf, cleanupResultOf;
 import 'package:mc_app/l10n/app_localizations.dart';
 import 'package:mc_app/l10n/app_localizations_en.dart';
 
@@ -98,6 +99,19 @@ class CleanupBackend extends FakeBackend {
   Future<WebUiSupport> webUiSupport() async => const WebUiSupport(signOn: true, embed: true);
   @override
   Future<List<PendingContact>> pendingContacts() async => const [];
+
+  CleanupNightly nightly = cleanupNightlyOf(const {
+    'enabled': false, 'hour': 3, 'scope': 'cache', 'filters': {'types': [2]}, 'paused': true, 'timezone': 'Europe/Warsaw',
+  });
+  final nightlyWrites = <Map<String, Object?>>[];
+  @override
+  Future<CleanupNightly> cleanupNightly() async => nightly;
+  @override
+  Future<CleanupNightly> setCleanupNightly(
+      {required bool enabled, required int hour, required CleanupScope scope, required CleanupFilters filters}) async {
+    nightlyWrites.add({'enabled': enabled, 'hour': hour, 'scope': scope.name, 'filters': filters.toJson()});
+    return nightly = CleanupNightly(enabled: enabled, hour: hour, scope: scope, filters: filters);
+  }
 
   @override
   Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) async {
@@ -295,6 +309,33 @@ void main() {
       await t.tap(find.byKey(const Key('cleanup-delete')));
       await t.pumpAndSettle();
       expect(find.text('Usunąć 3 kontakty?'), findsOneWidget);
+    });
+
+    testWidgets('nightly: paused by the upgrade; on only with an age, after a confirmation', (t) async {
+      final b = CleanupBackend(features: const {contactsCleanupFeature, cleanupNightlyFeature});
+      await open(t, b);
+      await t.tap(find.byKey(const Key('cleanup-nightly')));
+      await t.pumpAndSettle();
+      expect(find.byType(CleanupNightlyPage), findsOneWidget);
+      expect(find.byKey(const Key('nightly-paused')), findsOneWidget);
+      expect(find.text('Europe/Warsaw'), findsOneWidget);
+      await t.tap(find.descendant(of: find.byKey(const Key('nightly-on')), matching: find.byType(Switch)));
+      await t.pump();
+      expect(find.text(en.cleanupNightlyNeedsDays), findsOneWidget);
+      expect(button(t, 'nightly-save').onPressed, isNull);
+      await t.enterText(field('cleanup-days'), '365');
+      await t.pump();
+      await t.tap(find.byKey(const Key('nightly-save')));
+      await t.pumpAndSettle();
+      expect(b.nightlyWrites, isEmpty);
+      expect(find.textContaining(en.cleanupNightlyConfirmBody('03:00')), findsOneWidget);
+      await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(en.save)));
+      await t.pumpAndSettle();
+      expect(b.nightlyWrites, [
+        {'enabled': true, 'hour': 3, 'scope': 'cache', 'filters': {'types': [2], 'not_heard_days': 365}},
+      ]);
+      expect(find.byKey(const Key('nightly-paused')), findsNothing);
+      expect(b.searches, isEmpty);
     });
 
     testWidgets('the Contacts menu opens it only for an owner of a server that has it', (t) async {

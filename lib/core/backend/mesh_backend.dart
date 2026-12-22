@@ -528,6 +528,14 @@ abstract interface class MeshBackend {
   /// ([CleanupResult.cancelled]).
   Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys);
 
+  /// The nightly cleanup (feature contacts.cleanup.nightly).
+  Future<CleanupNightly> cleanupNightly();
+
+  /// Stores all of it, the whole filter set too, and answers what the server
+  /// has now. It cannot be on without [CleanupFilters.notHeardDays].
+  Future<CleanupNightly> setCleanupNightly(
+      {required bool enabled, required int hour, required CleanupScope scope, required CleanupFilters filters});
+
   // ---- rooms
 
   Future<List<RoomInfo>> rooms();
