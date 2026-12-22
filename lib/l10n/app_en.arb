@@ -469,6 +469,8 @@
   "hopLimitNone": "No limit",
   "ignoreContact": "Ignore",
   "ignoreContactHint": "Never waits for approval again",
+  "keepPath": "Keep path",
+  "keepPathInfo": "When a direct message gets no confirmation, the retries use the path on the radio and the saved paths, but never reset the path and never switch to flood. When the radio has no path for this contact, the first sends go by flood anyway, even with saved paths.",
   "keepPathHint": "DM retries keep this path (no flood)",
   "lastAdvert": "Last advert",
   "lastHeard": "Last heard",

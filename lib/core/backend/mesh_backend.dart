@@ -462,6 +462,10 @@ abstract interface class MeshBackend {
   Future<void> setFavourite(String publicKey, bool on);
   Future<void> setContactState(String publicKey, {bool? protected, bool? ignored, bool? blocked});
 
+  /// DM retries keep the contact's path: no reset, no flood at the end
+  /// (`no_auto_flood`, T29).
+  Future<void> setKeepPath(String publicKey, bool on);
+
   /// Adds from a link / QR ([ContactInvite.uri]) or a key and a name.
   /// [toCache]: known to the server only, not put on the radio.
   Future<Contact> addContact(ContactInvite invite, {bool toCache = false});

@@ -72,7 +72,7 @@ class _PathsPageState extends ConsumerState<PathsPage> {
           title: Text(l10n.currentPath),
           subtitle: Text(c == null ? '' : pathText(l10n, c),
               style: const TextStyle(fontFamily: 'monospace')),
-          trailing: c?.noAutoFlood == true ? Tooltip(message: l10n.keepPathHint, child: const Icon(Icons.lock_outline)) : null,
+          trailing: !owner && c?.noAutoFlood == true ? Tooltip(message: l10n.keepPathHint, child: const Icon(Icons.lock_outline)) : null,
         ),
         if (owner && c != null)
           Padding(
@@ -111,6 +111,13 @@ class _PathsPageState extends ConsumerState<PathsPage> {
                   child: Text(l10n.saveCurrentPath),
                 ),
             ]),
+          ),
+        if (owner && c != null)
+          SwitchListTile(
+            key: const Key('keep-path'),
+            title: Row(children: [Flexible(child: Text(l10n.keepPath)), InfoHint(l10n.keepPathInfo)]),
+            value: c.noAutoFlood,
+            onChanged: (v) => _act((b) => b.setKeepPath(widget.publicKey, v)),
           ),
         const Divider(),
         ListTile(

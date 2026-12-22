@@ -205,6 +205,8 @@
   "hopLimitNone": "Bez limitu",
   "ignoreContact": "Ignoruj",
   "ignoreContactHint": "Już nigdy nie czeka na zatwierdzenie",
+  "keepPath": "Zachowaj ścieżkę",
+  "keepPathInfo": "Gdy wiadomość prywatna nie dostaje potwierdzenia, ponowienia idą ścieżką z radia i zapisanymi ścieżkami, ale nie kasują ścieżki i nie przechodzą na flood. Gdy radio nie ma ścieżki do tego kontaktu, pierwsze wysłania i tak idą floodem, nawet przy zapisanych ścieżkach.",
   "keepPathHint": "Ponowienia DM trzymają tę ścieżkę (bez floodu)",
   "lastAdvert": "Ostatnie ogłoszenie",
   "lastHeard": "Ostatnio słyszany",

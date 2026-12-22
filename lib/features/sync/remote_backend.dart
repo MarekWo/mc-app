@@ -736,6 +736,10 @@ class RemoteBackend implements MeshBackend {
       });
 
   @override
+  Future<void> setKeepPath(String publicKey, bool on) => _write(() async =>
+      _storeContact(await _m.updateContact(publicKey, v1.ContactUpdate(noAutoFlood: on), _radio)));
+
+  @override
   Future<Contact> addContact(ContactInvite invite, {bool toCache = false}) => _write(() async {
         // A contact/add link is sent as the fields the user confirmed; only a
         // signed advert (no fields) goes as its URI (the server checks it).

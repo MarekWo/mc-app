@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
+import 'package:mc_app/features/contacts/paths_page.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/sync/outbox.dart';
 import 'package:mc_app/l10n/app_localizations_en.dart';
@@ -47,7 +48,59 @@ class FailedDmBackend extends FakeBackend {
   Future<void> retryOutgoing(String clientId) async => calls.add('retry $clientId');
 }
 
+/// Bob's path; [keep] as the server has it.
+class KeepBackend extends FakeBackend {
+  KeepBackend({super.myRole, this.keep = false});
+  bool keep;
+  final writes = <bool>[];
+  final _changes = StreamController<void>.broadcast();
+  Contact get _bob => Contact(
+      publicKey: bobKey, name: 'Bob', type: NodeType.chat, onDevice: true, path: 'a1', hashSize: 1, noAutoFlood: keep);
+  @override
+  Stream<Contact?> watchContact(String publicKey) async* {
+    yield _bob;
+    yield* _changes.stream.map((_) => _bob);
+  }
+
+  @override
+  Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
+  @override
+  Future<void> setKeepPath(String publicKey, bool on) async {
+    writes.add(on);
+    keep = on;
+    _changes.add(null);
+  }
+}
+
 void main() {
+  group('T29: "Keep path" in the Paths screen', () {
+    Future<void> open(WidgetTester t, KeepBackend b) async {
+      await t.pumpWidget(app(const PathsPage(serverId: 's', publicKey: bobKey),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('an owner switches it on and off', (t) async {
+      final b = KeepBackend();
+      await open(t, b);
+      bool on() => t.widget<SwitchListTile>(find.byKey(const Key('keep-path'))).value;
+      expect(on(), isFalse);
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      expect(on(), isTrue);
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      expect(b.writes, [true, false]);
+    });
+
+    testWidgets('a viewer sees only the lock', (t) async {
+      await open(t, KeepBackend(myRole: DeviceRole.viewer, keep: true));
+      expect(find.byKey(const Key('keep-path')), findsNothing);
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    });
+  });
+
+
   group('T27: a DM to a contact that is not on the radio', () {
     Future<FailedDmBackend> open(WidgetTester t, FailedDmBackend b) async {
       await t.pumpWidget(app(const MessagesPage(serverId: 's', conversationId: 'd:$bobKey'),

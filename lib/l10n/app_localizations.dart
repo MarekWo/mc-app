@@ -1328,6 +1328,18 @@ abstract class AppLocalizations {
   /// **'Never waits for approval again'**
   String get ignoreContactHint;
 
+  /// No description provided for @keepPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep path'**
+  String get keepPath;
+
+  /// No description provided for @keepPathInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'When a direct message gets no confirmation, the retries use the path on the radio and the saved paths, but never reset the path and never switch to flood. When the radio has no path for this contact, the first sends go by flood anyway, even with saved paths.'**
+  String get keepPathInfo;
+
   /// No description provided for @keepPathHint.
   ///
   /// In en, this message translates to:

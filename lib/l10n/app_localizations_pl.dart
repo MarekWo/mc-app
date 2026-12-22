@@ -745,6 +745,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get ignoreContactHint => 'Już nigdy nie czeka na zatwierdzenie';
 
   @override
+  String get keepPath => 'Zachowaj ścieżkę';
+
+  @override
+  String get keepPathInfo =>
+      'Gdy wiadomość prywatna nie dostaje potwierdzenia, ponowienia idą ścieżką z radia i zapisanymi ścieżkami, ale nie kasują ścieżki i nie przechodzą na flood. Gdy radio nie ma ścieżki do tego kontaktu, pierwsze wysłania i tak idą floodem, nawet przy zapisanych ścieżkach.';
+
+  @override
   String get keepPathHint => 'Ponowienia DM trzymają tę ścieżkę (bez floodu)';
 
   @override

@@ -743,6 +743,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ignoreContactHint => 'Never waits for approval again';
 
   @override
+  String get keepPath => 'Keep path';
+
+  @override
+  String get keepPathInfo =>
+      'When a direct message gets no confirmation, the retries use the path on the radio and the saved paths, but never reset the path and never switch to flood. When the radio has no path for this contact, the first sends go by flood anyway, even with saved paths.';
+
+  @override
   String get keepPathHint => 'DM retries keep this path (no flood)';
 
   @override
