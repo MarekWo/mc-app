@@ -363,7 +363,8 @@ String cleanupOutcomeText(AppLocalizations l10n, String outcome) => switch (outc
       'radio_rejected' => l10n.outRadioRejected,
       'not_connected' => l10n.outNotConnected,
       'radio_changed' => l10n.outRadioChanged,
-      _ => outcome,
+      // `failed`, or a reason of a newer server.
+      _ => l10n.cleanupKeptOther,
     };
 
 void openContactCleanup(BuildContext context, String serverId) => Navigator.of(context).push(

@@ -8207,7 +8207,7 @@ abstract class AppLocalizations {
   /// No description provided for @cleanupFiltersInfo.
   ///
   /// In en, this message translates to:
-  /// **'A contact must match every filter that is set. Protected contacts, contacts with messages, My Repeaters, repeaters of saved paths and rooms in use are always kept.'**
+  /// **'A contact must match every filter that is set. Protected contacts, favourites, contacts with messages or with their own saved paths, My Repeaters, repeaters of saved paths and rooms in use are always kept.'**
   String get cleanupFiltersInfo;
 
   /// No description provided for @cleanupNotHeard.
@@ -8341,6 +8341,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'blocked'**
   String get cleanupKeptBlocked;
+
+  /// No description provided for @cleanupKeptOther.
+  ///
+  /// In en, this message translates to:
+  /// **'other reason'**
+  String get cleanupKeptOther;
 
   /// No description provided for @cleanupNone.
   ///

@@ -2125,7 +2125,7 @@
   "cleanupScopeCache": "Memory",
   "cleanupScopeBoth": "Both",
   "cleanupFilters": "Filters",
-  "cleanupFiltersInfo": "A contact must match every filter that is set. Protected contacts, contacts with messages, My Repeaters, repeaters of saved paths and rooms in use are always kept.",
+  "cleanupFiltersInfo": "A contact must match every filter that is set. Protected contacts, favourites, contacts with messages or with their own saved paths, My Repeaters, repeaters of saved paths and rooms in use are always kept.",
   "cleanupNotHeard": "Not heard for (days)",
   "cleanupNotHeardInfo": "By when the server last heard it. A contact without that date never matches.",
   "cleanupFarther": "Farther than (km)",
@@ -2155,6 +2155,7 @@
   "cleanupKeptSavedPath": "in a saved path",
   "cleanupKeptRoom": "room in use",
   "cleanupKeptBlocked": "blocked",
+  "cleanupKeptOther": "other reason",
   "cleanupNone": "No contacts to delete.",
   "cleanupSelected": "Ticked: {n} of {total}",
   "@cleanupSelected": {

@@ -4793,7 +4793,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cleanupFiltersInfo =>
-      'A contact must match every filter that is set. Protected contacts, contacts with messages, My Repeaters, repeaters of saved paths and rooms in use are always kept.';
+      'A contact must match every filter that is set. Protected contacts, favourites, contacts with messages or with their own saved paths, My Repeaters, repeaters of saved paths and rooms in use are always kept.';
 
   @override
   String get cleanupNotHeard => 'Not heard for (days)';
@@ -4874,6 +4874,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cleanupKeptBlocked => 'blocked';
+
+  @override
+  String get cleanupKeptOther => 'other reason';
 
   @override
   String get cleanupNone => 'No contacts to delete.';

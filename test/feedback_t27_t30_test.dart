@@ -424,6 +424,11 @@ void main() {
       }
     });
 
+    test('a reason of a newer server: a neutral text', () {
+      expect(cleanupOutcomeText(en, 'something_new'), en.cleanupKeptOther);
+      expect(cleanupOutcomeText(en, 'protected'), en.cleanupKeptProtected);
+    });
+
     test('the answers of the contract', () {
       final p = cleanupPreviewOf(CleanupScope.cache, {
         'scope': 'cache',

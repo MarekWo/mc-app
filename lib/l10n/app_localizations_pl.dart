@@ -4814,7 +4814,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cleanupFiltersInfo =>
-      'Kontakt musi pasować do wszystkich ustawionych filtrów. Zawsze zostają: kontakty chronione, z wiadomościami, Moje repeatery, repeatery z zapisanych ścieżek i używane pokoje.';
+      'Kontakt musi pasować do wszystkich ustawionych filtrów. Zawsze zostają: kontakty chronione, ulubione, z wiadomościami i z własnymi zapisanymi ścieżkami, Moje repeatery, repeatery z zapisanych ścieżek i używane pokoje.';
 
   @override
   String get cleanupNotHeard => 'Niesłyszane od (dni)';
@@ -4895,6 +4895,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cleanupKeptBlocked => 'zablokowane';
+
+  @override
+  String get cleanupKeptOther => 'inny powód';
 
   @override
   String get cleanupNone => 'Nie ma kontaktów do usunięcia.';
