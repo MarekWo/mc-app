@@ -416,6 +416,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: OpRunner<RepeaterStatus>(
             actionLabel: l10n.repeaterRequestStatus,
+            keepLabel: true,
             icon: Icons.monitor_heart_outlined,
             enabled: owner && (loggedIn || !known),
             disabledHint: loginHint,
@@ -429,6 +430,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: OpRunner<List<LppValue>>(
             actionLabel: l10n.telemetryRequest,
+            keepLabel: true,
             icon: Icons.sensors,
             enabled: owner && (loggedIn || !known),
             disabledHint: loginHint,
@@ -443,6 +445,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           child: OpRunner<RepeaterOwnerInfo>(
             key: ValueKey('repeater-owner-$withVersion'),
             actionLabel: l10n.rpOwnerRequest,
+            keepLabel: true,
             icon: Icons.badge_outlined,
             enabled: owner,
             disabledHint: loginHint,
@@ -471,6 +474,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: OpRunner<RepeaterClock>(
             actionLabel: l10n.clockRead,
+            keepLabel: true,
             icon: Icons.schedule,
             enabled: owner && (loggedIn || !known || clockAnon),
             disabledHint: loginHint,

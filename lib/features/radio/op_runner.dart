@@ -23,7 +23,12 @@ class OpRunner<T> extends StatefulWidget {
     this.autoStart = false,
     this.cached,
     this.failureExtra,
+    this.keepLabel = false,
   });
+
+  /// The button keeps [actionLabel] after a failure, on a screen with several
+  /// of them (T28); else it turns into "Try again".
+  final bool keepLabel;
 
   /// Shown under a failure, given the error and the tries since the last
   /// answer (e.g. a "log in again" prompt after timeouts).
@@ -162,7 +167,7 @@ class _OpRunnerState<T> extends State<OpRunner<T>> {
       children.add(Row(children: [
         FilledButton.tonalIcon(
           icon: Icon(widget.icon),
-          label: Text(_failures > 0 ? l10n.opTryAgain : widget.actionLabel),
+          label: Text(_failures > 0 && !widget.keepLabel ? l10n.opTryAgain : widget.actionLabel),
           onPressed: widget.enabled ? _run : null,
         ),
         if (!widget.enabled && widget.disabledHint != null) ...[

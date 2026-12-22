@@ -26,6 +26,7 @@ class RoleBackend extends CliBackend {
   final RepeaterInfo? info;
   Object? statusFails;
   Object? clockFails;
+  Object? telemetryFails;
   Object? neighboursFails;
   Object? ownerFails;
   int statusAsked = 0;
@@ -88,6 +89,12 @@ class RoleBackend extends CliBackend {
   }
 
   @override
+  Future<MeshOp<List<LppValue>>> repeaterTelemetry(String publicKey) async {
+    final f = telemetryFails;
+    return _op(f != null ? Future.error(f) : Future.value(const <LppValue>[]));
+  }
+
+  @override
   Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) async {
     final f = clockFails;
     return _op(f != null ? Future.error(f) : Future.value(const RepeaterClock(repeaterTime: 1, serverTime: 1, offset: 0)));
@@ -140,9 +147,7 @@ const adminTools = [
 
 Future<void> tapStatus(WidgetTester tester) async {
   final b = find.ancestor(
-      of: find.text(l10n.repeaterRequestStatus).evaluate().isNotEmpty
-          ? find.text(l10n.repeaterRequestStatus)
-          : find.text(l10n.opTryAgain).first,
+      of: find.text(l10n.repeaterRequestStatus),
       matching: find.byWidgetPredicate((w) => w is FilledButton));
   await tester.tap(b.first);
   await tester.pumpAndSettle();
@@ -262,6 +267,22 @@ void main() {
     expect(find.text(l10n.repeaterPasswordHint), findsOneWidget);
   });
 
+  testWidgets('T28: after a failure every button keeps its name', (tester) async {
+    final b = await open(tester, listed(admin: true, permissions: 3));
+    b
+      ..statusFails = timeout
+      ..telemetryFails = timeout
+      ..ownerFails = timeout
+      ..clockFails = timeout;
+    for (final label in [l10n.repeaterRequestStatus, l10n.telemetryRequest, l10n.rpOwnerRequest, l10n.clockRead]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(buttonOn(tester, label), isTrue, reason: label);
+    }
+    expect(find.text(l10n.opNoReply), findsNWidgets(4));
+    expect(find.text(l10n.opTryAgain), findsNothing);
+  });
+
   testWidgets('a refusal is not a lost session', (tester) async {
     final b = await open(tester, listed(permissions: 0));
     b.statusFails = const ActionFailed('admin_required');
@@ -275,7 +296,7 @@ void main() {
     b.clockFails = timeout;
     for (var i = 0; i < 2; i++) {
       final btn = find.ancestor(
-          of: find.text(i == 0 ? l10n.clockRead : l10n.opTryAgain),
+          of: find.text(l10n.clockRead),
           matching: find.byWidgetPredicate((w) => w is FilledButton));
       await tester.tap(btn.first);
       await tester.pumpAndSettle();
@@ -315,7 +336,7 @@ void main() {
       final b = await open(tester, listed(permissions: 0));
       b.ownerFails = timeout;
       await ask(tester);
-      await ask(tester, l10n.opTryAgain);
+      await ask(tester);
       expect(find.text(l10n.rpOwnerAnonNoReply), findsOneWidget);
       expect(find.byKey(const Key('repeater-relogin')), findsNothing);
     });
