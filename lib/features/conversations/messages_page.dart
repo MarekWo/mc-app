@@ -10,7 +10,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import '../channels/channel_actions.dart';
-import '../contacts/contact_details_page.dart' show contactActions, ContactActionId;
+import '../contacts/contact_details_page.dart' show contactActions, ContactActionId, pushContactToRadio;
 import '../common/swipe_tile.dart' show HorizontalSwipe;
 import '../common/ui_helpers.dart' show actionErrorText;
 import '../channels/channel_info_page.dart';
@@ -342,6 +342,13 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     final l10n = AppLocalizations.of(context);
     final backend = await ref.read(backendProvider(widget.serverId).future);
     if (!mounted) return;
+    // T27: the recipient is not on the radio: put it there, then send again.
+    final contact = _dmContact;
+    final push = o.state == OutgoingState.failed &&
+        contact != null &&
+        !contact.onDevice &&
+        dmNotOnRadio(o, contact) &&
+        ref.read(roleProvider(widget.serverId)).value == DeviceRole.owner;
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -351,6 +358,13 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
               leading: const Icon(Icons.refresh),
               title: Text(l10n.retry),
               onTap: () => Navigator.pop(ctx, 'retry'),
+            ),
+          if (push)
+            ListTile(
+              key: const Key('outgoing-push'),
+              leading: const Icon(Icons.memory),
+              title: Text(l10n.pushAndSendAgain),
+              onTap: () => Navigator.pop(ctx, 'push'),
             ),
           if (o.state == OutgoingState.failed || o.state == OutgoingState.unknown)
             ListTile(
@@ -375,6 +389,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     switch (action) {
       case 'retry':
         await backend.retryOutgoing(o.clientId);
+      case 'push':
+        // Its errors (no room on the radio, ...) are shown there; the
+        // message then stays as it is.
+        if (await pushContactToRadio(context, backend, contact!)) await backend.retryOutgoing(o.clientId);
       case 'again':
         if (o.state == OutgoingState.unknown) {
           final ok = await showDialog<bool>(
@@ -397,6 +415,11 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
         await backend.discardOutgoing(o.clientId);
     }
   }
+
+  /// The contact of this direct chat or room (null: a channel, not known).
+  Contact? get _dmContact => widget.conversationId.startsWith('d:')
+      ? ref.read(contactProvider((widget.serverId, widget.conversationId.substring(2).toLowerCase()))).value
+      : null;
 
   void _insert(String text) {
     final sel = _text.selection;
@@ -701,7 +724,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                   itemBuilder: (_, i) {
                     if (i < outgoing.length) {
                       final o = outgoing[outgoing.length - 1 - i];
-                      return _OutgoingBubble(o: o, onTap: () => _outgoingActions(o));
+                      return _OutgoingBubble(serverId: widget.serverId, o: o, onTap: () => _outgoingActions(o));
                     }
                     var j = i - outgoing.length;
                     // Newest-first position of the divider: after message
@@ -1135,17 +1158,52 @@ class _ComposerState2 extends ConsumerWidget {
   }
 }
 
-class _OutgoingBubble extends StatelessWidget {
-  const _OutgoingBubble({required this.o, required this.onTap});
+/// The send failed because the radio does not have the recipient: 409
+/// `not_on_device` (404 `recipient_unknown` in a prefix conversation), on a
+/// server before revision 14 `not_found` for a contact it only has in its
+/// cache (T27).
+bool dmNotOnRadio(OutgoingMessage o, Contact? contact) =>
+    o.conversationId.startsWith('d:') &&
+    (o.error == 'not_on_device' ||
+        o.error == 'recipient_unknown' ||
+        (o.error == 'not_found' && contact != null && !contact.onDevice));
+
+/// Why an own message did not go out (or may not have), in words; a code
+/// nobody meets in daily use stays as it is.
+String outgoingReason(AppLocalizations l10n, OutgoingMessage o, Contact? contact) {
+  if (dmNotOnRadio(o, contact)) return l10n.outNotOnRadio;
+  final dm = o.conversationId.startsWith('d:');
+  return switch (o.error) {
+    null => '?',
+    'not_found' => dm ? l10n.outContactUnknown : l10n.outChannelUnknown,
+    'not_connected' => l10n.outNotConnected,
+    'radio_timeout' => l10n.outRadioTimeout,
+    'radio_rejected' => l10n.outRadioRejected,
+    'scope_timeout' => l10n.outScopeTimeout,
+    'radio_changed' => l10n.outRadioChanged,
+    'login_required' => l10n.outLoginRequired,
+    'read_only' => l10n.outReadOnly,
+    'forbidden' => l10n.outForbidden,
+    final code => code,
+  };
+}
+
+class _OutgoingBubble extends ConsumerWidget {
+  const _OutgoingBubble({required this.serverId, required this.o, required this.onTap});
+  final String serverId;
   final OutgoingMessage o;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final small = Theme.of(context).textTheme.bodySmall;
-    final reason = o.error ?? '?';
+    // Only an older server's not_found needs the contact.
+    final contact = o.error == 'not_found' && o.conversationId.startsWith('d:')
+        ? ref.watch(contactProvider((serverId, o.conversationId.substring(2).toLowerCase()))).value
+        : null;
+    final reason = outgoingReason(l10n, o, contact);
     final (status, bad) = switch (o.state) {
       OutgoingState.sending => (l10n.outgoingSending, false),
       OutgoingState.stalled => (l10n.outgoingStalled, true),

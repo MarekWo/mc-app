@@ -348,6 +348,42 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get pushAndSendAgain => 'Put on the radio and send again';
+
+  @override
+  String get outNotOnRadio => 'the contact is not on the radio';
+
+  @override
+  String get outContactUnknown => 'the server does not know this contact';
+
+  @override
+  String get outChannelUnknown => 'the server no longer has this channel';
+
+  @override
+  String get outNotConnected => 'the server has no radio connected';
+
+  @override
+  String get outRadioTimeout => 'the radio did not answer';
+
+  @override
+  String get outRadioRejected => 'the radio refused it';
+
+  @override
+  String get outScopeTimeout => 'the radio did not take the region';
+
+  @override
+  String get outRadioChanged => 'the server now drives another radio';
+
+  @override
+  String get outLoginRequired => 'log in to this room first';
+
+  @override
+  String get outReadOnly => 'this room is read-only for you';
+
+  @override
+  String get outForbidden => 'this device may not send here';
+
+  @override
   String get retry => 'Retry';
 
   @override

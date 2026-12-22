@@ -56,6 +56,8 @@ const _notSentCodes = {
   'validation_error',
   'forbidden',
   'not_found',
+  'not_on_device',
+  'recipient_unknown',
   'not_resendable',
   'firmware_too_old',
   'unauthorized',

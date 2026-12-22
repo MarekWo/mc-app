@@ -205,6 +205,18 @@
       }
     }
   },
+  "pushAndSendAgain": "Put on the radio and send again",
+  "outNotOnRadio": "the contact is not on the radio",
+  "outContactUnknown": "the server does not know this contact",
+  "outChannelUnknown": "the server no longer has this channel",
+  "outNotConnected": "the server has no radio connected",
+  "outRadioTimeout": "the radio did not answer",
+  "outRadioRejected": "the radio refused it",
+  "outScopeTimeout": "the radio did not take the region",
+  "outRadioChanged": "the server now drives another radio",
+  "outLoginRequired": "log in to this room first",
+  "outReadOnly": "this room is read-only for you",
+  "outForbidden": "this device may not send here",
   "retry": "Retry",
   "sendAgain": "Send again",
   "discard": "Discard",

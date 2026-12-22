@@ -349,6 +349,42 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get pushAndSendAgain => 'Wgraj do radia i wyślij ponownie';
+
+  @override
+  String get outNotOnRadio => 'kontaktu nie ma w radiu';
+
+  @override
+  String get outContactUnknown => 'serwer nie zna tego kontaktu';
+
+  @override
+  String get outChannelUnknown => 'serwer nie ma już tego kanału';
+
+  @override
+  String get outNotConnected => 'serwer nie ma połączenia z radiem';
+
+  @override
+  String get outRadioTimeout => 'radio nie odpowiedziało';
+
+  @override
+  String get outRadioRejected => 'radio odmówiło';
+
+  @override
+  String get outScopeTimeout => 'radio nie przyjęło regionu';
+
+  @override
+  String get outRadioChanged => 'serwer obsługuje teraz inne radio';
+
+  @override
+  String get outLoginRequired => 'najpierw zaloguj się do tego pokoju';
+
+  @override
+  String get outReadOnly => 'w tym pokoju możesz tylko czytać';
+
+  @override
+  String get outForbidden => 'to urządzenie nie może tu wysyłać';
+
+  @override
   String get retry => 'Ponów';
 
   @override

@@ -644,6 +644,78 @@ abstract class AppLocalizations {
   /// **'not sent ({reason}), tap'**
   String outgoingFailed(String reason);
 
+  /// No description provided for @pushAndSendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on the radio and send again'**
+  String get pushAndSendAgain;
+
+  /// No description provided for @outNotOnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'the contact is not on the radio'**
+  String get outNotOnRadio;
+
+  /// No description provided for @outContactUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'the server does not know this contact'**
+  String get outContactUnknown;
+
+  /// No description provided for @outChannelUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'the server no longer has this channel'**
+  String get outChannelUnknown;
+
+  /// No description provided for @outNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'the server has no radio connected'**
+  String get outNotConnected;
+
+  /// No description provided for @outRadioTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'the radio did not answer'**
+  String get outRadioTimeout;
+
+  /// No description provided for @outRadioRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'the radio refused it'**
+  String get outRadioRejected;
+
+  /// No description provided for @outScopeTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'the radio did not take the region'**
+  String get outScopeTimeout;
+
+  /// No description provided for @outRadioChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'the server now drives another radio'**
+  String get outRadioChanged;
+
+  /// No description provided for @outLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'log in to this room first'**
+  String get outLoginRequired;
+
+  /// No description provided for @outReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'this room is read-only for you'**
+  String get outReadOnly;
+
+  /// No description provided for @outForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'this device may not send here'**
+  String get outForbidden;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:
