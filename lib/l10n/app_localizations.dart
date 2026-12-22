@@ -8342,6 +8342,18 @@ abstract class AppLocalizations {
   /// **'blocked'**
   String get cleanupKeptBlocked;
 
+  /// No description provided for @cleanupKeptFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'favourites'**
+  String get cleanupKeptFavourite;
+
+  /// No description provided for @cleanupKeptOwnPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'has saved paths'**
+  String get cleanupKeptOwnPaths;
+
   /// No description provided for @cleanupKeptOther.
   ///
   /// In en, this message translates to:

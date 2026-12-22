@@ -427,6 +427,8 @@ void main() {
     test('a reason of a newer server: a neutral text', () {
       expect(cleanupOutcomeText(en, 'something_new'), en.cleanupKeptOther);
       expect(cleanupOutcomeText(en, 'protected'), en.cleanupKeptProtected);
+      expect(cleanupOutcomeText(en, 'favourite'), en.cleanupKeptFavourite);
+      expect(cleanupOutcomeText(en, 'own_paths'), en.cleanupKeptOwnPaths);
     });
 
     test('the answers of the contract', () {

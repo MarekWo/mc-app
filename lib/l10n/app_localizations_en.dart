@@ -4876,6 +4876,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cleanupKeptBlocked => 'blocked';
 
   @override
+  String get cleanupKeptFavourite => 'favourites';
+
+  @override
+  String get cleanupKeptOwnPaths => 'has saved paths';
+
+  @override
   String get cleanupKeptOther => 'other reason';
 
   @override

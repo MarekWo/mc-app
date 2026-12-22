@@ -11,7 +11,11 @@ abstract class _$CleanupKeptBackReasonsCWProxy {
 
   CleanupKeptBackReasons directMessages(int directMessages);
 
+  CleanupKeptBackReasons favourite(int favourite);
+
   CleanupKeptBackReasons myRepeater(int myRepeater);
+
+  CleanupKeptBackReasons ownPaths(int ownPaths);
 
   CleanupKeptBackReasons protected(int protected);
 
@@ -28,7 +32,9 @@ abstract class _$CleanupKeptBackReasonsCWProxy {
   CleanupKeptBackReasons call({
     int blocked,
     int directMessages,
+    int favourite,
     int myRepeater,
+    int ownPaths,
     int protected,
     int room,
     int savedPath,
@@ -50,8 +56,14 @@ class _$CleanupKeptBackReasonsCWProxyImpl
       this(directMessages: directMessages);
 
   @override
+  CleanupKeptBackReasons favourite(int favourite) => this(favourite: favourite);
+
+  @override
   CleanupKeptBackReasons myRepeater(int myRepeater) =>
       this(myRepeater: myRepeater);
+
+  @override
+  CleanupKeptBackReasons ownPaths(int ownPaths) => this(ownPaths: ownPaths);
 
   @override
   CleanupKeptBackReasons protected(int protected) => this(protected: protected);
@@ -72,7 +84,9 @@ class _$CleanupKeptBackReasonsCWProxyImpl
   CleanupKeptBackReasons call({
     Object? blocked = const $CopyWithPlaceholder(),
     Object? directMessages = const $CopyWithPlaceholder(),
+    Object? favourite = const $CopyWithPlaceholder(),
     Object? myRepeater = const $CopyWithPlaceholder(),
+    Object? ownPaths = const $CopyWithPlaceholder(),
     Object? protected = const $CopyWithPlaceholder(),
     Object? room = const $CopyWithPlaceholder(),
     Object? savedPath = const $CopyWithPlaceholder(),
@@ -86,10 +100,18 @@ class _$CleanupKeptBackReasonsCWProxyImpl
           ? _value.directMessages
           // ignore: cast_nullable_to_non_nullable
           : directMessages as int,
+      favourite: favourite == const $CopyWithPlaceholder()
+          ? _value.favourite
+          // ignore: cast_nullable_to_non_nullable
+          : favourite as int,
       myRepeater: myRepeater == const $CopyWithPlaceholder()
           ? _value.myRepeater
           // ignore: cast_nullable_to_non_nullable
           : myRepeater as int,
+      ownPaths: ownPaths == const $CopyWithPlaceholder()
+          ? _value.ownPaths
+          // ignore: cast_nullable_to_non_nullable
+          : ownPaths as int,
       protected: protected == const $CopyWithPlaceholder()
           ? _value.protected
           // ignore: cast_nullable_to_non_nullable
@@ -128,7 +150,9 @@ CleanupKeptBackReasons _$CleanupKeptBackReasonsFromJson(
       requiredKeys: const [
         'blocked',
         'direct_messages',
+        'favourite',
         'my_repeater',
+        'own_paths',
         'protected',
         'room',
         'saved_path',
@@ -140,7 +164,9 @@ CleanupKeptBackReasons _$CleanupKeptBackReasonsFromJson(
         'direct_messages',
         (v) => (v as num).toInt(),
       ),
+      favourite: $checkedConvert('favourite', (v) => (v as num).toInt()),
       myRepeater: $checkedConvert('my_repeater', (v) => (v as num).toInt()),
+      ownPaths: $checkedConvert('own_paths', (v) => (v as num).toInt()),
       protected: $checkedConvert('protected', (v) => (v as num).toInt()),
       room: $checkedConvert('room', (v) => (v as num).toInt()),
       savedPath: $checkedConvert('saved_path', (v) => (v as num).toInt()),
@@ -150,6 +176,7 @@ CleanupKeptBackReasons _$CleanupKeptBackReasonsFromJson(
   fieldKeyMap: const {
     'directMessages': 'direct_messages',
     'myRepeater': 'my_repeater',
+    'ownPaths': 'own_paths',
     'savedPath': 'saved_path',
   },
 );
@@ -159,7 +186,9 @@ Map<String, dynamic> _$CleanupKeptBackReasonsToJson(
 ) => <String, dynamic>{
   'blocked': instance.blocked,
   'direct_messages': instance.directMessages,
+  'favourite': instance.favourite,
   'my_repeater': instance.myRepeater,
+  'own_paths': instance.ownPaths,
   'protected': instance.protected,
   'room': instance.room,
   'saved_path': instance.savedPath,

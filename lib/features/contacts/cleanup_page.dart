@@ -351,6 +351,8 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
 /// Why a contact was kept back or not deleted.
 String cleanupOutcomeText(AppLocalizations l10n, String outcome) => switch (outcome) {
       'protected' => l10n.cleanupKeptProtected,
+      'favourite' => l10n.cleanupKeptFavourite,
+      'own_paths' => l10n.cleanupKeptOwnPaths,
       'direct_messages' => l10n.cleanupKeptMessages,
       'my_repeater' => l10n.cleanupKeptMyRepeater,
       'saved_path' => l10n.cleanupKeptSavedPath,

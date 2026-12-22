@@ -2155,6 +2155,8 @@
   "cleanupKeptSavedPath": "in a saved path",
   "cleanupKeptRoom": "room in use",
   "cleanupKeptBlocked": "blocked",
+  "cleanupKeptFavourite": "favourites",
+  "cleanupKeptOwnPaths": "has saved paths",
   "cleanupKeptOther": "other reason",
   "cleanupNone": "No contacts to delete.",
   "cleanupSelected": "Ticked: {n} of {total}",

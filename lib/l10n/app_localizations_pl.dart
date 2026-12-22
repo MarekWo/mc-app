@@ -4897,6 +4897,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get cleanupKeptBlocked => 'zablokowane';
 
   @override
+  String get cleanupKeptFavourite => 'ulubione';
+
+  @override
+  String get cleanupKeptOwnPaths => 'z zapisanymi ścieżkami';
+
+  @override
   String get cleanupKeptOther => 'inny powód';
 
   @override

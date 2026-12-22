@@ -24,7 +24,11 @@ class CleanupKeptBackReasons {
 
     required  this.directMessages,
 
+    required  this.favourite,
+
     required  this.myRepeater,
+
+    required  this.ownPaths,
 
     required  this.protected,
 
@@ -59,6 +63,19 @@ class CleanupKeptBackReasons {
 
 
 
+      /// Favourites (contact.flags bit 0), also when only known here
+  @JsonKey(
+    
+    name: r'favourite',
+    required: true,
+    includeIfNull: false,
+  )
+
+
+  final int favourite;
+
+
+
       /// Listed in GET /repeaters
   @JsonKey(
     
@@ -69,6 +86,19 @@ class CleanupKeptBackReasons {
 
 
   final int myRepeater;
+
+
+
+      /// It has saved paths of its own (GET /contacts/{public_key}/paths)
+  @JsonKey(
+    
+    name: r'own_paths',
+    required: true,
+    includeIfNull: false,
+  )
+
+
+  final int ownPaths;
 
 
 
@@ -117,7 +147,9 @@ class CleanupKeptBackReasons {
     bool operator ==(Object other) => identical(this, other) || other is CleanupKeptBackReasons &&
       other.blocked == blocked &&
       other.directMessages == directMessages &&
+      other.favourite == favourite &&
       other.myRepeater == myRepeater &&
+      other.ownPaths == ownPaths &&
       other.protected == protected &&
       other.room == room &&
       other.savedPath == savedPath;
@@ -126,7 +158,9 @@ class CleanupKeptBackReasons {
     int get hashCode =>
         blocked.hashCode +
         directMessages.hashCode +
+        favourite.hashCode +
         myRepeater.hashCode +
+        ownPaths.hashCode +
         protected.hashCode +
         room.hashCode +
         savedPath.hashCode;

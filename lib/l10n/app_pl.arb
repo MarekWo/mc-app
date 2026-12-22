@@ -1374,6 +1374,8 @@
   "cleanupKeptSavedPath": "w zapisanej ścieżce",
   "cleanupKeptRoom": "używany pokój",
   "cleanupKeptBlocked": "zablokowane",
+  "cleanupKeptFavourite": "ulubione",
+  "cleanupKeptOwnPaths": "z zapisanymi ścieżkami",
   "cleanupKeptOther": "inny powód",
   "cleanupNone": "Nie ma kontaktów do usunięcia.",
   "cleanupSelected": "Zaznaczone: {n} z {total}",

@@ -151,7 +151,8 @@ class CleanupPreview {
   final List<CleanupContact> contacts;
 
   /// Matched, but never deleted: how many contacts, and how many per reason
-  /// (protected, direct_messages, my_repeater, saved_path, room, blocked; a
+  /// (protected, favourite, own_paths, direct_messages, my_repeater,
+  /// saved_path, room, blocked, maybe more later; a
   /// contact may count under several).
   final int keptBack;
   final Map<String, int> keptReasons;
