@@ -3,6 +3,7 @@
 // or the radio protocol. 1.0 ships one implementation, RemoteBackend (a
 // client of mc-server); direct mode will add a second one.
 import 'channel_models.dart';
+import 'cleanup_models.dart';
 import 'mesh_models.dart';
 import 'message_settings.dart';
 import 'notify_models.dart';
@@ -10,6 +11,7 @@ import 'observer_models.dart';
 import 'radio_models.dart';
 
 export 'channel_models.dart';
+export 'cleanup_models.dart';
 export 'mesh_models.dart';
 export 'message_settings.dart';
 export 'notify_models.dart';
@@ -514,6 +516,17 @@ abstract interface class MeshBackend {
     int? hopLimit,
     bool? autoIgnore,
   });
+
+  // ---- contact cleanup (owner, feature contacts.cleanup, revision 14)
+
+  /// The contacts the filters match (nothing is changed). Throws
+  /// [ActionFailed] own_position_unknown, invalid_request.
+  Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters);
+
+  /// Deletes exactly [publicKeys] (at most [cleanupMaxKeys]) after a backup
+  /// of the server's database. A cancelled one ends with a result too
+  /// ([CleanupResult.cancelled]).
+  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys);
 
   // ---- rooms
 

@@ -55,6 +55,8 @@ class WebToolsPage extends ConsumerWidget {
     final features = ref.watch(serverFeaturesProvider(serverId)).value ?? const <String>{};
     final nativeAnalyzers = features.contains(analyzersWriteFeature);
     final nativeObserver = features.contains(observerFeature);
+    // T30: in the Contacts menu.
+    final nativeCleanup = owner && features.contains(contactsCleanupFeature);
     Widget header(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -76,12 +78,13 @@ class WebToolsPage extends ConsumerWidget {
             subtitle: Text(l10n.webArchiveHint),
             onTap: () => openArchive(context, ref, serverId),
           ),
-          tile(
-            Icons.cleaning_services_outlined,
-            l10n.webContactCleanup,
-            l10n.webContactCleanupHint,
-            WebLink.contactCleanup,
-          ),
+          if (!nativeCleanup)
+            tile(
+              Icons.cleaning_services_outlined,
+              l10n.webContactCleanup,
+              l10n.webContactCleanupHint,
+              WebLink.contactCleanup,
+            ),
           if (!nativeAnalyzers)
             tile(Icons.link, l10n.webAnalyzerTemplates, l10n.webAnalyzerTemplatesHint, WebLink.analyzerTemplates),
           if (owner) ...[

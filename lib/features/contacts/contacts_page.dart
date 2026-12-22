@@ -13,6 +13,7 @@ import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
 import 'add_contact.dart';
 import 'blocked_page.dart';
+import 'cleanup_page.dart';
 import 'contact_details_page.dart';
 import 'contact_filter_sheet.dart';
 import 'pending_page.dart';
@@ -116,6 +117,9 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     final contacts = ref.watch(contactsProvider(widget.serverId));
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
     final hybrid = ref.watch(webUiSupportProvider(widget.serverId)).value?.hybrid ?? false;
+    // T30: the app's own screen; else the web page (older server, viewer).
+    final nativeCleanup = owner &&
+        (ref.watch(serverFeaturesProvider(widget.serverId)).value?.contains(contactsCleanupFeature) ?? false);
     final pending = owner ? ref.watch(pendingProvider(widget.serverId)).value : null;
     return Scaffold(
       appBar: AppBar(
@@ -161,6 +165,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               'blocked' => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => BlockedPage(serverId: widget.serverId),
                 )),
+              'cleanup' when nativeCleanup => openContactCleanup(context, widget.serverId),
               'cleanup' => openWebLink(context, ref, widget.serverId, WebLink.contactCleanup,
                   title: AppLocalizations.of(context).webContactCleanup),
               _ => null,
@@ -173,7 +178,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               ],
               _item('mine', Icons.qr_code, l10n.myContact),
               _item('blocked', Icons.block, l10n.blockedTitle),
-              if (hybrid)
+              if (hybrid || nativeCleanup)
                 _item('cleanup', Icons.cleaning_services_outlined, l10n.webContactCleanup),
             ],
           ),

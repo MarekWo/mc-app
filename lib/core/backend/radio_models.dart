@@ -349,11 +349,16 @@ class PingResult {
 /// One step of a running operation (`operation.progress` info); the members
 /// depend on the kind. repeater.settings.*: [field] and its [status].
 class OpProgress {
-  const OpProgress({this.done, this.total, this.field, this.status});
+  const OpProgress({this.done, this.total, this.field, this.status, this.phase, this.deleted, this.failed});
   final int? done;
   final int? total;
   final String? field;
   final String? status;
+
+  /// Contact cleanup: `backup`, then `delete`, with the counts so far.
+  final String? phase;
+  final int? deleted;
+  final int? failed;
 
   factory OpProgress.of(Object? info) {
     final m = info is Map ? info : const {};
@@ -363,6 +368,9 @@ class OpProgress {
       total: n(m['total']),
       field: m['field'] is String ? m['field'] as String : null,
       status: m['status'] is String ? m['status'] as String : null,
+      phase: m['phase'] is String ? m['phase'] as String : null,
+      deleted: n(m['deleted']),
+      failed: n(m['failed']),
     );
   }
 }

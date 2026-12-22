@@ -2118,5 +2118,165 @@
   "channelResendOn": "Resend when no repeater repeats it",
   "channelResendHint": "After a channel send the server listens for a repeater repeating the message. When none is heard, it sends the same packet once more (as \"Repeat on air\" does), listens again, and marks the message as not heard if still nothing. Only once, never in a loop.",
   "channelResendDelay": "Delay (s)",
-  "channelResendDelayHint": "Seconds to wait after the first check before sending again"
+  "channelResendDelayHint": "Seconds to wait after the first check before sending again",
+  "cleanupWhere": "Where",
+  "cleanupWhereInfo": "Radio: contacts on the radio are taken off it, but the server still knows them. Memory: contacts only the server knows are forgotten. Both: off the radio and forgotten.",
+  "cleanupScopeRadio": "Radio",
+  "cleanupScopeCache": "Memory",
+  "cleanupScopeBoth": "Both",
+  "cleanupFilters": "Filters",
+  "cleanupFiltersInfo": "A contact must match every filter that is set. Protected contacts, contacts with messages, My Repeaters, repeaters of saved paths and rooms in use are always kept.",
+  "cleanupNotHeard": "Not heard for (days)",
+  "cleanupNotHeardInfo": "By when the server last heard it. A contact without that date never matches.",
+  "cleanupFarther": "Farther than (km)",
+  "cleanupFartherInfo": "From the position of your radio. A contact without a position never matches.",
+  "cleanupNoPosition": "Without a position",
+  "cleanupOneDay": "Heard on one day only",
+  "cleanupOneDayInfo": "First and last heard on the same day, which is over.",
+  "cleanupSameName": "Same name as a newer one",
+  "cleanupSameNameInfo": "Another contact of exactly this name was heard later (a node with a new key, for example). Only the most recently heard one stays.",
+  "cleanupNameContains": "Name contains",
+  "cleanupNameExcludes": "Name does not contain",
+  "cleanupNightly": "Nightly cleanup",
+  "cleanupShow": "Show contacts",
+  "cleanupPickFilter": "Set a filter first",
+  "cleanupNoOwnPosition": "Your radio has no position, so the distance is not known",
+  "cleanupKept": "{n, plural, =1{1 matching contact is kept} few{{n} matching contacts are kept} other{{n} matching contacts are kept}}",
+  "@cleanupKept": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupKeptProtected": "protected",
+  "cleanupKeptMessages": "has messages",
+  "cleanupKeptMyRepeater": "My Repeaters",
+  "cleanupKeptSavedPath": "in a saved path",
+  "cleanupKeptRoom": "room in use",
+  "cleanupKeptBlocked": "blocked",
+  "cleanupNone": "No contacts to delete.",
+  "cleanupSelected": "Ticked: {n} of {total}",
+  "@cleanupSelected": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupSelectAll": "All",
+  "cleanupSelectNone": "None",
+  "cleanupDelete": "Delete ticked ({n})",
+  "@cleanupDelete": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupTooMany": "At most {n} at once",
+  "@cleanupTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupConfirmTitle": "{n, plural, =1{Delete 1 contact?} few{Delete {n} contacts?} other{Delete {n} contacts?}}",
+  "@cleanupConfirmTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupConfirmDevice": "Off the radio, but the server still knows them: they can be put back.",
+  "cleanupConfirmCache": "The server forgets them until it hears them again.",
+  "cleanupConfirmAll": "Off the radio, and the server forgets them until it hears them again.",
+  "cleanupConfirmRepeaters": "{n, plural, =1{1 of them is a repeater. In message routes a forgotten repeater shows only as a hash until it is heard again.} few{{n} of them are repeaters. In message routes a forgotten repeater shows only as a hash until it is heard again.} other{{n} of them are repeaters. In message routes a forgotten repeater shows only as a hash until it is heard again.}}",
+  "@cleanupConfirmRepeaters": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupConfirmBackup": "The server backs up its database first.",
+  "cleanupReasonSilent": "long silent",
+  "cleanupReasonFar": "far away",
+  "cleanupReasonNoPosition": "no position",
+  "cleanupReasonOneDay": "heard on one day",
+  "cleanupReasonOneDayOn": "heard only on {date}",
+  "@cleanupReasonOneDayOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cleanupReasonSameName": "a newer one has this name",
+  "cleanupReasonNewer": "newer one: {key} ({ago})",
+  "@cleanupReasonNewer": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "cleanupReasonName": "name",
+  "cleanupReasonType": "type",
+  "cleanupBackup": "Backing up the database…",
+  "cleanupProgress": "Deleted {n} of {total}",
+  "@cleanupProgress": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupFailed": "Not deleted: {n}",
+  "@cleanupFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupMayLeave": "You may leave this screen, the server goes on.",
+  "cleanupDone": "Deleted: {n}",
+  "@cleanupDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupCancelled": "Stopped. Deleted before that: {n}",
+  "@cleanupCancelled": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanupBackupFile": "Backup: {file}",
+  "@cleanupBackupFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "cleanupOutGone": "no longer there",
+  "cleanupOutOnRadio": "is on the radio now",
+  "cleanupOutNotOnRadio": "was not on the radio"
 }

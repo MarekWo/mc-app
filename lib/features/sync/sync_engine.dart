@@ -181,6 +181,7 @@ class SyncEngine {
     int? prunedChannels;
     int? prunedDms;
     final contactKeys = <String>{};
+    final deletedContacts = <String>{};
     var allContacts = false;
     // A block or unblock this app wrote stored the contact already, so the
     // comparison below cannot see it: the backend leaves this flag.
@@ -196,10 +197,18 @@ class SyncEngine {
             allContacts = true;
             conversationsDirty = true;
           } else {
-            contactKeys.add(e.id.toLowerCase());
+            final key = e.id.toLowerCase();
             // A DM's name follows its contact; decided below once the
             // contact is read (unknown when contacts are not loaded).
-            if (e.type == 'contact.deleted') conversationsDirty = true;
+            if (e.type == 'contact.deleted') {
+              // Gone for good: not read (a cleanup deletes thousands).
+              contactKeys.remove(key);
+              deletedContacts.add(key);
+              conversationsDirty = true;
+            } else {
+              deletedContacts.remove(key);
+              contactKeys.add(key);
+            }
           }
         case 'contacts.changed':
           allContacts = true;
@@ -257,7 +266,7 @@ class SyncEngine {
     // Contacts only once they were loaded (the contacts screen or the map).
     List<ContactsCompanion>? allContactRows;
     final changedContacts = <ContactsCompanion>[];
-    final goneContacts = <String>[];
+    final goneContacts = <String>[...deletedContacts];
     final loaded = await db.contactsLoaded();
     if ((allContacts || contactKeys.isNotEmpty) && loaded) {
       if (allContacts || contactKeys.length > maxContactReads) {

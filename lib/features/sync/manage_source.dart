@@ -34,6 +34,10 @@ abstract interface class ManageSource {
   Future<Operation> approve(List<String> keys, String? radio);
   Future<List<ContactOutcome>> reject(List<String> keys, String? radio);
 
+  /// Revision 14 (feature contacts.cleanup), as sent.
+  Future<Map<String, Object?>> previewCleanup(Map<String, Object?> body, String? radio);
+  Future<OperationWithResult> startCleanup(String scope, List<String> keys, String? radio);
+
   Future<Settings> settings();
   Future<Settings> updateSettings(SettingsUpdate body);
 
@@ -200,6 +204,21 @@ class RemoteManageSource implements ManageSource {
       (await _c.rejectPendingContacts(contactKeys: ContactKeys(publicKeys: keys), xMCRadio: radio))
           .data!
           .outcomes;
+
+  @override
+  Future<Map<String, Object?>> previewCleanup(Map<String, Object?> body, String? radio) async {
+    final r = await api.dio.post<Object?>('/api/v1/contacts/cleanup/preview',
+        data: body, options: Options(headers: {'X-MC-Radio': ?radio}));
+    return (r.data as Map).cast<String, Object?>();
+  }
+
+  @override
+  Future<OperationWithResult> startCleanup(String scope, List<String> keys, String? radio) async {
+    final r = await api.dio.post<Object?>('/api/v1/contacts/cleanup',
+        data: {'scope': scope, 'public_keys': keys}, options: Options(headers: {'X-MC-Radio': ?radio}));
+    final op = ((r.data as Map)['operation'] as Map).cast<String, dynamic>();
+    return OperationWithResult.fromJson({'result': null, ...op});
+  }
 
   @override
   Future<Settings> settings() async => (await api.getSettingsApi().getSettings()).data!.settings;
@@ -460,6 +479,7 @@ Future<Object?> followOperation(
   Duration limit = const Duration(seconds: 90),
   bool readOnly = false,
   int maxFailedPolls = 5,
+  void Function(OperationWithResult op)? onPoll,
 }) async {
   var op = started;
   final until = DateTime.now().add(limit);
@@ -470,6 +490,7 @@ Future<Object?> followOperation(
     try {
       op = await api.operation(op.id);
       failedPolls = 0;
+      onPoll?.call(op);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404 && errorCode(e) != null) {
         throw ActionFailed('operation_lost', maybeDone: !readOnly);

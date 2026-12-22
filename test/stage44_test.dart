@@ -89,6 +89,19 @@ void main() {
       expect(rows.map((r) => r.name), ['New']);
       expect(contactOf(rows.single).favourite, isTrue);
       expect(server.contactListCalls, 0);
+      expect(server.contactGets, [k1]); // a deleted one is not asked for
+    });
+
+    test('a cleanup of many: deleted without a full read; added again after counts', () async {
+      await db.replaceContacts([for (final k in [k1, k2, k3]) contactRow(_c(contactJson(k)))]);
+      server.contactsByKey[k3] = contactJson(k3, name: 'Back');
+      server.pages['r.1'] = pageJson(cursor: 'r.2', radio: 'aa11', events: [
+        for (final k in [k1, k2, k3]) eventJson('contact.deleted', 'contact', k, 'r.2'),
+        eventJson('contact.changed', 'contact', k3, 'r.2'),
+      ]);
+      await engine.syncOnce();
+      expect(server.contactListCalls, 0);
+      expect((await db.watchContactRows().first).map((r) => r.name), ['Back']);
     });
 
     test('many changes or contacts.changed -> one full read', () async {

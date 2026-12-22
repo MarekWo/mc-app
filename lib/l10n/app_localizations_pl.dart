@@ -4792,4 +4792,244 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get channelResendDelayHint =>
       'Ile sekund czekać po pierwszym sprawdzeniu przed ponownym wysłaniem';
+
+  @override
+  String get cleanupWhere => 'Gdzie';
+
+  @override
+  String get cleanupWhereInfo =>
+      'Radio: kontakty z radia znikają z niego, ale serwer nadal je zna. Pamięć: kontakty znane tylko serwerowi zostają zapomniane. Oba: znikają z radia i zostają zapomniane.';
+
+  @override
+  String get cleanupScopeRadio => 'Radio';
+
+  @override
+  String get cleanupScopeCache => 'Pamięć';
+
+  @override
+  String get cleanupScopeBoth => 'Oba';
+
+  @override
+  String get cleanupFilters => 'Filtry';
+
+  @override
+  String get cleanupFiltersInfo =>
+      'Kontakt musi pasować do wszystkich ustawionych filtrów. Zawsze zostają: kontakty chronione, z wiadomościami, Moje repeatery, repeatery z zapisanych ścieżek i używane pokoje.';
+
+  @override
+  String get cleanupNotHeard => 'Niesłyszane od (dni)';
+
+  @override
+  String get cleanupNotHeardInfo =>
+      'Według tego, kiedy serwer słyszał go ostatnio. Kontakt bez tej daty nigdy nie pasuje.';
+
+  @override
+  String get cleanupFarther => 'Dalej niż (km)';
+
+  @override
+  String get cleanupFartherInfo =>
+      'Od pozycji Twojego radia. Kontakt bez pozycji nigdy nie pasuje.';
+
+  @override
+  String get cleanupNoPosition => 'Bez pozycji';
+
+  @override
+  String get cleanupOneDay => 'Słyszane tylko jednego dnia';
+
+  @override
+  String get cleanupOneDayInfo =>
+      'Pierwszy i ostatni raz słyszane tego samego dnia, który już minął.';
+
+  @override
+  String get cleanupSameName => 'Ta sama nazwa co nowszy';
+
+  @override
+  String get cleanupSameNameInfo =>
+      'Inny kontakt o dokładnie tej samej nazwie był słyszany później (np. węzeł z nowym kluczem). Zostaje tylko ostatnio słyszany.';
+
+  @override
+  String get cleanupNameContains => 'Nazwa zawiera';
+
+  @override
+  String get cleanupNameExcludes => 'Nazwa nie zawiera';
+
+  @override
+  String get cleanupNightly => 'Automatyczne porządki w nocy';
+
+  @override
+  String get cleanupShow => 'Pokaż kontakty';
+
+  @override
+  String get cleanupPickFilter => 'Ustaw jakiś filtr';
+
+  @override
+  String get cleanupNoOwnPosition =>
+      'Twoje radio nie ma ustawionej pozycji, więc nie da się policzyć odległości';
+
+  @override
+  String cleanupKept(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Zostaje $n pasujących kontaktów',
+      few: 'Zostają $n pasujące kontakty',
+      one: 'Zostaje 1 pasujący kontakt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupKeptProtected => 'chronione';
+
+  @override
+  String get cleanupKeptMessages => 'z wiadomościami';
+
+  @override
+  String get cleanupKeptMyRepeater => 'Moje repeatery';
+
+  @override
+  String get cleanupKeptSavedPath => 'w zapisanej ścieżce';
+
+  @override
+  String get cleanupKeptRoom => 'używany pokój';
+
+  @override
+  String get cleanupKeptBlocked => 'zablokowane';
+
+  @override
+  String get cleanupNone => 'Nie ma kontaktów do usunięcia.';
+
+  @override
+  String cleanupSelected(int n, int total) {
+    return 'Zaznaczone: $n z $total';
+  }
+
+  @override
+  String get cleanupSelectAll => 'Wszystkie';
+
+  @override
+  String get cleanupSelectNone => 'Żaden';
+
+  @override
+  String cleanupDelete(int n) {
+    return 'Usuń zaznaczone ($n)';
+  }
+
+  @override
+  String cleanupTooMany(int n) {
+    return 'Najwyżej $n naraz';
+  }
+
+  @override
+  String cleanupConfirmTitle(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Usunąć $n kontaktów?',
+      few: 'Usunąć $n kontakty?',
+      one: 'Usunąć 1 kontakt?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmDevice =>
+      'Znikną z radia, ale serwer nadal będzie je znał: można je wgrać z powrotem.';
+
+  @override
+  String get cleanupConfirmCache =>
+      'Serwer zapomni je, dopóki znowu ich nie usłyszy.';
+
+  @override
+  String get cleanupConfirmAll =>
+      'Znikną z radia, a serwer zapomni je, dopóki znowu ich nie usłyszy.';
+
+  @override
+  String cleanupConfirmRepeaters(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Jest wśród nich $n repeaterów. Zapomniany repeater widać w trasach wiadomości tylko jako hash, dopóki nie zostanie znowu usłyszany.',
+      few:
+          'Są wśród nich $n repeatery. Zapomniany repeater widać w trasach wiadomości tylko jako hash, dopóki nie zostanie znowu usłyszany.',
+      one: 'Jest wśród nich 1 repeater. Zapomniany repeater widać w trasach wiadomości tylko jako hash, dopóki nie zostanie znowu usłyszany.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmBackup => 'Najpierw serwer zrobi kopię bazy.';
+
+  @override
+  String get cleanupReasonSilent => 'dawno niesłyszany';
+
+  @override
+  String get cleanupReasonFar => 'daleko';
+
+  @override
+  String get cleanupReasonNoPosition => 'bez pozycji';
+
+  @override
+  String get cleanupReasonOneDay => 'słyszany jednego dnia';
+
+  @override
+  String cleanupReasonOneDayOn(String date) {
+    return 'słyszany tylko $date';
+  }
+
+  @override
+  String get cleanupReasonSameName => 'jest nowszy o tej nazwie';
+
+  @override
+  String cleanupReasonNewer(String key, String ago) {
+    return 'nowszy: $key ($ago)';
+  }
+
+  @override
+  String get cleanupReasonName => 'nazwa';
+
+  @override
+  String get cleanupReasonType => 'typ';
+
+  @override
+  String get cleanupBackup => 'Kopia bazy…';
+
+  @override
+  String cleanupProgress(int n, int total) {
+    return 'Usunięto $n z $total';
+  }
+
+  @override
+  String cleanupFailed(int n) {
+    return 'Nieusunięte: $n';
+  }
+
+  @override
+  String get cleanupMayLeave =>
+      'Możesz wyjść z tego ekranu, serwer pracuje dalej.';
+
+  @override
+  String cleanupDone(int n) {
+    return 'Usunięto: $n';
+  }
+
+  @override
+  String cleanupCancelled(int n) {
+    return 'Przerwano. Wcześniej usunięto: $n';
+  }
+
+  @override
+  String cleanupBackupFile(String file) {
+    return 'Kopia: $file';
+  }
+
+  @override
+  String get cleanupOutGone => 'już go nie było';
+
+  @override
+  String get cleanupOutOnRadio => 'jest teraz w radiu';
+
+  @override
+  String get cleanupOutNotOnRadio => 'nie było go w radiu';
 }

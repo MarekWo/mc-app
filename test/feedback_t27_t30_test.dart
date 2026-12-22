@@ -2,13 +2,19 @@
 // screen's buttons, "Keep path", contact cleanup.
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mc_app/app.dart';
 import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
+import 'package:mc_app/features/contacts/cleanup_page.dart';
+import 'package:mc_app/features/contacts/contacts_page.dart';
 import 'package:mc_app/features/contacts/paths_page.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/sync/outbox.dart';
+import 'package:mc_app/features/sync/remote_backend.dart' show cleanupPreviewOf, cleanupResultOf;
+import 'package:mc_app/l10n/app_localizations.dart';
 import 'package:mc_app/l10n/app_localizations_en.dart';
 
 import 'chat_widgets_test.dart' show FakeBackend, app;
@@ -72,7 +78,271 @@ class KeepBackend extends FakeBackend {
   }
 }
 
+String cKey(int i) => i.toRadixString(16).padLeft(64, '0');
+
+/// A server with contacts to clean up; nothing real is ever deleted.
+class CleanupBackend extends FakeBackend {
+  CleanupBackend({this.count = 3, super.myRole, this.features = const {contactsCleanupFeature}, this.searchFails});
+  final int count;
+  final Set<String> features;
+  final Object? searchFails;
+  final searches = <(CleanupScope, Map<String, Object?>)>[];
+  final deletes = <(CleanupScope, List<String>)>[];
+  final progress = StreamController<OpProgress>.broadcast();
+  Completer<CleanupResult> done = Completer();
+  int cancels = 0;
+
+  @override
+  Future<Set<String>> serverFeatures() async => features;
+  @override
+  Future<WebUiSupport> webUiSupport() async => const WebUiSupport(signOn: true, embed: true);
+  @override
+  Future<List<PendingContact>> pendingContacts() async => const [];
+
+  @override
+  Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) async {
+    searches.add((scope, filters.toJson()));
+    final f = searchFails;
+    if (f != null) throw f;
+    return CleanupPreview(
+      scope: scope,
+      contacts: [
+        for (var i = 1; i <= count; i++)
+          CleanupContact(
+              publicKey: cKey(i),
+              name: 'Node $i',
+              type: i == 1 ? NodeType.repeater : NodeType.chat,
+              distanceKm: 312.4,
+              lastSeen: 1700000000,
+              reasons: const ['not_heard_days', 'same_name'],
+              newerKey: 'abcdef0123',
+              newerLastSeen: 1700000000),
+      ],
+      keptBack: 4,
+      keptReasons: const {'protected': 3, 'my_repeater': 1, 'room': 0},
+    );
+  }
+
+  @override
+  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys) async {
+    deletes.add((scope, publicKeys));
+    return MeshOp(id: 'op1', result: done.future, cancellable: true, progress: progress.stream, cancel: () async => cancels++);
+  }
+}
+
 void main() {
+  group('T30: contact cleanup', () {
+    Future<CleanupBackend> open(WidgetTester t, CleanupBackend b, {String? scope}) async {
+      t.view.physicalSize = const Size(1200, 3000);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(app(const ContactCleanupPage(serverId: 's'),
+          overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+      await t.pumpAndSettle();
+      if (scope != null) await t.tap(find.text(scope));
+      return b;
+    }
+
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
+
+    Future<void> search(WidgetTester t) async {
+      await t.enterText(field('cleanup-days'), '180');
+      await t.pump();
+      await t.tap(find.byKey(const Key('cleanup-search')));
+      await t.pumpAndSettle();
+    }
+
+    FilledButton button(WidgetTester t, String key) => t.widget<FilledButton>(find.byKey(Key(key)));
+
+    testWidgets('no filter, no search; the filters go out as the API names them', (t) async {
+      final b = await open(t, CleanupBackend(), scope: en.cleanupScopeCache);
+      expect(button(t, 'cleanup-search').onPressed, isNull);
+      await t.enterText(field('cleanup-days'), '0');
+      await t.pump();
+      expect(button(t, 'cleanup-search').onPressed, isNull);
+      await t.enterText(field('cleanup-km'), '12,5');
+      await t.pump();
+      // Far away and without a position exclude each other.
+      expect(t.widget<SwitchListTile>(find.byKey(const Key('cleanup-no-position'))).onChanged, isNull);
+      await t.tap(find.widgetWithText(FilterChip, en.typeRepeater));
+      await t.tap(find.byKey(const Key('cleanup-same-name')));
+      await search(t);
+      expect(b.searches.single.$1, CleanupScope.cache);
+      expect(b.searches.single.$2,
+          {'types': [2], 'not_heard_days': 180, 'farther_than_km': 12.5, 'same_name': true});
+    });
+
+    testWidgets('preview: reasons, distance, what was kept and why', (t) async {
+      await open(t, CleanupBackend());
+      await search(t);
+      expect(find.text('Node 1'), findsOneWidget);
+      expect(find.textContaining('312 km'), findsNWidgets(3));
+      expect(find.textContaining('${en.cleanupReasonSilent}, newer one: abcdef01'), findsNWidgets(3));
+      expect(find.text(en.cleanupKept(4)), findsOneWidget);
+      expect(find.text('protected: 3 · My Repeaters: 1'), findsOneWidget);
+    });
+
+    testWidgets('exactly the ticked ones are deleted, after the warning; progress, result', (t) async {
+      final b = await open(t, CleanupBackend(), scope: en.cleanupScopeCache);
+      await search(t);
+      expect(find.text(en.cleanupSelected(3, 3)), findsOneWidget);
+      await t.tap(find.text('Node 2'));
+      await t.pump();
+      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.pumpAndSettle();
+      expect(find.text(en.cleanupConfirmTitle(2)), findsOneWidget);
+      expect(find.textContaining(en.cleanupConfirmCache), findsOneWidget);
+      expect(find.textContaining(en.cleanupConfirmRepeaters(1)), findsOneWidget);
+      // Cancelled first: nothing happens.
+      await t.tap(find.text(en.cancel));
+      await t.pumpAndSettle();
+      expect(b.deletes, isEmpty);
+      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, en.delete));
+      await t.pump();
+      await t.pump();
+      expect(b.deletes.single.$1, CleanupScope.cache);
+      expect(b.deletes.single.$2, [cKey(1), cKey(3)]);
+      expect(find.text(en.cleanupBackup), findsOneWidget);
+      b.progress.add(const OpProgress(phase: 'delete', done: 1, total: 2, deleted: 1, failed: 0));
+      await t.pump();
+      await t.pump();
+      expect(find.text(en.cleanupProgress(1, 2)), findsOneWidget);
+      b.done.complete(CleanupResult(
+          deleted: 1, failed: 1, failures: [CleanupFailure(publicKey: cKey(3), name: 'Node 3', outcome: 'on_device')]));
+      await t.pumpAndSettle();
+      expect(find.text(en.cleanupDone(1)), findsOneWidget);
+      expect(find.text(en.cleanupOutOnRadio), findsOneWidget);
+      await t.tap(find.byKey(const Key('cleanup-close')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('cleanup-search')), findsOneWidget);
+    });
+
+    testWidgets('off the radio only: no warning about hashes', (t) async {
+      await open(t, CleanupBackend());
+      await search(t);
+      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.pumpAndSettle();
+      expect(find.textContaining(en.cleanupConfirmDevice), findsOneWidget);
+      expect(find.textContaining('hash'), findsNothing);
+    });
+
+    testWidgets('cancel: asked once, what went stays gone', (t) async {
+      final b = await open(t, CleanupBackend());
+      await search(t);
+      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, en.delete));
+      await t.pump();
+      await t.pump();
+      await t.tap(find.byKey(const Key('cleanup-cancel')));
+      await t.pump();
+      expect(t.widget<OutlinedButton>(find.byKey(const Key('cleanup-cancel'))).onPressed, isNull);
+      expect(b.cancels, 1);
+      b.done.complete(const CleanupResult(deleted: 2, cancelled: true));
+      await t.pumpAndSettle();
+      expect(find.text(en.cleanupCancelled(2)), findsOneWidget);
+    });
+
+    testWidgets('6000 contacts: only the rows on screen are built; none, all', (t) async {
+      await open(t, CleanupBackend(count: 6000));
+      await search(t);
+      expect(find.byType(Checkbox).evaluate().length, lessThan(100));
+      await t.tap(find.byKey(const Key('cleanup-none')));
+      await t.pump();
+      expect(find.text(en.cleanupSelected(0, 6000)), findsOneWidget);
+      expect(button(t, 'cleanup-delete').onPressed, isNull);
+      await t.tap(find.byKey(const Key('cleanup-all')));
+      await t.pump();
+      expect(find.text(en.cleanupDelete(6000)), findsOneWidget);
+    });
+
+    testWidgets('the radio has no position: said in words', (t) async {
+      await open(t, CleanupBackend(searchFails: const ActionFailed('own_position_unknown')));
+      await search(t);
+      expect(find.text(en.cleanupNoOwnPosition), findsOneWidget);
+    });
+
+    testWidgets('back from the list returns to the filters, kept', (t) async {
+      await open(t, CleanupBackend());
+      await search(t);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(field('cleanup-days')).controller!.text, '180');
+    });
+
+    testWidgets('a narrow phone, Polish, larger text: nothing overflows', (t) async {
+      t.view
+        ..physicalSize = const Size(360, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final b = CleanupBackend();
+      await t.pumpWidget(ProviderScope(
+        overrides: [backendProvider.overrideWith((ref, id) async => b)],
+        child: MaterialApp(
+          locale: const Locale('pl'),
+          localizationsDelegates: McApp.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (c, child) =>
+              MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
+          home: const ContactCleanupPage(serverId: 's'),
+        ),
+      ));
+      await t.pumpAndSettle();
+      expect(find.text('Oba'), findsOneWidget);
+      await search(t);
+      expect(find.text('Zaznaczone: 3 z 3'), findsOneWidget);
+      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.pumpAndSettle();
+      expect(find.text('Usunąć 3 kontakty?'), findsOneWidget);
+    });
+
+    testWidgets('the Contacts menu opens it only for an owner of a server that has it', (t) async {
+      for (final (b, native) in [
+        (CleanupBackend(), true),
+        (CleanupBackend(features: const {}), false),
+        (CleanupBackend(myRole: DeviceRole.viewer), false),
+      ]) {
+        await t.pumpWidget(const SizedBox());
+        await t.pumpWidget(app(const ContactsPage(serverId: 's'),
+            overrides: [backendProvider.overrideWith((ref, id) async => b)]));
+        await t.pumpAndSettle();
+        await t.tap(find.byWidgetPredicate((w) => w is PopupMenuButton<String>));
+        await t.pumpAndSettle();
+        expect(find.text(en.webContactCleanup), findsOneWidget);
+        if (native) {
+          await t.tap(find.text(en.webContactCleanup));
+          await t.pumpAndSettle();
+          expect(find.byType(ContactCleanupPage), findsOneWidget);
+        }
+      }
+    });
+
+    test('the answers of the contract', () {
+      final p = cleanupPreviewOf(CleanupScope.cache, {
+        'scope': 'cache',
+        'contacts': [
+          {
+            'public_key': cKey(1), 'name': 'A', 'type': 2, 'on_device': false, 'ignored': false,
+            'first_seen': 1, 'last_seen': null, 'distance_km': 312, 'reasons': ['same_name'],
+            'newer': {'public_key': cKey(2), 'last_seen': 9},
+          },
+        ],
+        'total': 1,
+        'kept_back': {'total': 12, 'reasons': {'protected': 3, 'blocked': 0}},
+      });
+      final c = p.contacts.single;
+      expect((c.type, c.distanceKm, c.lastSeen, c.newerKey, c.newerLastSeen), (NodeType.repeater, 312.0, null, cKey(2), 9));
+      expect((p.keptBack, p.keptReasons['protected']), (12, 3));
+      final r = cleanupResultOf({
+        'deleted': 860, 'failed': 1, 'outcomes': {'deleted': 860}, 'backup': 'x.db',
+        'failures': [{'public_key': cKey(1), 'name': 'A', 'outcome': 'on_device'}],
+      });
+      expect((r.deleted, r.failed, r.backup, r.failures.single.outcome, r.cancelled), (860, 1, 'x.db', 'on_device', false));
+    });
+  });
+
+
   group('T29: "Keep path" in the Paths screen', () {
     Future<void> open(WidgetTester t, KeepBackend b) async {
       await t.pumpWidget(app(const PathsPage(serverId: 's', publicKey: bobKey),

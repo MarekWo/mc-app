@@ -8167,6 +8167,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Seconds to wait after the first check before sending again'**
   String get channelResendDelayHint;
+
+  /// No description provided for @cleanupWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get cleanupWhere;
+
+  /// No description provided for @cleanupWhereInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio: contacts on the radio are taken off it, but the server still knows them. Memory: contacts only the server knows are forgotten. Both: off the radio and forgotten.'**
+  String get cleanupWhereInfo;
+
+  /// No description provided for @cleanupScopeRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get cleanupScopeRadio;
+
+  /// No description provided for @cleanupScopeCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get cleanupScopeCache;
+
+  /// No description provided for @cleanupScopeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get cleanupScopeBoth;
+
+  /// No description provided for @cleanupFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get cleanupFilters;
+
+  /// No description provided for @cleanupFiltersInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'A contact must match every filter that is set. Protected contacts, contacts with messages, My Repeaters, repeaters of saved paths and rooms in use are always kept.'**
+  String get cleanupFiltersInfo;
+
+  /// No description provided for @cleanupNotHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Not heard for (days)'**
+  String get cleanupNotHeard;
+
+  /// No description provided for @cleanupNotHeardInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'By when the server last heard it. A contact without that date never matches.'**
+  String get cleanupNotHeardInfo;
+
+  /// No description provided for @cleanupFarther.
+  ///
+  /// In en, this message translates to:
+  /// **'Farther than (km)'**
+  String get cleanupFarther;
+
+  /// No description provided for @cleanupFartherInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'From the position of your radio. A contact without a position never matches.'**
+  String get cleanupFartherInfo;
+
+  /// No description provided for @cleanupNoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a position'**
+  String get cleanupNoPosition;
+
+  /// No description provided for @cleanupOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard on one day only'**
+  String get cleanupOneDay;
+
+  /// No description provided for @cleanupOneDayInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'First and last heard on the same day, which is over.'**
+  String get cleanupOneDayInfo;
+
+  /// No description provided for @cleanupSameName.
+  ///
+  /// In en, this message translates to:
+  /// **'Same name as a newer one'**
+  String get cleanupSameName;
+
+  /// No description provided for @cleanupSameNameInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Another contact of exactly this name was heard later (a node with a new key, for example). Only the most recently heard one stays.'**
+  String get cleanupSameNameInfo;
+
+  /// No description provided for @cleanupNameContains.
+  ///
+  /// In en, this message translates to:
+  /// **'Name contains'**
+  String get cleanupNameContains;
+
+  /// No description provided for @cleanupNameExcludes.
+  ///
+  /// In en, this message translates to:
+  /// **'Name does not contain'**
+  String get cleanupNameExcludes;
+
+  /// No description provided for @cleanupNightly.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightly cleanup'**
+  String get cleanupNightly;
+
+  /// No description provided for @cleanupShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show contacts'**
+  String get cleanupShow;
+
+  /// No description provided for @cleanupPickFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a filter first'**
+  String get cleanupPickFilter;
+
+  /// No description provided for @cleanupNoOwnPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio has no position, so the distance is not known'**
+  String get cleanupNoOwnPosition;
+
+  /// No description provided for @cleanupKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 matching contact is kept} few{{n} matching contacts are kept} other{{n} matching contacts are kept}}'**
+  String cleanupKept(int n);
+
+  /// No description provided for @cleanupKeptProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'protected'**
+  String get cleanupKeptProtected;
+
+  /// No description provided for @cleanupKeptMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'has messages'**
+  String get cleanupKeptMessages;
+
+  /// No description provided for @cleanupKeptMyRepeater.
+  ///
+  /// In en, this message translates to:
+  /// **'My Repeaters'**
+  String get cleanupKeptMyRepeater;
+
+  /// No description provided for @cleanupKeptSavedPath.
+  ///
+  /// In en, this message translates to:
+  /// **'in a saved path'**
+  String get cleanupKeptSavedPath;
+
+  /// No description provided for @cleanupKeptRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'room in use'**
+  String get cleanupKeptRoom;
+
+  /// No description provided for @cleanupKeptBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'blocked'**
+  String get cleanupKeptBlocked;
+
+  /// No description provided for @cleanupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts to delete.'**
+  String get cleanupNone;
+
+  /// No description provided for @cleanupSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked: {n} of {total}'**
+  String cleanupSelected(int n, int total);
+
+  /// No description provided for @cleanupSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get cleanupSelectAll;
+
+  /// No description provided for @cleanupSelectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get cleanupSelectNone;
+
+  /// No description provided for @cleanupDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete ticked ({n})'**
+  String cleanupDelete(int n);
+
+  /// No description provided for @cleanupTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {n} at once'**
+  String cleanupTooMany(int n);
+
+  /// No description provided for @cleanupConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Delete 1 contact?} few{Delete {n} contacts?} other{Delete {n} contacts?}}'**
+  String cleanupConfirmTitle(int n);
+
+  /// No description provided for @cleanupConfirmDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the radio, but the server still knows them: they can be put back.'**
+  String get cleanupConfirmDevice;
+
+  /// No description provided for @cleanupConfirmCache.
+  ///
+  /// In en, this message translates to:
+  /// **'The server forgets them until it hears them again.'**
+  String get cleanupConfirmCache;
+
+  /// No description provided for @cleanupConfirmAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the radio, and the server forgets them until it hears them again.'**
+  String get cleanupConfirmAll;
+
+  /// No description provided for @cleanupConfirmRepeaters.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 of them is a repeater. In message routes a forgotten repeater shows only as a hash until it is heard again.} few{{n} of them are repeaters. In message routes a forgotten repeater shows only as a hash until it is heard again.} other{{n} of them are repeaters. In message routes a forgotten repeater shows only as a hash until it is heard again.}}'**
+  String cleanupConfirmRepeaters(int n);
+
+  /// No description provided for @cleanupConfirmBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'The server backs up its database first.'**
+  String get cleanupConfirmBackup;
+
+  /// No description provided for @cleanupReasonSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'long silent'**
+  String get cleanupReasonSilent;
+
+  /// No description provided for @cleanupReasonFar.
+  ///
+  /// In en, this message translates to:
+  /// **'far away'**
+  String get cleanupReasonFar;
+
+  /// No description provided for @cleanupReasonNoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'no position'**
+  String get cleanupReasonNoPosition;
+
+  /// No description provided for @cleanupReasonOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'heard on one day'**
+  String get cleanupReasonOneDay;
+
+  /// No description provided for @cleanupReasonOneDayOn.
+  ///
+  /// In en, this message translates to:
+  /// **'heard only on {date}'**
+  String cleanupReasonOneDayOn(String date);
+
+  /// No description provided for @cleanupReasonSameName.
+  ///
+  /// In en, this message translates to:
+  /// **'a newer one has this name'**
+  String get cleanupReasonSameName;
+
+  /// No description provided for @cleanupReasonNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'newer one: {key} ({ago})'**
+  String cleanupReasonNewer(String key, String ago);
+
+  /// No description provided for @cleanupReasonName.
+  ///
+  /// In en, this message translates to:
+  /// **'name'**
+  String get cleanupReasonName;
+
+  /// No description provided for @cleanupReasonType.
+  ///
+  /// In en, this message translates to:
+  /// **'type'**
+  String get cleanupReasonType;
+
+  /// No description provided for @cleanupBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up the database…'**
+  String get cleanupBackup;
+
+  /// No description provided for @cleanupProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {n} of {total}'**
+  String cleanupProgress(int n, int total);
+
+  /// No description provided for @cleanupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not deleted: {n}'**
+  String cleanupFailed(int n);
+
+  /// No description provided for @cleanupMayLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'You may leave this screen, the server goes on.'**
+  String get cleanupMayLeave;
+
+  /// No description provided for @cleanupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted: {n}'**
+  String cleanupDone(int n);
+
+  /// No description provided for @cleanupCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Deleted before that: {n}'**
+  String cleanupCancelled(int n);
+
+  /// No description provided for @cleanupBackupFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup: {file}'**
+  String cleanupBackupFile(String file);
+
+  /// No description provided for @cleanupOutGone.
+  ///
+  /// In en, this message translates to:
+  /// **'no longer there'**
+  String get cleanupOutGone;
+
+  /// No description provided for @cleanupOutOnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'is on the radio now'**
+  String get cleanupOutOnRadio;
+
+  /// No description provided for @cleanupOutNotOnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'was not on the radio'**
+  String get cleanupOutNotOnRadio;
 }
 
 class _AppLocalizationsDelegate

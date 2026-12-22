@@ -4771,4 +4771,244 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get channelResendDelayHint =>
       'Seconds to wait after the first check before sending again';
+
+  @override
+  String get cleanupWhere => 'Where';
+
+  @override
+  String get cleanupWhereInfo =>
+      'Radio: contacts on the radio are taken off it, but the server still knows them. Memory: contacts only the server knows are forgotten. Both: off the radio and forgotten.';
+
+  @override
+  String get cleanupScopeRadio => 'Radio';
+
+  @override
+  String get cleanupScopeCache => 'Memory';
+
+  @override
+  String get cleanupScopeBoth => 'Both';
+
+  @override
+  String get cleanupFilters => 'Filters';
+
+  @override
+  String get cleanupFiltersInfo =>
+      'A contact must match every filter that is set. Protected contacts, contacts with messages, My Repeaters, repeaters of saved paths and rooms in use are always kept.';
+
+  @override
+  String get cleanupNotHeard => 'Not heard for (days)';
+
+  @override
+  String get cleanupNotHeardInfo =>
+      'By when the server last heard it. A contact without that date never matches.';
+
+  @override
+  String get cleanupFarther => 'Farther than (km)';
+
+  @override
+  String get cleanupFartherInfo =>
+      'From the position of your radio. A contact without a position never matches.';
+
+  @override
+  String get cleanupNoPosition => 'Without a position';
+
+  @override
+  String get cleanupOneDay => 'Heard on one day only';
+
+  @override
+  String get cleanupOneDayInfo =>
+      'First and last heard on the same day, which is over.';
+
+  @override
+  String get cleanupSameName => 'Same name as a newer one';
+
+  @override
+  String get cleanupSameNameInfo =>
+      'Another contact of exactly this name was heard later (a node with a new key, for example). Only the most recently heard one stays.';
+
+  @override
+  String get cleanupNameContains => 'Name contains';
+
+  @override
+  String get cleanupNameExcludes => 'Name does not contain';
+
+  @override
+  String get cleanupNightly => 'Nightly cleanup';
+
+  @override
+  String get cleanupShow => 'Show contacts';
+
+  @override
+  String get cleanupPickFilter => 'Set a filter first';
+
+  @override
+  String get cleanupNoOwnPosition =>
+      'Your radio has no position, so the distance is not known';
+
+  @override
+  String cleanupKept(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n matching contacts are kept',
+      few: '$n matching contacts are kept',
+      one: '1 matching contact is kept',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupKeptProtected => 'protected';
+
+  @override
+  String get cleanupKeptMessages => 'has messages';
+
+  @override
+  String get cleanupKeptMyRepeater => 'My Repeaters';
+
+  @override
+  String get cleanupKeptSavedPath => 'in a saved path';
+
+  @override
+  String get cleanupKeptRoom => 'room in use';
+
+  @override
+  String get cleanupKeptBlocked => 'blocked';
+
+  @override
+  String get cleanupNone => 'No contacts to delete.';
+
+  @override
+  String cleanupSelected(int n, int total) {
+    return 'Ticked: $n of $total';
+  }
+
+  @override
+  String get cleanupSelectAll => 'All';
+
+  @override
+  String get cleanupSelectNone => 'None';
+
+  @override
+  String cleanupDelete(int n) {
+    return 'Delete ticked ($n)';
+  }
+
+  @override
+  String cleanupTooMany(int n) {
+    return 'At most $n at once';
+  }
+
+  @override
+  String cleanupConfirmTitle(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Delete $n contacts?',
+      few: 'Delete $n contacts?',
+      one: 'Delete 1 contact?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmDevice =>
+      'Off the radio, but the server still knows them: they can be put back.';
+
+  @override
+  String get cleanupConfirmCache =>
+      'The server forgets them until it hears them again.';
+
+  @override
+  String get cleanupConfirmAll =>
+      'Off the radio, and the server forgets them until it hears them again.';
+
+  @override
+  String cleanupConfirmRepeaters(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n of them are repeaters. In message routes a forgotten repeater shows only as a hash until it is heard again.',
+      few:
+          '$n of them are repeaters. In message routes a forgotten repeater shows only as a hash until it is heard again.',
+      one: '1 of them is a repeater. In message routes a forgotten repeater shows only as a hash until it is heard again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmBackup => 'The server backs up its database first.';
+
+  @override
+  String get cleanupReasonSilent => 'long silent';
+
+  @override
+  String get cleanupReasonFar => 'far away';
+
+  @override
+  String get cleanupReasonNoPosition => 'no position';
+
+  @override
+  String get cleanupReasonOneDay => 'heard on one day';
+
+  @override
+  String cleanupReasonOneDayOn(String date) {
+    return 'heard only on $date';
+  }
+
+  @override
+  String get cleanupReasonSameName => 'a newer one has this name';
+
+  @override
+  String cleanupReasonNewer(String key, String ago) {
+    return 'newer one: $key ($ago)';
+  }
+
+  @override
+  String get cleanupReasonName => 'name';
+
+  @override
+  String get cleanupReasonType => 'type';
+
+  @override
+  String get cleanupBackup => 'Backing up the database…';
+
+  @override
+  String cleanupProgress(int n, int total) {
+    return 'Deleted $n of $total';
+  }
+
+  @override
+  String cleanupFailed(int n) {
+    return 'Not deleted: $n';
+  }
+
+  @override
+  String get cleanupMayLeave =>
+      'You may leave this screen, the server goes on.';
+
+  @override
+  String cleanupDone(int n) {
+    return 'Deleted: $n';
+  }
+
+  @override
+  String cleanupCancelled(int n) {
+    return 'Stopped. Deleted before that: $n';
+  }
+
+  @override
+  String cleanupBackupFile(String file) {
+    return 'Backup: $file';
+  }
+
+  @override
+  String get cleanupOutGone => 'no longer there';
+
+  @override
+  String get cleanupOutOnRadio => 'is on the radio now';
+
+  @override
+  String get cleanupOutNotOnRadio => 'was not on the radio';
 }

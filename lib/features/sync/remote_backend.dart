@@ -877,6 +877,50 @@ class RemoteBackend implements MeshBackend {
       });
 
   @override
+  Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) => _write(() async =>
+      cleanupPreviewOf(scope, await _m.previewCleanup({'scope': scope.name, 'filters': filters.toJson()}, _radio)));
+
+  @override
+  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys) => _write(() async {
+        final started = await _m.startCleanup(scope.name, publicKeys, _radio);
+        // The counts of a cancelled one are in its last progress only.
+        OpProgress? last;
+        final sub = _progress.stream.where((p) => p.$1 == started.id).listen((p) => last = p.$2);
+        final result = () async {
+          try {
+            // Thousands from the memory take a minute, a radio some seconds
+            // per contact.
+            return cleanupResultOf(await followOperation(_m, started, limit: const Duration(hours: 1)));
+          } catch (e) {
+            final a = actionFailedOf(e);
+            if (a.code == 'cancelled') {
+              return CleanupResult(deleted: last?.deleted ?? 0, failed: last?.failed ?? 0, cancelled: true);
+            }
+            _log.i('op_failed', {'kind': started.kind, 'reason': a.code});
+            throw a;
+          } finally {
+            unawaited(sub.cancel());
+            unawaited(refresh());
+          }
+        }();
+        return MeshOp<CleanupResult>(
+          id: started.id,
+          result: result,
+          cancellable: started.cancellable,
+          progress: _progress.stream.where((p) => p.$1 == started.id).map((p) => p.$2),
+          cancel: () => _cancelOp(started.id),
+        );
+      });
+
+  Future<void> _cancelOp(String id) async {
+    try {
+      await _m.cancelOperation(id, _radio);
+    } catch (e) {
+      _log.i('cancel_failed', {'reason': describeError(e)});
+    }
+  }
+
+  @override
   Future<void> rejectPending(List<String> keys) => _write(() async => _m.reject(keys, _radio));
 
   @override
@@ -1494,13 +1538,7 @@ class RemoteBackend implements MeshBackend {
           result: result,
           cancellable: started.cancellable,
           progress: _progress.stream.where((p) => p.$1 == started.id).map((p) => p.$2),
-          cancel: () async {
-            try {
-              await _m.cancelOperation(started.id, _radio);
-            } catch (e) {
-              _log.i('cancel_failed', {'reason': describeError(e)});
-            }
-          },
+          cancel: () => _cancelOp(started.id),
         );
       });
 
@@ -2056,3 +2094,51 @@ DmRetrySettings dmRetryOf(v1.SettingsDmRetry r) => DmRetrySettings({
 
 ChannelResendSettings channelResendOf(v1.SettingsChannelResend? r) =>
     r == null ? ChannelResendSettings.defaults : ChannelResendSettings(enabled: r.enabled, delay: r.delay);
+
+/// The answer of POST /contacts/cleanup/preview.
+CleanupPreview cleanupPreviewOf(CleanupScope scope, Map<String, Object?> j) {
+  int? n(Object? v) => v is num ? v.toInt() : null;
+  final kept = j['kept_back'];
+  final reasons = kept is Map ? kept['reasons'] : null;
+  return CleanupPreview(
+    scope: scope,
+    contacts: [
+      for (final c in j['contacts'] as List)
+        if (c is Map && c['public_key'] is String)
+          CleanupContact(
+            publicKey: (c['public_key'] as String).toLowerCase(),
+            name: c['name'] is String ? c['name'] as String : '',
+            type: NodeType.of(n(c['type'])),
+            onDevice: c['on_device'] == true,
+            firstSeen: n(c['first_seen']),
+            lastSeen: n(c['last_seen']),
+            distanceKm: (c['distance_km'] as num?)?.toDouble(),
+            reasons: [for (final r in c['reasons'] as List? ?? const []) '$r'],
+            newerKey: c['newer'] is Map ? (c['newer'] as Map)['public_key'] as String? : null,
+            newerLastSeen: c['newer'] is Map ? n((c['newer'] as Map)['last_seen']) : null,
+          ),
+    ],
+    keptBack: kept is Map ? n(kept['total']) ?? 0 : 0,
+    keptReasons: {
+      if (reasons is Map)
+        for (final e in reasons.entries) '${e.key}': n(e.value) ?? 0,
+    },
+  );
+}
+
+/// The result of a `contacts.cleanup` operation.
+CleanupResult cleanupResultOf(Object? res) {
+  final m = res is Map ? res : const {};
+  int n(Object? v) => v is num ? v.toInt() : 0;
+  return CleanupResult(
+    deleted: n(m['deleted']),
+    failed: n(m['failed']),
+    backup: m['backup'] is String ? m['backup'] as String : null,
+    failures: [
+      for (final f in m['failures'] as List? ?? const [])
+        if (f is Map)
+          CleanupFailure(
+              publicKey: '${f['public_key']}', name: f['name'] is String ? f['name'] as String : '', outcome: '${f['outcome']}'),
+    ],
+  );
+}
