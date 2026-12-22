@@ -117,9 +117,10 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     final contacts = ref.watch(contactsProvider(widget.serverId));
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
     final hybrid = ref.watch(webUiSupportProvider(widget.serverId)).value?.hybrid ?? false;
-    // T30: the app's own screen; else the web page (older server, viewer).
-    final nativeCleanup = owner &&
-        (ref.watch(serverFeaturesProvider(widget.serverId)).value?.contains(contactsCleanupFeature) ?? false);
+    // T30: the app's own screen; else the web page (older server). T31: the
+    // menu shows either only to an owner.
+    final nativeCleanup =
+        ref.watch(serverFeaturesProvider(widget.serverId)).value?.contains(contactsCleanupFeature) ?? false;
     final pending = owner ? ref.watch(pendingProvider(widget.serverId)).value : null;
     return Scaffold(
       appBar: AppBar(
@@ -178,7 +179,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               ],
               _item('mine', Icons.qr_code, l10n.myContact),
               _item('blocked', Icons.block, l10n.blockedTitle),
-              if (hybrid || nativeCleanup)
+              if (owner && (hybrid || nativeCleanup))
                 _item('cleanup', Icons.cleaning_services_outlined, l10n.webContactCleanup),
             ],
           ),

@@ -131,6 +131,7 @@ void main() {
 
     test('admin screens are owner only; /?open= screens close themselves', () {
       for (final l in [
+        WebLink.contactCleanup,
         WebLink.observer,
         WebLink.diagnostics,
         WebLink.systemLog,
@@ -140,7 +141,6 @@ void main() {
       ]) {
         expect(l.ownerOnly, isTrue, reason: l.path);
       }
-      expect(WebLink.contactCleanup.ownerOnly, isFalse);
       expect(WebLink.analyzerTemplates.ownerOnly, isFalse);
       expect(WebLink.backups.closesItself, isTrue);
       expect(WebLink.analyzerTemplates.closesItself, isTrue);
@@ -300,7 +300,7 @@ void main() {
       expect(find.text('Path Analyzer'), findsOneWidget);
       expect(find.text('Archive'), findsOneWidget);
       expect(find.text('Full web UI'), findsOneWidget);
-      for (final s in ['Observer and MQTT', 'Diagnostics', 'System log', 'Console', 'Backups', 'Updates']) {
+      for (final s in ['Contact cleanup', 'Observer and MQTT', 'Diagnostics', 'System log', 'Console', 'Backups', 'Updates']) {
         expect(find.text(s), findsNothing, reason: s);
       }
     });

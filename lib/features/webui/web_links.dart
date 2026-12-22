@@ -52,9 +52,11 @@ class WebLink {
   static WebLink repeater(String publicKey, {String? tool}) =>
       WebLink(_p('/repeaters/manage', {'pubkey': publicKey.toLowerCase(), 'tool': ?tool}), ownerOnly: true);
 
-  // ---- contacts, archive (viewers too)
+  // ---- contacts (owner)
 
-  static const contactCleanup = WebLink('/contacts/manage?section=cleanup');
+  static const contactCleanup = WebLink('/contacts/manage?section=cleanup', ownerOnly: true);
+
+  // ---- archive (viewers too)
 
   /// A day's archive; [channel]: the channel's slot.
   static WebLink archive(DateTime day, {int? channel}) => WebLink(

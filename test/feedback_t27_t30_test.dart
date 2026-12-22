@@ -403,11 +403,10 @@ void main() {
       expect(b.searches, isEmpty);
     });
 
-    testWidgets('the Contacts menu opens it only for an owner of a server that has it', (t) async {
+    testWidgets('the Contacts menu opens it where the server has it, else offers the web page', (t) async {
       for (final (b, native) in [
         (CleanupBackend(), true),
         (CleanupBackend(features: const {}), false),
-        (CleanupBackend(myRole: DeviceRole.viewer), false),
       ]) {
         await t.pumpWidget(const SizedBox());
         await t.pumpWidget(app(const ContactsPage(serverId: 's'),
