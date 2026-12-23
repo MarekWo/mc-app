@@ -49,7 +49,7 @@
 <main>
 
 <h1>mc-app: instrukcja dla testerów</h1>
-<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui. Wersja testowa 1.0.0-beta.22, grudzień 2026.</p>
+<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui. Wersja testowa 1.0.0-beta.23, grudzień 2026.</p>
 
 <div class="warn">
   <strong>To wczesna wersja.</strong> Działa podstawa: czaty, powiadomienia, kontakty, mapa, pokoje i narzędzia radia.
@@ -102,6 +102,7 @@
       <li>Czat jak w interfejsie WWW: wzmianki <code>@nazwa</code> z podpowiadaniem, odpowiedź i cytat, awatary, szczegóły wiadomości (echa, trasy, SNR, region); akcje pod krótkim dotknięciem dymka.</li>
       <li>Od 1.0.0-beta.21 w czacie DM: menu z działaniami kontaktu (trzy kropki), trasa wysłanej wiadomości pod dymkiem i na mapie, w szczegółach odebranej wiadomości kopie z SNR i RSSI i ich trasy na mapie; w Ścieżkach <span class="ui">Ustaw direct</span>. Na kanałach serwer sam wysyła ponownie wiadomość, której nie powtórzył żaden repeater, a gdy dalej nic, dymek ma ikonę „nie usłyszano”. Ustawienia ponawiania DM i kanałów w <span class="ui">Radio</span> → <span class="ui">Wysyłanie wiadomości</span>. Kopie DM i ponowne wysyłanie na kanałach wymagają serwera mc-webui v3 z 18 grudnia 2026.</li>
       <li>Od 1.0.0-beta.22 <span class="ui">Kontakty</span> → menu → <span class="ui">Porządki w kontaktach</span> to ekran aplikacji (właściciel): filtry, lista z zaznaczaniem i powodami, usunięcie dokładnie zaznaczonych kontaktów po kopii bazy, postęp i anulowanie, a także ustawienia porządków nocnych. Wymaga serwera mc-webui v3 z 22 grudnia 2026; starszy otwiera stronę WWW, jak dotąd. Wiadomość do kontaktu, którego nie ma w radiu, mówi o tym i po dotknięciu pozwala go wgrać i wysłać ponownie. W Ścieżkach jest przełącznik <span class="ui">Zachowaj ścieżkę</span>.</li>
+      <li>Od 1.0.0-beta.23 rozmowa z kontaktem, którego nie ma w radiu, mówi o tym nad polem wiadomości, zanim cokolwiek napiszesz, a przycisk <span class="ui">Wgraj do radia</span> od razu go tam dodaje (właściciel). Porządki w kontaktach widzi tylko właściciel.</li>
       <li>Zakładka <span class="ui">Radio</span>: ustawienia własnego radia (nazwa, pozycja, parametry radiowe, ogłoszenia, telemetria), stan, zegar, restart.</li>
       <li>Trace (śledzenie ścieżki) z wynikiem na mapie, ping, wykrywanie węzłów w pobliżu; telemetria kontaktów (ostatnia odpowiedź zostaje zapamiętana) i własnego radia; uprawnienia kontaktów do Twojego radia.</li>
       <li>Repeatery: logowanie, stan, telemetria, zegar. Od 1.0.0-beta.17 natywnie także <span class="ui">Sąsiedzi</span> (lista z SNR i czasem, mapa, wykrywanie, usuwanie, eksport do CSV) i <span class="ui">Wiersz poleceń</span> (historia i ulubione polecenia). Od 1.0.0-beta.18 natywnie także <span class="ui">Ustawienia</span> (nazwa, pozycja, hasła, radio, adverty, przekazywanie; odczyt na żądanie, zapis tylko zmienionych pól) i w ich menu akcje (adverty, zegar, restart, wyłączenie). Od 1.0.0-beta.19 natywnie także <span class="ui">Regiony</span> (które regiony przepuszcza, region macierzysty, domyślny zakres; zapis na repeaterze przyciskiem Zapisz). Sąsiedzi, wiersz poleceń, ustawienia i regiony wymagają serwera mc-webui v3 z 1 grudnia 2026 lub nowszego. Od 1.0.0-beta.20 ekran repeatera pokazuje narzędzia według roli logowania: gość ma stan, telemetrię, sąsiadów, zegar oraz <span class="ui">Właściciel i wersja</span>; wiersz poleceń, ustawienia i regiony wymagają logowania jako administrator. Wersję firmware podaje serwer mc-webui v3 z 16 grudnia 2026 lub nowszy. Od 1.0.0-beta.21 administrator ma <span class="ui">Advert</span> i <span class="ui">Flood advert</span>, a gość lub niezalogowany widzi nazwy regionów repeatera (serwer v3 z 18 grudnia 2026).</li>
@@ -300,7 +301,7 @@ oraz serwer demo: ekran <span class="ui">Dodaj serwer</span> pyta go, czy przyjm
 <h3>Kod źródłowy?</h3>
 <p>Otwarty, licencja MIT: <a href="https://github.com/MarekWo/mc-app">github.com/MarekWo/mc-app</a>.</p>
 
-<footer>mc-app: aplikacja dla serwera mc-webui (MeshCore). Instrukcja dla testerów wewnętrznych, wersja 1.0.0-beta.22.</footer>
+<footer>mc-app: aplikacja dla serwera mc-webui (MeshCore). Instrukcja dla testerów wewnętrznych, wersja 1.0.0-beta.23.</footer>
 </main>
 </body>
 </html>
