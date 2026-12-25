@@ -1,0 +1,451 @@
+// What the radio sends, as typed values. [RadioFrame.parse] never throws: a
+// frame of an unknown code or a wrong length is an [UnknownFrame].
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'codes.dart';
+import 'hex.dart';
+import 'packet.dart';
+
+sealed class RadioFrame {
+  const RadioFrame();
+
+  static RadioFrame parse(Uint8List f, {bool cut = false}) {
+    if (f.isEmpty) return const UnknownFrame(-1, 0);
+    try {
+      return _parse(f, cut) ?? UnknownFrame(f[0], f.length);
+    } on RangeError {
+      return UnknownFrame(f[0], f.length);
+    }
+  }
+
+  static RadioFrame? _parse(Uint8List f, bool cut) {
+    final b = ByteData.sublistView(f);
+    int u32(int at) => b.getUint32(at, Endian.little);
+    String key(int at) => toHex(f.sublist(at, at + 32));
+    switch (f[0]) {
+      case Resp.ok:
+        return const OkReply();
+      case Resp.err:
+        return ErrReply(f.length > 1 ? f[1] : 0);
+      case Resp.contactsStart:
+        return ContactsStart(u32(1));
+      case Resp.contact:
+        return ContactFrame._(RadioContact._of(f, b));
+      case Resp.endOfContacts:
+        return EndOfContacts(u32(1));
+      case Resp.selfInfo:
+        return SelfInfo._(
+          publicKey: key(4),
+          txPower: b.getInt8(2),
+          maxTxPower: b.getInt8(3),
+          lat: b.getInt32(36, Endian.little) / 1e6,
+          lon: b.getInt32(40, Endian.little) / 1e6,
+          manualAddContacts: f[47] & 1 != 0,
+          freqKhz: u32(48),
+          bwHz: u32(52),
+          sf: f[56],
+          cr: f[57],
+          name: _text(f, 58),
+        );
+      case Resp.sent:
+        return SentReply(flood: f[1] == 1, ack: u32(2), timeoutMs: u32(6));
+      case Resp.contactMsgV3:
+        return _direct(f, b, snr: b.getInt8(1) / 4, at: 4, cut: cut);
+      case Resp.contactMsg:
+        return _direct(f, b, snr: null, at: 1, cut: cut);
+      case Resp.channelMsgV3:
+        return _channel(f, b, snr: b.getInt8(1) / 4, at: 4, cut: cut);
+      case Resp.channelMsg:
+        return _channel(f, b, snr: null, at: 1, cut: cut);
+      case Resp.channelData:
+        return ChannelDataMessage(slot: f[4], dataType: f[6] | f[7] << 8);
+      case Resp.noMoreMessages:
+        return const NoMoreMessages();
+      case Resp.currTime:
+        return DeviceTime(u32(1));
+      case Resp.battAndStorage:
+        return BatteryInfo(b.getUint16(1, Endian.little));
+      case Resp.deviceInfo:
+        // Bytes 4 to 7 are the Bluetooth PIN: not read, not kept.
+        return DeviceInfo._(
+          protocol: f[1],
+          maxContacts: f.length > 2 ? f[2] * 2 : null,
+          maxChannels: f.length > 3 ? f[3] : null,
+          build: f.length >= 20 ? _cstr(f, 8, 12) : '',
+          model: f.length >= 60 ? _cstr(f, 20, 40) : '',
+          version: f.length >= 80 ? _cstr(f, 60, 20) : '',
+          pathHashSize: f.length > 81 ? f[81] + 1 : 1,
+        );
+      case Resp.channelInfo:
+        return ChannelInfo(f[1], _cstr(f, 2, 32), Uint8List.fromList(f.sublist(34, 50)));
+      case Resp.stats when f[1] == 0:
+        return CoreStats(batteryMv: b.getUint16(2, Endian.little), uptimeS: u32(4));
+      case Push.advert:
+        return AdvertPush(key(1));
+      case Push.newAdvert:
+        return NewAdvertPush(RadioContact._of(f, b));
+      case Push.pathUpdated:
+        return PathUpdatedPush(key(1));
+      case Push.sendConfirmed:
+        return SendConfirmed(u32(1), u32(5));
+      case Push.msgWaiting:
+        return const MessageWaiting();
+      case Push.logRx:
+        if (f.length < 4) return null;
+        return RxLog(b.getInt8(1) / 4, b.getInt8(2), Uint8List.fromList(f.sublist(3)));
+      case Push.contactDeleted:
+        return ContactDeletedPush(key(1));
+      case Push.contactsFull:
+        return const ContactsFullPush();
+      default:
+        return null;
+    }
+  }
+
+  static DirectMessage _direct(Uint8List f, ByteData b, {required double? snr, required int at, required bool cut}) {
+    final type = f[at + 7];
+    final signed = type == TxtType.signedPlain;
+    final text = at + 12 + (signed ? 4 : 0);
+    return DirectMessage(
+      senderPrefix: toHex(f.sublist(at, at + 6)),
+      author: signed ? toHex(f.sublist(at + 12, at + 16)) : null,
+      snr: snr,
+      pathLen: PathLen.of(f[at + 6]),
+      txtType: type,
+      senderTs: b.getUint32(at + 8, Endian.little),
+      text: _text(f, text, cut: cut),
+      cut: cut,
+    );
+  }
+
+  static ChannelMessage _channel(Uint8List f, ByteData b, {required double? snr, required int at, required bool cut}) =>
+      ChannelMessage(
+        slot: f[at],
+        snr: snr,
+        pathLen: PathLen.of(f[at + 1]),
+        txtType: f[at + 2],
+        senderTs: b.getUint32(at + 3, Endian.little),
+        text: _text(f, at + 7, cut: cut),
+        cut: cut,
+      );
+}
+
+/// The firmware cuts long texts by bytes: half a character at the end goes.
+String _text(Uint8List f, int from, {bool cut = false}) {
+  var end = f.indexOf(0, from);
+  if (end < 0) end = f.length;
+  if (cut || end == maxFrameSize) {
+    var start = end - 1;
+    while (start > from && end - start < 4 && f[start] & 0xC0 == 0x80) {
+      start--;
+    }
+    if (start >= from && f[start] >= 0xC0) {
+      final need = f[start] >= 0xF0 ? 4 : (f[start] >= 0xE0 ? 3 : 2);
+      if (end - start < need) end = start;
+    }
+  }
+  return utf8.decode(f.sublist(from, end), allowMalformed: true);
+}
+
+String _cstr(Uint8List f, int from, int len) {
+  final part = f.sublist(from, from + len);
+  final z = part.indexOf(0);
+  return utf8.decode(z < 0 ? part : part.sublist(0, z), allowMalformed: true);
+}
+
+class UnknownFrame extends RadioFrame {
+  const UnknownFrame(this.code, this.length);
+  final int code, length;
+}
+
+class OkReply extends RadioFrame {
+  const OkReply();
+}
+
+class ErrReply extends RadioFrame {
+  const ErrReply(this.code);
+
+  /// See [ErrCode]; 0 when the radio gave none.
+  final int code;
+}
+
+class SelfInfo extends RadioFrame {
+  const SelfInfo._({
+    required this.publicKey,
+    required this.txPower,
+    required this.maxTxPower,
+    required this.lat,
+    required this.lon,
+    required this.manualAddContacts,
+    required this.freqKhz,
+    required this.bwHz,
+    required this.sf,
+    required this.cr,
+    required this.name,
+  });
+
+  /// 64 hex, lower case.
+  final String publicKey;
+  final String name;
+  final int txPower, maxTxPower, freqKhz, bwHz, sf, cr;
+  final double lat, lon;
+  final bool manualAddContacts;
+}
+
+class DeviceInfo extends RadioFrame {
+  const DeviceInfo._({
+    required this.protocol,
+    required this.maxContacts,
+    required this.maxChannels,
+    required this.build,
+    required this.model,
+    required this.version,
+    required this.pathHashSize,
+  });
+
+  final int protocol;
+  final int? maxContacts, maxChannels;
+  final String build, model, version;
+
+  /// Bytes per hop in the radio's own floods, 1 to 3.
+  final int pathHashSize;
+}
+
+class DeviceTime extends RadioFrame {
+  const DeviceTime(this.seconds);
+  final int seconds;
+}
+
+class BatteryInfo extends RadioFrame {
+  const BatteryInfo(this.millivolts);
+  final int millivolts;
+}
+
+class CoreStats extends RadioFrame {
+  const CoreStats({required this.batteryMv, required this.uptimeS});
+  final int batteryMv, uptimeS;
+}
+
+class ChannelInfo extends RadioFrame {
+  const ChannelInfo(this.slot, this.name, this.secret);
+  final int slot;
+  final String name;
+
+  /// 16 bytes. Goes to secure storage only.
+  final Uint8List secret;
+
+  /// An empty slot is all zeros.
+  bool get isEmpty => name.isEmpty && secret.every((b) => b == 0);
+
+  @override
+  String toString() => 'ChannelInfo($slot, <redacted>)';
+}
+
+class SentReply extends RadioFrame {
+  const SentReply({required this.flood, required this.ack, required this.timeoutMs});
+  final bool flood;
+
+  /// The code the receiver will answer with; 0: no answer is expected.
+  final int ack;
+
+  /// The radio's estimate of how long the answer may take.
+  final int timeoutMs;
+}
+
+/// A contact as the radio stores it.
+class RadioContact {
+  const RadioContact({
+    required this.publicKey,
+    required this.name,
+    required this.type,
+    this.flags = 0,
+    this.outPathLen,
+    this.path = '',
+    this.lastAdvert = 0,
+    this.lat = 0,
+    this.lon = 0,
+    this.lastMod = 0,
+  });
+
+  factory RadioContact._of(Uint8List f, ByteData b) {
+    final raw = f[35];
+    // 0xFF: no path known, the radio floods. Reserved sizes are taken as none.
+    final len = raw == 0xFF || raw >> 6 == 3 ? null : PathLen.of(raw);
+    return RadioContact(
+      publicKey: toHex(f.sublist(1, 33)),
+      type: f[33],
+      flags: f[34],
+      outPathLen: len,
+      path: len == null ? '' : toHex(f.sublist(36, 36 + len.byteLength)),
+      name: _cstr(f, 100, 32),
+      lastAdvert: b.getUint32(132, Endian.little),
+      lat: b.getInt32(136, Endian.little) / 1e6,
+      lon: b.getInt32(140, Endian.little) / 1e6,
+      lastMod: b.getUint32(144, Endian.little),
+    );
+  }
+
+  final String publicKey, name;
+  final int type, flags;
+
+  /// Null: no path, the radio floods.
+  final PathLen? outPathLen;
+
+  /// Hex; '' for a direct neighbour and when there is no path.
+  final String path;
+
+  /// The contact's own clock.
+  final int lastAdvert;
+  final double lat, lon;
+
+  /// The radio's clock at the last change.
+  final int lastMod;
+}
+
+class ContactsStart extends RadioFrame {
+  const ContactsStart(this.total);
+
+  /// Every contact on the radio, also when only changes were asked for.
+  final int total;
+}
+
+class ContactFrame extends RadioFrame {
+  const ContactFrame._(this.contact);
+  final RadioContact contact;
+}
+
+class EndOfContacts extends RadioFrame {
+  const EndOfContacts(this.lastMod);
+
+  /// The newest change sent; 0 when there was none.
+  final int lastMod;
+}
+
+/// What SYNC_NEXT_MESSAGE is answered with.
+sealed class QueueReply extends RadioFrame {
+  const QueueReply();
+}
+
+class NoMoreMessages extends QueueReply {
+  const NoMoreMessages();
+}
+
+/// A message taken out of the radio's queue: this app has the only copy.
+sealed class QueuedMessage extends QueueReply {
+  const QueuedMessage();
+}
+
+/// The common part of [DirectMessage] and [ChannelMessage].
+sealed class TextMessage extends QueuedMessage {
+  const TextMessage({
+    required this.snr,
+    required this.pathLen,
+    required this.txtType,
+    required this.senderTs,
+    required this.text,
+    required this.cut,
+  });
+
+  /// Null in the format from before DEVICE_QUERY (a rebooted radio).
+  final double? snr;
+  final PathLen pathLen;
+  final int txtType, senderTs;
+  final String text;
+
+  /// The end of the text is missing.
+  final bool cut;
+}
+
+class DirectMessage extends TextMessage {
+  const DirectMessage({
+    required this.senderPrefix,
+    this.author,
+    required super.snr,
+    required super.pathLen,
+    required super.txtType,
+    required super.senderTs,
+    required super.text,
+    super.cut = false,
+  });
+
+  /// 12 hex.
+  final String senderPrefix;
+
+  /// The first 8 hex of a room post's author.
+  final String? author;
+}
+
+class ChannelMessage extends TextMessage {
+  const ChannelMessage({
+    required this.slot,
+    required super.snr,
+    required super.pathLen,
+    required super.txtType,
+    required super.senderTs,
+    required super.text,
+    super.cut = false,
+  });
+
+  final int slot;
+
+  /// "sender: message", split as mc-webui does it. No colon: no sender.
+  (String?, String) get senderAndText {
+    final i = text.indexOf(':');
+    if (i < 0) return (null, text);
+    return (text.substring(0, i).trim(), text.substring(i + 1).trim());
+  }
+}
+
+/// Binary data in a channel; the app has no use for it yet.
+class ChannelDataMessage extends QueuedMessage {
+  const ChannelDataMessage({required this.slot, required this.dataType});
+  final int slot, dataType;
+}
+
+// ---- sent by the radio on its own
+
+class MessageWaiting extends RadioFrame {
+  const MessageWaiting();
+}
+
+class SendConfirmed extends RadioFrame {
+  const SendConfirmed(this.ack, this.tripMs);
+  final int ack, tripMs;
+}
+
+class AdvertPush extends RadioFrame {
+  const AdvertPush(this.publicKey);
+  final String publicKey;
+}
+
+/// A node heard for the first time. It may not be on the radio (manual
+/// approval).
+class NewAdvertPush extends RadioFrame {
+  const NewAdvertPush(this.contact);
+  final RadioContact contact;
+}
+
+class PathUpdatedPush extends RadioFrame {
+  const PathUpdatedPush(this.publicKey);
+  final String publicKey;
+}
+
+/// The radio made room by dropping this contact.
+class ContactDeletedPush extends RadioFrame {
+  const ContactDeletedPush(this.publicKey);
+  final String publicKey;
+}
+
+class ContactsFullPush extends RadioFrame {
+  const ContactsFullPush();
+}
+
+/// A packet as it was heard, before the radio did anything with it. Packets
+/// over 173 bytes are never reported.
+class RxLog extends RadioFrame {
+  const RxLog(this.snr, this.rssi, this.raw);
+  final double snr;
+  final int rssi;
+  final Uint8List raw;
+}

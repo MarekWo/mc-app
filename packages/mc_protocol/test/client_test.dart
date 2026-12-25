@@ -1,0 +1,340 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:mc_protocol/mc_protocol.dart';
+import 'package:mc_protocol/tcp.dart';
+import 'package:mc_protocol/testing.dart';
+import 'package:test/test.dart';
+
+final alice = RadioContact(publicKey: 'a1' * 32, name: 'Alice', type: 1, lastMod: 100);
+
+/// The value or the error of [f], kept for a look later (fake time).
+void keep(Future<Object?> f, void Function(Object?) to) => f.then<void>(to, onError: (Object e) => to(e));
+
+class Rig {
+  Rig({SimRadio? radio, int? mtu, bool readBackWorks = true}) : radio = radio ?? SimRadio() {
+    transport = SimTransport(this.radio, mtu: mtu, readBackWorks: readBackWorks);
+    client = RadioClient(transport,
+        onFrame: pushed.add, onUp: () => ups++, onDown: downs.add, log: (e, [f = const {}]) => logs.add('$e $f'));
+  }
+  final SimRadio radio;
+  late final SimTransport transport;
+  late final RadioClient client;
+  final pushed = <RadioFrame>[];
+  final downs = <String>[];
+  final logs = <String>[];
+  int ups = 0;
+}
+
+void main() {
+  test('session start; the PIN never leaves the frame', () async {
+    final r = Rig();
+    await r.client.start();
+    final s = await r.client.run(Commands.appStart('mc-app'));
+    expect((s.publicKey, s.name, s.freqKhz, s.sf), ('ab' * 32, 'Sim', 869618, 8));
+    expect(s.lat, closeTo(50.1, 1e-6));
+    final d = await r.client.run(Commands.deviceQuery());
+    expect((d.protocol, d.model, d.version, d.maxChannels, d.maxContacts), (14, 'Simulated', 'v1.19.0', 8, 350));
+    expect(r.radio.appVersion, 3);
+    expect('$d ${r.logs}', isNot(contains('${SimRadio.blePin}')));
+    await r.client.stop();
+  });
+
+  test('messages queued before DEVICE_QUERY come in the old format, later ones in the new', () async {
+    final r = Rig();
+    r.radio.addChannel(0, '#test');
+    r.radio.receiveChannel(0, 'A: old');
+    await r.client.start();
+    await r.client.run(Commands.deviceQuery());
+    r.radio.receiveChannel(0, 'A: new');
+    final a = await r.client.run(Commands.syncNext()) as ChannelMessage;
+    final b = await r.client.run(Commands.syncNext()) as ChannelMessage;
+    expect((a.text, a.snr, b.text, b.snr), ('A: old', null, 'A: new', 5.0));
+    expect(await r.client.run(Commands.syncNext()), isA<NoMoreMessages>());
+    await r.client.stop();
+  });
+
+  test('a full queue drops the oldest channel message, and a new one only when there is none', () {
+    final radio = SimRadio(queueSize: 3)..addChannel(0, '#t');
+    radio.receiveDirect(alice.publicKey, 'dm1');
+    radio.receiveChannel(0, 'A: c1');
+    radio.receiveChannel(0, 'A: c2');
+    radio.receiveDirect(alice.publicKey, 'dm2');
+    radio.receiveDirect(alice.publicKey, 'dm3');
+    radio.receiveDirect(alice.publicKey, 'dm4');
+    expect([for (final q in radio.queue) (RadioFrame.parse(q) as TextMessage).text], ['dm1', 'dm2', 'dm3']);
+  });
+
+  test('one command at a time, in order', () async {
+    final r = Rig();
+    await r.client.start();
+    final all = await Future.wait([
+      r.client.run(Commands.getTime()),
+      r.client.run(Commands.battery()),
+      r.client.run(Commands.getTime()),
+      r.client.run(Commands.coreStats()),
+    ]);
+    expect(all.map((f) => f.runtimeType), [DeviceTime, BatteryInfo, DeviceTime, CoreStats]);
+    await r.client.stop();
+  });
+
+  test('a refusal is an error with its code and nothing was done', () async {
+    final r = Rig();
+    await r.client.start();
+    await expectLater(r.client.run(Commands.sendDirect('ff' * 32, 1, 'x')),
+        throwsA(isA<RadioRefused>().having((e) => e.code, 'code', ErrCode.notFound).having((e) => e.maybeDone, 'maybeDone', false)));
+    await r.client.stop();
+  });
+
+  test('a late OK is not taken for the next command\'s', () {
+    fakeAsync((t) {
+      final r = Rig();
+      r.radio.addChannel(0, '#t');
+      r.client.start();
+      Uint8List? late;
+      r.radio.lose = (f) {
+        if (f[0] != Resp.ok || late != null) return false;
+        late = f;
+        return true;
+      };
+      Object? first;
+      Object? second;
+      keep(r.client.run(Commands.sendChannel(0, 1, 'one')), (v) => first = v);
+      t.elapse(const Duration(milliseconds: 4999));
+      keep(r.client.run(Commands.sendChannel(7, 2, 'refused')), (v) => second = v);
+      // The barrier goes out; the lost OK shows up before its answer.
+      r.radio.ignore = (f) => f[0] == Cmd.getDeviceTime;
+      t.elapse(const Duration(milliseconds: 10));
+      expect(first, isA<CommandTimeout>());
+      r.radio.push(late!);
+      t.elapse(const Duration(milliseconds: 10));
+      expect(second, isNull);
+      r.radio.ignore = null;
+      t.elapse(const Duration(seconds: 6));
+      expect(second, isA<RadioRefused>());
+      r.client.stop();
+    });
+  });
+
+  test('a message that comes after its command gave up is still delivered', () {
+    fakeAsync((t) {
+      final r = Rig();
+      r.radio.addChannel(0, '#t');
+      r.client.start();
+      t.flushTimers();
+      Uint8List? held;
+      r.radio.lose = (f) {
+        if (f[0] != Resp.channelMsg) return false;
+        held = f;
+        return true;
+      };
+      r.radio.receiveChannel(0, 'A: late');
+      Object? result;
+      keep(r.client.run(Commands.syncNext()), (v) => result = v);
+      t.elapse(const Duration(seconds: 6));
+      expect(result, isA<CommandTimeout>());
+      r.radio.lose = null;
+      r.radio.push(held!);
+      t.elapse(const Duration(milliseconds: 10));
+      expect(r.pushed.whereType<ChannelMessage>().single.text, 'A: late');
+      r.client.stop();
+    });
+  });
+
+  test('a radio that stops answering gets its link reset', () {
+    fakeAsync((t) {
+      final r = Rig();
+      r.client.start();
+      r.radio.ignore = (_) => true;
+      r.client.run(Commands.getTime()).ignore();
+      t.elapse(const Duration(seconds: 25));
+      expect(r.transport.resets, 1);
+      expect(r.ups, 2);
+      r.radio.ignore = null;
+      Object? ok;
+      r.client.run(Commands.getTime()).then((v) => ok = v);
+      t.elapse(const Duration(seconds: 1));
+      expect(ok, isA<DeviceTime>());
+      r.client.stop();
+    });
+  });
+
+  test('a lost link ends what runs and what waits, and says which may have been done', () async {
+    final r = Rig();
+    r.radio.ignore = (_) => true;
+    r.radio.addChannel(0, '#t');
+    await r.client.start();
+    final a = r.client.run(Commands.sendChannel(0, 1, 'x'));
+    final b = r.client.run(Commands.sendChannel(0, 2, 'y'));
+    final ea = expectLater(a, throwsA(isA<LinkDown>().having((e) => e.maybeDone, 'maybeDone', true)));
+    final eb = expectLater(b, throwsA(isA<LinkDown>().having((e) => e.maybeDone, 'maybeDone', false)));
+    r.radio.dropLink();
+    await ea;
+    await eb;
+    await expectLater(r.client.run(Commands.getTime()), throwsA(isA<LinkDown>()));
+    await r.client.stop();
+  });
+
+  test('unknown frames are noted and change nothing', () async {
+    final r = Rig();
+    await r.client.start();
+    final t = r.client.run(Commands.getTime());
+    r.radio.push([0x9E, 1, 2, 3]);
+    r.radio.push([99]);
+    expect(await t, isA<DeviceTime>());
+    await r.client.run(Commands.battery());
+    expect(r.logs.where((l) => l.startsWith('unknown_frame')), hasLength(2));
+    await r.client.stop();
+  });
+
+  group('contacts', () {
+    SimRadio many() {
+      final radio = SimRadio()..addChannel(0, '#t');
+      for (var i = 0; i < 50; i++) {
+        radio.addContact(RadioContact(
+            publicKey: i.toRadixString(16).padLeft(64, '0'), name: 'N$i', type: 2, lastMod: 100 + i, outPathLen: const PathLen(2, 2), path: 'a1b2c3d4'));
+      }
+      return radio;
+    }
+
+    test('listed while other commands go on; get_contact waits', () async {
+      final r = Rig(radio: many());
+      await r.client.start();
+      final got = <RadioContact>[];
+      var listed = false;
+      final list = r.client.listContacts(0, got.add).then((l) {
+        listed = true;
+        return l;
+      });
+      await r.client.run(Commands.sendChannel(0, 1, 'meanwhile'));
+      expect(listed, isFalse);
+      final one = await r.client.run(Commands.getContact(got.isEmpty ? '0'.padLeft(64, '0') : got.first.publicKey));
+      expect(listed, isTrue);
+      expect(one.contact.name, 'N0');
+      final l = await list;
+      expect((l.total, l.received, l.lastMod, got.length), (50, 50, 149, 50));
+      expect((got[3].path, got[3].outPathLen!.hops), ('a1b2c3d4', 2));
+      final changed = <String>[];
+      final l2 = await r.client.listContacts(147, (c) => changed.add(c.name));
+      expect((l2.total, l2.received), (50, 2));
+      expect(changed, ['N48', 'N49']);
+      await r.client.stop();
+    });
+
+    test('a lost contact frame shows in the count, a lost end ends by silence', () {
+      fakeAsync((t) {
+        final r = Rig(radio: many());
+        r.client.start();
+        var n = 0;
+        r.radio.lose = (f) => f[0] == Resp.contact && ++n == 7;
+        ContactListing? l;
+        r.client.listContacts(0, (_) {}).then((v) => l = v);
+        t.elapse(const Duration(seconds: 1));
+        expect((l!.total, l!.received), (50, 49));
+        r.radio.lose = (f) => f[0] == Resp.endOfContacts;
+        Object? e;
+        keep(r.client.listContacts(0, (_) {}), (x) => e = x);
+        t.elapse(const Duration(seconds: 12));
+        expect(e, isA<CommandTimeout>());
+        r.client.stop();
+      });
+    });
+  });
+
+  group('cut BLE frames', () {
+    final text = 'x' * 158 + 'ś'; // a DM frame of 176 bytes
+
+    Future<DirectMessage> receive({required bool readBack}) async {
+      final r = Rig(mtu: 176, readBackWorks: readBack);
+      await r.client.start();
+      await r.client.run(Commands.deviceQuery());
+      r.radio.receiveDirect(alice.publicKey, text);
+      final m = await r.client.run(Commands.syncNext()) as DirectMessage;
+      await r.client.stop();
+      return m;
+    }
+
+    test('read back whole', () async {
+      final m = await receive(readBack: true);
+      expect((m.text, m.cut), (text, false));
+    });
+    test('marked when it cannot be', () async {
+      final m = await receive(readBack: false);
+      expect((m.text, m.cut), ('x' * 157, true));
+    });
+    test('another frame in the characteristic is not mixed in; the order stays', () async {
+      final out = <(int, bool)>[];
+      final read = Completer<Uint8List>();
+      final g = CutFrameGuard(readBack: () => read.future, deliver: (f, {required cut}) => out.add((f.length, cut)))..limit = 173;
+      g.add(Uint8List(173)..[0] = 1);
+      g.add(Uint8List(5));
+      expect(out, isEmpty);
+      read.complete(Uint8List(176)..[0] = 2);
+      await Future<void>.delayed(Duration.zero);
+      expect(out, [(173, true), (5, false)]);
+    });
+    test('a lost link delivers what waited', () {
+      final out = <(int, bool)>[];
+      final g = CutFrameGuard(readBack: () => Completer<Uint8List>().future, deliver: (f, {required cut}) => out.add((f.length, cut)))..limit = 173;
+      g.add(Uint8List(173));
+      g.add(Uint8List(5));
+      g.flush();
+      expect(out, [(173, true), (5, false)]);
+    });
+  });
+
+  test('one client: a new one takes the radio', () async {
+    final a = Rig();
+    await a.client.start();
+    final b = Rig(radio: a.radio);
+    await b.client.start();
+    expect(a.downs, ['replaced']);
+    expect((a.client.isUp, b.client.isUp), (false, true));
+    await b.client.stop();
+    await a.client.stop();
+  });
+
+  test('a direct message is acknowledged with the code the radio announced', () async {
+    final r = Rig();
+    r.radio.addContact(alice);
+    await r.client.start();
+    final s = await r.client.run(Commands.sendDirect(alice.publicKey, 1700000000, 'hej'));
+    expect(s.ack, expectedAck(fromHex(r.radio.publicKey), 1700000000, 0, 'hej'));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(r.pushed.whereType<SendConfirmed>().single.ack, s.ack);
+    await r.client.stop();
+  });
+
+  test('TCP: frames both ways, reconnects by itself, stops', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final peers = <Socket>[];
+    server.listen((s) {
+      peers.add(s);
+      s.listen((d) {
+        // GET_DEVICE_TIME as '<' 1 0 5
+        if (d.length == 4 && d[3] == 5) s.add(encodeSerial(Uint8List.fromList([9, 1, 0, 0, 0]), marker: radioToApp));
+      }, onError: (_) {});
+      s.done.ignore();
+    });
+    var ups = 0;
+    final up = StreamController<void>.broadcast();
+    final c = RadioClient(TcpTransport(host: '127.0.0.1', port: server.port), onFrame: (_) {}, onUp: () {
+      ups++;
+      up.add(null);
+    });
+    final first = up.stream.first;
+    await c.start();
+    await first;
+    expect((await c.run(Commands.getTime())).seconds, 1);
+    final again = up.stream.first;
+    peers.first.destroy();
+    await again.timeout(const Duration(seconds: 5));
+    expect(ups, 2);
+    expect((await c.run(Commands.getTime())).seconds, 1);
+    await c.stop();
+    expect(c.isUp, isFalse);
+    await server.close();
+  });
+}

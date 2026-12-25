@@ -1,0 +1,369 @@
+// A radio that behaves like firmware 1.19 as far as this package uses it:
+// the message queue with its size and drop rule, both message formats, one
+// client, contact listing, lost replies, a reboot, cut BLE frames.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'codes.dart';
+import 'crypto.dart';
+import 'cut_frames.dart';
+import 'frames.dart';
+import 'hex.dart';
+import 'packet.dart';
+import 'transport.dart';
+
+/// Something the radio put on air.
+class SimSent {
+  const SimSent({this.slot, this.recipient, required this.timestamp, this.attempt = 0, required this.text, this.ack = 0});
+
+  /// Set for a channel message.
+  final int? slot;
+
+  /// The contact's public key, for a direct message.
+  final String? recipient;
+  final int timestamp, attempt;
+  final String text;
+  final int ack;
+}
+
+class SimRadio {
+  SimRadio({
+    String? publicKey,
+    this.name = 'Sim',
+    this.queueSize = 256,
+    this.maxChannels = 8,
+    this.maxContacts = 350,
+    int Function()? clock,
+  })  : publicKey = publicKey ?? 'ab' * 32,
+        clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch ~/ 1000);
+
+  final String publicKey;
+  String name;
+
+  /// OFFLINE_QUEUE_SIZE of the build: 256, 128 or 16.
+  final int queueSize;
+  final int maxChannels, maxContacts;
+
+  /// The radio's clock, unix seconds.
+  int Function() clock;
+
+  /// Must never appear in a log.
+  static const blePin = 246813;
+
+  final channels = <int, (String, Uint8List)>{};
+  final contacts = <String, RadioContact>{};
+  final queue = <Uint8List>[];
+  final sent = <SimSent>[];
+  final commands = <int>[];
+
+  /// Queued messages given up for newer ones.
+  int droppedFromQueue = 0;
+
+  /// Whether the receiver answers direct messages.
+  bool answers = true;
+  Duration answerAfter = const Duration(milliseconds: 20);
+
+  /// Reports SENT with this estimate.
+  int sentTimeoutMs = 4000;
+
+  /// Out of range or switched off: no link comes up.
+  bool reachable = true;
+
+  /// Returns true for a frame that gets lost on its way to the app.
+  bool Function(Uint8List frame)? lose;
+
+  /// Returns true for a command the radio never answers or carries out.
+  bool Function(Uint8List frame)? ignore;
+
+  int _appVersion = 0;
+  SimTransport? _client;
+  bool _listing = false;
+  DateTime _bootedAt = DateTime.now();
+
+  bool get connected => _client != null;
+
+  /// What the app said in DEVICE_QUERY since the last reboot.
+  int get appVersion => _appVersion;
+
+  void addChannel(int slot, String name, [Uint8List? secret]) =>
+      channels[slot] = (name, secret ?? hashtagChannelKey(name));
+
+  void addContact(RadioContact c) => contacts[c.publicKey] = c;
+
+  /// The queue, the app's version and open listings are gone.
+  void reboot() {
+    queue.clear();
+    _appVersion = 0;
+    _bootedAt = DateTime.now();
+    dropLink('reboot');
+  }
+
+  void dropLink([String why = 'lost']) => _client?._drop(why);
+
+  // ---- received from the mesh
+
+  /// [text] is "sender: message". Also reports the packet as heard.
+  void receiveChannel(int slot, String text, {int? senderTs, int pathLen = 0x02, double snr = 5}) {
+    final ts = senderTs ?? clock();
+    final payload = channelTextPayload(channels[slot]!.$2, ts, text);
+    if (pathLen != 0xFF) {
+      _heard(Uint8List.fromList([
+        (PayloadType.grpTxt << 2) | RouteType.flood,
+        pathLen,
+        for (var i = 0; i < PathLen.of(pathLen).byteLength; i++) 0xA0 + i,
+        ...payload,
+      ]), snr);
+    }
+    _enqueue([
+      if (_appVersion >= 3) ...[Resp.channelMsgV3, (snr * 4).round() & 0xFF, 0, 0] else Resp.channelMsg,
+      slot,
+      pathLen,
+      TxtType.plain,
+      ..._u32(ts),
+      ...utf8.encode(text),
+    ]);
+  }
+
+  void receiveDirect(String senderKey, String text,
+      {int? senderTs, int pathLen = 0xFF, double snr = 5, String? author}) {
+    _enqueue([
+      if (_appVersion >= 3) ...[Resp.contactMsgV3, (snr * 4).round() & 0xFF, 0, 0] else Resp.contactMsg,
+      ...fromHex(senderKey).take(6),
+      pathLen,
+      author == null ? TxtType.plain : TxtType.signedPlain,
+      ..._u32(senderTs ?? clock()),
+      if (author != null) ...fromHex(author).take(4),
+      ...utf8.encode(text),
+    ]);
+  }
+
+  void _heard(Uint8List raw, double snr) {
+    if (raw.length + 3 > maxFrameSize) return;
+    _write([Push.logRx, (snr * 4).round() & 0xFF, -90 & 0xFF, ...raw]);
+  }
+
+  void _enqueue(List<int> frame) {
+    final f = Uint8List.fromList(frame.take(maxFrameSize).toList());
+    if (queue.length >= queueSize) {
+      // The oldest channel message makes room; with none the new one is lost.
+      final i = queue.indexWhere((q) => const {Resp.channelMsg, Resp.channelMsgV3, Resp.channelData}.contains(q[0]));
+      droppedFromQueue++;
+      if (i < 0) return;
+      queue.removeAt(i);
+    }
+    queue.add(f);
+    _write([Push.msgWaiting]);
+  }
+
+  /// A push of any code, also one no app knows.
+  void push(List<int> frame) => _write(frame);
+
+  // ---- the companion interface
+
+  void _write(List<int> frame) {
+    final f = Uint8List.fromList(frame);
+    if (lose?.call(f) ?? false) return;
+    _client?._fromRadio(f);
+  }
+
+  void _err(int code) => _write([Resp.err, code]);
+
+  void _handle(Uint8List f) {
+    commands.add(f[0]);
+    if (ignore?.call(f) ?? false) return;
+    final b = ByteData.sublistView(f);
+    switch (f[0]) {
+      case Cmd.appStart when f.length >= 8:
+        _listing = false;
+        _write([
+          Resp.selfInfo, 1, 22, 22,
+          ...fromHex(publicKey),
+          ..._i32(50100000), ..._i32(19900000),
+          0, 0, 0, 0,
+          ..._u32(869618), ..._u32(62500), 8, 8,
+          ...utf8.encode(name),
+        ]);
+      case Cmd.deviceQuery when f.length >= 2:
+        _appVersion = f[1];
+        _write([
+          Resp.deviceInfo, 14, maxContacts ~/ 2, maxChannels,
+          ..._u32(blePin),
+          ..._pad('01 Dec 2026', 12), ..._pad('Simulated', 40), ..._pad('v1.19.0', 20),
+          0, 0,
+        ]);
+      case Cmd.getDeviceTime:
+        _write([Resp.currTime, ..._u32(clock())]);
+      case Cmd.getBattAndStorage:
+        _write([Resp.battAndStorage, 0x10, 0x10, ..._u32(1), ..._u32(100)]);
+      case Cmd.getStats when f[1] == 0:
+        _write([
+          Resp.stats, 0, 0x10, 0x10,
+          ..._u32(DateTime.now().difference(_bootedAt).inSeconds), 0, 0, 0,
+        ]);
+      case Cmd.syncNextMessage:
+        // Out of the queue before anyone knows whether the frame arrives.
+        _write(queue.isEmpty ? [Resp.noMoreMessages] : queue.removeAt(0));
+      case Cmd.getChannel:
+        if (f[1] >= maxChannels) return _err(ErrCode.notFound);
+        final c = channels[f[1]] ?? ('', Uint8List(16));
+        _write([Resp.channelInfo, f[1], ..._pad(c.$1, 32), ...c.$2]);
+      case Cmd.getContactByKey:
+        final c = contacts[toHex(f.sublist(1, 33))];
+        c == null ? _err(ErrCode.notFound) : _write(_contact(Resp.contact, c));
+      case Cmd.getContacts:
+        if (_listing) return _err(ErrCode.badState);
+        _listing = true;
+        _write([Resp.contactsStart, ..._u32(contacts.length)]);
+        unawaited(_list(f.length >= 5 ? b.getUint32(1, Endian.little) : 0, _client));
+      case Cmd.setFloodScope:
+        _write([Resp.ok]);
+      case Cmd.sendTxtMsg when f.length >= 14:
+        final prefix = toHex(f.sublist(7, 13));
+        final to = contacts.keys.where((k) => k.startsWith(prefix)).firstOrNull;
+        if (to == null) return _err(ErrCode.notFound);
+        final text = utf8.decode(f.sublist(13));
+        if (f.length - 13 > maxTextBytes) return _err(ErrCode.tableFull);
+        final ts = b.getUint32(3, Endian.little);
+        final ack = expectedAck(fromHex(publicKey), ts, f[2], text);
+        sent.add(SimSent(recipient: to, timestamp: ts, attempt: f[2], text: text, ack: ack));
+        _write([Resp.sent, contacts[to]!.outPathLen == null ? 1 : 0, ..._u32(ack), ..._u32(sentTimeoutMs)]);
+        if (answers) Timer(answerAfter, () => confirm(ack));
+      case Cmd.sendChannelTxtMsg when f.length >= 7:
+        if (!channels.containsKey(f[2])) return _err(ErrCode.notFound);
+        sent.add(SimSent(slot: f[2], timestamp: b.getUint32(3, Endian.little), text: utf8.decode(f.sublist(7), allowMalformed: true)));
+        _write([Resp.ok]);
+      default:
+        _err(ErrCode.unsupportedCmd);
+    }
+  }
+
+  void confirm(int ack) => _write([Push.sendConfirmed, ..._u32(ack), ..._u32(answerAfter.inMilliseconds)]);
+
+  Future<void> _list(int since, SimTransport? to) async {
+    var last = 0;
+    for (final c in contacts.values.toList()) {
+      await Future<void>.delayed(Duration.zero);
+      if (!_listing || !identical(to, _client)) return;
+      if (c.lastMod <= since) continue; // also a contact with 0 in a full listing
+      _write(_contact(Resp.contact, c));
+      if (c.lastMod > last) last = c.lastMod;
+    }
+    _listing = false;
+    _write([Resp.endOfContacts, ..._u32(last)]);
+  }
+
+  void advert(RadioContact c, {bool isNew = false}) =>
+      _write(isNew ? _contact(Push.newAdvert, c) : [Push.advert, ...fromHex(c.publicKey)]);
+
+  static List<int> _contact(int code, RadioContact c) => [
+        code,
+        ...fromHex(c.publicKey),
+        c.type,
+        c.flags,
+        c.outPathLen?.raw ?? 0xFF,
+        ...fromHex(c.path),
+        ...List.filled(64 - c.path.length ~/ 2, 0),
+        ..._pad(c.name, 32),
+        ..._u32(c.lastAdvert),
+        ..._i32((c.lat * 1e6).round()),
+        ..._i32((c.lon * 1e6).round()),
+        ..._u32(c.lastMod),
+      ];
+
+  static List<int> _u32(int v) => [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF];
+  static List<int> _i32(int v) => _u32(v & 0xFFFFFFFF);
+  static List<int> _pad(String s, int n) {
+    final b = utf8.encode(s).take(n - 1).toList();
+    return [...b, ...List.filled(n - b.length, 0)];
+  }
+}
+
+/// A link to a [SimRadio]. With [mtu] it behaves like BLE on an ESP32:
+/// frames over [mtu] - 3 bytes arrive cut and can be read back.
+class SimTransport extends RadioTransport {
+  SimTransport(this.radio, {this.mtu, this.readBackWorks = true, this.retryEvery = const Duration(milliseconds: 20)});
+
+  final SimRadio radio;
+  final int? mtu;
+  final bool readBackWorks;
+  final Duration retryEvery;
+
+  bool _up = false, _stopped = true;
+  Timer? _retry;
+  Uint8List? _characteristic;
+  int resets = 0;
+  late final _guard = CutFrameGuard(
+    readBack: () async => readBackWorks ? _characteristic! : throw StateError('no read'),
+    deliver: (f, {required cut}) => onEvent?.call(TransportFrame(f, cut: cut)),
+  )..limit = (mtu ?? 1000) - 3;
+
+  @override
+  TransportKind get kind => mtu == null ? TransportKind.tcp : TransportKind.ble;
+  @override
+  bool get isUp => _up;
+
+  @override
+  Future<void> start() async {
+    _stopped = false;
+    _connect();
+  }
+
+  void _connect() {
+    if (_stopped || _up) return;
+    if (!radio.reachable) {
+      _retry = Timer(retryEvery, _connect);
+      return;
+    }
+    // A new client replaces the old one.
+    radio._client?._drop('replaced');
+    radio._client = this;
+    _up = true;
+    onEvent?.call(const TransportUp());
+  }
+
+  void _drop(String why) {
+    if (!_up) return;
+    _up = false;
+    radio._client = null;
+    _guard.flush();
+    onEvent?.call(TransportDown(why));
+    if (!_stopped && why != 'replaced') _retry = Timer(retryEvery, _connect);
+  }
+
+  void _fromRadio(Uint8List f) => Timer.run(() {
+        if (!_up) return;
+        _characteristic = f;
+        _guard.add(f.length > _guard.limit ? f.sublist(0, _guard.limit) : f);
+      });
+
+  @override
+  Future<void> send(Uint8List frame) async {
+    if (!_up) throw StateError('down');
+    if (frame.length > maxFrameSize) throw ArgumentError('frame length ${frame.length}');
+    Timer.run(() {
+      if (_up) radio._handle(frame);
+    });
+  }
+
+  @override
+  Future<void> reset(String why) async {
+    resets++;
+    _drop('reset: $why');
+  }
+
+  @override
+  void kick(String why) {
+    _retry?.cancel();
+    _connect();
+  }
+
+  @override
+  Future<void> stop() async {
+    _stopped = true;
+    _retry?.cancel();
+    if (!_up) return;
+    _up = false;
+    radio._client = null;
+  }
+}
