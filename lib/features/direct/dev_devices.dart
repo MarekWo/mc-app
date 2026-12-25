@@ -23,14 +23,30 @@ class DevDevices extends ConsumerWidget {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// One at a time: a second tap opened a second dialog and probe, and closing
+  /// both took the start screen along (seen on the phone, a black screen).
+  static bool _adding = false;
+
   Future<void> _add(BuildContext context, WidgetRef ref) async {
+    if (_adding) return;
+    _adding = true;
+    try {
+      await _addOne(context, ref);
+    } finally {
+      _adding = false;
+    }
+  }
+
+  Future<void> _addOne(BuildContext context, WidgetRef ref) async {
     if (ref.read(configProvider).value?.activeDevice != null) return _say(context, 'Disconnect the radio first');
     final address = await showDialog<RadioAddress>(context: context, builder: (_) => const _AddressDialog());
     if (address == null || !context.mounted) return;
-    unawaited(showDialog<void>(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final waiting = DialogRoute<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const AlertDialog(content: Text('Connecting to the radio...'))));
+        builder: (_) => const AlertDialog(content: Text('Connecting to the radio... It may ask for its PIN.')));
+    unawaited(navigator.push(waiting));
     String said;
     try {
       final d = await probeRadio(address);
@@ -42,7 +58,8 @@ class DevDevices extends ConsumerWidget {
     } catch (e) {
       said = 'Failed: ${e.runtimeType}';
     }
-    if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+    // This very route: Back may have closed it already.
+    if (waiting.isActive) navigator.removeRoute(waiting);
     if (context.mounted) _say(context, said);
   }
 
@@ -127,7 +144,11 @@ class _AddressDialogState extends State<_AddressDialog> {
     super.dispose();
   }
 
+  bool _chosen = false;
+
   Future<void> _done(RadioAddress a) async {
+    if (_chosen) return;
+    _chosen = true;
     await _stopScan();
     if (mounted) Navigator.of(context).pop(a);
   }
