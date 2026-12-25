@@ -9,16 +9,27 @@ const meshcoreBleService = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const _toRadio = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const _fromRadio = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 
+const _noPairing = {
+  UniversalBleErrorCode.insufficientAuthentication,
+  UniversalBleErrorCode.insufficientEncryption,
+  UniversalBleErrorCode.insufficientAuthorization,
+  UniversalBleErrorCode.authenticationFailure,
+  UniversalBleErrorCode.notPaired,
+};
+
 /// A radio over Bluetooth.
 ///
 /// The connection is made with autoConnect: Android itself brings a lost link
 /// back, with no scan and no timer of ours, which would not run while the
 /// phone sleeps (measured in D0).
 class BleTransport extends RadioTransport {
-  BleTransport({required this.deviceId, this.log});
+  BleTransport({required this.deviceId, this.log, this.connectTimeout = const Duration(seconds: 60)});
 
   final String deviceId;
   final RadioLog? log;
+
+  /// After it the radio counts as not found; the attempt goes on.
+  final Duration connectTimeout;
 
   final _subs = <StreamSubscription<dynamic>>[];
   Timer? _retry;
@@ -30,6 +41,15 @@ class BleTransport extends RadioTransport {
   bool _stopped = true, _up = false, _connected = false, _connecting = false;
   bool _writeWithResponse = true;
   AvailabilityState? _adapter;
+
+  /// The pairing failed. Every further try would ask for the PIN, so only the
+  /// user starts the next one.
+  bool _halted = false;
+
+  /// The user asked for a try even though another app has the radio.
+  bool _anyway = false;
+  int _seenInUse = 0, _notAllowed = 0;
+  bool _allowed = true;
 
   late final _guard = CutFrameGuard(
     readBack: () => UniversalBle.read(deviceId, meshcoreBleService, _fromRadio),
@@ -52,30 +72,96 @@ class BleTransport extends RadioTransport {
       ..add(UniversalBle.characteristicValueStream(deviceId, _fromRadio).listen((v) {
         if (!_stopped) _guard.add(v);
       }))
+      ..add(UniversalBle.pairingStateStream(deviceId).listen((paired) {
+        if (!paired && !_stopped) unawaited(_pairingFailed());
+      }))
       ..add(UniversalBle.availabilityStream.listen(_onAdapter));
     unawaited(_connect());
   }
 
   Future<void> _connect() async {
-    if (_stopped || _connecting || _connected) return;
+    if (_stopped || _halted || _connecting || _connected) return;
     _connecting = true;
     _retry?.cancel();
     try {
+      if (await _blocked()) return;
+      if (_stopped || _halted) return;
       // After this timeout the attempt goes on inside Android.
-      await UniversalBle.connect(deviceId, autoConnect: true, timeout: const Duration(seconds: 60));
+      await UniversalBle.connect(deviceId, autoConnect: true, timeout: connectTimeout);
     } on TimeoutException {
       log?.call('ble_waiting');
+      if (!_connected) _stuck(LinkTrouble.notFound);
     } catch (e) {
       if (_stopped || _connected) return;
       log?.call('ble_connect_failed', {'err': e.runtimeType});
+      if (!_allowed) _stuck(LinkTrouble.noPermission);
       _schedule();
     } finally {
       _connecting = false;
     }
   }
 
+  void _stuck(LinkTrouble t) {
+    if (!_stopped) onEvent?.call(TransportStuck(t));
+  }
+
+  /// Whether a try makes no sense now; says why. The check itself failing
+  /// blocks nothing.
+  Future<bool> _blocked() async {
+    try {
+      // Only a hint: up to Android 11 it also asks for the location, which a
+      // connection does not need.
+      _allowed = await UniversalBle.hasPermissions();
+      if (await UniversalBle.getBluetoothAvailabilityState() == AvailabilityState.poweredOff) {
+        _stuck(LinkTrouble.bluetoothOff); // [_onAdapter] goes on
+        return true;
+      }
+      // A second app on the same phone would share the link, and each would
+      // take messages away from the other. Our own link of a moment ago is
+      // listed too, for a few seconds.
+      final id = UniversalBle.canonicalDeviceId(deviceId);
+      if (!_anyway && (await UniversalBle.getSystemDevices()).any((d) => UniversalBle.canonicalDeviceId(d.deviceId) == id)) {
+        if (++_seenInUse >= 3) _stuck(LinkTrouble.inUse);
+        _schedule();
+        return true;
+      }
+    } catch (e) {
+      log?.call('ble_check_failed', {'err': e.runtimeType});
+    }
+    _seenInUse = 0;
+    return false;
+  }
+
+  Future<void> _pairingFailed() async {
+    _halted = true;
+    _retry?.cancel();
+    log?.call('ble_pairing_failed');
+    _setDown('pairing');
+    // Android would connect again by itself, and ask again.
+    await _disconnect();
+    _connected = false;
+    if (_halted) _stuck(LinkTrouble.pairing);
+  }
+
+  Future<void> _disconnect() async {
+    try {
+      await UniversalBle.disconnect(deviceId, timeout: const Duration(seconds: 5));
+    } catch (_) {
+      // it may be gone already
+    }
+  }
+
+  @override
+  void kick(String why, {bool byUser = false}) {
+    if (_stopped || _connected || !byUser) return;
+    _halted = false;
+    _anyway = true;
+    _failures = 0;
+    unawaited(_connect());
+  }
+
   void _schedule() {
-    if (_stopped) return;
+    if (_stopped || _halted) return;
     _retry?.cancel();
     _retry = Timer(Duration(seconds: backoffSeconds(++_failures)), _connect);
   }
@@ -90,7 +176,7 @@ class BleTransport extends RadioTransport {
   }
 
   void _onConnection(BleConnectionChange c) {
-    if (_stopped) return;
+    if (_stopped || _halted) return;
     if (!c.isConnected) return _setDown('ble ${c.errorCode?.name ?? 'closed'}');
     if (_connected) return;
     _connected = true;
@@ -112,12 +198,16 @@ class BleTransport extends RadioTransport {
       await UniversalBle.subscribeNotifications(deviceId, meshcoreBleService, _fromRadio,
           timeout: const Duration(seconds: 45));
       if (gen != _gen || _stopped) return;
-      _failures = 0;
+      _failures = _notAllowed = 0;
+      _anyway = false;
       _up = true;
       log?.call('ble_ready', {'mtu': mtu});
       onEvent?.call(const TransportUp());
     } catch (e) {
       log?.call('ble_setup_failed', {'err': e.runtimeType});
+      // Paired as far as the phone knows, but the radio does not think so
+      // (it was set up anew): the pairing must be removed by hand.
+      if (e is UniversalBleException && _noPairing.contains(e.code) && ++_notAllowed >= 3) _stuck(LinkTrouble.pairing);
       if (gen == _gen && !_stopped) await _startOver('setup');
     }
   }
@@ -129,6 +219,7 @@ class BleTransport extends RadioTransport {
     if (_stopped || before == null) return;
     if (s == AvailabilityState.poweredOff) {
       _setDown('bluetooth off');
+      _stuck(LinkTrouble.bluetoothOff);
     } else if (s == AvailabilityState.poweredOn && !_connected) {
       // The old GATT client died with the adapter (D0).
       unawaited(_startOver('bluetooth on'));
@@ -137,11 +228,7 @@ class BleTransport extends RadioTransport {
 
   Future<void> _startOver(String why) async {
     _setDown(why);
-    try {
-      await UniversalBle.disconnect(deviceId, timeout: const Duration(seconds: 5));
-    } catch (_) {
-      // it may be gone already
-    }
+    await _disconnect();
     _connected = false;
     _schedule();
   }
@@ -165,10 +252,6 @@ class BleTransport extends RadioTransport {
     _guard.flush();
     _up = false;
     _connected = false;
-    try {
-      await UniversalBle.disconnect(deviceId, timeout: const Duration(seconds: 5));
-    } catch (_) {
-      // it may be gone already
-    }
+    await _disconnect();
   }
 }

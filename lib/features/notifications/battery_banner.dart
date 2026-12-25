@@ -11,13 +11,15 @@ final batteryExemptProvider = FutureProvider<bool>((ref) => ServiceControl.isBat
 
 /// Explains the exemption and opens the system list (stage 4.1: without it,
 /// Samsung freezes the app and alerts arrive up to an hour late).
-Future<void> showBatteryExplanation(BuildContext context) async {
+///
+/// [radio]: asked because of a radio's connection, not of alerts.
+Future<void> showBatteryExplanation(BuildContext context, {bool radio = false}) async {
   final l10n = AppLocalizations.of(context);
   final go = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(l10n.batteryTitle),
-      content: Text(l10n.batteryExplain),
+      content: Text(radio ? l10n.batteryExplainRadio : l10n.batteryExplain),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.batteryOpenSettings)),
@@ -27,23 +29,26 @@ Future<void> showBatteryExplanation(BuildContext context) async {
   if (go == true) await ServiceControl.openBatterySettings();
 }
 
-/// Warning shown while notifications are on and the exemption is missing.
+/// Warning shown while notifications are on or a radio is connected, and the
+/// exemption is missing.
 class BatteryBanner extends ConsumerWidget {
   const BatteryBanner({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(configProvider).value?.notificationsEnabled ?? false;
+    final cfg = ref.watch(configProvider).value;
+    final radio = cfg?.activeDevice != null;
+    final on = (cfg?.notificationsEnabled ?? false) || radio;
     final exempt = ref.watch(batteryExemptProvider).value ?? true;
     if (!on || exempt) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return MaterialBanner(
       leading: const Icon(Icons.battery_alert),
-      content: Text(l10n.batteryWarningBanner),
+      content: Text(radio ? l10n.batteryWarningRadio : l10n.batteryWarningBanner),
       actions: [
         TextButton(
           onPressed: () async {
-            await showBatteryExplanation(context);
+            await showBatteryExplanation(context, radio: radio);
             ref.invalidate(batteryExemptProvider);
           },
           child: Text(l10n.fix),

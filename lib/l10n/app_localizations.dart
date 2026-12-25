@@ -8605,6 +8605,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'connecting to {name}'**
   String serviceRadioConnecting(String name);
+
+  /// No description provided for @addDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Add device'**
+  String get addDevice;
+
+  /// No description provided for @devicesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devicesSection;
+
+  /// No description provided for @startEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.\n\nServer: pair this phone with your mc-webui server.\nDevice: connect straight to a MeshCore radio near you, over Bluetooth, USB or Wi-Fi.'**
+  String get startEmpty;
+
+  /// No description provided for @deviceAddIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A radio talks to one app at a time. Disconnect it in other apps first, also on other phones and computers.'**
+  String get deviceAddIntro;
+
+  /// No description provided for @deviceBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get deviceBluetooth;
+
+  /// No description provided for @deviceSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for radios'**
+  String get deviceSearch;
+
+  /// No description provided for @deviceSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching… tap to stop'**
+  String get deviceSearching;
+
+  /// No description provided for @deviceSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the radio switched on and close by'**
+  String get deviceSearchHint;
+
+  /// No description provided for @deviceSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not start. Wait a moment and try again.'**
+  String get deviceSearchFailed;
+
+  /// No description provided for @deviceNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No radio found. A radio that is connected to another app or phone does not show up here.'**
+  String get deviceNoneFound;
+
+  /// No description provided for @deviceSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal {rssi} dBm'**
+  String deviceSignal(int rssi);
+
+  /// No description provided for @deviceUsb.
+  ///
+  /// In en, this message translates to:
+  /// **'USB'**
+  String get deviceUsb;
+
+  /// No description provided for @deviceUsbConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect by cable'**
+  String get deviceUsbConnect;
+
+  /// No description provided for @deviceUsbHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug the radio into the phone first. Its firmware must be the USB version.'**
+  String get deviceUsbHint;
+
+  /// No description provided for @deviceNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi or network'**
+  String get deviceNetwork;
+
+  /// No description provided for @deviceNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a radio with Wi-Fi firmware in the same network as the phone.'**
+  String get deviceNetworkHint;
+
+  /// No description provided for @deviceHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get deviceHost;
+
+  /// No description provided for @devicePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get devicePort;
+
+  /// No description provided for @deviceBadAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address like 192.168.1.20 and a port from 1 to 65535.'**
+  String get deviceBadAddress;
+
+  /// No description provided for @deviceConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get deviceConnect;
+
+  /// No description provided for @deviceDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get deviceDisconnect;
+
+  /// No description provided for @deviceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get deviceRetry;
+
+  /// No description provided for @deviceConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the radio…'**
+  String get deviceConnecting;
+
+  /// No description provided for @devicePinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If Android asks for a PIN, enter the one shown on the radio\'s screen. A radio without a screen usually has 123456.'**
+  String get devicePinHint;
+
+  /// No description provided for @deviceOtherRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} answered here, not {wanted}. Nothing was changed.'**
+  String deviceOtherRadio(String found, String wanted);
+
+  /// No description provided for @deviceSharedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A server uses this radio'**
+  String get deviceSharedTitle;
+
+  /// No description provided for @deviceSharedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is the radio of your server {server}. A radio serves one connection: while the phone is connected, the server may miss messages, and the phone may miss those the server takes. Connect only when the server is not using it.'**
+  String deviceSharedBody(String name, String server);
+
+  /// No description provided for @deviceConnectAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect anyway'**
+  String get deviceConnectAnyway;
+
+  /// No description provided for @deviceDisconnectFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect {name}?'**
+  String deviceDisconnectFirst(String name);
+
+  /// No description provided for @deviceDisconnectFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone holds one radio at a time, so the current one is disconnected first. If you add nothing, it is connected again.'**
+  String get deviceDisconnectFirstBody;
+
+  /// No description provided for @deviceNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Saved messages are here.'**
+  String get deviceNotConnected;
+
+  /// No description provided for @deviceReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, reading…'**
+  String get deviceReading;
+
+  /// No description provided for @deviceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and connection'**
+  String get deviceSettings;
+
+  /// No description provided for @deviceRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename device'**
+  String get deviceRename;
+
+  /// No description provided for @deviceNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this phone. The radio keeps its own name.'**
+  String get deviceNameHelper;
+
+  /// No description provided for @deviceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove device'**
+  String get deviceRemove;
+
+  /// No description provided for @deviceRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from this phone? Its messages saved here are deleted for good. Nothing changes on the radio.'**
+  String deviceRemoveConfirm(String name);
+
+  /// No description provided for @deviceAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Ways to connect'**
+  String get deviceAddresses;
+
+  /// No description provided for @deviceAddressesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The first one is used. Tap another to switch to it; the history is the same.'**
+  String get deviceAddressesHint;
+
+  /// No description provided for @deviceAddressUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'in use'**
+  String get deviceAddressUsed;
+
+  /// No description provided for @deviceAddAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a way to connect'**
+  String get deviceAddAddress;
+
+  /// No description provided for @deviceEditAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the address'**
+  String get deviceEditAddress;
+
+  /// No description provided for @bluetoothAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to Bluetooth'**
+  String get bluetoothAskTitle;
+
+  /// No description provided for @bluetoothAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will now ask whether mc-app may find and connect to nearby devices. The app uses this only for your radio.\n\nAndroid 11 and older ask about location instead, because they do not allow a Bluetooth search without it. The app does not read your location for this.'**
+  String get bluetoothAskBody;
+
+  /// No description provided for @bluetoothTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get bluetoothTurnOn;
+
+  /// No description provided for @continueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueButton;
+
+  /// No description provided for @linkBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off on the phone.'**
+  String get linkBluetoothOff;
+
+  /// No description provided for @linkNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'mc-app may not use Bluetooth. Allow \"Nearby devices\" for it in Android\'s settings (Android 11 and older: \"Location\").'**
+  String get linkNoPermission;
+
+  /// No description provided for @linkNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio does not answer. It may be off, too far away, or connected to another app or phone.'**
+  String get linkNotFound;
+
+  /// No description provided for @linkInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app or a server is using the radio. Disconnect it there, then try again.'**
+  String get linkInUse;
+
+  /// No description provided for @linkPairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing failed: the PIN was wrong or the radio no longer knows this phone. Try again; if that does not help, remove the radio in Android\'s Bluetooth settings first.'**
+  String get linkPairing;
+
+  /// No description provided for @linkUsbMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No radio on the USB port. Plug it in; the phone must support USB devices (OTG).'**
+  String get linkUsbMissing;
+
+  /// No description provided for @linkUsbRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Android was not allowed to use the USB radio. Unplug it, plug it in and allow it.'**
+  String get linkUsbRefused;
+
+  /// No description provided for @linkUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answers at this address. Check that the phone and the radio are in the same network.'**
+  String get linkUnreachable;
+
+  /// No description provided for @linkWrongRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Another radio answers here. Nothing was read from it.'**
+  String get linkWrongRadio;
+
+  /// No description provided for @errRadioOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio is not connected now.'**
+  String get errRadioOffline;
+
+  /// No description provided for @errNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not work over a direct connection to a radio yet.'**
+  String get errNotSupported;
+
+  /// No description provided for @outRadioOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'the radio is not connected'**
+  String get outRadioOffline;
+
+  /// No description provided for @outChannelNotOnRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'this channel is no longer on the radio'**
+  String get outChannelNotOnRadio;
+
+  /// No description provided for @storedOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'only on this phone'**
+  String get storedOnPhone;
+
+  /// No description provided for @radioTabNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s settings are not here yet.'**
+  String get radioTabNotYet;
+
+  /// No description provided for @batteryExplainRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep the connection to the radio while the phone sleeps, Android must not put mc-app to sleep. On the next screen show all apps, find mc-app and choose \"Don\'t optimise\" (Samsung: Apps, mc-app, Battery, Unrestricted).'**
+  String get batteryExplainRadio;
+
+  /// No description provided for @batteryWarningRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection to the radio may break while the phone sleeps: battery optimisation is on for mc-app.'**
+  String get batteryWarningRadio;
 }
 
 class _AppLocalizationsDelegate

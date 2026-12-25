@@ -337,4 +337,38 @@ void main() {
     expect(c.isUp, isFalse);
     await server.close();
   });
+
+  test('TCP: a link that others keep taking over is given up more and more, and said so', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final at = <Duration>[];
+    final sw = Stopwatch()..start();
+    server.listen((s) {
+      at.add(sw.elapsed);
+      s.done.ignore();
+      s.destroy();
+    });
+    final stuck = Completer<LinkTrouble>();
+    final c = RadioClient(TcpTransport(host: '127.0.0.1', port: server.port), onFrame: (_) {}, onStuck: (t) {
+      if (!stuck.isCompleted) stuck.complete(t);
+    });
+    await c.start();
+    expect(await stuck.future.timeout(const Duration(seconds: 10)), LinkTrouble.inUse);
+    expect(at, hasLength(3));
+    expect(at[2] - at[1], greaterThan(const Duration(milliseconds: 1800)));
+    await c.stop();
+    await server.close();
+  });
+
+  test('TCP: nobody at the address is said', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = server.port;
+    await server.close();
+    final stuck = Completer<LinkTrouble>();
+    final c = RadioClient(TcpTransport(host: '127.0.0.1', port: port), onFrame: (_) {}, onStuck: (t) {
+      if (!stuck.isCompleted) stuck.complete(t);
+    });
+    await c.start();
+    expect(await stuck.future.timeout(const Duration(seconds: 12)), LinkTrouble.unreachable);
+    await c.stop();
+  });
 }

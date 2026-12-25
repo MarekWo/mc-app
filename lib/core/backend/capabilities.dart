@@ -47,6 +47,9 @@ enum Cap {
   radioSettings,
   notifySettings,
 
+  /// Rules for which channel messages alert.
+  notifyProfiles,
+
   /// Other devices signed in to the same place, and the roles they have.
   pairedDevices,
 }
@@ -74,6 +77,10 @@ class Capabilities {
 
   /// Surely there. Something not known yet is not offered.
   bool has(Cap c) => _yes.contains(c);
+
+  /// Surely not there: a screen hides it. What is only not known yet stays, as
+  /// before there were capabilities.
+  bool lacks(Cap c) => of(c) == CapState.no;
 
   static final unknown = Capabilities(const {}, unknown: Cap.values.toSet());
 }

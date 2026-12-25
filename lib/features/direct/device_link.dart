@@ -32,7 +32,7 @@ class DeviceLink implements ServiceLink {
       clock: clock,
       transport: transport(device.addresses.first, Log('link').i),
       onLink: (l) {
-        host.linkChanged(id, l);
+        host.linkChanged(id, l, engine.trouble);
         onStateChanged();
       },
       onChanged: (t) => host.changed(id, t),
@@ -48,7 +48,7 @@ class DeviceLink implements ServiceLink {
   late final RadioEngine engine;
 
   @override
-  String get stateName => engine.link.name;
+  String get stateName => engine.trouble?.name ?? engine.link.name;
   @override
   bool get isLive => engine.link == EngineLink.live || engine.link == EngineLink.syncing;
 
@@ -75,7 +75,7 @@ class DeviceLink implements ServiceLink {
   }
 
   @override
-  void reconnectNow() => engine.kick('user');
+  void reconnectNow() => engine.kick('user', byUser: true);
   @override
   void heartbeat() => engine.heartbeat();
 }

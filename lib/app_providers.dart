@@ -117,6 +117,17 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   Future<void> connectDevice(String id, bool on) => _update((c) => c.copyWith(
       devices: on ? DeviceConfig.only(c.devices, id) : [for (final d in c.devices) d.id == id ? d.copyWith(connect: false) : d]));
 
+  Future<void> _changeDevice(String id, DeviceConfig Function(DeviceConfig d) f) =>
+      _update((c) => c.copyWith(devices: [for (final d in c.devices) d.id == id ? f(d) : d]));
+
+  /// The name shown on this phone; the radio keeps its own.
+  Future<void> renameDevice(String id, String name) => _changeDevice(id, (d) => d.copyWith(name: name.trim()));
+
+  /// The first one is used. A radio without an address could not be reached
+  /// again, so an empty list changes nothing.
+  Future<void> setDeviceAddresses(String id, List<RadioAddress> addresses) =>
+      _changeDevice(id, (d) => addresses.isEmpty ? d : d.copyWith(addresses: addresses));
+
   /// Forgets a radio, its history and its keys. It must not be connected: the
   /// service still has its database open.
   Future<void> removeDevice(String id) async {
@@ -376,6 +387,27 @@ final webUiSupportProvider = FutureProvider.family<WebUiSupport, String>((ref, s
 /// What the connection can do. While a server cannot be reached (asked again
 /// later) its newer features are not known, so screens fall back to older
 /// paths.
+/// What this kind of connection lacks for good ([Capabilities.lacks]), known at
+/// once: a radio's list is fixed. Nothing is ever missing on a server here; what
+/// depends on its version is [capabilitiesProvider]'s.
+Capabilities _fixed(DeviceConfig? device) =>
+    device == null ? Capabilities.unknown : DirectBackend.capabilitiesOfRadio;
+
+/// For a build method.
+Capabilities capabilitiesNow(WidgetRef ref, String id) => _fixed(ref.watch(deviceProvider(id)));
+
+/// Whether the user may do [c] here: the owner's, and this connection has it.
+/// For a callback; a build method watches instead.
+bool mayDo(WidgetRef ref, String id, Cap c) =>
+    ref.read(roleProvider(id)).value == DeviceRole.owner && !lacksNow(ref, id, c);
+
+/// [Capabilities.lacks] for a callback.
+bool lacksNow(WidgetRef ref, String id, Cap c) => _fixed(ref.read(deviceProvider(id))).lacks(c);
+
+/// The radio with this id; null: the id is a server's.
+final deviceProvider = Provider.family<DeviceConfig?, String>(
+    (ref, id) => ref.watch(configProvider.select((c) => c.value?.device(id))));
+
 final capabilitiesProvider = FutureProvider.family<Capabilities, String>((ref, serverId) async {
   // Asked again when the link comes up (the backend then reads them anew).
   ref.watch(statusProvider(serverId).select((s) => s.value?.link == LinkState.live));

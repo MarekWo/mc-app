@@ -5059,4 +5059,226 @@ class AppLocalizationsEn extends AppLocalizations {
   String serviceRadioConnecting(String name) {
     return 'connecting to $name';
   }
+
+  @override
+  String get addDevice => 'Add device';
+
+  @override
+  String get devicesSection => 'Devices';
+
+  @override
+  String get startEmpty =>
+      'Nothing here yet.\n\nServer: pair this phone with your mc-webui server.\nDevice: connect straight to a MeshCore radio near you, over Bluetooth, USB or Wi-Fi.';
+
+  @override
+  String get deviceAddIntro =>
+      'A radio talks to one app at a time. Disconnect it in other apps first, also on other phones and computers.';
+
+  @override
+  String get deviceBluetooth => 'Bluetooth';
+
+  @override
+  String get deviceSearch => 'Search for radios';
+
+  @override
+  String get deviceSearching => 'Searching… tap to stop';
+
+  @override
+  String get deviceSearchHint => 'Keep the radio switched on and close by';
+
+  @override
+  String get deviceSearchFailed =>
+      'The search did not start. Wait a moment and try again.';
+
+  @override
+  String get deviceNoneFound =>
+      'No radio found. A radio that is connected to another app or phone does not show up here.';
+
+  @override
+  String deviceSignal(int rssi) {
+    return 'Signal $rssi dBm';
+  }
+
+  @override
+  String get deviceUsb => 'USB';
+
+  @override
+  String get deviceUsbConnect => 'Connect by cable';
+
+  @override
+  String get deviceUsbHint =>
+      'Plug the radio into the phone first. Its firmware must be the USB version.';
+
+  @override
+  String get deviceNetwork => 'Wi-Fi or network';
+
+  @override
+  String get deviceNetworkHint =>
+      'For a radio with Wi-Fi firmware in the same network as the phone.';
+
+  @override
+  String get deviceHost => 'Address';
+
+  @override
+  String get devicePort => 'Port';
+
+  @override
+  String get deviceBadAddress =>
+      'Enter an address like 192.168.1.20 and a port from 1 to 65535.';
+
+  @override
+  String get deviceConnect => 'Connect';
+
+  @override
+  String get deviceDisconnect => 'Disconnect';
+
+  @override
+  String get deviceRetry => 'Try again';
+
+  @override
+  String get deviceConnecting => 'Connecting to the radio…';
+
+  @override
+  String get devicePinHint =>
+      'If Android asks for a PIN, enter the one shown on the radio\'s screen. A radio without a screen usually has 123456.';
+
+  @override
+  String deviceOtherRadio(String found, String wanted) {
+    return '$found answered here, not $wanted. Nothing was changed.';
+  }
+
+  @override
+  String get deviceSharedTitle => 'A server uses this radio';
+
+  @override
+  String deviceSharedBody(String name, String server) {
+    return '$name is the radio of your server $server. A radio serves one connection: while the phone is connected, the server may miss messages, and the phone may miss those the server takes. Connect only when the server is not using it.';
+  }
+
+  @override
+  String get deviceConnectAnyway => 'Connect anyway';
+
+  @override
+  String deviceDisconnectFirst(String name) {
+    return 'Disconnect $name?';
+  }
+
+  @override
+  String get deviceDisconnectFirstBody =>
+      'The phone holds one radio at a time, so the current one is disconnected first. If you add nothing, it is connected again.';
+
+  @override
+  String get deviceNotConnected => 'Not connected. Saved messages are here.';
+
+  @override
+  String get deviceReading => 'Connected, reading…';
+
+  @override
+  String get deviceSettings => 'Name and connection';
+
+  @override
+  String get deviceRename => 'Rename device';
+
+  @override
+  String get deviceNameHelper =>
+      'Only on this phone. The radio keeps its own name.';
+
+  @override
+  String get deviceRemove => 'Remove device';
+
+  @override
+  String deviceRemoveConfirm(String name) {
+    return 'Remove $name from this phone? Its messages saved here are deleted for good. Nothing changes on the radio.';
+  }
+
+  @override
+  String get deviceAddresses => 'Ways to connect';
+
+  @override
+  String get deviceAddressesHint =>
+      'The first one is used. Tap another to switch to it; the history is the same.';
+
+  @override
+  String get deviceAddressUsed => 'in use';
+
+  @override
+  String get deviceAddAddress => 'Add a way to connect';
+
+  @override
+  String get deviceEditAddress => 'Change the address';
+
+  @override
+  String get bluetoothAskTitle => 'Access to Bluetooth';
+
+  @override
+  String get bluetoothAskBody =>
+      'Android will now ask whether mc-app may find and connect to nearby devices. The app uses this only for your radio.\n\nAndroid 11 and older ask about location instead, because they do not allow a Bluetooth search without it. The app does not read your location for this.';
+
+  @override
+  String get bluetoothTurnOn => 'Turn on';
+
+  @override
+  String get continueButton => 'Continue';
+
+  @override
+  String get linkBluetoothOff => 'Bluetooth is off on the phone.';
+
+  @override
+  String get linkNoPermission =>
+      'mc-app may not use Bluetooth. Allow \"Nearby devices\" for it in Android\'s settings (Android 11 and older: \"Location\").';
+
+  @override
+  String get linkNotFound =>
+      'The radio does not answer. It may be off, too far away, or connected to another app or phone.';
+
+  @override
+  String get linkInUse =>
+      'Another app or a server is using the radio. Disconnect it there, then try again.';
+
+  @override
+  String get linkPairing =>
+      'Pairing failed: the PIN was wrong or the radio no longer knows this phone. Try again; if that does not help, remove the radio in Android\'s Bluetooth settings first.';
+
+  @override
+  String get linkUsbMissing =>
+      'No radio on the USB port. Plug it in; the phone must support USB devices (OTG).';
+
+  @override
+  String get linkUsbRefused =>
+      'Android was not allowed to use the USB radio. Unplug it, plug it in and allow it.';
+
+  @override
+  String get linkUnreachable =>
+      'Nothing answers at this address. Check that the phone and the radio are in the same network.';
+
+  @override
+  String get linkWrongRadio =>
+      'Another radio answers here. Nothing was read from it.';
+
+  @override
+  String get errRadioOffline => 'The radio is not connected now.';
+
+  @override
+  String get errNotSupported =>
+      'This does not work over a direct connection to a radio yet.';
+
+  @override
+  String get outRadioOffline => 'the radio is not connected';
+
+  @override
+  String get outChannelNotOnRadio => 'this channel is no longer on the radio';
+
+  @override
+  String get storedOnPhone => 'only on this phone';
+
+  @override
+  String get radioTabNotYet => 'The radio\'s settings are not here yet.';
+
+  @override
+  String get batteryExplainRadio =>
+      'To keep the connection to the radio while the phone sleeps, Android must not put mc-app to sleep. On the next screen show all apps, find mc-app and choose \"Don\'t optimise\" (Samsung: Apps, mc-app, Battery, Unrestricted).';
+
+  @override
+  String get batteryWarningRadio =>
+      'The connection to the radio may break while the phone sleeps: battery optimisation is on for mc-app.';
 }

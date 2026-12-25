@@ -37,6 +37,9 @@ class RadioTab extends ConsumerWidget {
     final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
     final nativeObserver = caps.has(Cap.observer);
     final nativeAnalyzers = caps.has(Cap.analyzersWrite);
+    // What a radio of the phone's own cannot do yet is not listed.
+    final now = capabilitiesNow(ref, serverId);
+    final settings = !now.lacks(Cap.radioSettings);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabRadio)),
       body: RefreshIndicator(
@@ -47,51 +50,58 @@ class RadioTab extends ConsumerWidget {
         child: ListView(children: [
           if (role == DeviceRole.viewer)
             Padding(padding: const EdgeInsets.all(16), child: Text(l10n.radioViewerHint)),
-          Card(
-            margin: const EdgeInsets.all(16),
-            child: ListTile(
-              leading: Icon(Icons.router, color: r?.connected == true ? Theme.of(context).colorScheme.primary : null),
-              title: Text(r?.name ?? (details?.isLoading == true ? '…' : l10n.radioTitle)),
-              subtitle: Text(r == null
-                  ? (details?.hasError == true ? actionErrorTextShort(l10n) : '')
-                  : [
-                      r.connected ? l10n.radioConnected : l10n.radioNotConnectedShort,
-                      if (stats?.batteryMv != null) voltsText(stats!.batteryMv),
-                      if (r.params != null) r.params!.label,
-                    ].join(' · ')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: owner ? () => push(RadioPage(serverId: serverId)) : null,
+          if (!settings)
+            Padding(padding: const EdgeInsets.all(16), child: Text(l10n.radioTabNotYet))
+          else
+            Card(
+              margin: const EdgeInsets.all(16),
+              child: ListTile(
+                leading: Icon(Icons.router, color: r?.connected == true ? Theme.of(context).colorScheme.primary : null),
+                title: Text(r?.name ?? (details?.isLoading == true ? '…' : l10n.radioTitle)),
+                subtitle: Text(r == null
+                    ? (details?.hasError == true ? actionErrorTextShort(l10n) : '')
+                    : [
+                        r.connected ? l10n.radioConnected : l10n.radioNotConnectedShort,
+                        if (stats?.batteryMv != null) voltsText(stats!.batteryMv),
+                        if (r.params != null) r.params!.label,
+                      ].join(' · ')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: owner ? () => push(RadioPage(serverId: serverId)) : null,
+              ),
             ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.cell_tower),
-            title: Text(l10n.repeatersTitle),
-            subtitle: Text(l10n.repeatersSubtitle),
-            enabled: owner,
-            onTap: () => push(RepeatersPage(serverId: serverId)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.route),
-            title: Text(l10n.traceTitle),
-            subtitle: Text(l10n.traceSubtitle),
-            enabled: owner,
-            onTap: () => push(TracePage(serverId: serverId)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.radar),
-            title: Text(l10n.discoverTitle),
-            subtitle: Text(l10n.discoverSubtitle),
-            enabled: owner,
-            onTap: () => push(DiscoverPage(serverId: serverId)),
-          ),
+          if (!now.lacks(Cap.repeaters))
+            ListTile(
+              leading: const Icon(Icons.cell_tower),
+              title: Text(l10n.repeatersTitle),
+              subtitle: Text(l10n.repeatersSubtitle),
+              enabled: owner,
+              onTap: () => push(RepeatersPage(serverId: serverId)),
+            ),
+          if (!now.lacks(Cap.probes))
+            ListTile(
+              leading: const Icon(Icons.route),
+              title: Text(l10n.traceTitle),
+              subtitle: Text(l10n.traceSubtitle),
+              enabled: owner,
+              onTap: () => push(TracePage(serverId: serverId)),
+            ),
+          if (!now.lacks(Cap.probes))
+            ListTile(
+              leading: const Icon(Icons.radar),
+              title: Text(l10n.discoverTitle),
+              subtitle: Text(l10n.discoverSubtitle),
+              enabled: owner,
+              onTap: () => push(DiscoverPage(serverId: serverId)),
+            ),
           // DM retries (T24), today in the web UI's Settings > Messages.
-          ListTile(
-            leading: const Icon(Icons.forward_to_inbox_outlined),
-            title: Text(l10n.messageSettingsTitle),
-            subtitle: Text(l10n.messageSettingsSubtitle),
-            enabled: owner,
-            onTap: () => push(MessageSettingsPage(serverId: serverId)),
-          ),
+          if (!now.lacks(Cap.dmRetrySettings))
+            ListTile(
+              leading: const Icon(Icons.forward_to_inbox_outlined),
+              title: Text(l10n.messageSettingsTitle),
+              subtitle: Text(l10n.messageSettingsSubtitle),
+              enabled: owner,
+              onTap: () => push(MessageSettingsPage(serverId: serverId)),
+            ),
           if (nativeObserver || hybrid)
             ListTile(
               leading: const Icon(Icons.cloud_upload_outlined),
@@ -111,7 +121,7 @@ class RadioTab extends ConsumerWidget {
                   ? push(AnalyzersPage(serverId: serverId))
                   : openWebLink(context, ref, serverId, WebLink.analyzerTemplates, title: l10n.analyzersTitle),
             ),
-          const Divider(),
+          if (server != null) const Divider(),
           if (server != null)
             ListTile(
               leading: const Icon(Icons.public),

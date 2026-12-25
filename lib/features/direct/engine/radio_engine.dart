@@ -45,12 +45,13 @@ class RadioEngine {
   }) : _clock = clock ?? DateTime.now {
     deadlines = DeadlineQueue(clock: _clock);
     client = RadioClient(transport,
-        onFrame: _onFrame, onUp: _onUp, onDown: _onDown, log: _log.i, commandTimeout: commandTimeout);
+        onFrame: _onFrame, onUp: _onUp, onDown: _onDown, onStuck: _onStuck, log: _log.i, commandTimeout: commandTimeout);
   }
 
   final String publicKey;
   final RadioDb db;
   final DeviceSecretStore secrets;
+  /// The link or its [trouble] changed.
   final void Function(EngineLink link)? onLink;
 
   /// Tables the engine wrote to, gathered over [notifyDelay].
@@ -71,6 +72,10 @@ class RadioEngine {
 
   EngineLink _link = EngineLink.connecting;
   EngineLink get link => _link;
+
+  /// Why it does not connect, as far as known.
+  LinkTrouble? get trouble => _trouble;
+  LinkTrouble? _trouble;
 
   /// Grows with every link change: work of an older session stops.
   int _gen = 0;
@@ -133,14 +138,14 @@ class RadioEngine {
   }
 
   /// Try to connect now (network back, the user asks).
-  void kick(String why) {
+  void kick(String why, {bool byUser = false}) {
     if (_wrongAt != null && !_stopped) {
       // The link was closed; the right radio may be there now.
       _wrongAt = null;
       unawaited(client.start());
       return;
     }
-    client.transport.kick(why);
+    client.transport.kick(why, byUser: byUser);
   }
 
   /// Repeats a database write until it works: what it holds exists nowhere
@@ -157,10 +162,16 @@ class RadioEngine {
     }
   }
 
-  void _setLink(EngineLink l) {
-    if (l == _link) return;
+  void _setLink(EngineLink l, [LinkTrouble? trouble]) {
+    if (l == _link && trouble == _trouble) return;
     _link = l;
+    _trouble = trouble;
     onLink?.call(l);
+  }
+
+  void _onStuck(LinkTrouble t) {
+    _log.i('stuck', {'why': t.name});
+    if (_link == EngineLink.connecting) _setLink(_link, t);
   }
 
   // ------------------------------------------------------------- the session
@@ -597,7 +608,7 @@ class RadioEngine {
       _sendAgain = false;
       for (final r in await db.outboxIn(OutboxState.waiting)) {
         if (_clock().millisecondsSinceEpoch - r.createdAt > outboxStaleAfter.inMilliseconds) {
-          await db.moveOutbox(r.clientId, from: {OutboxState.waiting}, to: OutboxState.stalled, error: 'not_connected');
+          await db.moveOutbox(r.clientId, from: {OutboxState.waiting}, to: OutboxState.stalled, error: 'radio_offline');
         } else if (_ready) {
           await _sendOne(r);
         } else {
@@ -662,7 +673,7 @@ class RadioEngine {
       await end(OutboxState.failed, e.code == ErrCode.notFound ? 'not_found' : 'radio_rejected');
     } on CommandFailed catch (e) {
       // Not written to the link: surely not sent, so it waits again.
-      await (e.maybeDone ? end(OutboxState.unknown, 'radio_timeout') : end(OutboxState.waiting, 'not_connected'));
+      await (e.maybeDone ? end(OutboxState.unknown, 'radio_timeout') : end(OutboxState.waiting, 'radio_offline'));
     }
   }
 

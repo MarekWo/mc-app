@@ -7,16 +7,20 @@ import 'transport.dart';
 
 /// A radio with Wi-Fi. It serves one client: a new one replaces the old.
 class TcpTransport extends RadioTransport {
-  TcpTransport({required this.host, required this.port, this.log, this.connectTimeout = const Duration(seconds: 10)});
+  TcpTransport({required this.host, required this.port, this.log, this.connectTimeout = const Duration(seconds: 10), this.steadyAfter = const Duration(seconds: 30)});
 
   final String host;
   final int port;
   final RadioLog? log;
   final Duration connectTimeout;
 
+  /// A link closed by the radio sooner than this was probably taken over.
+  final Duration steadyAfter;
+
   Socket? _socket;
   Timer? _retry;
-  int _failures = 0;
+  int _failures = 0, _taken = 0;
+  final _up = Stopwatch();
   bool _stopped = true, _connecting = false;
   final _decoder = SerialDecoder();
 
@@ -44,6 +48,9 @@ class TcpTransport extends RadioTransport {
       s.setOption(SocketOption.tcpNoDelay, true);
       _socket = s;
       _failures = 0;
+      _up
+        ..reset()
+        ..start();
       _decoder.reset();
       s.listen((d) {
         for (final f in _decoder.add(d)) {
@@ -56,6 +63,7 @@ class TcpTransport extends RadioTransport {
     } catch (e) {
       // Never the address: it is in the user's network.
       log?.call('tcp_connect_failed', {'n': ++_failures, 'err': e.runtimeType});
+      if (!_stopped) onEvent?.call(const TransportStuck(LinkTrouble.unreachable));
       _schedule(backoffSeconds(_failures));
     } finally {
       _connecting = false;
@@ -73,7 +81,11 @@ class TcpTransport extends RadioTransport {
     _socket = null;
     s.destroy();
     onEvent?.call(TransportDown(why));
-    _schedule(1);
+    // Two clients that each reconnect at once would throw each other out for
+    // ever, and both would miss messages: this one gives way more and more.
+    _taken = why == 'closed' && _up.elapsed < steadyAfter ? _taken + 1 : 0;
+    if (_taken >= 3) onEvent?.call(const TransportStuck(LinkTrouble.inUse));
+    _schedule(backoffSeconds(_taken));
   }
 
   @override
@@ -90,7 +102,7 @@ class TcpTransport extends RadioTransport {
   }
 
   @override
-  void kick(String why) {
+  void kick(String why, {bool byUser = false}) {
     if (_stopped || _socket != null) return;
     _failures = 0;
     unawaited(_connect());

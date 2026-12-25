@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../direct/link_trouble.dart';
 
 IconData nodeIcon(NodeType t) => switch (t) {
       NodeType.chat => Icons.person,
@@ -44,7 +45,7 @@ String pathText(AppLocalizations l10n, Contact c) {
 /// The message for a failed write.
 String actionErrorText(AppLocalizations l10n, Object e) {
   if (e is! ActionFailed) return l10n.actionFailed('$e');
-  final known = switch (e.code) {
+  final known = linkTroubleText(l10n, e.code) ?? switch (e.code) {
     'RadioTimeout' || 'radio_timeout' => l10n.errRadioTimeout,
     'contacts_full' => l10n.errContactsFull,
     'contact_exists' => l10n.errContactExists,
@@ -54,6 +55,8 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'contact_hidden' => l10n.errContactHidden,
     'radio_changed' => l10n.errRadioChanged,
     'not_connected' || 'NotConnected' => l10n.errNotConnected,
+    'radio_offline' => l10n.errRadioOffline,
+    'not_supported' => l10n.errNotSupported,
     'forbidden' => l10n.errForbidden,
     'RadioBusy' || 'radio_busy' => l10n.errRadioBusy,
     'unreachable' || 'timeout' || 'network' => l10n.errOffline,

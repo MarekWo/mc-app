@@ -121,7 +121,10 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     // menu shows either only to an owner.
     final nativeCleanup =
         ref.watch(capabilitiesProvider(widget.serverId)).value?.has(Cap.contactsCleanup) ?? false;
-    final pending = owner ? ref.watch(pendingProvider(widget.serverId)).value : null;
+    final caps = capabilitiesNow(ref, widget.serverId);
+    final edit = owner && !caps.lacks(Cap.contactActions);
+    final canPending = owner && !caps.lacks(Cap.pendingContacts);
+    final pending = canPending ? ref.watch(pendingProvider(widget.serverId)).value : null;
     return Scaffold(
       appBar: AppBar(
         title: _searching
@@ -145,7 +148,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
             }),
           ),
           ContactFilterButton(filter: _filter, onChanged: (f) => setState(() => _filter = f)),
-          if (owner)
+          if (canPending)
             IconButton(
               tooltip: l10n.pendingTitle,
               icon: Badge(
@@ -172,13 +175,13 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               _ => null,
             },
             itemBuilder: (_) => [
-              if (owner) ...[
+              if (edit) ...[
                 _item('scan', Icons.qr_code_scanner, l10n.addByQr),
                 _item('paste', Icons.link, l10n.addByLink),
                 _item('key', Icons.keyboard, l10n.addByKey),
               ],
               _item('mine', Icons.qr_code, l10n.myContact),
-              _item('blocked', Icons.block, l10n.blockedTitle),
+              if (!caps.lacks(Cap.blocking)) _item('blocked', Icons.block, l10n.blockedTitle),
               if (owner && (hybrid || nativeCleanup))
                 _item('cleanup', Icons.cleaning_services_outlined, l10n.webContactCleanup),
             ],
@@ -238,7 +241,9 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         key: ValueKey(c.publicKey),
         serverId: widget.serverId,
         c: c,
-        onToggleStorage: owner ? () => toggleContactStorage(context, ref, widget.serverId, c) : null,
+        onToggleStorage: owner && !lacksNow(ref, widget.serverId, Cap.contactActions)
+            ? () => toggleContactStorage(context, ref, widget.serverId, c)
+            : null,
         swipeButtons: contactSwipeButtons(context, ref, widget.serverId, c, owner: owner),
       );
 
@@ -267,13 +272,13 @@ List<SwipeAction> contactSwipeButtons(
           icon: Icons.map,
           label: l10n.showOnMap,
           onPressed: () => openContactOnMap(context, serverId, c)),
-    if (canAdminRepeater(c, owner: owner))
+    if (canAdminRepeater(c, owner: owner) && !lacksNow(ref, serverId, Cap.repeaters))
       SwipeAction(
           key: const ValueKey('swipe-admin'),
           icon: Icons.cell_tower,
           label: l10n.repeaterManage,
           onPressed: () => openRepeaterAdmin(context, serverId, c)),
-    if (canPingContact(c, owner: owner))
+    if (canPingContact(c, owner: owner) && !lacksNow(ref, serverId, Cap.probes))
       SwipeAction(
           key: const ValueKey('swipe-ping'),
           icon: Icons.network_ping,

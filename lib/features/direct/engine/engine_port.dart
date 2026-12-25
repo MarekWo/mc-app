@@ -3,7 +3,7 @@
 // lost while the other side is not there; docs/direct-mode-design.md, section 1.
 import 'dart:async';
 
-import 'package:mc_protocol/mc_protocol.dart' show CommandFailed, CommandTimeout, LinkDown, RadioRefused;
+import 'package:mc_protocol/mc_protocol.dart' show CommandFailed, CommandTimeout, LinkDown, LinkTrouble, RadioRefused;
 
 import '../../../core/backend/mesh_backend.dart';
 import 'radio_engine.dart';
@@ -65,8 +65,8 @@ class EngineHost {
   void add(RadioEngine engine) => _engines[engine.publicKey] = engine;
   void remove(String device) => _engines.remove(device);
 
-  void linkChanged(String device, EngineLink link) =>
-      _port.send({'kind': _Kind.link, 'device': device, 'link': link.name, 'epoch': epoch});
+  void linkChanged(String device, EngineLink link, LinkTrouble? trouble) => _port.send(
+      {'kind': _Kind.link, 'device': device, 'link': link.name, 'trouble': trouble?.name, 'epoch': epoch});
 
   void changed(String device, Set<String> tables) =>
       _port.send({'kind': _Kind.changed, 'device': device, 'tables': tables.toList()});
@@ -76,7 +76,7 @@ class EngineHost {
     final engine = _engines[device];
     switch (m['kind']) {
       case _Kind.attach:
-        if (engine != null) linkChanged(engine.publicKey, engine.link);
+        if (engine != null) linkChanged(engine.publicKey, engine.link, engine.trouble);
       case _Kind.kick:
         engine?.kickOutbox();
       case _Kind.call:
@@ -87,7 +87,7 @@ class EngineHost {
   Future<void> _call(RadioEngine? engine, Map<String, Object?> m) async {
     ActionFailed? error;
     try {
-      if (engine == null) throw const ActionFailed.notConnected();
+      if (engine == null) throw const ActionFailed.radioOffline();
       switch (m['method']) {
         case EngineCall.refresh:
           await engine.refresh();
@@ -110,7 +110,7 @@ class EngineHost {
 /// A failed command as screens know it.
 ActionFailed actionFailedOfRadio(Object e) => switch (e) {
       final ActionFailed a => a,
-      LinkDown(:final maybeDone) => ActionFailed('not_connected', maybeDone: maybeDone),
+      LinkDown(:final maybeDone) => ActionFailed.radioOffline(maybeDone: maybeDone),
       CommandTimeout() => const ActionFailed('radio_timeout', maybeDone: true),
       RadioRefused() => const ActionFailed('radio_rejected'),
       CommandFailed() || _ => const ActionFailed('internal'),
@@ -126,7 +126,7 @@ class EngineClient {
   final String device;
 
   /// Null: no engine runs for this radio.
-  final void Function(EngineLink? link) onLink;
+  final void Function(EngineLink? link, LinkTrouble? trouble) onLink;
   final void Function(Set<String> tables) onChanged;
 
   late final StreamSubscription<Map<String, Object?>> _sub;
@@ -149,7 +149,7 @@ class EngineClient {
     final done = _open[id] = Completer<void>();
     _port.send({'kind': _Kind.call, 'id': id, 'device': device, 'method': method});
     return done.future
-        .timeout(timeout, onTimeout: () => throw ActionFailed('timeout', maybeDone: write))
+        .timeout(timeout, onTimeout: () => throw ActionFailed('radio_timeout', maybeDone: write))
         .whenComplete(() => _open.remove(id));
   }
 
@@ -157,11 +157,11 @@ class EngineClient {
     switch (m['kind']) {
       case _Kind.hello:
         _newEpoch(m['epoch']);
-        onLink(null);
+        onLink(null, null);
         attach();
       case _Kind.link when m['device'] == device:
         _newEpoch(m['epoch']);
-        onLink(EngineLink.values.asNameMap()[m['link']]);
+        onLink(EngineLink.values.asNameMap()[m['link']], LinkTrouble.values.asNameMap()[m['trouble']]);
       case _Kind.changed when m['device'] == device:
         onChanged({for (final t in m['tables'] as List) '$t'});
       case _Kind.reply:
@@ -184,7 +184,7 @@ class EngineClient {
 
   void _failOpen() {
     for (final c in _open.values.toList()) {
-      if (!c.isCompleted) c.completeError(const ActionFailed('not_connected', maybeDone: true));
+      if (!c.isCompleted) c.completeError(const ActionFailed.radioOffline(maybeDone: true));
     }
   }
 

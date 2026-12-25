@@ -348,7 +348,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
         contact != null &&
         !contact.onDevice &&
         dmNotOnRadio(o, contact) &&
-        ref.read(roleProvider(widget.serverId)).value == DeviceRole.owner;
+        mayDo(ref, widget.serverId, Cap.contactActions);
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -631,7 +631,9 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
     ref.listen(contactsProvider(widget.serverId), (_, _) {});
     // T32: an owner can put the contact (a room too) on the radio before
     // writing. Not for a contact that is unknown or still loading.
+    final caps = capabilitiesNow(ref, widget.serverId);
     final offRadio = owner &&
+        !caps.lacks(Cap.contactActions) &&
         widget.conversationId.startsWith('d:') &&
         ref.watch(contactProvider((widget.serverId, widget.conversationId.substring(2).toLowerCase()))
             .select((c) => c.value?.onDevice == false));
@@ -652,18 +654,19 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       appBar: AppBar(
         title: Text(conv == null ? '' : conversationTitle(l10n, conv)),
         actions: [
-          IconButton(
-            tooltip: l10n.searchInChat,
-            icon: const Icon(Icons.search),
-            onPressed: () async {
-              // A result comes back here (no second page of this chat).
-              final id = await Navigator.of(context).push<String>(MaterialPageRoute(
-                builder: (_) => MessageSearchPage(serverId: widget.serverId, conversationId: widget.conversationId),
-              ));
-              if (id != null && mounted) _focusOn(id);
-            },
-          ),
-          if (kind == ConversationKind.room && owner)
+          if (!caps.lacks(Cap.search))
+            IconButton(
+              tooltip: l10n.searchInChat,
+              icon: const Icon(Icons.search),
+              onPressed: () async {
+                // A result comes back here (no second page of this chat).
+                final id = await Navigator.of(context).push<String>(MaterialPageRoute(
+                  builder: (_) => MessageSearchPage(serverId: widget.serverId, conversationId: widget.conversationId),
+                ));
+                if (id != null && mounted) _focusOn(id);
+              },
+            ),
+          if (kind == ConversationKind.room && owner && !caps.lacks(Cap.rooms))
             IconButton(
               tooltip: l10n.roomSettings,
               icon: const Icon(Icons.tune),
@@ -673,7 +676,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
             ),
           if (widget.conversationId.startsWith('d:'))
             _ContactMenu(serverId: widget.serverId, publicKey: widget.conversationId.substring(2)),
-          if (widget.conversationId.startsWith('c:'))
+          if (widget.conversationId.startsWith('c:') && !caps.lacks(Cap.channelActions))
             IconButton(
               tooltip: l10n.channelInfo,
               icon: const Icon(Icons.info_outline),
@@ -748,13 +751,15 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
                         ownName: ownName,
                         onTap: () => _messageActions(m, kind, name),
                         onDetails: () => _openDetails(m, kind, name),
-                        onRoute: kind == ConversationKind.channel
+                        onRoute: caps.lacks(Cap.messageDetails)
+                            ? null
+                            : kind == ConversationKind.channel
                             ? () => _openRoute(m)
                             : hasDmRoute(m)
                                 ? () => openDmRoute(context, widget.serverId, m)
                                 : null,
                         onChannelLink: _openChannel,
-                        onStopRetry: owner && kind == ConversationKind.direct
+                        onStopRetry: owner && !caps.lacks(Cap.cancelDmRetry) && kind == ConversationKind.direct
                             ? () => stopDmRetry(context, ref, widget.serverId, m)
                             : null,
                       );
@@ -1241,13 +1246,17 @@ bool dmNotOnRadio(OutgoingMessage o, Contact? contact) =>
 
 /// Why an own message did not go out (or may not have), in words; a code
 /// nobody meets in daily use stays as it is.
-String outgoingReason(AppLocalizations l10n, OutgoingMessage o, Contact? contact) {
+///
+/// [radio]: sent over a radio of the phone's own, no server.
+String outgoingReason(AppLocalizations l10n, OutgoingMessage o, Contact? contact, {bool radio = false}) {
   if (dmNotOnRadio(o, contact)) return l10n.outNotOnRadio;
   final dm = o.conversationId.startsWith('d:');
   return switch (o.error) {
     null => '?',
+    'not_found' when radio => dm ? l10n.outNotOnRadio : l10n.outChannelNotOnRadio,
     'not_found' => dm ? l10n.outContactUnknown : l10n.outChannelUnknown,
     'not_connected' => l10n.outNotConnected,
+    'radio_offline' => l10n.outRadioOffline,
     'radio_timeout' => l10n.outRadioTimeout,
     'radio_rejected' => l10n.outRadioRejected,
     'scope_timeout' => l10n.outScopeTimeout,
@@ -1274,7 +1283,7 @@ class _OutgoingBubble extends ConsumerWidget {
     final contact = o.error == 'not_found' && o.conversationId.startsWith('d:')
         ? ref.watch(contactProvider((serverId, o.conversationId.substring(2).toLowerCase()))).value
         : null;
-    final reason = outgoingReason(l10n, o, contact);
+    final reason = outgoingReason(l10n, o, contact, radio: ref.watch(deviceProvider(serverId)) != null);
     final (status, bad) = switch (o.state) {
       OutgoingState.sending => (l10n.outgoingSending, false),
       OutgoingState.stalled => (l10n.outgoingStalled, true),

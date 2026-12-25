@@ -73,6 +73,9 @@ class SimRadio {
   /// Out of range or switched off: no link comes up.
   bool reachable = true;
 
+  /// What the phone says while no link comes up.
+  LinkTrouble? trouble;
+
   /// Returns true for a frame that gets lost on its way to the app.
   bool Function(Uint8List frame)? lose;
 
@@ -315,6 +318,7 @@ class SimTransport extends RadioTransport {
   void _connect() {
     if (_stopped || _up) return;
     if (!radio.reachable) {
+      if (radio.trouble case final t?) onEvent?.call(TransportStuck(t));
       _retry = Timer(retryEvery, _connect);
       return;
     }
@@ -356,7 +360,7 @@ class SimTransport extends RadioTransport {
   }
 
   @override
-  void kick(String why) {
+  void kick(String why, {bool byUser = false}) {
     _retry?.cancel();
     _connect();
   }

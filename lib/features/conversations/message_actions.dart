@@ -73,10 +73,10 @@ Future<void> showMessageActions(
   final senderName = kind == ConversationKind.direct ? (contact?.name ?? conversationName) : m.sender;
   final canAddress = !m.own && m.sender != null && kind != ConversationKind.direct;
   final protected = contact?.protected ?? false;
-  final canBlock = !m.own && owner && !protected && senderName != null &&
+  final canBlock = !m.own && mayDo(ref, serverId, Cap.blocking) && !protected && senderName != null &&
       (kind == ConversationKind.channel || kind == ConversationKind.direct);
   final small = Theme.of(context).textTheme.bodySmall;
-  final retrying = owner && m.own && kind == ConversationKind.direct && m.deliveryStatus == 'pending';
+  final retrying = owner && !lacksNow(ref, serverId, Cap.cancelDmRetry) && m.own && kind == ConversationKind.direct && m.deliveryStatus == 'pending';
 
   final action = await showModalBottomSheet<String>(
     context: context,
@@ -125,7 +125,7 @@ Future<void> showMessageActions(
             ),
           ListTile(
               leading: const Icon(Icons.alt_route), title: Text(l10n.msgDetails), onTap: () => Navigator.pop(ctx, 'details')),
-          if (m.packetHash != null)
+          if (m.packetHash != null && !lacksNow(ref, serverId, Cap.analyzers))
             ListTile(
                 leading: const Icon(Icons.analytics_outlined),
                 title: Text(l10n.msgAnalyzer),
@@ -369,9 +369,10 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final copies = !capabilitiesNow(ref, widget.serverId).lacks(Cap.messageDetails);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.detailsTitle), actions: [
-        if (widget.initial.isChannel || _dmCopies(widget.initial))
+        if (copies && (widget.initial.isChannel || _dmCopies(widget.initial)))
           IconButton(
             icon: const Icon(Icons.map_outlined),
             tooltip: l10n.routeMapShow,
@@ -399,7 +400,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
                 ),
               if (snap.connectionState != ConnectionState.done)
                 const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-              if (d != null && (m.isChannel || (_dmCopies(m) && d.echoes.isNotEmpty))) ..._echoes(context, l10n, m, d),
+              if (d != null && copies && (m.isChannel || (_dmCopies(m) && d.echoes.isNotEmpty))) ..._echoes(context, l10n, m, d),
             ]),
           );
         },

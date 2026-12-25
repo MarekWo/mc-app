@@ -87,6 +87,7 @@ class ContactAction {
 List<ContactAction> contactActions(BuildContext context, WidgetRef ref, String serverId, Contact c,
     {required bool owner}) {
   final l10n = AppLocalizations.of(context);
+  bool has(Cap cap) => !lacksNow(ref, serverId, cap);
   return [
     ContactAction(ContactActionId.details, Icons.person_outline, l10n.contactInfo,
         () => openContactDetails(context, serverId, c.publicKey)),
@@ -94,25 +95,26 @@ List<ContactAction> contactActions(BuildContext context, WidgetRef ref, String s
       ContactAction(ContactActionId.chat, Icons.chat, l10n.openChat, () => openContactChat(context, serverId, c)),
     if (c.hasPosition)
       ContactAction(ContactActionId.map, Icons.map, l10n.showOnMap, () => openContactOnMap(context, serverId, c)),
-    ContactAction(ContactActionId.share, Icons.qr_code, l10n.share, () async {
-      final b = await ref.read(backendProvider(serverId).future);
-      if (!context.mounted) return;
-      ContactLink? link;
-      final ok = await runAction(context, () async => link = await b.contactLink(c.publicKey));
-      if (ok && link != null && context.mounted) await showContactShare(context, c.name, link!);
-    }),
-    if (c.onDevice)
+    if (has(Cap.contactActions))
+      ContactAction(ContactActionId.share, Icons.qr_code, l10n.share, () async {
+        final b = await ref.read(backendProvider(serverId).future);
+        if (!context.mounted) return;
+        ContactLink? link;
+        final ok = await runAction(context, () async => link = await b.contactLink(c.publicKey));
+        if (ok && link != null && context.mounted) await showContactShare(context, c.name, link!);
+      }),
+    if (c.onDevice && has(Cap.paths))
       ContactAction(ContactActionId.paths, Icons.alt_route, l10n.paths, () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => PathsPage(serverId: serverId, publicKey: c.publicKey)),
           )),
-    if (canAdminRepeater(c, owner: owner))
+    if (canAdminRepeater(c, owner: owner) && has(Cap.repeaters))
       ContactAction(ContactActionId.repeater, Icons.cell_tower, l10n.repeaterManage,
           () => openRepeaterAdmin(context, serverId, c)),
-    if (canPingContact(c, owner: owner))
+    if (canPingContact(c, owner: owner) && has(Cap.probes))
       ContactAction(ContactActionId.ping, Icons.network_ping, l10n.pingStart, () => showPingSheet(context, ref, serverId, c)),
-    if (owner && traceHopsTo(c) != null)
+    if (owner && traceHopsTo(c) != null && has(Cap.probes))
       ContactAction(ContactActionId.trace, Icons.route, l10n.traceTitle, () => openTraceTo(context, serverId, c)),
-    if (owner && c.onDevice)
+    if (owner && c.onDevice && has(Cap.contactActions))
       ContactAction(ContactActionId.favourite, c.favourite ? Icons.star : Icons.star_border,
           c.favourite ? l10n.unfavourite : l10n.favourite, () => toggleContactFavourite(context, ref, serverId, c)),
   ];
@@ -141,30 +143,34 @@ class ContactDetailsPage extends ConsumerWidget {
         ? distanceKm(own.lat!, own.lon!, c.lat!, c.lon!)
         : null;
     final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
+    final caps = capabilitiesNow(ref, serverId);
+    final radio = ref.watch(deviceProvider(serverId)) != null;
+    final edit = owner && !caps.lacks(Cap.contactActions);
     return Scaffold(
       appBar: AppBar(
         title: Text(c.name.isEmpty ? l10n.typeUnknown : c.name),
         actions: [
-          if (owner && c.onDevice)
+          if (edit && c.onDevice)
             IconButton(
               tooltip: c.favourite ? l10n.unfavourite : l10n.favourite,
               icon: Icon(c.favourite ? Icons.star : Icons.star_border, color: c.favourite ? Colors.amber : null),
               onPressed: () => toggleContactFavourite(context, ref, serverId, c),
             ),
-          PopupMenuButton<String>(
-            onSelected: (v) => _menu(context, ref, c, v),
-            itemBuilder: (_) => [
-              if (owner && c.onDevice) PopupMenuItem(value: 'advert', child: Text(l10n.shareAdvert)),
-              if (owner && c.onDevice) PopupMenuItem(value: 'cache', child: Text(l10n.moveToCache)),
-              if (owner && !c.onDevice) PopupMenuItem(value: 'push', child: Text(l10n.pushToRadio)),
-              if (owner) PopupMenuItem(value: 'delete', child: Text(l10n.deleteContact)),
-              if (hybrid && (c.type == NodeType.repeater || c.name.isNotEmpty))
-                PopupMenuItem(
-                  value: 'analyzer',
-                  child: Text(c.type == NodeType.repeater ? l10n.repeaterAnalyzer : l10n.webRoutesFrom),
-                ),
-            ],
-          ),
+          if (edit || !radio)
+            PopupMenuButton<String>(
+              onSelected: (v) => _menu(context, ref, c, v),
+              itemBuilder: (_) => [
+                if (edit && c.onDevice) PopupMenuItem(value: 'advert', child: Text(l10n.shareAdvert)),
+                if (edit && c.onDevice) PopupMenuItem(value: 'cache', child: Text(l10n.moveToCache)),
+                if (edit && !c.onDevice) PopupMenuItem(value: 'push', child: Text(l10n.pushToRadio)),
+                if (edit) PopupMenuItem(value: 'delete', child: Text(l10n.deleteContact)),
+                if (hybrid && (c.type == NodeType.repeater || c.name.isNotEmpty))
+                  PopupMenuItem(
+                    value: 'analyzer',
+                    child: Text(c.type == NodeType.repeater ? l10n.repeaterAnalyzer : l10n.webRoutesFrom),
+                  ),
+              ],
+            ),
         ],
       ),
       body: ListView(children: [
@@ -190,8 +196,8 @@ class ContactDetailsPage extends ConsumerWidget {
         if (distance != null) _Row(l10n.distance, l10n.distanceKm(distance.toStringAsFixed(distance < 10 ? 1 : 0))),
         _Row(l10n.path, pathText(l10n, c)),
         if (c.hashSize != null) _Row(l10n.hashSize, l10n.hashSizeBytes(c.hashSize!)),
-        _Row(l10n.storedWhere, c.onDevice ? l10n.storedOnRadio : l10n.storedInCache),
-        if (owner) ...[
+        _Row(l10n.storedWhere, c.onDevice ? l10n.storedOnRadio : (radio ? l10n.storedOnPhone : l10n.storedInCache)),
+        if (owner && !caps.lacks(Cap.blocking)) ...[
           const Divider(),
           SwitchListTile(
             title: Text(l10n.protectContact),
@@ -212,7 +218,7 @@ class ContactDetailsPage extends ConsumerWidget {
             onChanged: c.protected ? null : (v) => runAction(context, () async => (await backend()).setContactState(publicKey, blocked: v)),
           ),
         ],
-        if (owner && c.onDevice && (c.type == NodeType.chat || c.type == NodeType.sensor)) ...[
+        if (owner && !caps.lacks(Cap.telemetry) && c.onDevice && (c.type == NodeType.chat || c.type == NodeType.sensor)) ...[
           const Divider(),
           _Header(l10n.contactTelemetry),
           Padding(
@@ -229,7 +235,7 @@ class ContactDetailsPage extends ConsumerWidget {
             ),
           ),
         ],
-        if (owner && c.onDevice) ...[
+        if (edit && c.onDevice) ...[
           const Divider(),
           _Header(l10n.contactPermissions),
           Padding(

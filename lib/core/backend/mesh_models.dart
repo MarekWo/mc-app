@@ -408,11 +408,15 @@ class ActionFailed implements Exception {
   /// The radio is not connected now: nothing was done, it may work later.
   const ActionFailed.notConnected() : this('not_connected');
 
+  /// The radio the app talks to directly is not linked now.
+  const ActionFailed.radioOffline({bool maybeDone = false}) : this('radio_offline', maybeDone: maybeDone);
+
   bool get isNotSupported => code == 'not_supported';
 
   /// The server or the radio could not be reached.
   bool get isNotReachable => const {
         'not_connected',
+        'radio_offline',
         'unreachable',
         'network',
         'timeout',

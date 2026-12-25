@@ -367,8 +367,7 @@ Future<void> openOrJoinHashtag(BuildContext context, WidgetRef ref, String serve
       return _open(context, serverId, c.id);
     }
   }
-  final owner = ref.read(roleProvider(serverId)).value == DeviceRole.owner;
-  if (!owner || channelNameError(tag, hasKey: false) != null) {
+  if (!mayDo(ref, serverId, Cap.channelActions) || channelNameError(tag, hasKey: false) != null) {
     return _say(context, l10n.channelNotHere(tag.substring(1)));
   }
   await confirmJoinChannel(context, ref, serverId, invite);
@@ -398,6 +397,7 @@ Future<void> confirmJoinChannel(BuildContext context, WidgetRef ref, String serv
   }
   if (!context.mounted) return;
   if (role != DeviceRole.owner) return _say(context, l10n.errForbidden);
+  if (lacksNow(ref, serverId, Cap.channelActions)) return _say(context, l10n.errNotSupported);
   final list = ref.read(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
   final joined = joinedConversation(list, invite);
   if (joined != null) {

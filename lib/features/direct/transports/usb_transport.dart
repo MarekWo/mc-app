@@ -59,7 +59,10 @@ class UsbTransport extends RadioTransport {
     _retry?.cancel();
     try {
       final device = (await UsbSerial.listDevices()).where(_matches).firstOrNull;
-      if (device == null) return; // the attach event starts the next try
+      if (device == null) {
+        onEvent?.call(const TransportStuck(LinkTrouble.usbMissing));
+        return; // the attach event starts the next try
+      }
       // Asks for the USB permission when it is missing and waits for the
       // answer, which can take minutes.
       final port = await device.create();
@@ -88,13 +91,19 @@ class UsbTransport extends RadioTransport {
       final refused = (e.message ?? '').contains('permission');
       log?.call('usb_open_failed', {'refused': refused});
       // A refusal must not become a question every few seconds.
+      _stuck(refused ? LinkTrouble.usbRefused : LinkTrouble.inUse);
       if (!refused) _schedule(backoffSeconds(++_failures));
     } catch (e) {
       log?.call('usb_open_failed', {'err': e.runtimeType});
+      _stuck(LinkTrouble.inUse);
       _schedule(backoffSeconds(++_failures));
     } finally {
       _opening = false;
     }
+  }
+
+  void _stuck(LinkTrouble t) {
+    if (!_stopped) onEvent?.call(TransportStuck(t));
   }
 
   void _schedule(int seconds) {
@@ -111,7 +120,7 @@ class UsbTransport extends RadioTransport {
     _in = null;
     unawaited(p.close().then((_) {}, onError: (_) {}));
     onEvent?.call(TransportDown('usb $why'));
-    if (retry) _schedule(2);
+    retry ? _schedule(2) : _stuck(LinkTrouble.usbMissing);
   }
 
   @override
@@ -125,7 +134,7 @@ class UsbTransport extends RadioTransport {
   Future<void> reset(String why) async => _lost('reset: $why');
 
   @override
-  void kick(String why) {
+  void kick(String why, {bool byUser = false}) {
     if (!_stopped) unawaited(_open());
   }
 

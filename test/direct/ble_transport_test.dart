@@ -1,0 +1,177 @@
+// The Bluetooth link against a played Bluetooth stack: what stops it, what
+// goes on by itself, and what only the user may start again.
+import 'dart:typed_data';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_app/features/direct/transports/ble_transport.dart';
+import 'package:mc_protocol/mc_protocol.dart';
+import 'package:universal_ble/universal_ble.dart';
+
+const id = 'aa:bb:cc:dd:ee:ff';
+const _rx = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', _tx = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+class PlayedBle extends UniversalBlePlatform {
+  AvailabilityState state = AvailabilityState.poweredOn;
+  bool allowed = true, inRange = true;
+
+  /// Another app of the phone holds the link.
+  bool held = false;
+
+  /// Runs instead of a successful subscription.
+  Future<void> Function()? onSubscribe;
+  int connects = 0, disconnects = 0;
+
+  @override
+  Future<AvailabilityState> getBluetoothAvailabilityState() async => state;
+  @override
+  Future<bool> hasPermissions({bool withAndroidFineLocation = false}) async => allowed;
+  @override
+  Future<List<BleDevice>> getSystemDevices(List<String>? withServices) async =>
+      [if (held) BleDevice(deviceId: id.toUpperCase(), name: 'x')];
+  @override
+  Future<void> connect(String deviceId,
+      {Duration? connectionTimeout, bool autoConnect = false, ConnectionPlatformConfig? platformConfig}) async {
+    connects++;
+    if (!allowed) throw UniversalBleException(code: UniversalBleErrorCode.bluetoothNotAllowed, message: '');
+    if (inRange) updateConnection(deviceId, true);
+  }
+
+  @override
+  Future<void> disconnect(String deviceId) async {
+    disconnects++;
+    updateConnection(deviceId, false);
+  }
+
+  @override
+  Future<int> requestMtu(String deviceId, int expectedMtu) async => 176;
+  @override
+  Future<List<BleService>> discoverServices(String deviceId, bool withDescriptors,
+          {DiscoverServicesPlatformConfig? platformConfig}) async =>
+      [
+        BleService(meshcoreBleService, [
+          BleCharacteristic(_rx, [CharacteristicProperty.write], []),
+          BleCharacteristic(_tx, [CharacteristicProperty.notify, CharacteristicProperty.read], []),
+        ]),
+      ];
+  @override
+  Future<void> setNotifiable(String deviceId, String service, String characteristic, BleInputProperty p) async =>
+      onSubscribe?.call();
+  @override
+  Future<Uint8List> readValue(String deviceId, String service, String characteristic, {Duration? timeout}) async =>
+      Uint8List(0);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late PlayedBle ble;
+  late List<Object> events;
+  late BleTransport link;
+
+  /// Runs [body] with a started link, in fake time.
+  void play(void Function(FakeAsync time) body, {void Function()? before}) => fakeAsync((time) {
+        ble = PlayedBle();
+        UniversalBle.setInstance(ble);
+        events = [];
+        link = BleTransport(deviceId: id)
+          ..onEvent = (e) => events.add(switch (e) {
+                TransportUp() => 'up',
+                TransportDown() => 'down',
+                TransportStuck(:final trouble) => trouble,
+                TransportFrame() => 'frame',
+              });
+        before?.call();
+        link.start();
+        time.elapse(const Duration(seconds: 1));
+        body(time);
+        link.stop();
+        time.elapse(const Duration(minutes: 2));
+      });
+
+  test('comes up', () => play((_) => expect((events.single, link.isUp), ('up', true))));
+
+  test('Bluetooth off is said; the link comes by itself once it is on', () {
+    play((time) {
+      expect(events, [LinkTrouble.bluetoothOff]);
+      expect(ble.connects, 0);
+      ble
+        ..state = AvailabilityState.poweredOn
+        ..updateAvailability(AvailabilityState.poweredOn);
+      time.elapse(const Duration(seconds: 10));
+      expect(events.last, 'up');
+    }, before: () => ble.state = AvailabilityState.poweredOff);
+  });
+
+  test('no permission is said', () {
+    play((_) => expect(events, contains(LinkTrouble.noPermission)), before: () => ble.allowed = false);
+  });
+
+  test('out of range is said after a minute; the attempt goes on', () {
+    play((time) {
+      expect(events, isEmpty);
+      time.elapse(const Duration(seconds: 61));
+      expect(events, [LinkTrouble.notFound]);
+      ble.updateConnection(id, true);
+      time.elapse(const Duration(seconds: 1));
+      expect(events.last, 'up');
+    }, before: () => ble.inRange = false);
+  });
+
+  test('held by another app: not joined, only on the user\'s word', () {
+    play((time) {
+      expect(events, isEmpty); // may be our own link of a moment ago
+      time.elapse(const Duration(seconds: 10));
+      expect(events, contains(LinkTrouble.inUse));
+      expect(ble.connects, 0);
+      link.kick('network');
+      time.elapse(const Duration(seconds: 1));
+      expect(ble.connects, 0);
+      link.kick('user', byUser: true);
+      time.elapse(const Duration(seconds: 1));
+      expect(events.last, 'up');
+    }, before: () => ble.held = true);
+  });
+
+  test('a wrong PIN ends the tries: each would ask again', () {
+    play((time) {
+      time.elapse(const Duration(minutes: 10));
+      expect(events, [LinkTrouble.pairing]);
+      expect((ble.connects, ble.disconnects), (1, 1));
+      ble.onSubscribe = null;
+      link.kick('user', byUser: true);
+      time.elapse(const Duration(seconds: 1));
+      expect(events.last, 'up');
+    }, before: () {
+      ble.onSubscribe = () async {
+        ble.updatePairingFailure(id);
+        throw UniversalBleException(code: UniversalBleErrorCode.insufficientAuthentication, message: '');
+      };
+    });
+  });
+
+  test('a radio that forgot the pairing: said, and tried on', () {
+    play((time) {
+      time.elapse(const Duration(minutes: 2));
+      expect(events, contains(LinkTrouble.pairing));
+      final before = ble.connects;
+      time.elapse(const Duration(minutes: 3));
+      expect(ble.connects, greaterThan(before));
+    }, before: () {
+      ble.onSubscribe =
+          () async => throw UniversalBleException(code: UniversalBleErrorCode.insufficientEncryption, message: '');
+    });
+  });
+
+  test('a lost link comes back through Android alone, with no new attempt of ours', () {
+    play((time) {
+      ble.updateConnection(id, false);
+      time.elapse(const Duration(seconds: 1));
+      expect((events.last, link.isUp), ('down', false));
+      ble.updateConnection(id, true);
+      time.elapse(const Duration(seconds: 1));
+      expect((events.last, ble.connects), ('up', 1));
+    });
+  });
+}

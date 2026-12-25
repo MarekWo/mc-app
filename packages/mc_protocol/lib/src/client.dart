@@ -78,6 +78,7 @@ class RadioClient {
     required this.onFrame,
     this.onUp,
     this.onDown,
+    this.onStuck,
     this.log,
     this.commandTimeout = const Duration(seconds: 5),
     this.contactSilence = const Duration(seconds: 10),
@@ -93,6 +94,7 @@ class RadioClient {
   final void Function(RadioFrame frame) onFrame;
   final void Function()? onUp;
   final void Function(String reason)? onDown;
+  final void Function(LinkTrouble trouble)? onStuck;
   final RadioLog? log;
   final Duration commandTimeout;
 
@@ -189,6 +191,8 @@ class RadioClient {
       case TransportDown(:final reason):
         _failAll(reason);
         onDown?.call(reason);
+      case TransportStuck(:final trouble):
+        onStuck?.call(trouble);
       case TransportFrame(:final bytes, :final cut):
         _onFrame(RadioFrame.parse(bytes, cut: cut));
     }

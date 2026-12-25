@@ -5,7 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:mc_protocol/mc_protocol.dart' show maxTextBytes;
+import 'package:mc_protocol/mc_protocol.dart' show LinkTrouble, maxTextBytes;
 import 'package:uuid/uuid.dart';
 
 import '../../core/backend/mesh_backend.dart';
@@ -13,6 +13,7 @@ import '../../core/log.dart';
 import 'db/radio_db.dart';
 import 'engine/engine_port.dart';
 import 'engine/radio_engine.dart';
+import 'link_trouble.dart';
 import 'unsupported_backend.dart';
 
 class DirectBackend extends UnsupportedBackend {
@@ -38,7 +39,7 @@ class DirectBackend extends UnsupportedBackend {
 
   // ------------------------------------------------------------ link
 
-  void _onLink(EngineLink? link) {
+  void _onLink(EngineLink? link, LinkTrouble? trouble) {
     final before = _current.link;
     _emit(BackendStatus(
       link: switch (link) {
@@ -47,7 +48,7 @@ class DirectBackend extends UnsupportedBackend {
         EngineLink.syncing || EngineLink.live => LinkState.live,
       },
       syncing: link == EngineLink.syncing,
-      lastSyncError: link == EngineLink.wrongRadio ? 'wrong_radio' : null,
+      lastSyncError: link == EngineLink.wrongRadio ? wrongRadioCode : trouble?.code,
       radio: publicKey,
     ));
     // An engine that has just come may have missed the kick of a send.
@@ -55,7 +56,7 @@ class DirectBackend extends UnsupportedBackend {
   }
 
   /// No service runs, so no engine either.
-  void engineGone() => _onLink(null);
+  void engineGone() => _onLink(null, null);
 
   /// The UI is back in the foreground: notices sent meanwhile may be lost.
   void attach() {
@@ -97,6 +98,9 @@ class DirectBackend extends UnsupportedBackend {
   // ------------------------------------------------------------ what it can do
 
   static const _capabilities = Capabilities({});
+
+  /// The same for every radio, so screens need not wait for the backend.
+  static const capabilitiesOfRadio = _capabilities;
 
   /// Stage D1: reading and simple sending, which every connection has.
   @override
@@ -164,6 +168,14 @@ class DirectBackend extends UnsupportedBackend {
         rssi: r.rssi,
       );
 
+  /// What is stored; the copies heard come with [Cap.messageDetails] (D3).
+  @override
+  Future<MessageDetails> messageDetails(String messageId) async {
+    final r = await _rowOf(messageId);
+    if (r == null) throw const ActionFailed('not_found');
+    return MessageDetails(message: _message(r), echoes: const [], senderTs: r.senderTs);
+  }
+
   /// Everything is on the phone already.
   @override
   Future<void> loadConversation(String conversationId) async {}
@@ -228,7 +240,7 @@ class DirectBackend extends UnsupportedBackend {
       final due = _clock().subtract(outboxStaleAfter).millisecondsSinceEpoch;
       for (final r in await db.outboxIn(OutboxState.waiting)) {
         if (r.clientId == clientId && r.createdAt <= due) {
-          await db.moveOutbox(clientId, from: {OutboxState.waiting}, to: OutboxState.stalled, error: 'not_connected');
+          await db.moveOutbox(clientId, from: {OutboxState.waiting}, to: OutboxState.stalled, error: 'radio_offline');
         }
       }
     });

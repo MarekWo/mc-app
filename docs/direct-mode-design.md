@@ -189,7 +189,31 @@ A message is stored, in a transaction, before the next is asked for.
 - Search (D3) can add an FTS5 table over `messages.n`; retention has an index on
   time.
 
-## 7. What was weak in the first draft
+## 7. Why there is no link (D2)
+
+A transport says why it cannot connect (`TransportStuck` with a `LinkTrouble`),
+the engine keeps the last reason until the link is up, and both the start screen
+(through the service's link states) and the radio's chats show it in words.
+
+| Trouble | Found by | Goes on by itself |
+|---|---|---|
+| Bluetooth off | adapter state | when it is switched on |
+| no permission | the connection fails and the permission is missing | yes, with pauses |
+| not found | no link for 60 s; also when another phone has the radio, which then does not advertise | yes, inside Android |
+| in use, BLE | Android lists the radio as connected although we are not: another app would share our link, and each would take messages from the other | checks again; joins only when the user says so |
+| in use, Wi-Fi | the radio closed the link within 30 s, three times in a row: a second client keeps taking it over | yes, giving way more and more (up to 60 s) |
+| pairing | the bond failed or was removed | **no**: every try would ask for the PIN again |
+| USB missing, USB refused | device list, Android's answer | when the cable is plugged in |
+
+- The UI's own link while a radio is added is seen as "another app" for a moment,
+  so "in use" is said only after three checks.
+- Adding a radio needs the phone free of other radios: the connected one is let
+  go first, and taken back when nothing was added.
+- What a radio cannot do is a fixed list (`DirectBackend.capabilitiesOfRadio`),
+  so screens know it before the backend is open (`capabilitiesNow`, `mayDo`). For
+  a server these helpers never hide anything.
+
+## 8. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

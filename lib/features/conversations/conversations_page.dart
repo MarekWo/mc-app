@@ -14,7 +14,10 @@ import '../search/search_page.dart';
 import '../servers/devices_page.dart';
 import '../channels/channel_actions.dart';
 import '../channels/channel_info_page.dart' show deleteChannelFromList;
+import '../common/status_colors.dart';
 import '../common/swipe_tile.dart';
+import '../direct/ui/device_page.dart';
+import '../direct/ui/device_section.dart';
 import '../servers/rename_server.dart';
 import '../servers/servers_page.dart';
 import '../webui/web_tools_page.dart';
@@ -22,6 +25,8 @@ import 'chat_filter.dart';
 import 'chat_list_actions.dart';
 import 'conversation_title.dart';
 import 'messages_page.dart';
+
+export '../common/status_colors.dart';
 
 /// The chats list as shown: [filter] and [query] narrow it, the query by the
 /// shown name (any case, a leading # not needed); [sort] `name` orders it A-Z (a leading #
@@ -104,16 +109,25 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
         }
       });
 
+  void _markAllRead(String sort) {
+    final all = ref.read(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
+    confirmMarkAllRead(context, ref, serverId, _shown(all, sort));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final cfg = ref.watch(configProvider).value;
     final server = cfg?.server(serverId);
+    final device = cfg?.device(serverId);
+    final caps = capabilitiesNow(ref, serverId);
+    final canSearch = !caps.lacks(Cap.search);
     final sort = cfg?.chatSort ?? 'recent';
     final convs = ref.watch(conversationsProvider(serverId));
     final status = ref.watch(statusProvider(serverId)).value;
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
+    final canEdit = owner && !caps.lacks(Cap.channelActions);
     return PopScope(
       // Back closes the search first.
       canPop: !_searching,
@@ -127,21 +141,39 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                   controller: _search,
                   autofocus: true,
                   textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(hintText: l10n.searchChatsAndMessages, border: InputBorder.none),
+                  decoration: InputDecoration(
+                      hintText: canSearch ? l10n.searchChatsAndMessages : l10n.searchChats, border: InputBorder.none),
                   onChanged: (q) {
                     setState(() {});
-                    _messages.type(q);
+                    if (canSearch) _messages.type(q);
                   },
-                  onSubmitted: (q) => _messages.type(q, now: true),
+                  onSubmitted: canSearch ? (q) => _messages.type(q, now: true) : null,
                 )
-              : Text(server?.name ?? ''),
+              : Text(server?.name ?? device?.name ?? ''),
           actions: [
             IconButton(
-              tooltip: _searching ? l10n.close : l10n.searchChatsAndMessages,
+              tooltip: _searching ? l10n.close : (canSearch ? l10n.searchChatsAndMessages : l10n.searchChats),
               icon: Icon(_searching ? Icons.close : Icons.search),
               onPressed: _toggleSearch,
             ),
             ChatFilterButton(serverId: serverId, filter: _filter, onChanged: (f) => setState(() => _filter = f)),
+            if (device != null)
+              PopupMenuButton<String>(
+                onSelected: (v) {
+                  if (v == 'device') _push(DevicePage(deviceId: serverId));
+                  if (v == 'readAll') _markAllRead(sort);
+                },
+                itemBuilder: (_) => [
+                  for (final (v, icon, text) in [
+                    ('readAll', Icons.mark_chat_read_outlined, l10n.chatsMarkAllRead),
+                    ('device', Icons.settings_ethernet, l10n.deviceSettings),
+                  ])
+                    PopupMenuItem(
+                      value: v,
+                      child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(text)),
+                    ),
+                ],
+              ),
             if (server != null)
               PopupMenuButton<String>(
                 onSelected: (v) {
@@ -150,10 +182,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                   if (v == 'search') _push(MessageSearchPage(serverId: serverId));
                   if (v == 'profiles') _push(NotifyProfilesPage(serverId: serverId));
                   if (v == 'devices') _push(DevicesPage(serverId: serverId));
-                  if (v == 'readAll') {
-                    final all = ref.read(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
-                    confirmMarkAllRead(context, ref, serverId, _shown(all, sort));
-                  }
+                  if (v == 'readAll') _markAllRead(sort);
                 },
                 itemBuilder: (_) => [
                   PopupMenuItem(
@@ -209,7 +238,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               ),
           ],
         ),
-        floatingActionButton: owner && !_searching
+        floatingActionButton: canEdit && !_searching
             ? FloatingActionButton(
                 tooltip: l10n.channelAdd,
                 onPressed: () => showAddChannelSheet(context, ref, serverId),
@@ -217,7 +246,10 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               )
             : null,
         body: Column(children: [
-          if (status != null) _StatusBar(status: status, serverId: serverId),
+          if (status != null && device != null)
+            RadioStatusBar(device: device, status: status)
+          else if (status != null)
+            _StatusBar(status: status, serverId: serverId),
           const BatteryBanner(),
           Expanded(
             child: RefreshIndicator(
@@ -225,7 +257,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               child: convs.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => ListView(children: [ListTile(title: Text('$e'))]),
-                data: (all) => _list(context, all, sort, owner),
+                data: (all) => _list(context, all, sort, canEdit, canSearch),
               ),
             ),
           ),
@@ -248,7 +280,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
         filter: _filter, favourite: (c) => isFavouriteChat(c, favKeys));
   }
 
-  Widget _list(BuildContext context, List<ConversationSummary> all, String sort, bool owner) {
+  Widget _list(BuildContext context, List<ConversationSummary> all, String sort, bool canEdit, bool canSearch) {
     final l10n = AppLocalizations.of(context);
     final query = _searching ? _search.text.trim() : '';
     ref.watch(contactsProvider(serverId));
@@ -266,12 +298,13 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
           favourite: fav(c),
           order: order,
           onRead: c.unreadCount > 0 ? () => markChatRead(this.context, ref, serverId, c) : null,
-          onDelete: owner && c.kind == ConversationKind.channel
+          canOpenInfo: !lacksNow(ref, serverId, Cap.channelActions),
+          onDelete: canEdit && c.kind == ConversationKind.channel
               ? () => deleteChannelFromList(this.context, ref, serverId, c.id)
               : null,
         );
     // Room for the "+" over the last row.
-    final bottom = EdgeInsets.only(bottom: owner ? 88 : 0);
+    final bottom = EdgeInsets.only(bottom: canEdit ? 88 : 0);
     if (query.isEmpty) {
       if (list.isEmpty) {
         return ListView(children: [
@@ -304,8 +337,10 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
           _SectionHeader(l10n.searchSectionChats),
           for (final c in list) tile(c),
         ],
-        _SectionHeader(l10n.searchSectionMessages),
-        ...searchResultTiles(context, serverId, _messages, {for (final c in all) c.id: c}),
+        if (canSearch) ...[
+          _SectionHeader(l10n.searchSectionMessages),
+          ...searchResultTiles(context, serverId, _messages, {for (final c in all) c.id: c}),
+        ],
       ]),
     );
   }
@@ -466,10 +501,6 @@ class _StatusBar extends ConsumerWidget {
   static Color? _batteryColor(int p, Color? normal) => p < 15 ? statusRed : (p < 30 ? statusAmber : normal);
 }
 
-/// Link and battery colours, readable on light and dark bars.
-const statusGreen = Color(0xFF2E9D4F);
-const statusAmber = Color(0xFFE0A000);
-const statusRed = Color(0xFFD93A3A);
 
 class _ConversationTile extends ConsumerWidget {
   const _ConversationTile(
@@ -479,11 +510,15 @@ class _ConversationTile extends ConsumerWidget {
       this.favourite = false,
       this.order,
       this.onRead,
+      this.canOpenInfo = true,
       this.onDelete});
 
   final String serverId;
   final ConversationSummary c;
   final bool favourite;
+
+  /// A long press opens a channel's page.
+  final bool canOpenInfo;
 
   /// Swipe right: mark read (null: nothing unread).
   final VoidCallback? onRead;
@@ -583,7 +618,7 @@ class _ConversationTile extends ConsumerWidget {
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => MessagesPage(serverId: serverId, conversationId: c.id, chatOrder: order),
       )),
-      onLongPress: c.kind == ConversationKind.channel ? () => openChannelInfo(context, serverId, c.id) : null,
+      onLongPress: canOpenInfo && c.kind == ConversationKind.channel ? () => openChannelInfo(context, serverId, c.id) : null,
     );
   }
 

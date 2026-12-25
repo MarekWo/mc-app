@@ -1,0 +1,408 @@
+// The start screen with radios, adding one and its page, against a played
+// phone (RadioPhone): no plugin is called.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mc_app/app.dart';
+import 'package:mc_app/app_providers.dart';
+import 'package:mc_app/core/backend/mesh_backend.dart';
+import 'package:mc_app/core/storage/config_store.dart';
+import 'package:mc_app/features/direct/device_config.dart';
+import 'package:mc_app/features/direct/direct_backend.dart';
+import 'package:mc_app/features/direct/link_trouble.dart';
+import 'package:mc_app/features/direct/radio_phone.dart';
+import 'package:mc_app/features/direct/radio_probe.dart';
+import 'package:mc_app/features/direct/ui/add_device_page.dart';
+import 'package:mc_app/features/direct/ui/device_actions.dart';
+import 'package:mc_app/features/direct/ui/device_page.dart';
+import 'package:mc_app/features/direct/ui/device_section.dart';
+import 'package:mc_app/features/servers/server_config.dart';
+import 'package:mc_app/l10n/app_localizations.dart';
+import 'package:mc_protocol/mc_protocol.dart' show LinkTrouble;
+
+final keyA = 'ab' * 32, keyB = 'cd' * 32;
+
+DeviceConfig radio(String key, String name, {bool connect = false, List<RadioAddress> at = const [TcpAddress('10.0.0.1', 5000)]}) =>
+    DeviceConfig(publicKey: key, name: name, addresses: at, connect: connect);
+
+class PlayedPhone implements RadioPhone {
+  bool on = true, allowed = true, grants = true, exempt = true;
+  final asked = <String>[];
+  final probed = <RadioAddress>[];
+  final found = StreamController<FoundRadio>.broadcast();
+
+  /// Answers a probe; a [Future] that never ends is one to cancel.
+  Future<DeviceConfig> Function(RadioAddress a) answer = (_) => throw const ActionFailed('link_notFound');
+
+  @override
+  Future<bool> bluetoothOn() async => on;
+  @override
+  Future<bool> turnBluetoothOn() async => on = true;
+  @override
+  Future<bool> bluetoothAllowed() async => allowed;
+  @override
+  Future<bool> askBluetooth() async {
+    asked.add('bluetooth');
+    return allowed = grants;
+  }
+
+  @override
+  Stream<FoundRadio> search() {
+    StreamSubscription<FoundRadio>? from;
+    late final StreamController<FoundRadio> out;
+    out = StreamController(onListen: () => from = found.stream.listen(out.add), onCancel: () async => unawaited(from?.cancel()));
+    return out.stream;
+  }
+
+  @override
+  Future<DeviceConfig> probe(RadioAddress address, {Future<void>? cancel}) {
+    probed.add(address);
+    return Future.any([answer(address), if (cancel != null) cancel.then((_) => throw const ProbeCancelled())]);
+  }
+
+  @override
+  Future<bool> askNotifications() async {
+    asked.add('notifications');
+    return true;
+  }
+
+  @override
+  Future<bool> batteryExempt() async => exempt;
+  @override
+  Future<void> released(String id) async => asked.add('released ${id.substring(0, 2)}');
+  @override
+  void reconnectNow() => asked.add('reconnect');
+}
+
+/// Holds the config in memory: a widget test cannot wait for real files.
+class _Config extends ConfigNotifier {
+  _Config(this._first);
+  final AppConfig _first;
+  final removed = <String>[];
+
+  @override
+  Future<AppConfig> build() async => _first;
+
+  void _set(AppConfig Function(AppConfig c) f) => state = AsyncData(f(state.requireValue));
+  void _device(String id, DeviceConfig Function(DeviceConfig) f) =>
+      _set((c) => c.copyWith(devices: [for (final d in c.devices) d.id == id ? f(d) : d]));
+
+  @override
+  Future<void> putDevice(DeviceConfig device) async =>
+      _set((c) => c.copyWith(devices: DeviceConfig.put(c.devices, device)));
+  @override
+  Future<void> connectDevice(String id, bool on) async =>
+      on ? _set((c) => c.copyWith(devices: DeviceConfig.only(c.devices, id))) : _device(id, (d) => d.copyWith(connect: false));
+  @override
+  Future<void> renameDevice(String id, String name) async => _device(id, (d) => d.copyWith(name: name.trim()));
+  @override
+  Future<void> setDeviceAddresses(String id, List<RadioAddress> a) async => _device(id, (d) => d.copyWith(addresses: a));
+  @override
+  Future<void> removeDevice(String id) async {
+    removed.add(id);
+    _set((c) => c.copyWith(devices: [for (final d in c.devices) if (d.id != id) d]));
+  }
+}
+
+void main() {
+  late PlayedPhone phone;
+  late _Config config;
+  setUp(() => phone = PlayedPhone());
+
+  Future<ProviderContainer> show(WidgetTester t, AppConfig cfg, Widget home,
+      {Locale locale = const Locale('en'), Map<String, String> links = const {}}) async {
+    config = _Config(cfg);
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        radioPhoneProvider.overrideWithValue(phone),
+        configProvider.overrideWith(() => config),
+        appDirProvider.overrideWith((ref) async => Directory.systemTemp),
+        serviceLinksProvider.overrideWith((ref) => Stream.value(links)),
+      ],
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: McApp.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home,
+      ),
+    ));
+    await t.pump();
+    await t.pump();
+    return ProviderScope.containerOf(t.element(find.byType(Scaffold).first));
+  }
+
+  List<DeviceConfig> devices(ProviderContainer c) => c.read(configProvider).requireValue.devices;
+
+  /// A page with one button that runs [run].
+  Widget button(Future<void> Function(BuildContext context, WidgetRef ref) run) => Scaffold(
+      body: Consumer(builder: (c, ref, _) => TextButton(onPressed: () => run(c, ref), child: const Text('go'))));
+
+  group('the two buttons', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final (width, scale) in [(320.0, 1.0), (360.0, 1.0), (320.0, 2.0)]) {
+        testWidgets('fit $width dp at text size $scale ($locale)', (t) async {
+          t.view
+            ..physicalSize = Size(width, 700)
+            ..devicePixelRatio = 1;
+          addTearDown(t.view.reset);
+          final taps = <String>[];
+          await show(
+              t,
+              const AppConfig(),
+              MediaQuery(
+                data: MediaQueryData(size: Size(width, 700), textScaler: TextScaler.linear(scale)),
+                child: Scaffold(
+                    body: const SizedBox(),
+                    bottomNavigationBar: StartButtons(onServer: () => taps.add('s'), onDevice: () => taps.add('d'))),
+              ),
+              locale: locale);
+          expect(t.takeException(), isNull);
+          await t.tap(find.byKey(const Key('add-server')));
+          await t.tap(find.byKey(const Key('add-device')));
+          expect(taps, ['s', 'd']);
+          final l10n = lookupAppLocalizations(locale);
+          for (final text in [l10n.addServer, l10n.addDevice]) {
+            expect(t.renderObject<RenderBox>(find.text(text)).size.width, lessThan(width / 2));
+          }
+        });
+      }
+    }
+  });
+
+  group('state of a radio', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    test('every problem has its own words', () {
+      final texts = {for (final t in LinkTrouble.values) linkTroubleText(l10n, t.code), linkTroubleText(l10n, wrongRadioCode)};
+      expect(texts, isNot(contains(null)));
+      expect(texts, hasLength(LinkTrouble.values.length + 1));
+      expect(linkTroubleText(l10n, 'radio_offline'), isNull);
+    });
+    test('as the service reports it', () {
+      final d = radio(keyA, 'A', connect: true);
+      expect(deviceState(l10n, d.copyWith(connect: false), 'live').text, l10n.deviceNotConnected);
+      expect(deviceState(l10n, d, null).text, l10n.statusConnecting);
+      expect(deviceState(l10n, d, 'live').live, isTrue);
+      expect(deviceState(l10n, d, 'syncing').text, l10n.deviceReading);
+      expect(deviceState(l10n, d, 'bluetoothOff').text, l10n.linkBluetoothOff);
+      expect(deviceState(l10n, d, 'wrongRadio').text, l10n.linkWrongRadio);
+      expect(deviceState(l10n, d, 'from a newer build').text, l10n.statusConnecting);
+    });
+  });
+
+  testWidgets('a tile switches the radio on, and the other one off', (t) async {
+    final a = radio(keyA, 'A', connect: true), b = radio(keyB, 'B');
+    final c = await show(
+        t,
+        AppConfig(devices: [a, b], directMode: true),
+        Scaffold(
+            body: Consumer(
+                builder: (_, ref, _) => Column(children: [
+                      for (final d in ref.watch(configProvider).value?.devices ?? const <DeviceConfig>[]) DeviceTile(device: d),
+                    ]))),
+        links: {keyA: 'live'});
+    expect(find.text('Live'), findsOneWidget);
+    await t.tap(find.byType(Switch).last);
+    await t.pumpAndSettle();
+    expect([for (final d in devices(c)) d.connect], [false, true]);
+    expect(phone.asked, ['notifications']);
+  });
+
+  testWidgets('connecting the radio of a paired server asks first', (t) async {
+    final cfg = AppConfig(
+      directMode: true,
+      devices: [radio(keyA, 'A')],
+      servers: [ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example', lastRadio: keyA.toUpperCase())],
+    );
+    final c = await show(t, cfg, button((c, ref) => connectDevice(c, ref, cfg.devices.single, true)));
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Home'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    expect(devices(c).single.connect, isFalse);
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Connect anyway'));
+    await t.pumpAndSettle();
+    expect(devices(c).single.connect, isTrue);
+  });
+
+  testWidgets('without the Bluetooth permission: explained, asked, and not connected when refused', (t) async {
+    phone
+      ..allowed = false
+      ..grants = false;
+    final d = radio(keyA, 'A', at: const [BleAddress('AA:BB')]);
+    final c = await show(t, AppConfig(devices: [d], directMode: true), button((c, ref) => connectDevice(c, ref, d, true)));
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    expect(find.text('Access to Bluetooth'), findsOneWidget);
+    expect(phone.asked, isEmpty);
+    await t.tap(find.text('Continue'));
+    await t.pumpAndSettle();
+    expect(phone.asked, ['bluetooth']);
+    expect(devices(c).single.connect, isFalse);
+    expect(find.textContaining('may not use Bluetooth'), findsOneWidget);
+  });
+
+  group('adding', () {
+    /// Opens the page the way the start screen does; [added] gets the result.
+    Future<ProviderContainer> open(WidgetTester t, {AppConfig cfg = const AppConfig(directMode: true), DeviceConfig? forDevice, List<Object?>? added}) async {
+      final c = await show(t, cfg, button((c, _) async {
+        final r = await Navigator.of(c).push<DeviceConfig>(MaterialPageRoute(builder: (_) => AddDevicePage(forDevice: forDevice)));
+        added?.add(r);
+      }));
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      return c;
+    }
+
+    testWidgets('over Bluetooth: search, pick, done', (t) async {
+      final added = <Object?>[];
+      phone.answer = (a) async => radio(keyA, 'Pocket', at: [a]);
+      await open(t, added: added);
+      await t.tap(find.text('Search for radios'));
+      await t.pump();
+      await t.pump();
+      phone.found
+        ..add((id: '11', name: 'MeshCore-Far', rssi: -90))
+        ..add((id: '22', name: 'MeshCore-Near', rssi: -40));
+      await t.pump();
+      await t.pump();
+      expect(t.getTopLeft(find.text('Near')).dy, lessThan(t.getTopLeft(find.text('Far')).dy));
+      await t.tap(find.text('Near'));
+      await t.pumpAndSettle();
+      expect(phone.probed, [const BleAddress('22')]);
+      expect((added.single as DeviceConfig).publicKey, keyA);
+    });
+
+    testWidgets('nothing found says why it may be so', (t) async {
+      await open(t);
+      await t.tap(find.text('Search for radios'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 31));
+      await t.pump();
+      expect(find.textContaining('No radio found'), findsOneWidget);
+    });
+
+    testWidgets('Bluetooth off: a button turns it on and the search goes on', (t) async {
+      phone.on = false;
+      await open(t);
+      await t.tap(find.text('Search for radios'));
+      await t.pumpAndSettle();
+      expect(find.text('Bluetooth is off on the phone.'), findsOneWidget);
+      await t.tap(find.text('Turn on'));
+      await t.pump();
+      await t.pump();
+      expect(find.textContaining('Searching'), findsOneWidget);
+      await t.pump(const Duration(seconds: 31));
+    });
+
+    testWidgets('a wrong PIN is said in words and the page stays', (t) async {
+      final added = <Object?>[];
+      phone.answer = (_) async => throw ActionFailed(LinkTrouble.pairing.code);
+      await open(t, added: added);
+      await t.tap(find.text('Connect by cable'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Pairing failed'), findsOneWidget);
+      expect(find.byType(AddDevicePage), findsOneWidget);
+      expect(added, isEmpty);
+    });
+
+    testWidgets('waiting can be cancelled; two taps make one try', (t) async {
+      phone.answer = (_) => Completer<DeviceConfig>().future;
+      await open(t);
+      final cable = find.text('Connect by cable');
+      await t.tap(cable);
+      await t.tap(cable, warnIfMissed: false);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(phone.probed, hasLength(1));
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      expect(find.byType(AddDevicePage), findsOneWidget);
+      expect(find.byKey(const Key('add-device-error')), findsNothing);
+    });
+
+    testWidgets('over the network: the address is checked first', (t) async {
+      t.view
+        ..physicalSize = const Size(400, 1400)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final added = <Object?>[];
+      phone.answer = (a) async => radio(keyA, 'Desk', at: [a]);
+      await open(t, added: added);
+      final connect = find.widgetWithText(FilledButton, 'Connect');
+      await t.tap(connect);
+      await t.pumpAndSettle();
+      expect(phone.probed, isEmpty);
+      await t.enterText(find.byKey(const Key('radio-host')), ' 192.168.1.20 ');
+      await t.pumpAndSettle();
+      await t.tap(connect);
+      await t.pumpAndSettle();
+      expect((added.single as DeviceConfig).addresses, [const TcpAddress('192.168.1.20', 5000)]);
+    });
+
+    testWidgets('another address must lead to the same radio', (t) async {
+      phone.answer = (a) async => radio(keyB, 'Stranger', at: [a]);
+      await open(t, forDevice: radio(keyA, 'Mine'));
+      await t.tap(find.text('Connect by cable'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Stranger answered here, not Mine'), findsOneWidget);
+    });
+
+    testWidgets('the connected radio is let go first and comes back when nothing was added', (t) async {
+      final a = radio(keyA, 'A', connect: true);
+      final c = await show(t, AppConfig(devices: [a], directMode: true), button(addDevice));
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Disconnect'));
+      await t.pumpAndSettle();
+      expect(phone.asked, ['released ab']);
+      expect(devices(c).single.connect, isFalse);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(devices(c).single.connect, isTrue);
+    });
+
+    test('addresses', () {
+      expect(parseTcpAddress(' radio.lan ', '5000'), const TcpAddress('radio.lan', 5000));
+      for (final (h, p) in [('', '5000'), ('http://x', '5000'), ('a b', '5000'), ('x', ''), ('x', '0'), ('x', '70000')]) {
+        expect(parseTcpAddress(h, p), isNull, reason: '$h $p');
+      }
+    });
+  });
+
+  testWidgets('the page of a radio: switch the address, remove one, remove the radio', (t) async {
+    const ble = BleAddress('AA'), tcp = TcpAddress('10.0.0.1', 5000);
+    final c = await show(t, AppConfig(devices: [radio(keyA, 'A', connect: true, at: const [ble, tcp])], directMode: true),
+        DevicePage(deviceId: keyA));
+    await t.tap(find.text('10.0.0.1:5000'));
+    await t.pumpAndSettle();
+    expect(devices(c).single.addresses, [tcp, ble]);
+    await t.tap(find.byTooltip('Remove').last);
+    await t.pumpAndSettle();
+    expect(devices(c).single.addresses, [tcp]);
+    expect(find.byTooltip('Remove'), findsNothing); // the last one stays
+    await t.tap(find.text('Remove device'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await t.pumpAndSettle();
+    // Let go by the service before its files are deleted.
+    expect(phone.asked, ['released ab']);
+    expect(config.removed, [keyA]);
+  });
+
+  test('a radio added again keeps the name the user gave it, and its link', () {
+    final old = radio(keyA, 'My name', connect: true);
+    final again = DeviceConfig.put([old], radio(keyA, 'Radio name', at: const [BleAddress('X')])).single;
+    expect((again.name, again.connect, again.addresses.length), ('My name', true, 2));
+  });
+
+  test('what a radio lacks is known at once; a server lacks nothing', () {
+    expect(DirectBackend.capabilitiesOfRadio.lacks(Cap.rooms), isTrue);
+    expect(Cap.values.any(Capabilities.unknown.lacks), isFalse);
+  });
+}

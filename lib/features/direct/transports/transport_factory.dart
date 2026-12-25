@@ -7,6 +7,11 @@ import 'usb_transport.dart';
 
 typedef TransportFactory = RadioTransport Function(RadioAddress address, RadioLog log);
 
+/// For adding a radio, with the user waiting.
+RadioTransport openToProbe(RadioAddress address, RadioLog log) => address is BleAddress
+    ? BleTransport(deviceId: address.id, log: log, connectTimeout: const Duration(seconds: 40))
+    : openTransport(address, log);
+
 RadioTransport openTransport(RadioAddress address, RadioLog log) => switch (address) {
       BleAddress(:final id) => BleTransport(deviceId: id, log: log),
       UsbAddress(:final vendorId, :final productId) =>

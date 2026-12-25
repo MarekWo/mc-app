@@ -17,9 +17,10 @@ import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/direct/engine/deadlines.dart';
 import 'package:mc_app/features/direct/engine/engine_port.dart';
 import 'package:mc_app/features/direct/engine/radio_engine.dart';
+import 'package:mc_app/features/direct/link_trouble.dart';
 import 'package:mc_app/features/direct/radio_probe.dart';
 import 'package:mc_app/features/notifications/message_alert.dart';
-import 'package:mc_protocol/mc_protocol.dart' show Cmd, PathLen, RadioContact, Resp, channelIdOf, hashtagChannelKey, toHex;
+import 'package:mc_protocol/mc_protocol.dart' show Cmd, LinkTrouble, PathLen, RadioContact, Resp, channelIdOf, hashtagChannelKey, toHex;
 import 'package:mc_protocol/testing.dart';
 
 final radioKey = 'ab' * 32;
@@ -119,6 +120,15 @@ class _Swap extends SimTransport {
 SimRadio newRadio() => SimRadio(publicKey: radioKey, name: 'Marek')
   ..addChannel(0, '#test')
   ..addContact(RadioContact(publicKey: alice, name: 'Alice', type: 1, flags: 1, lastMod: 100, outPathLen: const PathLen(2, 1), path: 'a1b2'));
+
+/// Waits for something no stream tells; a fixed delay fails on a busy machine.
+Future<void> until(bool Function() ok) async {
+  final end = DateTime.now().add(const Duration(seconds: 5));
+  while (!ok()) {
+    if (DateTime.now().isAfter(end)) fail('did not happen in 5 s');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
 
 Iterable<String> texts(List<ChatMessage> l) => l.map((m) => m.text);
 
@@ -228,9 +238,9 @@ void main() {
 
   test('the service works with no UI; the UI attaches to a running one', () async {
     phone.startService();
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await until(() => phone.service!.engine.link == EngineLink.live);
     radio.receiveChannel(0, 'Ola: hello');
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await until(() => phone.alerts.isNotEmpty);
     expect(phone.alerts.single.$2, isTrue);
     await phone.openApp();
     await phone.live();
@@ -423,17 +433,17 @@ void main() {
     final host = EngineHost(phone._servicePort);
     await phone.app.refresh();
     final s = await phone.app.watchStatus().first;
-    expect(s.lastSyncError, 'not_connected');
+    expect(s.lastSyncError, 'radio_offline');
     expect(ActionFailed(s.lastSyncError!).isNotReachable, isTrue);
     await host.dispose();
   });
 
   test('a call open when the service starts anew ends at once, maybe done', () async {
     final (ui, service) = EnginePort.pair();
-    final c = EngineClient(ui, radioKey, onLink: (_) {}, onChanged: (_) {});
+    final c = EngineClient(ui, radioKey, onLink: (_, _) {}, onChanged: (_) {});
     service.send({'kind': 'hello', 'epoch': '1'});
     await pumpEventQueue();
-    final call = expectLater(c.call('x', write: true), throwsA(isA<ActionFailed>().having((e) => (e.code, e.maybeDone), 'code', ('not_connected', true))));
+    final call = expectLater(c.call('x', write: true), throwsA(isA<ActionFailed>().having((e) => (e.code, e.maybeDone), 'code', ('radio_offline', true))));
     service.send({'kind': 'hello', 'epoch': '2'});
     await call;
     await c.dispose();
@@ -553,7 +563,39 @@ void main() {
     radio.reachable = false;
     await expectLater(
         probeRadio(const TcpAddress('x', 1), transport: (_, _) => SimTransport(radio), timeout: const Duration(milliseconds: 100)),
-        throwsA(isA<ActionFailed>().having((e) => e.isNotReachable, 'notReachable', isTrue)));
+        throwsA(isA<ActionFailed>().having((e) => e.code, 'code', LinkTrouble.notFound.code)));
+  });
+
+  test('the probe says what is wrong at once, and can be cancelled', () async {
+    radio
+      ..reachable = false
+      ..trouble = LinkTrouble.pairing;
+    final sw = Stopwatch()..start();
+    await expectLater(probeRadio(const TcpAddress('x', 1), transport: (_, _) => SimTransport(radio)),
+        throwsA(isA<ActionFailed>().having((e) => e.code, 'code', LinkTrouble.pairing.code)));
+    radio.trouble = null;
+    await expectLater(
+        probeRadio(const TcpAddress('x', 1),
+            transport: (_, _) => SimTransport(radio), cancel: Future<void>.delayed(const Duration(milliseconds: 50))),
+        throwsA(isA<ProbeCancelled>()));
+    expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
+  });
+
+  test('why there is no link reaches the UI, also one that attaches later, and goes with the link', () async {
+    radio
+      ..reachable = false
+      ..trouble = LinkTrouble.bluetoothOff;
+    phone.startService();
+    await phone.openApp();
+    await phone.app.watchStatus().firstWhere((s) => s.lastSyncError == LinkTrouble.bluetoothOff.code).timeout(const Duration(seconds: 5));
+    expect(phone.service!.stateName, 'bluetoothOff');
+    await phone.closeApp();
+    await phone.openApp();
+    await phone.app.watchStatus().firstWhere((s) => s.lastSyncError == LinkTrouble.bluetoothOff.code).timeout(const Duration(seconds: 5));
+    radio.reachable = true;
+    await phone.live();
+    expect((await phone.app.watchStatus().first).lastSyncError, isNull);
+    expect(phone.service!.stateName, 'live');
   });
 
   test('a timer that fires too early does not lose the deadline', () async {

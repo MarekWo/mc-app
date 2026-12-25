@@ -115,10 +115,10 @@ class DeviceConfig {
   }
 
   /// [devices] with [device] added or, for a radio already there, merged: its
-  /// addresses are joined, the one used now first.
+  /// addresses are joined, the one used now first. The name the user sees stays.
   static List<DeviceConfig> put(List<DeviceConfig> devices, DeviceConfig device) {
     final old = devices.where((d) => d.id == device.id).firstOrNull;
-    final merged = device.copyWith(addresses: {...device.addresses, ...?old?.addresses}.toList());
+    final merged = device.copyWith(name: old?.name, connect: device.connect || (old?.connect ?? false), addresses: {...device.addresses, ...?old?.addresses}.toList());
     return only([for (final d in devices) d.id == device.id ? merged : d, if (old == null) merged],
         device.connect ? device.id : null);
   }

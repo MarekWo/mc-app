@@ -265,7 +265,8 @@ class ShareCard extends ConsumerWidget {
     );
     if (id == null || invite == null) return (Icons.tag, s.name, subs, [copy]);
     final list = ref.watch(conversationsProvider(id)).value ?? const <ConversationSummary>[];
-    final owner = ref.watch(roleProvider(id)).value == DeviceRole.owner;
+    final owner = ref.watch(roleProvider(id)).value == DeviceRole.owner &&
+        !capabilitiesNow(ref, id).lacks(Cap.channelActions);
     final joined = joinedConversation(list, invite);
     final Widget? main;
     if (joined != null) {
@@ -301,14 +302,16 @@ class ShareCard extends ConsumerWidget {
     final sid = serverId;
     if (!own && sid != null) {
       final known = ref.watch(contactProvider((sid, key))).value;
+      final cached = ref.watch(deviceProvider(sid)) == null ? l10n.shareInCache : l10n.storedOnPhone;
       final invite = ContactInvite(uri: s.uri, publicKey: key, name: s.name, type: s.type);
       // Adding a contact is the owner's (a viewer, e.g. on the demo, gets a 403).
-      final owner = ref.watch(roleProvider(sid)).value == DeviceRole.owner;
+      final owner = ref.watch(roleProvider(sid)).value == DeviceRole.owner &&
+          !capabilitiesNow(ref, sid).lacks(Cap.contactActions);
       if (!owner) {
         if (known != null) {
           actions.add(Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(known.onDevice ? l10n.shareInContacts : l10n.shareInCache,
+            child: Text(known.onDevice ? l10n.shareInContacts : cached,
                 style: Theme.of(context).textTheme.bodySmall),
           ));
         }
@@ -325,7 +328,7 @@ class ShareCard extends ConsumerWidget {
       } else {
         actions.add(Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(known.onDevice ? l10n.shareInContacts : l10n.shareInCache,
+          child: Text(known.onDevice ? l10n.shareInContacts : cached,
               style: Theme.of(context).textTheme.bodySmall),
         ));
       }

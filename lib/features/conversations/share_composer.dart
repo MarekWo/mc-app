@@ -45,7 +45,7 @@ String? locationToken(double lat, double lon) =>
 /// Opens the share menu; returns the token to insert, null when cancelled.
 Future<String?> pickShare(BuildContext context, WidgetRef ref, String serverId) async {
   final l10n = AppLocalizations.of(context);
-  final owner = ref.read(roleProvider(serverId)).value == DeviceRole.owner;
+  final channels = mayDo(ref, serverId, Cap.channelActions);
   final own = ref.read(ownRadioProvider(serverId)).value;
   final choice = await showModalBottomSheet<String>(
     context: context,
@@ -72,7 +72,7 @@ Future<String?> pickShare(BuildContext context, WidgetRef ref, String serverId) 
               onTap: () => Navigator.pop(ctx, 'contact'),
             ),
             // The channel's key is served to owners only.
-            if (owner)
+            if (channels)
               ListTile(
                 leading: const Icon(Icons.tag),
                 title: Text(l10n.shareChannel),

@@ -1,0 +1,182 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/backend/mesh_backend.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../common/status_colors.dart';
+import '../../home/server_home_page.dart';
+import '../device_config.dart';
+import '../engine/radio_engine.dart' show EngineLink;
+import '../link_trouble.dart';
+import '../radio_phone.dart';
+import 'device_actions.dart';
+import 'device_page.dart';
+
+/// "+ Add server" and "+ Add device" side by side; on a narrow phone or with
+/// large letters a label takes two lines.
+class StartButtons extends StatelessWidget {
+  const StartButtons({super.key, required this.onServer, required this.onDevice});
+  final VoidCallback onServer, onDevice;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget button(Key key, String text, VoidCallback onPressed) => Expanded(
+          child: FilledButton.tonal(
+            key: key,
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14)),
+            onPressed: onPressed,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.add, size: 20),
+              const SizedBox(width: 6),
+              Flexible(child: Text(text, textAlign: TextAlign.center)),
+            ]),
+          ),
+        );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            button(const Key('add-server'), l10n.addServer, onServer),
+            const SizedBox(width: 8),
+            button(const Key('add-device'), l10n.addDevice, onDevice),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class StartSectionHeader extends StatelessWidget {
+  const StartSectionHeader(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Text(text,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+      );
+}
+
+/// A coloured dot before the state of a connection.
+class LinkDot extends StatelessWidget {
+  const LinkDot(this.color, {super.key});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+}
+
+/// The state of [d] in words. [state]: as the service reports it, null when
+/// it does not (yet).
+({String text, Color? dot, bool live, String? trouble}) deviceState(
+    AppLocalizations l10n, DeviceConfig d, String? state) {
+  if (!d.active) return (text: l10n.deviceNotConnected, dot: null, live: false, trouble: null);
+  if (state == null) return (text: l10n.statusConnecting, dot: statusAmber, live: false, trouble: null);
+  final s = parseLinkState(state);
+  final why = linkTroubleText(l10n, s.trouble);
+  if (why != null) return (text: why, dot: statusRed, live: false, trouble: s.trouble);
+  return switch (s.link) {
+    EngineLink.live => (text: l10n.statusLive, dot: statusGreen, live: true, trouble: null),
+    EngineLink.syncing => (text: l10n.deviceReading, dot: statusGreen, live: true, trouble: null),
+    _ => (text: l10n.statusConnecting, dot: statusAmber, live: false, trouble: null),
+  };
+}
+
+/// One radio on the start screen: open it, switch it on and off.
+class DeviceTile extends ConsumerWidget {
+  const DeviceTile({super.key, required this.device});
+  final DeviceConfig device;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final d = device;
+    final s = deviceState(l10n, d, ref.watch(serviceLinksProvider).value?[d.id]);
+    void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    return ListTile(
+      leading: Icon(addressIcon(d.addresses.firstOrNull)),
+      title: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (s.dot case final dot?) Padding(padding: const EdgeInsets.only(top: 5, right: 6), child: LinkDot(dot)),
+        Expanded(child: Text(s.text)),
+      ]),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        Semantics(
+          label: d.connect ? l10n.deviceDisconnect : l10n.deviceConnect,
+          child: Switch(
+            value: d.connect,
+            onChanged: d.addresses.isEmpty ? null : (v) => connectDevice(context, ref, d, v),
+          ),
+        ),
+        PopupMenuButton<String>(
+          onSelected: (v) => switch (v) {
+            'retry' => retryDevice(context, ref, d),
+            'rename' => renameDevice(context, ref, d),
+            'remove' => removeDevice(context, ref, d),
+            _ => open(DevicePage(deviceId: d.id)),
+          },
+          itemBuilder: (_) => [
+            for (final (v, icon, text) in [
+              if (d.active && !s.live) ('retry', Icons.refresh, l10n.deviceRetry),
+              ('rename', Icons.edit_outlined, l10n.deviceRename),
+              ('addresses', Icons.settings_ethernet, l10n.deviceAddresses),
+              ('remove', Icons.delete_outline, l10n.deviceRemove),
+            ])
+              PopupMenuItem(
+                value: v,
+                child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(text)),
+              ),
+          ],
+        ),
+      ]),
+      contentPadding: const EdgeInsets.only(left: 16, right: 4),
+      onTap: () => open(ServerHomePage(serverId: d.id)),
+    );
+  }
+}
+
+/// The line over a radio's chats: its state, and what the user can do when it
+/// is not connected.
+class RadioStatusBar extends ConsumerWidget {
+  const RadioStatusBar({super.key, required this.device, required this.status});
+  final DeviceConfig device;
+  final BackendStatus status;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final live = status.link == LinkState.live;
+    final why = device.active ? linkTroubleText(l10n, status.lastSyncError) : null;
+    final text = why ??
+        (!device.active
+            ? l10n.deviceNotConnected
+            : live
+                ? (status.syncing ? l10n.deviceReading : l10n.statusLive)
+                : l10n.statusConnecting);
+    final color = live ? statusGreen : (why != null || !device.active ? statusRed : statusAmber);
+    return Container(
+      width: double.infinity,
+      color: live ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(children: [
+        LinkDot(color),
+        const SizedBox(width: 8),
+        if (live && status.syncing)
+          const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 2)),
+          ),
+        Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
+        if (!device.active && device.addresses.isNotEmpty)
+          TextButton(onPressed: () => connectDevice(context, ref, device, true), child: Text(l10n.deviceConnect))
+        else if (why != null)
+          TextButton(onPressed: () => retryDevice(context, ref, device), child: Text(l10n.deviceRetry)),
+      ]),
+    );
+  }
+}

@@ -167,7 +167,9 @@ class _MapPageState extends ConsumerState<MapPage> {
   void _showContact(Contact c) {
     final l10n = AppLocalizations.of(context);
     final owner = ref.read(roleProvider(widget.serverId)).value == DeviceRole.owner;
-    final tools = owner && c.onDevice;
+    final probes = !lacksNow(ref, widget.serverId, Cap.probes);
+    final admin = c.type == NodeType.repeater && !lacksNow(ref, widget.serverId, Cap.repeaters);
+    final tools = owner && c.onDevice && (probes || admin);
     void open(BuildContext s, Widget page) {
       Navigator.pop(s);
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -190,15 +192,16 @@ class _MapPageState extends ConsumerState<MapPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Wrap(spacing: 8, runSpacing: 8, children: [
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.network_ping),
-                  label: Text(l10n.pingStart),
-                  onPressed: () {
-                    Navigator.pop(s);
-                    showPingSheet(context, ref, widget.serverId, c);
-                  },
-                ),
-                if (traceHopsTo(c) != null)
+                if (probes)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.network_ping),
+                    label: Text(l10n.pingStart),
+                    onPressed: () {
+                      Navigator.pop(s);
+                      showPingSheet(context, ref, widget.serverId, c);
+                    },
+                  ),
+                if (probes && traceHopsTo(c) != null)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.route),
                     label: Text(l10n.traceTitle),
@@ -207,7 +210,7 @@ class _MapPageState extends ConsumerState<MapPage> {
                       openTraceTo(context, widget.serverId, c);
                     },
                   ),
-                if (c.type == NodeType.repeater)
+                if (admin)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.cell_tower),
                     label: Text(l10n.repeaterManage),
