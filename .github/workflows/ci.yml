@@ -45,6 +45,12 @@ jobs:
       - name: Tests
         run: flutter test
 
+      - name: Protocol tests
+        working-directory: packages/mc_protocol
+        run: |
+          dart pub get
+          dart test
+
       - name: Debug APK
         run: flutter build apk --debug --flavor dev
 
