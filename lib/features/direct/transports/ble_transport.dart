@@ -58,6 +58,15 @@ class BleTransport extends RadioTransport {
   /// Says "not found" when a lost link stays away.
   Timer? _away;
 
+  /// Runs out a while after a pairing. Android 16 threw a pairing away whose
+  /// link was closed about a second after it (seen with an nRF52, D2).
+  Future<void>? _settling;
+  static const settleTime = Duration(seconds: 5);
+
+  /// Ends a search that [_seen] waits for.
+  Completer<bool>? _search;
+  static const searchTime = Duration(seconds: 30);
+
   late final _guard = CutFrameGuard(
     readBack: () => UniversalBle.read(deviceId, meshcoreBleService, _fromRadio),
     deliver: (f, {required cut}) {
@@ -82,7 +91,12 @@ class BleTransport extends RadioTransport {
         if (!_stopped) _guard.add(v);
       }))
       ..add(UniversalBle.pairingStateStream(deviceId).listen((paired) {
-        if (!paired && !_stopped) unawaited(_pairingFailed());
+        if (paired) {
+          _settling = Future<void>.delayed(settleTime);
+        } else {
+          _settling = null;
+          if (!_stopped) unawaited(_pairingFailed());
+        }
       }))
       ..add(UniversalBle.availabilityStream.listen(_onAdapter));
     unawaited(_connect());
@@ -94,6 +108,13 @@ class BleTransport extends RadioTransport {
     _retry?.cancel();
     try {
       if (await _blocked()) return;
+      if (_stopped || _halted) return;
+      if (!await _seen()) {
+        // Bluetooth went off meanwhile: that is said, and [_onAdapter] goes on.
+        if (_stopped || _halted || _adapter == AvailabilityState.poweredOff) return;
+        _stuck(LinkTrouble.notFound);
+        return _schedule();
+      }
       if (_stopped || _halted) return;
       // After this timeout the attempt goes on inside Android.
       await UniversalBle.connect(deviceId, autoConnect: true, timeout: connectTimeout);
@@ -142,6 +163,43 @@ class BleTransport extends RadioTransport {
     return false;
   }
 
+  /// Whether Android can find the radio by its address alone.
+  ///
+  /// It needs the kind of the address too, and takes an unknown one for
+  /// "public"; the address of an nRF52 is "random", so a link would never come.
+  /// A pairing keeps the kind; without one, seeing the radio once tells it.
+  Future<bool> _seen() async {
+    StreamSubscription<BleDevice>? sub;
+    try {
+      if (await UniversalBle.isPaired(deviceId) ?? true) return true;
+      final search = _search = Completer<bool>();
+      if (_stopped) return false;
+      final id = UniversalBle.canonicalDeviceId(deviceId);
+      sub = UniversalBle.scanStream.listen((d) {
+        if (UniversalBle.canonicalDeviceId(d.deviceId) == id && !search.isCompleted) search.complete(true);
+      });
+      await UniversalBle.startScan(scanFilter: ScanFilter(withServices: [meshcoreBleService]));
+      return await search.future.timeout(searchTime, onTimeout: () => false);
+    } catch (e) {
+      log?.call('ble_search_failed', {'err': e.runtimeType});
+      return true; // no worse than not having looked
+    } finally {
+      _search = null;
+      if (sub != null) {
+        unawaited(sub.cancel());
+        try {
+          await UniversalBle.stopScan();
+        } catch (_) {
+          // it may not have started
+        }
+      }
+    }
+  }
+
+  void _endSearch() {
+    if (_search case final s? when !s.isCompleted) s.complete(false);
+  }
+
   Future<void> _pairingFailed() async {
     _halted = true;
     _retry?.cancel();
@@ -156,6 +214,7 @@ class BleTransport extends RadioTransport {
   Future<void> _disconnect() async {
     _closing = true;
     _away?.cancel();
+    await _settling;
     try {
       await UniversalBle.disconnect(deviceId, timeout: const Duration(seconds: 5));
     } catch (_) {
@@ -251,6 +310,7 @@ class BleTransport extends RadioTransport {
     if (_stopped || before == null) return;
     _away?.cancel();
     if (s == AvailabilityState.poweredOff) {
+      _endSearch();
       _setDown('bluetooth off');
       _stuck(LinkTrouble.bluetoothOff);
     } else if (s == AvailabilityState.poweredOn && !_connected) {
@@ -280,6 +340,7 @@ class BleTransport extends RadioTransport {
     _gen++;
     _retry?.cancel();
     _away?.cancel();
+    _endSearch();
     _guard.flush();
     _up = _connected = false;
     for (final s in _subs) {

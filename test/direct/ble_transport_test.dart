@@ -22,6 +22,20 @@ class PlayedBle extends UniversalBlePlatform {
   Future<void> Function()? onSubscribe;
   int connects = 0, disconnects = 0;
 
+  /// Unpaired radios are searched for first; [seen]: this one answers.
+  bool paired = true, seen = true, scanning = false;
+
+  @override
+  Future<bool> isPaired(String deviceId) async => paired;
+  @override
+  Future<void> startScan({ScanFilter? scanFilter, PlatformConfig? platformConfig}) async {
+    scanning = true;
+    if (seen) updateScanResult(BleDevice(deviceId: id.toUpperCase(), name: 'x'));
+  }
+
+  @override
+  Future<void> stopScan() async => scanning = false;
+
   @override
   Future<AvailabilityState> getBluetoothAvailabilityState() async => state;
   @override
@@ -102,6 +116,59 @@ void main() {
       time.elapse(const Duration(seconds: 10));
       expect(events.last, 'up');
     }, before: () => ble.state = AvailabilityState.poweredOff);
+  });
+
+  test('an unpaired radio is searched for before the link is made', () {
+    play((_) => expect((events.single, ble.connects, ble.scanning), ('up', 1, false)), before: () => ble.paired = false);
+  });
+
+  test('an unpaired radio that is not there: said, and searched for again', () {
+    play((time) {
+      expect((ble.scanning, ble.connects), (true, 0));
+      time.elapse(const Duration(seconds: 29));
+      expect((events.last, ble.scanning, ble.connects), (LinkTrouble.notFound, false, 0));
+      ble.seen = true;
+      time.elapse(const Duration(seconds: 30));
+      expect((events.last, ble.connects), ('up', 1));
+    }, before: () => ble..paired = false..seen = false);
+  });
+
+  test('Bluetooth off ends the search; it goes on once Bluetooth is on', () {
+    play((time) {
+      ble.updateAvailability(AvailabilityState.poweredOn);
+      time.flushMicrotasks();
+      ble
+        ..state = AvailabilityState.poweredOff
+        ..updateAvailability(AvailabilityState.poweredOff);
+      time.elapse(const Duration(minutes: 1));
+      expect((events.last, ble.scanning), (LinkTrouble.bluetoothOff, false));
+      ble
+        ..seen = true
+        ..state = AvailabilityState.poweredOn
+        ..updateAvailability(AvailabilityState.poweredOn);
+      time.elapse(const Duration(seconds: 10));
+      expect(events.last, 'up');
+    }, before: () => ble..paired = false..seen = false);
+  });
+
+  test('stopping ends the search and makes no link', () {
+    play((time) {
+      link.stop();
+      time.elapse(const Duration(seconds: 1));
+      expect((ble.scanning, ble.connects), (false, 0));
+    }, before: () => ble..paired = false..seen = false);
+  });
+
+  test('the link of a fresh pairing is not closed at once', () {
+    play((time) {
+      ble.updatePairingState(id, true);
+      time.elapse(const Duration(seconds: 1));
+      link.stop();
+      time.elapse(const Duration(seconds: 3));
+      expect(ble.disconnects, 0);
+      time.elapse(const Duration(seconds: 2));
+      expect(ble.disconnects, 1);
+    });
   });
 
   test('no permission is said', () {
