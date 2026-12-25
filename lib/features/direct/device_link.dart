@@ -20,12 +20,16 @@ class DeviceLink implements ServiceLink {
     required AlertFn onAlert,
     TransportFactory transport = openTransport,
     Duration answerMargin = const Duration(seconds: 3),
+    Duration commandTimeout = const Duration(seconds: 5),
+    DateTime Function()? clock,
   }) : id = device.id {
     engine = RadioEngine(
       publicKey: device.publicKey,
       db: db,
       secrets: secrets,
       answerMargin: answerMargin,
+      commandTimeout: commandTimeout,
+      clock: clock,
       transport: transport(device.addresses.first, Log('link').i),
       onLink: (l) {
         host.linkChanged(id, l);
@@ -73,5 +77,5 @@ class DeviceLink implements ServiceLink {
   @override
   void reconnectNow() => engine.kick('user');
   @override
-  void heartbeat() => engine.tick();
+  void heartbeat() => engine.heartbeat();
 }

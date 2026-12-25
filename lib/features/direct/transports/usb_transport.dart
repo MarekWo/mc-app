@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:mc_protocol/mc_protocol.dart';
 import 'package:usb_serial/usb_serial.dart';
 
+import '../device_config.dart';
+
 /// A radio on the USB port (Android).
 class UsbTransport extends RadioTransport {
   UsbTransport({this.vendorId, this.productId, this.log});
@@ -13,6 +15,9 @@ class UsbTransport extends RadioTransport {
   final RadioLog? log;
 
   UsbPort? _port;
+
+  /// What was opened last, to find the same kind of radio again.
+  UsbAddress? opened;
   StreamSubscription<Uint8List>? _in;
   StreamSubscription<UsbEvent>? _events;
   Timer? _retry;
@@ -70,6 +75,7 @@ class UsbTransport extends RadioTransport {
       }
       _decoder.reset();
       _port = port;
+      opened = UsbAddress(vendorId: device.vid, productId: device.pid);
       _in = port.inputStream!.listen((b) {
         for (final f in _decoder.add(b)) {
           if (!identical(_port, port)) return;

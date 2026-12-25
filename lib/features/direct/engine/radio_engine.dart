@@ -117,11 +117,45 @@ class RadioEngine {
     _flushChanged();
   }
 
-  /// About once a minute, and on every frame.
-  void tick() => deadlines.tick();
+  DateTime? _heardAt, _wrongAt;
 
-  /// Try to connect now (network back, cable plugged in).
-  void kick(String why) => client.transport.kick(why);
+  /// About once a minute while the phone is awake.
+  void heartbeat() {
+    deadlines.tick();
+    final wrong = _wrongAt;
+    if (wrong != null && _clock().difference(wrong) > const Duration(minutes: 5)) kick('wrong radio');
+    // A radio that lost power over Wi-Fi closes nothing: only a question left
+    // without an answer shows it (the client then resets the link).
+    final heard = _heardAt;
+    if (_ready && heard != null && _clock().difference(heard) >= const Duration(seconds: 50)) {
+      client.run(Commands.getTime()).then<void>((_) => _heardAt = _clock(), onError: (_) {});
+    }
+  }
+
+  /// Try to connect now (network back, the user asks).
+  void kick(String why) {
+    if (_wrongAt != null && !_stopped) {
+      // The link was closed; the right radio may be there now.
+      _wrongAt = null;
+      unawaited(client.start());
+      return;
+    }
+    client.transport.kick(why);
+  }
+
+  /// Repeats a database write until it works: what it holds exists nowhere
+  /// else. Logs the type only, as the error's text holds the values.
+  Future<T?> _persist<T>(Future<T> Function() write) async {
+    for (var n = 1;; n++) {
+      try {
+        return await write();
+      } catch (e) {
+        _log.i('write_failed', {'err': e.runtimeType, 'n': n});
+        if (_stopped) return null;
+        await Future<void>.delayed(Duration(seconds: backoffSeconds(n)));
+      }
+    }
+  }
 
   void _setLink(EngineLink l) {
     if (l == _link) return;
@@ -134,6 +168,7 @@ class RadioEngine {
   void _onUp() {
     final gen = ++_gen;
     _drained = _ready = _contactsRead = false;
+    _heardAt = _clock();
     _setLink(EngineLink.syncing);
     unawaited(_session(gen));
   }
@@ -153,6 +188,7 @@ class RadioEngine {
       if (self == null || gen != _gen) return;
       if (self.publicKey != publicKey) {
         _log.i('wrong_radio');
+        _wrongAt = _clock();
         _setLink(EngineLink.wrongRadio);
         await client.stop();
         return;
@@ -220,10 +256,21 @@ class RadioEngine {
       ..addAll(found);
     for (final c in found.values) {
       final hex = toHex(c.secret);
-      if (await secrets.channelKey(publicKey, c.id) != hex) await secrets.writeChannelKey(publicKey, c.id, hex);
+      await _keepKey(c.id, hex);
     }
     await db.replaceChannelSlots({for (final e in found.entries) e.key: (id: e.value.id, name: e.value.name)});
     _changed({'channels'});
+  }
+
+  /// A failure costs nothing now: the radio gives the key at every session.
+  Future<void> _keepKey(String channelId, String hex) async {
+    try {
+      if (await secrets.channelKey(publicKey, channelId) != hex) {
+        await secrets.writeChannelKey(publicKey, channelId, hex);
+      }
+    } catch (e) {
+      _log.i('key_not_kept', {'err': e.runtimeType});
+    }
   }
 
   Future<({String id, String name, List<int> secret})?> _channel(int slot) async {
@@ -252,13 +299,14 @@ class RadioEngine {
   }
 
   void _onFrame(RadioFrame f) {
+    _heardAt = _clock();
     deadlines.tick();
     switch (f) {
       case MessageWaiting():
         if (_ready) unawaited(_drain());
       case QueuedMessage():
         _log.i('late_message'); // its command had given up
-        _inOrder(() => _store(f));
+        _inOrder(() => _persist(() => _store(f)));
       case SendConfirmed(:final ack):
         _inOrder(() => _acknowledged(ack));
       case AdvertPush(:final publicKey):
@@ -301,62 +349,74 @@ class RadioEngine {
             // Its answer, and the message in it, may be lost for good.
             _log.i('sync_next_lost');
             if (++lost > 3) return;
+            // Behind the client's barrier: a late answer is here by now, and
+            // is stored before the next message is asked for.
+            await client.run(Commands.getTime());
+            await _chain;
             continue;
           }
           if (r is! QueuedMessage) break;
-          await _store(r);
+          final QueuedMessage m = r;
+          await _persist(() => _store(m));
         }
+        if (gen != _gen) return;
+        _drained = true;
+        // In the loop: a push during this write asks for another round.
+        await db.setMeta('drained_at', _now);
       }
-      if (gen != _gen) return;
-      _drained = true;
-      await db.setMeta('drained_at', _now);
     } on CommandFailed catch (e) {
       _log.i('drain_stopped', {'err': e.runtimeType});
+    } catch (e) {
+      _log.i('drain_failed', {'err': e.runtimeType});
     }
   }
 
   Future<void> _store(QueuedMessage q) async {
     if (q is! TextMessage) return; // binary channel data has no use here yet
     final live = _drained;
-    final String conversation, title;
-    var body = q.text;
-    String? sender, hash, author;
+    final channel = q is ChannelMessage ? _slots[q.slot] ?? await _unknownSlot(q.slot) : null;
+    late String conversation, title;
     var quiet = false;
-    switch (q) {
-      case ChannelMessage(:final slot):
-        final c = _slots[slot] ?? await _unknownSlot(slot);
-        conversation = 'c:${c.id}';
-        title = c.name;
-        (sender, body) = q.senderAndText;
-        if (!q.cut && c.secret.isNotEmpty) {
-          hash = packetHash(PayloadType.grpTxt, channelTextPayload(c.secret, q.senderTs, q.text, txtType: q.txtType));
-        }
-        final row = (await db.channelRows()).where((r) => r.channelId == c.id).firstOrNull;
-        quiet = row?.muted ?? false;
-      case DirectMessage(:final senderPrefix):
-        final from = await db.contactByPrefix(senderPrefix);
-        conversation = 'd:${from?.publicKey ?? senderPrefix}';
-        title = from?.name ?? senderPrefix;
-        author = q.author;
-        if (author != null) sender = (await db.contactByPrefix(author))?.name ?? author;
-        quiet = from?.blocked ?? false;
-    }
-    final row = await db.storeMessage(RadioMessagesCompanion.insert(
-      conversation: conversation,
-      // The whole text of the packet: an own channel message heard again has
-      // the same key as when it was sent.
-      dedup: dedupKey(conversation, q.senderTs, q.txtType, q.text, author: author),
-      body: body,
-      ts: live ? _now : await _queuedTime(q.senderTs),
-      senderTs: q.senderTs,
-      sender: Value(sender),
-      txtType: Value(q.txtType),
-      hops: Value(q.pathLen.hops),
-      hashSize: Value(q.pathLen.hashSize),
-      snr: Value(q.snr),
-      cut: Value(q.cut),
-      packetHash: Value(hash),
-    ));
+    // One transaction: a contact stored between the look-up and the message
+    // would leave the message under its key prefix.
+    final row = await db.transaction(() async {
+      var body = q.text;
+      String? sender, hash, author;
+      switch (q) {
+        case ChannelMessage():
+          final c = channel!;
+          conversation = 'c:${c.id}';
+          title = c.name;
+          (sender, body) = q.senderAndText;
+          if (!q.cut && c.secret.isNotEmpty) {
+            hash = packetHash(PayloadType.grpTxt, channelTextPayload(c.secret, q.senderTs, q.text, txtType: q.txtType));
+          }
+          quiet = (await db.channelRows()).where((r) => r.channelId == c.id).firstOrNull?.muted ?? false;
+        case DirectMessage(:final senderPrefix):
+          final from = await db.contactByPrefix(senderPrefix);
+          conversation = 'd:${from?.publicKey ?? senderPrefix}';
+          title = from?.name ?? senderPrefix;
+          author = q.author;
+          if (author != null) sender = (await db.contactByPrefix(author))?.name ?? author;
+          quiet = from?.blocked ?? false;
+      }
+      return db.storeMessage(RadioMessagesCompanion.insert(
+        conversation: conversation,
+        // The whole text of the packet: an own channel message heard again has
+        // the same key as when it was sent.
+        dedup: dedupKey(conversation, q.senderTs, q.txtType, q.text, author: author),
+        body: body,
+        ts: live ? _now : await _queuedTime(q.senderTs),
+        senderTs: q.senderTs,
+        sender: Value(sender),
+        txtType: Value(q.txtType),
+        hops: Value(q.pathLen.hops),
+        hashSize: Value(q.pathLen.hashSize),
+        snr: Value(q.snr),
+        cut: Value(q.cut),
+        packetHash: Value(hash),
+      ));
+    });
     _changed({'messages'});
     _log.i('message', {'kind': conversation.substring(0, 1), 'live': live, 'new': row != null, 'cut': q.cut});
     if (row == null || quiet) return;
@@ -385,19 +445,23 @@ class RadioEngine {
 
   Future<void> _post(RadioMessageRow row, String title, {required bool live}) async {
     final channel = row.conversation.startsWith('c:');
-    await onAlert?.call(
-      MessageAlert(
-        message: '${channel ? 'cm' : 'dm'}:${row.n}',
-        conversation: row.conversation,
-        title: title,
-        preview: String.fromCharCodes(row.body.runes.take(120)),
-        sender: row.sender ?? (channel ? '' : title),
-        group: channel || row.txtType == TxtType.signedPlain,
-        sound: true,
-        ts: row.ts,
-      ),
-      live: live,
-    );
+    try {
+      await onAlert?.call(
+        MessageAlert(
+          message: '${channel ? 'cm' : 'dm'}:${row.n}',
+          conversation: row.conversation,
+          title: title,
+          preview: String.fromCharCodes(row.body.runes.take(120)),
+          sender: row.sender ?? (channel ? '' : title),
+          group: channel || row.txtType == TxtType.signedPlain,
+          sound: true,
+          ts: row.ts,
+        ),
+        live: live,
+      );
+    } catch (e) {
+      _log.i('alert_failed', {'err': e.runtimeType});
+    }
   }
 
   /// A queued message does not say when it came: the sender's time, kept
@@ -418,7 +482,7 @@ class RadioEngine {
     }
     if (c == null) return (id: channelIdOf(name: 'slot $slot')!, name: 'slot $slot', secret: const <int>[]);
     _slots[slot] = c;
-    await secrets.writeChannelKey(publicKey, c.id, toHex(c.secret));
+    await _keepKey(c.id, toHex(c.secret));
     await db.replaceChannelSlots({for (final e in _slots.entries) e.key: (id: e.value.id, name: e.value.name)});
     _changed({'channels'});
     return c;
@@ -464,7 +528,7 @@ class RadioEngine {
         await db.putContact(_row(c));
       }
     });
-    _changed({'contacts', 'messages', 'read_markers', 'drafts'});
+    _changed({'contacts', 'messages', 'read_markers', 'drafts', 'outbox'});
   }
 
   RadioContactsCompanion _row(RadioContact c, {bool heard = false}) => RadioContactsCompanion.insert(
@@ -512,7 +576,7 @@ class RadioEngine {
     } on CommandFailed {
       return; // the next listing has it
     }
-    _changed({'contacts', 'messages', 'read_markers', 'drafts'});
+    _changed({'contacts', 'messages', 'read_markers', 'drafts', 'outbox'});
   }
 
   // ------------------------------------------------------------- sending
@@ -548,7 +612,7 @@ class RadioEngine {
     // The user may have discarded it meanwhile.
     if (!await db.moveOutbox(r.clientId, from: {OutboxState.waiting}, to: OutboxState.taken)) return;
     Future<void> end(String state, String error) =>
-        db.moveOutbox(r.clientId, from: {OutboxState.taken}, to: state, error: error);
+        _persist(() => db.moveOutbox(r.clientId, from: {OutboxState.taken}, to: state, error: error));
     // Two equal channel messages in one second would be one packet on air.
     final last = await db.lastOwnSenderTs(r.conversation);
     final ts = _now > last ? _now : last + 1;
@@ -560,21 +624,21 @@ class RadioEngine {
         if (slot == null) return await end(OutboxState.failed, 'not_found');
         final onAir = '$_selfName: ${r.body}';
         await client.run(Commands.sendChannel(slot.key, ts, r.body));
-        await db.confirmSent(
+        await _persist(() => db.confirmSent(
             r.clientId,
             base.copyWith(
               dedup: Value(dedupKey(r.conversation, ts, TxtType.plain, onAir)),
               sender: Value(_selfName),
               packetHash: Value(packetHash(PayloadType.grpTxt, channelTextPayload(slot.value.secret, ts, onAir))),
             ),
-            now: _clock().millisecondsSinceEpoch);
+            now: _clock().millisecondsSinceEpoch));
       } else {
         final key = r.conversation.substring(2);
         if (key.length != 64) return await end(OutboxState.failed, 'recipient_unknown');
         final sent = await client.run(Commands.sendDirect(key, ts, r.body));
         final now = _clock().millisecondsSinceEpoch;
         final due = now + sent.timeoutMs + answerMargin.inMilliseconds;
-        final m = await db.confirmSent(
+        final m = await _persist(() => db.confirmSent(
             r.clientId,
             base.copyWith(
               dedup: Value(dedupKey(r.conversation, ts, TxtType.plain, r.body, author: 'own')),
@@ -583,7 +647,8 @@ class RadioEngine {
             ),
             ack: sent.ack,
             dueAt: due,
-            now: now);
+            now: now));
+        if (m == null) return; // stopped: "unknown" at the next start
         _awaitDelivery(m.n, due);
         // The answer can be faster than the database. In the chain: it may be
         // looking for the message at this moment.

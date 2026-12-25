@@ -68,6 +68,19 @@ class ServiceControl {
     required ServiceNeeds needs,
     required AppLocalizations l10n,
     bool userSwitchedOn = false,
+  }) {
+    // One at a time: a change of the types stops and starts the service.
+    final next = _last.then((_) => _apply(needs: needs, l10n: l10n, userSwitchedOn: userSwitchedOn));
+    _last = next.catchError((Object e) => _log.i('apply_failed', {'err': e.runtimeType}));
+    return next;
+  }
+
+  static Future<void> _last = Future.value();
+
+  static Future<void> _apply({
+    required ServiceNeeds needs,
+    required AppLocalizations l10n,
+    required bool userSwitchedOn,
   }) async {
     final wanted = needs.any;
     var running = await isRunning;

@@ -108,7 +108,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
     final (serverId, conv) = tap;
     final cfg = await ref.read(configProvider.future);
     final nav = navigatorKey.currentState;
-    if (nav == null || cfg.server(serverId) == null) return;
+    if (nav == null || (cfg.server(serverId) == null && cfg.device(serverId) == null)) return;
     nav.popUntil((r) => r.isFirst);
     unawaited(nav.push(MaterialPageRoute<void>(
       builder: (_) => ServerHomePage(serverId: serverId),

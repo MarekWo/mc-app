@@ -399,6 +399,8 @@ class RadioDb extends _$RadioDb {
 
   Future<void> _relink(String publicKey) async {
     final from = 'd:${publicKey.substring(0, 12)}', to = 'd:$publicKey';
+    await (update(radioOutbox)..where((t) => t.conversation.equals(from)))
+        .write(RadioOutboxCompanion(conversation: Value(to)));
     final rows = await (select(radioMessages)..where((t) => t.conversation.equals(from))).get();
     if (rows.isEmpty) return;
     for (final r in rows) {
@@ -511,12 +513,22 @@ class RadioDb extends _$RadioDb {
             where: (old, e) => old.n.isSmallerThan(e.n)),
       );
 
-  /// The newest message of a conversation up to [ts].
-  Future<RadioMessageRow?> newestUpTo(String conversation, int ts) => (select(radioMessages)
-        ..where((t) => t.conversation.equals(conversation) & t.ts.isSmallerOrEqualValue(ts))
-        ..orderBy([(t) => OrderingTerm(expression: t.n, mode: OrderingMode.desc)])
-        ..limit(1))
-      .getSingleOrNull();
+  /// Marks read everything the screen shows up to a message: it sorts by time
+  /// and number, and a later number can carry an earlier time. [n] null: up
+  /// to [ts], whole.
+  Future<void> markReadUpTo(String conversation, int ts, {int? n}) async {
+    final topN = radioMessages.n.max(), topTs = radioMessages.ts.max();
+    final shown = n == null
+        ? radioMessages.ts.isSmallerOrEqualValue(ts)
+        : radioMessages.ts.isSmallerThanValue(ts) |
+            (radioMessages.ts.equals(ts) & radioMessages.n.isSmallerOrEqualValue(n));
+    final q = selectOnly(radioMessages)
+      ..addColumns([topN, topTs])
+      ..where(radioMessages.conversation.equals(conversation) & shown);
+    final r = await q.getSingle();
+    final last = r.read(topN);
+    if (last != null) await markRead(conversation, last, r.read(topTs)!);
+  }
 
   // ---- outbox
 

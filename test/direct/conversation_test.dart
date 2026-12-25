@@ -55,7 +55,10 @@ class Phone {
   MeshBackend get app => _ui!.mesh;
   DirectBackend get backend => _ui!.backend;
 
-  void startService({DeviceConfig? device}) {
+  /// Added to the service's clock.
+  Duration serviceAhead = Duration.zero;
+
+  void startService({DeviceConfig? device, Duration? commandTimeout, SimTransport Function()? transport}) {
     final host = _host = EngineHost(_servicePort, epoch: '${_epoch++}');
     service = DeviceLink(
       device: device ?? DeviceConfig(publicKey: radioKey, name: 'Sim', addresses: const [TcpAddress('x', 1)], connect: true),
@@ -64,7 +67,9 @@ class Phone {
       secrets: secrets,
       onStateChanged: () {},
       onAlert: (a, {required live}) async => alerts.add((a, live)),
-      transport: (_, _) => SimTransport(radio),
+      transport: (_, _) => transport?.call() ?? SimTransport(radio),
+      commandTimeout: commandTimeout ?? const Duration(seconds: 5),
+      clock: () => DateTime.now().add(serviceAhead),
       answerMargin: const Duration(milliseconds: 300),
     )..start();
   }
@@ -100,6 +105,14 @@ class Phone {
   Future<OutgoingMessage> outgoing(String conv, OutgoingState state) async =>
       (await app.watchOutgoing(conv).firstWhere((l) => l.any((o) => o.state == state)).timeout(const Duration(seconds: 5)))
           .firstWhere((o) => o.state == state);
+}
+
+/// An address where another radio may answer later.
+class _Swap extends SimTransport {
+  _Swap(this._at) : super(_at());
+  final SimRadio Function() _at;
+  @override
+  SimRadio get radio => _at();
 }
 
 SimRadio newRadio() => SimRadio(publicKey: radioKey, name: 'Marek')
@@ -435,6 +448,95 @@ void main() {
     expect(await phone.app.watchDrafts().first, {testChannel: 'szkic'});
     await phone.app.saveDraft(testChannel, ' ');
     expect(await phone.app.draft(testChannel), isNull);
+  });
+
+  test('a radio that went silent is noticed by the heartbeat', () async {
+    phone.startService(commandTimeout: const Duration(milliseconds: 50));
+    await phone.openApp();
+    await phone.live();
+    radio.ignore = (_) => true; // no frame, and no sign that the link is gone
+    phone.serviceAhead = const Duration(minutes: 2);
+    phone.service!.heartbeat();
+    await phone.app.watchStatus().firstWhere((s) => s.syncing || s.link == LinkState.connecting).timeout(const Duration(seconds: 5));
+    radio.ignore = null;
+    await phone.live();
+  });
+
+  test('a message that cannot be stored waits in memory; no other is taken; its text is not logged', () async {
+    phone.startService();
+    await phone.openApp();
+    await phone.live();
+    await phone.backend.db.customStatement(
+        "CREATE TRIGGER full BEFORE INSERT ON messages BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    radio.receiveChannel(0, 'Ola: hello 1');
+    radio.receiveChannel(0, 'Ola: hello 2');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(radio.queue, hasLength(1));
+    expect(log.lines.where((l) => l.contains('write_failed')), isNotEmpty);
+    await phone.backend.db.customStatement('DROP TRIGGER full');
+    expect(texts(await phone.messages(testChannel, (m) => m.length == 2)), ['hello 1', 'hello 2']);
+  });
+
+  test('a message whose answer came late is kept, and stored before the next', () async {
+    radio.receiveChannel(0, 'Ola: hello 1');
+    radio.receiveChannel(0, 'Ola: hello 2');
+    var held = false;
+    radio.lose = (f) {
+      if (held || f[0] != Resp.channelMsgV3 && f[0] != Resp.channelMsg) return false;
+      held = true;
+      Future<void>.delayed(const Duration(milliseconds: 60), () => radio.push(f));
+      return true;
+    };
+    phone.startService(commandTimeout: const Duration(milliseconds: 50));
+    await phone.openApp();
+    final m = await phone.messages(testChannel, (m) => m.length == 2);
+    expect(texts(m).toSet(), {'hello 1', 'hello 2'});
+  });
+
+  test('the right radio is found again after another one answered', () async {
+    final other = SimRadio(publicKey: 'cd' * 32, name: 'Other');
+    var at = other;
+    phone.startService(transport: () => _Swap(() => at));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(phone.service!.engine.link, EngineLink.wrongRadio);
+    at = radio;
+    await phone.openApp();
+    phone.service!.reconnectNow();
+    await phone.live();
+  });
+
+  test('reading a chat clears it also when a later message carries an older time', () async {
+    phone.startService();
+    await phone.openApp();
+    await phone.live();
+    final db = phone.backend.db;
+    for (final (text, ts) in [('a', 2000), ('b', 1500)]) {
+      await db.storeMessage(RadioMessagesCompanion.insert(
+          conversation: testChannel, dedup: text, body: text, ts: ts, senderTs: ts));
+    }
+    final shown = await phone.messages(testChannel, (m) => m.length == 2);
+    expect(texts(shown), ['b', 'a']);
+    expect((await phone.app.watchConversations().first).single.unreadCount, 2);
+    await phone.app.markRead(testChannel, shown.last.id);
+    expect((await phone.app.watchConversations().first).single.unreadCount, 0);
+  });
+
+  test('an unsent reply moves with its conversation to the contact', () async {
+    phone.startService();
+    await phone.openApp();
+    await phone.live();
+    radio.receiveDirect(bob, 'hello');
+    final before = 'd:${bob.substring(0, 12)}';
+    await phone.messages(before, (m) => m.length == 1);
+    await phone.app.send(before, 'hello back');
+    await phone.outgoing(before, OutgoingState.failed);
+    final c = RadioContact(publicKey: bob, name: 'Bob', type: 1, lastMod: 200);
+    radio
+      ..addContact(c)
+      ..advert(c, isNew: true);
+    final o = await phone.outgoing('d:$bob', OutgoingState.failed);
+    await phone.app.retryOutgoing(o.clientId);
+    await phone.messages('d:$bob', (m) => m.length == 2 && m.last.deliveryStatus == 'delivered');
   });
 
   test('the probe names the radio and leaves it free', () async {

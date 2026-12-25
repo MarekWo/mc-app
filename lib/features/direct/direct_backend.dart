@@ -181,15 +181,11 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<void> markRead(String conversationId, String messageId) async {
     final r = await _rowOf(messageId);
-    // By number: a message that came later can carry an older time.
-    if (r != null && r.conversation == conversationId) await db.markRead(conversationId, r.n, r.ts);
+    if (r != null && r.conversation == conversationId) await db.markReadUpTo(conversationId, r.ts, n: r.n);
   }
 
   @override
-  Future<void> markReadAt(String conversationId, int ts) async {
-    final r = await db.newestUpTo(conversationId, ts);
-    if (r != null) await db.markRead(conversationId, r.n, r.ts);
-  }
+  Future<void> markReadAt(String conversationId, int ts) => db.markReadUpTo(conversationId, ts);
 
   // ------------------------------------------------------------ sending
 
