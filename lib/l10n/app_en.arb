@@ -2369,5 +2369,6 @@
   "radioTabNotYet": "The radio's settings are not here yet.",
   "batteryExplainRadio": "To keep the connection to the radio while the phone sleeps, Android must not put mc-app to sleep. On the next screen show all apps, find mc-app and choose \"Don't optimise\" (Samsung: Apps, mc-app, Battery, Unrestricted).",
   "batteryWarningRadio": "The connection to the radio may break while the phone sleeps: battery optimisation is on for mc-app.",
-  "deviceStillBusy": "The connection to the radio is still being closed. Try again in a moment."
+  "deviceStillBusy": "The connection to the radio is still being closed. Try again in a moment.",
+  "deviceOff": "Not connected"
 }

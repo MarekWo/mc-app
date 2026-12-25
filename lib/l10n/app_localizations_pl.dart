@@ -5307,4 +5307,7 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get deviceStillBusy =>
       'Połączenie z radiem jest jeszcze zamykane. Spróbuj ponownie za chwilę.';
+
+  @override
+  String get deviceOff => 'Niepołączone';
 }

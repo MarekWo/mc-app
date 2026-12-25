@@ -8989,6 +8989,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The connection to the radio is still being closed. Try again in a moment.'**
   String get deviceStillBusy;
+
+  /// No description provided for @deviceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get deviceOff;
 }
 
 class _AppLocalizationsDelegate

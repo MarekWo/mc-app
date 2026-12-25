@@ -1481,5 +1481,6 @@
   "radioTabNotYet": "Ustawień radia jeszcze tu nie ma.",
   "batteryExplainRadio": "Żeby połączenie z radiem trwało, gdy telefon śpi, Android nie może usypiać mc-app. Na następnym ekranie pokaż wszystkie aplikacje, znajdź mc-app i wybierz „Nie optymalizuj” (Samsung: Aplikacje, mc-app, Bateria, Bez ograniczeń).",
   "batteryWarningRadio": "Połączenie z radiem może się zrywać, gdy telefon śpi: optymalizacja baterii jest włączona dla mc-app.",
-  "deviceStillBusy": "Połączenie z radiem jest jeszcze zamykane. Spróbuj ponownie za chwilę."
+  "deviceStillBusy": "Połączenie z radiem jest jeszcze zamykane. Spróbuj ponownie za chwilę.",
+  "deviceOff": "Niepołączone"
 }

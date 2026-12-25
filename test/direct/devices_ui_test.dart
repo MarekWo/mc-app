@@ -200,7 +200,7 @@ void main() {
     });
     test('as the service reports it', () {
       final d = radio(keyA, 'A', connect: true);
-      expect(deviceState(l10n, d.copyWith(connect: false), 'live').text, l10n.deviceNotConnected);
+      expect(deviceState(l10n, d.copyWith(connect: false), 'live').text, l10n.deviceOff);
       expect(deviceState(l10n, d, null).text, l10n.statusConnecting);
       expect(deviceState(l10n, d, 'live').live, isTrue);
       expect(deviceState(l10n, d, 'syncing').text, l10n.deviceReading);

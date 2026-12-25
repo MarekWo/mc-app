@@ -74,7 +74,7 @@ class LinkDot extends StatelessWidget {
 /// it does not (yet).
 ({String text, Color? dot, bool live, String? trouble}) deviceState(
     AppLocalizations l10n, DeviceConfig d, String? state) {
-  if (!d.active) return (text: l10n.deviceNotConnected, dot: null, live: false, trouble: null);
+  if (!d.active) return (text: l10n.deviceOff, dot: null, live: false, trouble: null);
   if (state == null) return (text: l10n.statusConnecting, dot: statusAmber, live: false, trouble: null);
   final s = parseLinkState(state);
   final why = linkTroubleText(l10n, s.trouble);

@@ -5285,4 +5285,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deviceStillBusy =>
       'The connection to the radio is still being closed. Try again in a moment.';
+
+  @override
+  String get deviceOff => 'Not connected';
 }
