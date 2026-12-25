@@ -52,6 +52,8 @@ dependencies:
   mc_protocol:
     path: packages/mc_protocol
   sqlite3: ^3.9.2
+  universal_ble: ^3.5.1
+  usb_serial: ^0.6.0
   webview_flutter: ^4.14.1
   url_launcher: ^6.3.3
   flutter_map: ^8.4.0

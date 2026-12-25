@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Direct mode (a radio over Bluetooth, USB or Wi-Fi), dev flavour only until
+     stage D2: the Play build and its declarations stay as they are. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- On Android 14+ a connectedDevice service may start without a Bluetooth
+         grant (USB, Wi-Fi) only when this is declared. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <application>
+        <activity android:name="it.wojtaszek.mcapp.MainActivity">
+            <!-- Without it Android asks for the USB permission at every plug-in,
+                 and the link waits for the answer (D0). The price: the app
+                 comes to the front when a radio is plugged in. -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_devices" />
+        </activity>
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:foregroundServiceType="connectedDevice|remoteMessaging"
+            tools:replace="android:foregroundServiceType" />
+    </application>
+</manifest>

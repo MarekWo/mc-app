@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <usb-device vendor-id="12346" /> <!-- Espressif 303a -->
+    <usb-device vendor-id="4292" />  <!-- Silicon Labs CP210x 10c4 -->
+    <usb-device vendor-id="6790" />  <!-- WCH 1a86 -->
+    <usb-device vendor-id="9114" />  <!-- Adafruit bootloader ids 239a (RAK, nRF52) -->
+    <usb-device vendor-id="11914" /> <!-- Raspberry Pi 2e8a -->
+    <usb-device vendor-id="10374" /> <!-- Seeed 2886 (Xiao) -->
+</resources>
