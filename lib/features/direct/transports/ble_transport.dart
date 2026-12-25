@@ -38,6 +38,10 @@ class BleTransport extends RadioTransport {
   /// Grows with every change of the link: a setup that finishes late sees
   /// that it is not the current one.
   int _gen = 0;
+
+  /// The radio lets us read, so it is paired; unlike [_up] true until the link
+  /// is really gone.
+  bool _linked = false;
   bool _stopped = true, _up = false, _connected = false, _connecting = false;
   bool _writeWithResponse = true;
   AvailabilityState? _adapter;
@@ -58,10 +62,13 @@ class BleTransport extends RadioTransport {
   /// Says "not found" when a lost link stays away.
   Timer? _away;
 
-  /// Runs out a while after a pairing. Android 16 threw a pairing away whose
-  /// link was closed about a second after it (seen with an nRF52, D2).
-  Future<void>? _settling;
-  static const settleTime = Duration(seconds: 5);
+  /// Not paired when the link was asked for; done when Android reports the end
+  /// of the pairing. The link works before that, but Android still reads what
+  /// the radio offers; closing the link then makes it throw the pairing away
+  /// (seen on Android 16, D2).
+  Completer<void>? _pairing;
+  StreamSubscription<bool>? _pairingSub;
+  static const settleTime = Duration(seconds: 7);
 
   /// Ends a search that [_seen] waits for.
   Completer<bool>? _search;
@@ -90,15 +97,13 @@ class BleTransport extends RadioTransport {
       ..add(UniversalBle.characteristicValueStream(deviceId, _fromRadio).listen((v) {
         if (!_stopped) _guard.add(v);
       }))
-      ..add(UniversalBle.pairingStateStream(deviceId).listen((paired) {
-        if (paired) {
-          _settling = Future<void>.delayed(settleTime);
-        } else {
-          _settling = null;
-          if (!_stopped) unawaited(_pairingFailed());
-        }
-      }))
       ..add(UniversalBle.availabilityStream.listen(_onAdapter));
+    // Kept until the link is closed, see [_pairing].
+    unawaited(_pairingSub?.cancel());
+    _pairingSub = UniversalBle.pairingStateStream(deviceId).listen((paired) {
+      _pairingEnded();
+      if (!paired && !_stopped) unawaited(_pairingFailed());
+    });
     unawaited(_connect());
   }
 
@@ -172,6 +177,7 @@ class BleTransport extends RadioTransport {
     StreamSubscription<BleDevice>? sub;
     try {
       if (await UniversalBle.isPaired(deviceId) ?? true) return true;
+      _pairing = Completer<void>();
       final search = _search = Completer<bool>();
       if (_stopped) return false;
       final id = UniversalBle.canonicalDeviceId(deviceId);
@@ -196,6 +202,10 @@ class BleTransport extends RadioTransport {
     }
   }
 
+  void _pairingEnded() {
+    if (_pairing case final p? when !p.isCompleted) p.complete();
+  }
+
   void _endSearch() {
     if (_search case final s? when !s.isCompleted) s.complete(false);
   }
@@ -214,7 +224,11 @@ class BleTransport extends RadioTransport {
   Future<void> _disconnect() async {
     _closing = true;
     _away?.cancel();
-    await _settling;
+    if (_pairing case final p? when _linked) {
+      await p.future.timeout(settleTime, onTimeout: () => log?.call('ble_pairing_open'));
+    }
+    _pairing = null;
+    _linked = false;
     try {
       await UniversalBle.disconnect(deviceId, timeout: const Duration(seconds: 5));
     } catch (_) {
@@ -259,6 +273,7 @@ class BleTransport extends RadioTransport {
   void _onConnection(BleConnectionChange c) {
     if (_stopped || _halted || _closing) return;
     if (!c.isConnected) {
+      _linked = false;
       _setDown('ble ${c.errorCode?.name ?? 'closed'}');
       // Android goes on by itself (autoConnect); this only tells the user.
       _away?.cancel();
@@ -287,6 +302,7 @@ class BleTransport extends RadioTransport {
       // The first time Android asks for the radio's PIN here.
       await UniversalBle.subscribeNotifications(deviceId, meshcoreBleService, _fromRadio,
           timeout: const Duration(seconds: 45));
+      _linked = true;
       if (gen != _gen || _stopped) return;
       _failures = _notAllowed = 0;
       _anyway = false;
@@ -347,7 +363,12 @@ class BleTransport extends RadioTransport {
       unawaited(s.cancel()); // nothing comes from now on
     }
     _subs.clear();
+    final pairings = _pairingSub;
     await _disconnect();
+    if (identical(pairings, _pairingSub)) {
+      _pairingSub = null;
+      unawaited(pairings?.cancel());
+    }
     _afterClose();
   }
 }

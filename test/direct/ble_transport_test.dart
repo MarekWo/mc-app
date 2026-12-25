@@ -159,14 +159,30 @@ void main() {
     }, before: () => ble..paired = false..seen = false);
   });
 
-  test('the link of a fresh pairing is not closed at once', () {
+  test('the link of a fresh pairing is closed only when Android is done with it', () {
     play((time) {
-      ble.updatePairingState(id, true);
-      time.elapse(const Duration(seconds: 1));
+      expect(events.last, 'up');
       link.stop();
       time.elapse(const Duration(seconds: 3));
       expect(ble.disconnects, 0);
-      time.elapse(const Duration(seconds: 2));
+      ble.updatePairingState(id, true);
+      time.elapse(const Duration(milliseconds: 10));
+      expect(ble.disconnects, 1);
+    }, before: () => ble.paired = false);
+  });
+
+  test('a pairing that Android never ends does not keep the link for ever', () {
+    play((time) {
+      link.stop();
+      time.elapse(const Duration(seconds: 8));
+      expect(ble.disconnects, 1);
+    }, before: () => ble.paired = false);
+  });
+
+  test('the link of an old pairing is closed at once', () {
+    play((time) {
+      link.stop();
+      time.elapse(const Duration(milliseconds: 10));
       expect(ble.disconnects, 1);
     });
   });
