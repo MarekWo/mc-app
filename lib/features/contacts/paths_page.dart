@@ -63,6 +63,8 @@ class _PathsPageState extends ConsumerState<PathsPage> {
     final l10n = AppLocalizations.of(context);
     final c = ref.watch(contactProvider((widget.serverId, widget.publicKey))).value;
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
+    final saved = !capabilitiesNow(ref, widget.serverId).lacks(Cap.savedPaths);
+    final radio = isRadioNow(ref, widget.serverId);
     // Kept loaded: its path hash size is the editor's default for a flood contact.
     if (owner) ref.watch(radioDetailsProvider(widget.serverId));
     return Scaffold(
@@ -98,12 +100,12 @@ class _PathsPageState extends ConsumerState<PathsPage> {
                 onPressed: c.path != null && c.path!.isEmpty
                     ? null
                     : () async {
-                        if (!await confirm(context, l10n.setDirectTitle, l10n.setDirectBody, l10n.setDirect)) return;
+                        if (!await confirm(context, l10n.setDirectTitle, radio ? l10n.setDirectBodyRadio : l10n.setDirectBody, l10n.setDirect)) return;
                         await _act((b) => b.setPath(widget.publicKey, '', c.hashSize ?? 1), done: l10n.directSet);
                       },
                 child: Text(l10n.setDirect),
               ),
-              if (c.path != null && c.path!.isNotEmpty)
+              if (saved && c.path != null && c.path!.isNotEmpty)
                 OutlinedButton(
                   onPressed: () => _act(
                       (b) => b.addSavedPath(widget.publicKey, c.path!, c.hashSize ?? 1, label: l10n.savedFromCurrent),
@@ -115,52 +117,54 @@ class _PathsPageState extends ConsumerState<PathsPage> {
         if (owner && c != null)
           SwitchListTile(
             key: const Key('keep-path'),
-            title: Row(children: [Flexible(child: Text(l10n.keepPath)), InfoHint(l10n.keepPathInfo)]),
+            title: Row(children: [Flexible(child: Text(l10n.keepPath)), InfoHint(radio ? l10n.keepPathInfoRadio : l10n.keepPathInfo)]),
             value: c.noAutoFlood,
             onChanged: (v) => _act((b) => b.setKeepPath(widget.publicKey, v)),
           ),
-        const Divider(),
-        ListTile(
-          title: Text(l10n.savedPaths, style: Theme.of(context).textTheme.titleMedium),
-          subtitle: Text(l10n.savedPathsHint),
-          trailing: owner
-              ? IconButton(
-                  icon: const Icon(Icons.add),
-                  tooltip: l10n.addSavedPath,
-                  onPressed: () async {
-                    final r = await _askPath(c, saved: true);
-                    if (r == null) return;
-                    await _act((b) => b.addSavedPath(widget.publicKey, r.$1, r.$2, label: r.$3, primary: r.$4),
-                        done: l10n.pathSaved);
-                  },
-                )
-              : null,
-        ),
-        if (_error != null) ListTile(title: Text(_error!)),
-        if (_saved == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
-        if (_saved != null && _saved!.isEmpty) ListTile(title: Text(l10n.noSavedPaths)),
-        for (final p in _saved ?? const <SavedPath>[])
+        if (saved) ...[
+          const Divider(),
           ListTile(
-            leading: Icon(p.primary ? Icons.star : Icons.route, color: p.primary ? Colors.amber : null),
-            title: Text(p.label.isEmpty ? (formatPath(p.path, p.hashSize) ?? p.path) : p.label),
-            subtitle: Text('${formatPath(p.path, p.hashSize)} · ${l10n.hashSizeBytes(p.hashSize)}',
-                style: const TextStyle(fontFamily: 'monospace')),
+            title: Text(l10n.savedPaths, style: Theme.of(context).textTheme.titleMedium),
+            subtitle: Text(l10n.savedPathsHint),
             trailing: owner
-                ? PopupMenuButton<String>(
-                    onSelected: (v) => switch (v) {
-                      'apply' => _act((b) => b.applySavedPath(widget.publicKey, p.id), done: l10n.pathSet),
-                      'primary' => _act((b) => b.setPrimaryPath(widget.publicKey, p.id)),
-                      'delete' => _act((b) => b.deleteSavedPath(widget.publicKey, p.id)),
-                      _ => null,
+                ? IconButton(
+                    icon: const Icon(Icons.add),
+                    tooltip: l10n.addSavedPath,
+                    onPressed: () async {
+                      final r = await _askPath(c, saved: true);
+                      if (r == null) return;
+                      await _act((b) => b.addSavedPath(widget.publicKey, r.$1, r.$2, label: r.$3, primary: r.$4),
+                          done: l10n.pathSaved);
                     },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(value: 'apply', child: Text(l10n.applyPath)),
-                      if (!p.primary) PopupMenuItem(value: 'primary', child: Text(l10n.makePrimary)),
-                      PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
-                    ],
                   )
                 : null,
           ),
+          if (_error != null) ListTile(title: Text(_error!)),
+          if (_saved == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
+          if (_saved != null && _saved!.isEmpty) ListTile(title: Text(l10n.noSavedPaths)),
+          for (final p in _saved ?? const <SavedPath>[])
+            ListTile(
+              leading: Icon(p.primary ? Icons.star : Icons.route, color: p.primary ? Colors.amber : null),
+              title: Text(p.label.isEmpty ? (formatPath(p.path, p.hashSize) ?? p.path) : p.label),
+              subtitle: Text('${formatPath(p.path, p.hashSize)} · ${l10n.hashSizeBytes(p.hashSize)}',
+                  style: const TextStyle(fontFamily: 'monospace')),
+              trailing: owner
+                  ? PopupMenuButton<String>(
+                      onSelected: (v) => switch (v) {
+                        'apply' => _act((b) => b.applySavedPath(widget.publicKey, p.id), done: l10n.pathSet),
+                        'primary' => _act((b) => b.setPrimaryPath(widget.publicKey, p.id)),
+                        'delete' => _act((b) => b.deleteSavedPath(widget.publicKey, p.id)),
+                        _ => null,
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: 'apply', child: Text(l10n.applyPath)),
+                        if (!p.primary) PopupMenuItem(value: 'primary', child: Text(l10n.makePrimary)),
+                        PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
+                      ],
+                    )
+                  : null,
+            ),
+        ],
       ]),
     );
   }

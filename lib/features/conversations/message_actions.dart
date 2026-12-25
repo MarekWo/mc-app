@@ -68,6 +68,7 @@ Future<void> showMessageActions(
 }) async {
   final l10n = AppLocalizations.of(context);
   final owner = ref.read(roleProvider(serverId)).value == DeviceRole.owner;
+  final radio = ref.read(deviceProvider(serverId)) != null;
   final contacts = ref.read(contactsProvider(serverId)).value ?? const <Contact>[];
   final contact = m.own ? null : senderContact(m, kind, contacts);
   final senderName = kind == ConversationKind.direct ? (contact?.name ?? conversationName) : m.sender;
@@ -113,7 +114,7 @@ Future<void> showMessageActions(
             ListTile(
               leading: const Icon(Icons.stop_circle_outlined),
               title: Text(l10n.dmStopRetry),
-              subtitle: Text(l10n.dmStopRetryHint),
+              subtitle: Text(radio ? l10n.dmStopRetryHintRadio : l10n.dmStopRetryHint),
               onTap: () => Navigator.pop(ctx, 'stop_retry'),
             ),
           if (m.own && m.canResend)
@@ -181,7 +182,7 @@ Future<void> showMessageActions(
           done: l10n.msgIgnored(c.name));
     case 'block':
       final name = senderName!;
-      final ok = await confirm(context, l10n.msgBlock(name), l10n.msgBlockBody(name), l10n.msgBlock(name));
+      final ok = await confirm(context, l10n.msgBlock(name), radio ? l10n.msgBlockBodyRadio(name) : l10n.msgBlockBody(name), l10n.msgBlock(name));
       if (!ok || !context.mounted) return;
       final backend = await ref.read(backendProvider(serverId).future);
       if (!context.mounted) return;
@@ -199,10 +200,15 @@ Future<void> showMessageActions(
 Future<void> stopDmRetry(BuildContext context, WidgetRef ref, String serverId, ChatMessage m) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  final radio = ref.read(deviceProvider(serverId)) != null;
   try {
     final backend = await ref.read(backendProvider(serverId).future);
     final stopped = await backend.cancelDmRetry(m.id);
-    messenger.showSnackBar(SnackBar(content: Text(stopped ? l10n.dmRetryStopped : l10n.dmRetryNotRunning)));
+    messenger.showSnackBar(SnackBar(content: Text(stopped
+            ? l10n.dmRetryStopped
+            : radio
+                ? l10n.dmRetryNotRunningRadio
+                : l10n.dmRetryNotRunning)));
   } catch (e) {
     if (!context.mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(actionErrorText(l10n, e))));

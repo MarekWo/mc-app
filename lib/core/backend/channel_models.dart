@@ -74,6 +74,10 @@ class ChannelInvite {
     return k == null ? null : channelIdForKey(k);
   }
 
+  /// The link [parseLink] reads. [key]: 32 hex.
+  static String linkFor(String name, String key) =>
+      'meshcore://channel/add?name=${Uri.encodeQueryComponent(name).replaceAll('+', '%20')}&secret=${key.toLowerCase()}';
+
   /// `meshcore://channel/add?name=..&secret=..[&region_scope=..]` (the
   /// official format; the server reads the same). Null when [text] is not
   /// one. A repeated parameter is refused: the link could show one channel

@@ -28,7 +28,9 @@ class RadioTab extends ConsumerWidget {
     final role = ref.watch(roleProvider(serverId)).value;
     final owner = role == DeviceRole.owner;
     final details = owner ? ref.watch(radioDetailsProvider(serverId)) : null;
-    final stats = owner ? ref.watch(radioStatsProvider(serverId)).value : null;
+    final stats = owner && !capabilitiesNow(ref, serverId).lacks(Cap.radioSettings)
+        ? ref.watch(radioStatsProvider(serverId)).value
+        : null;
     final server = ref.watch(configProvider).value?.server(serverId);
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     final r = details?.value;
@@ -98,7 +100,7 @@ class RadioTab extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.forward_to_inbox_outlined),
               title: Text(l10n.messageSettingsTitle),
-              subtitle: Text(l10n.messageSettingsSubtitle),
+              subtitle: Text(isRadioNow(ref, serverId) ? l10n.messageSettingsSubtitleRadio : l10n.messageSettingsSubtitle),
               enabled: owner,
               onTap: () => push(MessageSettingsPage(serverId: serverId)),
             ),

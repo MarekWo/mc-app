@@ -82,6 +82,16 @@ class SimRadio {
   /// Returns true for a command the radio never answers or carries out.
   bool Function(Uint8List frame)? ignore;
 
+  /// manual_add_contacts, the auto-add byte and its hop limit.
+  int manualAdd = 0, autoAdd = 0, autoAddMaxHops = 0;
+
+  /// Whether the signature of an imported advert is right; a wrong one is
+  /// dropped without a word, as in the firmware.
+  bool signatureOk = true;
+
+  /// Contacts whose last advert was sent on (SHARE_CONTACT).
+  final shared = <String>[];
+
   int _appVersion = 0;
   SimTransport? _client;
   bool _listing = false;
@@ -186,7 +196,7 @@ class SimRadio {
           Resp.selfInfo, 1, 22, 22,
           ...fromHex(publicKey),
           ..._i32(50100000), ..._i32(19900000),
-          0, 0, 0, 0,
+          0, 0, 0, manualAdd,
           ..._u32(869618), ..._u32(62500), 8, 8,
           ...utf8.encode(name),
         ]);
@@ -214,6 +224,45 @@ class SimRadio {
         if (f[1] >= maxChannels) return _err(ErrCode.notFound);
         final c = channels[f[1]] ?? ('', Uint8List(16));
         _write([Resp.channelInfo, f[1], ..._pad(c.$1, 32), ...c.$2]);
+      case Cmd.setChannel when f.length >= 50:
+        if (f[1] >= maxChannels) return _err(ErrCode.notFound);
+        final name = utf8.decode(f.sublist(2, 34).takeWhile((b) => b != 0).toList());
+        name.isEmpty ? channels.remove(f[1]) : channels[f[1]] = (name, Uint8List.fromList(f.sublist(34, 50)));
+        _write([Resp.ok]);
+      case Cmd.addUpdateContact when f.length >= 144:
+        final c = _contactFrom(f, b);
+        if (!contacts.containsKey(c.publicKey) && contacts.length >= maxContacts) return _err(ErrCode.tableFull);
+        contacts[c.publicKey] = c;
+        _write([Resp.ok]);
+      case Cmd.removeContact when f.length >= 33:
+        contacts.remove(toHex(f.sublist(1, 33))) == null ? _err(ErrCode.notFound) : _write([Resp.ok]);
+      case Cmd.resetPath when f.length >= 33:
+        final c = contacts[toHex(f.sublist(1, 33))];
+        if (c == null) return _err(ErrCode.notFound);
+        contacts[c.publicKey] = c.copyWith(noPath: true);
+        _write([Resp.ok]);
+      case Cmd.shareContact when f.length >= 33:
+        final key = toHex(f.sublist(1, 33));
+        if (!contacts.containsKey(key)) return _err(ErrCode.notFound);
+        shared.add(key);
+        _write([Resp.ok]);
+      case Cmd.importContact when f.length > 98:
+        final a = AdvertInfo.parse(Uint8List.sublistView(f, 1));
+        if (a == null) return _err(ErrCode.illegalArg);
+        _write([Resp.ok]);
+        // As if heard over the radio, a moment later.
+        if (!signatureOk) return;
+        Timer.run(() => hear(RadioContact(
+            publicKey: a.publicKey, name: a.name, type: a.type, lastAdvert: a.timestamp, lat: a.lat, lon: a.lon)));
+      case Cmd.getAutoAdd:
+        _write([Resp.autoAddConfig, autoAdd, autoAddMaxHops]);
+      case Cmd.setAutoAdd:
+        autoAdd = f[1];
+        if (f.length > 2) autoAddMaxHops = f[2];
+        _write([Resp.ok]);
+      case Cmd.setOtherParams:
+        manualAdd = f[1];
+        _write([Resp.ok]);
       case Cmd.getContactByKey:
         final c = contacts[toHex(f.sublist(1, 33))];
         c == null ? _err(ErrCode.notFound) : _write(_contact(Resp.contact, c));
@@ -236,7 +285,8 @@ class SimRadio {
         _write([Resp.sent, contacts[to]!.outPathLen == null ? 1 : 0, ..._u32(ack), ..._u32(sentTimeoutMs)]);
         if (answers) Timer(answerAfter, () => confirm(ack));
       case Cmd.sendChannelTxtMsg when f.length >= 7:
-        if (!channels.containsKey(f[2])) return _err(ErrCode.notFound);
+        // An empty slot is no error: it goes out with a key of zeros.
+        if (f[2] >= maxChannels) return _err(ErrCode.notFound);
         sent.add(SimSent(slot: f[2], timestamp: b.getUint32(3, Endian.little), text: utf8.decode(f.sublist(7), allowMalformed: true)));
         _write([Resp.ok]);
       default:
@@ -257,6 +307,46 @@ class SimRadio {
     }
     _listing = false;
     _write([Resp.endOfContacts, ..._u32(last)]);
+  }
+
+  RadioContact _contactFrom(Uint8List f, ByteData b) {
+    final len = f[35] == 0xFF ? null : PathLen.of(f[35]);
+    return RadioContact(
+      publicKey: toHex(f.sublist(1, 33)),
+      type: f[33],
+      flags: f[34],
+      outPathLen: len,
+      path: len == null ? '' : toHex(f.sublist(36, 36 + len.byteLength)),
+      name: utf8.decode(f.sublist(100, 132).takeWhile((b) => b != 0).toList()),
+      lastAdvert: b.getUint32(132, Endian.little),
+      lat: b.getInt32(136, Endian.little) / 1e6,
+      lon: b.getInt32(140, Endian.little) / 1e6,
+      lastMod: clock(),
+    );
+  }
+
+  /// An advert from the mesh, with the firmware's rules for new nodes.
+  void hear(RadioContact c, {int hops = 0}) {
+    final old = contacts[c.publicKey];
+    if (old == null) {
+      final bit = switch (c.type) {
+        1 => AutoAddBit.chat,
+        2 => AutoAddBit.repeater,
+        3 => AutoAddBit.room,
+        4 => AutoAddBit.sensor,
+        _ => 0,
+      };
+      final wanted = manualAdd & 1 == 0 || autoAdd & bit != 0;
+      if (!wanted || (autoAddMaxHops > 0 && hops >= autoAddMaxHops)) return _write(_contact(Push.newAdvert, c));
+      if (contacts.length >= maxContacts) {
+        _write(_contact(Push.newAdvert, c));
+        return _write([Push.contactsFull]);
+      }
+    }
+    contacts[c.publicKey] = RadioContact(
+        publicKey: c.publicKey, name: c.name, type: c.type, flags: old?.flags ?? 0, outPathLen: old?.outPathLen,
+        path: old?.path ?? '', lastAdvert: c.lastAdvert, lat: c.lat, lon: c.lon, lastMod: clock());
+    _write([Push.advert, ...fromHex(c.publicKey)]);
   }
 
   void advert(RadioContact c, {bool isNew = false}) =>
@@ -373,4 +463,21 @@ class SimTransport extends RadioTransport {
     _up = false;
     radio._client = null;
   }
+}
+
+/// A signed advert as it is on air (the signature is not real).
+Uint8List advertOf(String key, String name, {int type = 1, double? lat, double? lon}) {
+  final pos = ByteData(8);
+  if (lat != null) {
+    pos
+      ..setInt32(0, (lat * 1e6).round(), Endian.little)
+      ..setInt32(4, (lon! * 1e6).round(), Endian.little);
+  }
+  return Uint8List.fromList([
+    (PayloadType.advert << 2) | RouteType.flood, 0,
+    ...fromHex(key), 1, 2, 3, 4, ...List.filled(64, 9),
+    0x80 | type | (lat == null ? 0 : 0x10),
+    if (lat != null) ...pos.buffer.asUint8List(),
+    ...utf8.encode(name),
+  ]);
 }

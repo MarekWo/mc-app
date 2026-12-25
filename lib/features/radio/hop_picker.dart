@@ -44,14 +44,17 @@ int traceHopWidth(List<String> hops, int? radioHashSize) {
 }
 
 /// A search sheet over the known repeaters; the chosen one or null.
-Future<Contact?> searchRepeater(BuildContext context, List<Contact> all) => showModalBottomSheet<Contact>(
+Future<Contact?> searchRepeater(BuildContext context, List<Contact> all, {bool radio = false}) => showModalBottomSheet<Contact>(
       context: context,
       isScrollControlled: true,
-      builder: (s) => _RepeaterSearch(all: all),
+      builder: (s) => _RepeaterSearch(all: all, radio: radio),
     );
 
 class _RepeaterSearch extends StatefulWidget {
-  const _RepeaterSearch({required this.all});
+  const _RepeaterSearch({required this.all, required this.radio});
+
+  /// Contacts of a radio of the phone's own, not of a server.
+  final bool radio;
   final List<Contact> all;
 
   @override
@@ -79,7 +82,7 @@ class _RepeaterSearchState extends State<_RepeaterSearch> {
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
                   labelText: l10n.hopSearch,
-                  helperText: l10n.hopSearchHint,
+                  helperText: widget.radio ? l10n.hopSearchHintRadio : l10n.hopSearchHint,
                 ),
                 onChanged: (v) => setState(() => _q = v),
               ),
@@ -95,7 +98,7 @@ class _RepeaterSearchState extends State<_RepeaterSearch> {
                           leading: Icon(Icons.cell_tower, color: c.onDevice ? Theme.of(context).colorScheme.primary : null),
                           title: Text(c.name.isEmpty ? c.publicKey.substring(0, 12) : c.name),
                           subtitle: Text(
-                            '${c.publicKey.substring(0, 8)} · ${c.onDevice ? l10n.storedOnRadio : l10n.storedInCache} · ${agoText(l10n, c.heardAt)}',
+                            '${c.publicKey.substring(0, 8)} · ${c.onDevice ? l10n.storedOnRadio : (widget.radio ? l10n.storedOnPhone : l10n.storedInCache)} · ${agoText(l10n, c.heardAt)}',
                           ),
                           onTap: () => Navigator.pop(context, c),
                         );
@@ -265,7 +268,7 @@ String hopName(AppLocalizations l10n, List<Contact> contacts, String hash) {
 /// The hops of a path as chips (hash and name, removable) and the two ways
 /// to add one: a search by name or key, and a map. Used by the trace page
 /// and the contact path editor; the caller cuts the picked key to its width.
-class HopPicks extends StatelessWidget {
+class HopPicks extends ConsumerWidget {
   const HopPicks({
     super.key,
     required this.serverId,
@@ -291,7 +294,8 @@ class HopPicks extends StatelessWidget {
   final bool canAdd;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final radio = isRadioNow(ref, serverId);
     final l10n = AppLocalizations.of(context);
     final offer = pickable ?? contacts;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -310,7 +314,7 @@ class HopPicks extends StatelessWidget {
           onPressed: !canAdd
               ? null
               : () async {
-                  final c = await searchRepeater(context, offer);
+                  final c = await searchRepeater(context, offer, radio: radio);
                   if (c != null) onAdd(c);
                 },
         ),

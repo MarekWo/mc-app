@@ -37,11 +37,13 @@ class _PendingPageState extends ConsumerState<PendingPage> {
     });
     if (ok) {
       final approved = out.values.where((v) => v == 'approved' || v == 'on_device').length;
+      final radio = ref.read(deviceProvider(widget.serverId)) != null;
+      String why(String code) => radio ? actionErrorText(l10n, ActionFailed(code)) : code;
       final failed = out.values.where((v) => v != 'approved' && v != 'on_device').toSet();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(failed.isEmpty
             ? l10n.approvedCount(approved)
-            : '${l10n.approvedCount(approved)} ${l10n.approveProblems(failed.join(', '))}'),
+            : '${l10n.approvedCount(approved)} ${l10n.approveProblems(failed.map(why).join(', '))}'),
       ));
     }
     ref.invalidate(pendingProvider(widget.serverId));
@@ -67,6 +69,8 @@ class _PendingPageState extends ConsumerState<PendingPage> {
     final l10n = AppLocalizations.of(context);
     final pending = ref.watch(pendingProvider(widget.serverId));
     final list = pending.value ?? const <PendingContact>[];
+    // A radio's list changes while it is open.
+    if (isRadioNow(ref, widget.serverId) && pending.hasValue) _selected.retainAll({for (final p in list) p.publicKey});
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.pendingTitle),
@@ -183,6 +187,10 @@ class _AutoAddCardState extends ConsumerState<_AutoAddCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = _p;
+    final radio = isRadioNow(ref, widget.serverId);
+    // Over a radio the types work together with approval: some nodes may be
+    // left out while others are added.
+    final leavesOut = p != null && (p.manual || (radio && (p.types.values.contains(false) || p.hopLimit != null)));
     return Card(
       margin: const EdgeInsets.all(12),
       child: ExpansionTile(
@@ -202,14 +210,14 @@ class _AutoAddCardState extends ConsumerState<_AutoAddCard> {
               value: p.manual,
               onChanged: _busy ? null : (v) => _set(manual: v),
             ),
-            if (p.manual)
+            if (leavesOut)
               SwitchListTile(
                 title: Text(l10n.autoIgnore),
                 subtitle: Text(l10n.autoIgnoreHint),
                 value: p.autoIgnore,
                 onChanged: _busy ? null : (v) => _set(ignore: v),
               ),
-            if (p.supported && !p.manual) ...[
+            if (p.supported && (radio || !p.manual)) ...[
               ListTile(title: Text(l10n.autoAddTypes)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

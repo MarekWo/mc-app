@@ -1,0 +1,19 @@
+name: mc_wake
+description: A processor wake lock that always ends by itself (Android).
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+  flutter: '>=3.32.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: it.wojtaszek.mcwake
+        pluginClass: McWakePlugin

@@ -307,6 +307,7 @@ class _MapPageState extends ConsumerState<MapPage> {
         ),
         actions: [
           ContactFilterButton(
+            radio: isRadioNow(ref, widget.serverId),
             filter: _filter,
             onChanged: (f) => setState(() => _filter = f),
           ),

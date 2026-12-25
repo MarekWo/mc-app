@@ -17,13 +17,22 @@ abstract final class Cmd {
   static const sendChannelTxtMsg = 3;
   static const getContacts = 4;
   static const getDeviceTime = 5;
+  static const addUpdateContact = 9;
   static const syncNextMessage = 10;
+  static const resetPath = 13;
+  static const removeContact = 15;
+  static const shareContact = 16;
+  static const importContact = 18;
   static const getBattAndStorage = 20;
   static const deviceQuery = 22;
   static const getContactByKey = 30;
   static const getChannel = 31;
+  static const setChannel = 32;
+  static const setOtherParams = 38;
   static const setFloodScope = 54;
   static const getStats = 56;
+  static const setAutoAdd = 58;
+  static const getAutoAdd = 59;
 }
 
 abstract final class Resp {
@@ -44,6 +53,7 @@ abstract final class Resp {
   static const channelMsgV3 = 17;
   static const channelInfo = 18;
   static const stats = 24;
+  static const autoAddConfig = 25;
   static const channelData = 27;
 }
 
@@ -68,6 +78,17 @@ abstract final class ErrCode {
   static const badState = 4;
   static const fileIo = 5;
   static const illegalArg = 6;
+}
+
+/// Bits of the auto-add byte. The types count only while manual approval is on
+/// (bit 0 of manual_add_contacts); while it is off every node is added.
+abstract final class AutoAddBit {
+  static const overwriteOldest = 0x01;
+  static const chat = 0x02;
+  static const repeater = 0x04;
+  static const room = 0x08;
+  static const sensor = 0x10;
+  static const types = chat | repeater | room | sensor;
 }
 
 abstract final class TxtType {

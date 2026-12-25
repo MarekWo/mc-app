@@ -254,8 +254,12 @@ class SessionRegistry {
     if (cfg.device(serverId) != null) {
       final dir = await _ref.read(appDirProvider.future);
       final session = DeviceSession(DirectBackend(
-          publicKey: serverId, db: RadioDb.open(dir, serverId), port: UiEnginePort.instance));
-      await session.start(serviceMode: true);
+          publicKey: serverId,
+          db: RadioDb.open(dir, serverId),
+          port: UiEnginePort.instance,
+          secrets: _ref.read(deviceSecretsProvider)));
+      // One that is switched off has no engine to answer.
+      await session.start(serviceMode: cfg.activeDevice?.id == serverId);
       return session;
     }
     final server = cfg.server(serverId)!;
@@ -360,7 +364,14 @@ final conversationProvider = Provider.family<ConversationSummary?, (String, Stri
   return null;
 });
 
+/// A radio tells its name and limits in a session: asked again after each.
+void _afterRadioSession(Ref ref, String id) {
+  if (ref.watch(deviceProvider(id)) == null) return;
+  ref.watch(statusProvider(id).select((s) => (s.value?.link, s.value?.syncing)));
+}
+
 final limitsProvider = FutureProvider.family<SendLimits?, String>((ref, serverId) async {
+  _afterRadioSession(ref, serverId);
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.sendLimits();
 });
@@ -430,6 +441,10 @@ bool mayDo(WidgetRef ref, String id, Cap c) =>
 /// [Capabilities.lacks] for a callback.
 bool lacksNow(WidgetRef ref, String id, Cap c) => _fixed(ref.read(deviceProvider(id))).lacks(c);
 
+/// The app talks to a radio here, not to a server. For a build method; a
+/// callback reads [deviceProvider].
+bool isRadioNow(WidgetRef ref, String id) => ref.watch(deviceProvider(id)) != null;
+
 /// The radio with this id; null: the id is a server's.
 final deviceProvider = Provider.family<DeviceConfig?, String>(
     (ref, id) => ref.watch(configProvider.select((c) => c.value?.device(id))));
@@ -450,6 +465,7 @@ final capabilitiesProvider = FutureProvider.family<Capabilities, String>((ref, s
 });
 
 final ownRadioProvider = FutureProvider.family<OwnRadio?, String>((ref, serverId) async {
+  _afterRadioSession(ref, serverId);
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.ownRadio();
 });
@@ -463,6 +479,12 @@ final roomsProvider = FutureProvider.autoDispose.family<List<RoomInfo>, String>(
 
 final pendingProvider =
     FutureProvider.autoDispose.family<List<PendingContact>, String>((ref, serverId) async {
+  // A radio's nodes come in while the list is open; a server is asked again by
+  // the screens.
+  if (ref.watch(deviceProvider(serverId)) != null) {
+    ref.watch(contactsProvider(serverId)
+        .select((l) => [for (final c in l.value ?? const <Contact>[]) if (c.pending) c.publicKey].join()));
+  }
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.pendingContacts();
 });

@@ -17,7 +17,8 @@ import 'radio_schema.dart';
 part 'radio_db.g.dart';
 
 /// Key/value: `public_key`, `self` (name, position, limits as JSON),
-/// `drained_at`, `contacts_since`, `contacts_full_at`.
+/// `drained_at`, `contacts_since`, `contacts_full_at`, `dm_retry` (JSON),
+/// `auto_ignore`.
 class Meta extends Table {
   TextColumn get key => text()();
   TextColumn get value => text().nullable()();
@@ -75,6 +76,18 @@ class RadioContacts extends Table {
   BoolColumn get ignored => boolean().withDefault(const Constant(false))();
   BoolColumn get isProtected => boolean().named('protected').withDefault(const Constant(false))();
   BoolColumn get noAutoFlood => boolean().withDefault(const Constant(false))();
+
+  /// The radio's clock at the contact's last change: an advert, a message or
+  /// an edit by another app.
+  IntColumn get lastMod => integer().nullable()();
+
+  /// The same clock at this app's own last edit, which does not say that the
+  /// contact was heard.
+  IntColumn get editedMod => integer().nullable()();
+
+  /// Heard, not on the radio, waiting for the user's word.
+  BoolColumn get pending => boolean().withDefault(const Constant(false))();
+  BoolColumn get muted => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {publicKey};
@@ -181,6 +194,10 @@ class Deliveries extends Table {
   /// back (D3); null when it was not changed.
   TextColumn get restorePath => text().nullable()();
 
+  /// From this attempt on (from 0) the message floods: the contact's path is
+  /// dropped before it. Null: never.
+  IntColumn get floodFrom => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {message};
 }
@@ -246,6 +263,18 @@ class RadioDrafts extends Table {
   Set<Column> get primaryKey => {conversation};
 }
 
+/// Senders blocked by name, for those with no contact.
+@DataClassName('BlockedNameRow')
+class BlockedNames extends Table {
+  TextColumn get name => text()();
+
+  /// Unix seconds.
+  IntColumn get since => integer()();
+
+  @override
+  Set<Column> get primaryKey => {name};
+}
+
 abstract final class OutboxState {
   /// Waits for the radio. Surely not sent.
   static const waiting = 'waiting';
@@ -302,6 +331,7 @@ typedef ConversationInfo = ({
   RadioOutbox,
   ReadMarkers,
   RadioDrafts,
+  BlockedNames,
 ])
 class RadioDb extends _$RadioDb {
   RadioDb(super.e);
@@ -370,7 +400,100 @@ class RadioDb extends _$RadioDb {
         }
       });
 
+  Future<ChannelRow?> channel(String channelId) =>
+      (select(channels)..where((t) => t.channelId.equals(channelId))).getSingleOrNull();
+
+  Future<void> setChannelMarks(String channelId, {bool? muted, bool? favourite}) =>
+      (update(channels)..where((t) => t.channelId.equals(channelId))).write(ChannelsCompanion(
+          muted: muted == null ? const Value.absent() : Value(muted),
+          favourite: favourite == null ? const Value.absent() : Value(favourite)));
+
+  /// The channel and everything said in it.
+  Future<void> deleteChannel(String channelId) => transaction(() async {
+        final c = 'c:$channelId';
+        await (delete(radioMessages)..where((t) => t.conversation.equals(c))).go();
+        await (delete(readMarkers)..where((t) => t.conversation.equals(c))).go();
+        await (delete(radioDrafts)..where((t) => t.conversation.equals(c))).go();
+        await (delete(radioOutbox)..where((t) => t.conversation.equals(c))).go();
+        await (delete(channels)..where((t) => t.channelId.equals(channelId))).go();
+      });
+
+  // ---- blocked names
+
+  Future<List<BlockedNameRow>> blockedNameRows() =>
+      (select(blockedNames)..orderBy([(t) => OrderingTerm(expression: t.name.collate(Collate.noCase))])).get();
+
+  Future<void> blockName(String name, int now) =>
+      into(blockedNames).insert(BlockedNameRow(name: name, since: now), mode: InsertMode.insertOrIgnore);
+
+  Future<void> unblockName(String name) => (delete(blockedNames)..where((t) => t.name.equals(name))).go();
+
+  /// Blocked as a name, or as the contact who bears it.
+  Future<bool> isNameBlocked(String name) async =>
+      (await customSelect('SELECT 1 FROM ($_hiddenNames) WHERE name = ? LIMIT 1',
+              variables: [Variable.withString(name)], readsFrom: {blockedNames, radioContacts})
+          .get())
+      .isNotEmpty;
+
+  static const _hiddenNames = 'SELECT name FROM blocked_names UNION SELECT name FROM contacts WHERE blocked = 1';
+
   // ---- contacts
+
+  /// The app's own marks. They live in columns the engine never writes, so the
+  /// UI may set them itself, also without the radio.
+  Future<void> setContactMarks(String publicKey,
+          {bool? isProtected, bool? ignored, bool? blocked, bool? noAutoFlood, bool? muted}) =>
+      (update(radioContacts)..where((t) => t.publicKey.equals(publicKey))).write(RadioContactsCompanion(
+        isProtected: isProtected == null ? const Value.absent() : Value(isProtected),
+        ignored: ignored == null ? const Value.absent() : Value(ignored),
+        blocked: blocked == null ? const Value.absent() : Value(blocked),
+        noAutoFlood: noAutoFlood == null ? const Value.absent() : Value(noAutoFlood),
+        muted: muted == null ? const Value.absent() : Value(muted),
+        // Hidden ones do not wait for anything.
+        pending: ignored == true || blocked == true ? const Value(false) : const Value.absent(),
+      ));
+
+  Future<List<RadioContactRow>> blockedContactRows() => (select(radioContacts)
+        ..where((t) => t.blocked.equals(true))
+        ..orderBy([(t) => OrderingTerm(expression: t.name.collate(Collate.noCase))]))
+      .get();
+
+  Future<List<RadioContactRow>> pendingRows() => (select(radioContacts)
+        ..where((t) => t.pending.equals(true) & t.onDevice.equals(false))
+        ..orderBy([(t) => OrderingTerm(expression: t.lastSeen, mode: OrderingMode.desc)]))
+      .get();
+
+  /// Not to be asked about again until the node is heard once more.
+  Future<void> dropPending(List<String> keys) => transaction(() async {
+        for (final k in keys) {
+          if ((await contact(k))?.isProtected ?? false) {
+            await (update(radioContacts)..where((t) => t.publicKey.equals(k)))
+                .write(const RadioContactsCompanion(pending: Value(false)));
+            continue;
+          }
+          await (delete(radioContacts)
+                ..where((t) => t.publicKey.equals(k) & t.pending.equals(true) & t.onDevice.equals(false)))
+              .go();
+        }
+      });
+
+  Future<void> deleteContactRow(String publicKey) =>
+      (delete(radioContacts)..where((t) => t.publicKey.equals(publicKey) & t.onDevice.equals(false))).go();
+
+  /// A node heard that the radio did not take. [autoIgnore]: a new one is
+  /// ignored instead of waiting. Keeps the marks of a known one.
+  Future<void> putHeard(RadioContactsCompanion c, {required bool autoIgnore}) => transaction(() async {
+        final old = await contact(c.publicKey.value);
+        // One the user knows stays among the contacts, as it was marked.
+        final asks = old == null || old.pending;
+        final row = c.copyWith(
+          onDevice: const Value(false),
+          pending: asks ? Value(!autoIgnore) : const Value.absent(),
+          ignored: asks && autoIgnore ? const Value(true) : const Value.absent(),
+        );
+        await into(radioContacts).insert(row, onConflict: DoUpdate((_) => row.copyWith(firstSeen: const Value.absent(), flags: const Value.absent())));
+        await _relink(c.publicKey.value);
+      });
 
   Future<RadioContactRow?> contact(String publicKey) =>
       (select(radioContacts)..where((t) => t.publicKey.equals(publicKey))).getSingleOrNull();
@@ -393,6 +516,10 @@ class RadioDb extends _$RadioDb {
   /// What the radio says of a contact; the app's own marks stay. Messages
   /// stored under its key prefix move to it.
   Future<void> putContact(RadioContactsCompanion c) => transaction(() async {
+        // The change time of an own edit is not a time it was heard.
+        if (c.lastMod.present && c.lastMod.value != null && (await contact(c.publicKey.value))?.editedMod == c.lastMod.value) {
+          c = c.copyWith(lastMod: const Value.absent());
+        }
         await into(radioContacts).insert(c, onConflict: DoUpdate((_) => c.copyWith(firstSeen: const Value.absent())));
         await _relink(c.publicKey.value);
       });
@@ -425,6 +552,10 @@ class RadioDb extends _$RadioDb {
     }
   }
 
+  /// The radio has no path to it any more.
+  Future<void> clearPath(String publicKey) => (update(radioContacts)..where((t) => t.publicKey.equals(publicKey)))
+      .write(const RadioContactsCompanion(path: Value(null), hops: Value(null), hashSize: Value(null)));
+
   Future<Set<String>> keysOnDevice() async {
     final q = selectOnly(radioContacts)
       ..addColumns([radioContacts.publicKey])
@@ -453,10 +584,19 @@ class RadioDb extends _$RadioDb {
       (select(radioMessages)..where((t) => t.n.equals(n))).getSingleOrNull();
 
   /// Oldest first.
-  Stream<List<RadioMessageRow>> watchMessageRows(String conversation) => (select(radioMessages)
-        ..where((t) => t.conversation.equals(conversation))
-        ..orderBy([(t) => OrderingTerm(expression: t.ts), (t) => OrderingTerm(expression: t.n)]))
-      .watch();
+  /// Without those of blocked senders; they come back when unblocked.
+  Stream<List<RadioMessageRow>> watchMessageRows(String conversation) => customSelect(
+        'SELECT * FROM messages m WHERE conversation = ? AND NOT ($_hidden) ORDER BY ts, n',
+        variables: [Variable.withString(conversation)],
+        readsFrom: {radioMessages, radioContacts, blockedNames},
+      ).watch().map((rows) => [for (final r in rows) radioMessages.map(r.data)]);
+
+  /// Message m comes from someone blocked.
+  static const _hidden = '''
+    m.own = 0 AND (CASE WHEN m.conversation < 'd:'
+      THEN m.sender IN ($_hiddenNames)
+      ELSE EXISTS (SELECT 1 FROM contacts b WHERE b.blocked = 1 AND b.public_key = substr(m.conversation, 3)) END) IS 1
+  ''';
 
   /// The newest sender's timestamp among own messages of a conversation.
   Future<int> lastOwnSenderTs(String conversation) async {
@@ -475,20 +615,21 @@ class RadioDb extends _$RadioDb {
             FROM channels c
            WHERE slot IS NOT NULL OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation = 'c:' || c.channel_id)
           UNION ALL
-          SELECT d.id, COALESCE(k.name, substr(d.id, 3, 12)), COALESCE(k.type, 1), 0, COALESCE(k.flags, 0) & 1, NULL
+          SELECT d.id, COALESCE(k.name, substr(d.id, 3, 12)), COALESCE(k.type, 1), COALESCE(k.muted, 0), COALESCE(k.flags, 0) & 1, NULL
             FROM (SELECT DISTINCT conversation AS id FROM messages WHERE conversation >= 'd:' AND conversation < 'd;') d
             LEFT JOIN contacts k ON k.public_key = substr(d.id, 3)
+           WHERE COALESCE(k.blocked, 0) = 0
         )
         SELECT conv.*, COALESCE(r.ts, 0) AS read_ts, l.body, l.sender, l.ts AS last_ts,
-               (SELECT COUNT(*) FROM messages u
-                 WHERE u.conversation = conv.id AND u.n > COALESCE(r.n, 0) AND u.own = 0) AS unread
+               (SELECT COUNT(*) FROM messages m
+                 WHERE m.conversation = conv.id AND m.n > COALESCE(r.n, 0) AND m.own = 0 AND NOT ($_hidden)) AS unread
           FROM conv
           LEFT JOIN read_markers r ON r.conversation = conv.id
           LEFT JOIN messages l ON l.n =
-               (SELECT n FROM messages x WHERE x.conversation = conv.id ORDER BY x.ts DESC, x.n DESC LIMIT 1)
+               (SELECT n FROM messages m WHERE m.conversation = conv.id AND NOT ($_hidden) ORDER BY m.ts DESC, m.n DESC LIMIT 1)
          ORDER BY l.ts IS NULL, l.ts DESC, conv.name COLLATE NOCASE
         ''',
-        readsFrom: {channels, radioMessages, radioContacts, readMarkers},
+        readsFrom: {channels, radioMessages, radioContacts, readMarkers, blockedNames},
       ).watch().map((rows) => [
             for (final r in rows)
               (
@@ -554,13 +695,16 @@ class RadioDb extends _$RadioDb {
 
   /// The radio took it: the message replaces the outbox row. For a direct
   /// message [ack] and [dueAt] start its delivery.
-  Future<RadioMessageRow> confirmSent(String clientId, RadioMessagesCompanion m, {int? ack, int? dueAt, required int now}) =>
+  /// [floodFrom]: see [Deliveries.floodFrom].
+  Future<RadioMessageRow> confirmSent(String clientId, RadioMessagesCompanion m,
+          {int? ack, int? dueAt, int? floodFrom, required int now}) =>
       transaction(() async {
         await (delete(radioOutbox)..where((t) => t.clientId.equals(clientId))).go();
         final row = await into(radioMessages).insertReturning(m);
         if (ack != null && dueAt != null) {
           await into(acks).insertOnConflictUpdate(AckRow(code: ack, message: row.n, attempt: 0, sentAt: now));
-          await into(deliveries).insertOnConflictUpdate(DeliveriesCompanion.insert(message: Value(row.n), dueAt: dueAt));
+          await into(deliveries).insertOnConflictUpdate(DeliveriesCompanion.insert(
+              message: Value(row.n), dueAt: dueAt, floodFrom: Value(floodFrom)));
         }
         return row;
       });
@@ -577,13 +721,32 @@ class RadioDb extends _$RadioDb {
         return a.message;
       });
 
+  Future<DeliveryRow?> delivery(int message) =>
+      (select(deliveries)..where((t) => t.message.equals(message))).getSingleOrNull();
+
+  /// The message went out once more, as [attempt] (from 0). False: it was
+  /// delivered or given up meanwhile; the [ack] is kept all the same, as the
+  /// answer may still come.
+  Future<bool> nextAttempt(int message,
+          {required int attempt, required int ack, required int dueAt, required int now, String? path, int? hashSize}) =>
+      transaction(() async {
+        await into(acks).insertOnConflictUpdate(AckRow(code: ack, message: message, attempt: attempt, sentAt: now));
+        final open = await (update(deliveries)..where((t) => t.message.equals(message)))
+            .write(DeliveriesCompanion(attempt: Value(attempt), dueAt: Value(dueAt)));
+        if (open == 0) return false;
+        await (update(radioMessages)..where((t) => t.n.equals(message))).write(RadioMessagesCompanion(
+            deliveryAttempt: Value(attempt + 1), deliveryPath: Value(path), deliveryHashSize: Value(hashSize)));
+        return true;
+      });
+
   Future<List<DeliveryRow>> openDeliveries() =>
       (select(deliveries)..orderBy([(t) => OrderingTerm(expression: t.dueAt)])).get();
 
-  Future<void> failDelivery(int message) => transaction(() async {
+  /// False: nothing was open any more.
+  Future<bool> failDelivery(int message) => transaction(() async {
         await (update(radioMessages)..where((t) => t.n.equals(message) & t.deliveryStatus.equals('pending')))
             .write(const RadioMessagesCompanion(deliveryStatus: Value('failed')));
-        await (delete(deliveries)..where((t) => t.message.equals(message))).go();
+        return await (delete(deliveries)..where((t) => t.message.equals(message))).go() > 0;
       });
 
   // ---- drafts

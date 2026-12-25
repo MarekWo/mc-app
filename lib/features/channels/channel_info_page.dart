@@ -69,13 +69,14 @@ class ChannelInfoPage extends ConsumerWidget {
                 title: Text(l10n.channelSlot),
                 subtitle: Text('${c.slot}'),
               ),
-            ListTile(
-              leading: const Icon(Icons.public_outlined),
-              title: Text(l10n.channelRegion),
-              subtitle: Text(c.region ?? l10n.channelRegionNone),
-              trailing: owner ? const Icon(Icons.edit_outlined) : null,
-              onTap: owner ? () => _pickRegion(context, ref, c) : null,
-            ),
+            if (!capabilitiesNow(ref, serverId).lacks(Cap.regions))
+              ListTile(
+                leading: const Icon(Icons.public_outlined),
+                title: Text(l10n.channelRegion),
+                subtitle: Text(c.region ?? l10n.channelRegionNone),
+                trailing: owner ? const Icon(Icons.edit_outlined) : null,
+                onTap: owner ? () => _pickRegion(context, ref, c) : null,
+              ),
             ChannelNotifyTile(serverId: serverId, conversationId: conversationId),
             SwitchListTile(
               secondary: Icon(conv?.favorite == true ? Icons.star : Icons.star_border),
@@ -179,7 +180,9 @@ class ChannelInfoPage extends ConsumerWidget {
 /// when cancelled, refused, or it stayed (it was in two slots).
 Future<bool> deleteChannelAsked(BuildContext context, WidgetRef ref, String serverId, ChannelInfo c) async {
   final l10n = AppLocalizations.of(context);
-  final ok = await confirm(context, l10n.channelDeleteTitle(c.name), l10n.channelDeleteBody, l10n.delete);
+  final radio = ref.read(deviceProvider(serverId)) != null;
+  final ok = await confirm(context, l10n.channelDeleteTitle(c.name),
+      radio ? l10n.channelDeleteBodyRadio : l10n.channelDeleteBody, l10n.delete);
   if (!ok || !context.mounted) return false;
   final messenger = ScaffoldMessenger.of(context);
   final backend = await ref.read(backendProvider(serverId).future);

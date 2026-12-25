@@ -41,7 +41,7 @@ sealed class RadioFrame {
           maxTxPower: b.getInt8(3),
           lat: b.getInt32(36, Endian.little) / 1e6,
           lon: b.getInt32(40, Endian.little) / 1e6,
-          manualAddContacts: f[47] & 1 != 0,
+          manualAdd: f[47],
           freqKhz: u32(48),
           bwHz: u32(52),
           sf: f[56],
@@ -79,6 +79,8 @@ sealed class RadioFrame {
         );
       case Resp.channelInfo:
         return ChannelInfo(f[1], _cstr(f, 2, 32), Uint8List.fromList(f.sublist(34, 50)));
+      case Resp.autoAddConfig:
+        return AutoAddConfig(f[1], f.length > 2 ? f[2] : 0);
       case Resp.stats when f[1] == 0:
         return CoreStats(batteryMv: b.getUint16(2, Endian.little), uptimeS: u32(4));
       case Push.advert:
@@ -177,7 +179,7 @@ class SelfInfo extends RadioFrame {
     required this.maxTxPower,
     required this.lat,
     required this.lon,
-    required this.manualAddContacts,
+    required this.manualAdd,
     required this.freqKhz,
     required this.bwHz,
     required this.sf,
@@ -190,7 +192,10 @@ class SelfInfo extends RadioFrame {
   final String name;
   final int txPower, maxTxPower, freqKhz, bwHz, sf, cr;
   final double lat, lon;
-  final bool manualAddContacts;
+
+  /// Bit 0: new nodes wait for approval, except the types of the auto-add
+  /// byte. The other bits are not ours.
+  final int manualAdd;
 }
 
 class DeviceInfo extends RadioFrame {
@@ -242,6 +247,16 @@ class ChannelInfo extends RadioFrame {
   String toString() => 'ChannelInfo($slot, <redacted>)';
 }
 
+class AutoAddConfig extends RadioFrame {
+  const AutoAddConfig(this.config, this.maxHops);
+
+  /// See [AutoAddBit].
+  final int config;
+
+  /// 0 no limit, n up to n - 1 hops.
+  final int maxHops;
+}
+
 class SentReply extends RadioFrame {
   const SentReply({required this.flood, required this.ack, required this.timeoutMs});
   final bool flood;
@@ -285,6 +300,20 @@ class RadioContact {
       lastMod: b.getUint32(144, Endian.little),
     );
   }
+
+  RadioContact copyWith({String? name, int? type, int? flags, PathLen? outPathLen, String? path, bool noPath = false}) =>
+      RadioContact(
+        publicKey: publicKey,
+        name: name ?? this.name,
+        type: type ?? this.type,
+        flags: flags ?? this.flags,
+        outPathLen: noPath ? null : (outPathLen ?? this.outPathLen),
+        path: noPath ? '' : (path ?? this.path),
+        lastAdvert: lastAdvert,
+        lat: lat,
+        lon: lon,
+        lastMod: lastMod,
+      );
 
   final String publicKey, name;
   final int type, flags;

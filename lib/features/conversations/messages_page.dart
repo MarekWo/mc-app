@@ -392,7 +392,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> with RouteAware {
       case 'push':
         // Its errors (no room on the radio, ...) are shown there; the
         // message then stays as it is.
-        if (await pushContactToRadio(context, backend, contact!)) await backend.retryOutgoing(o.clientId);
+        if (await pushContactToRadio(context, backend, contact!,
+            radio: ref.read(deviceProvider(widget.serverId)) != null)) {
+          await backend.retryOutgoing(o.clientId);
+        }
       case 'again':
         if (o.state == OutgoingState.unknown) {
           final ok = await showDialog<bool>(
@@ -903,7 +906,10 @@ class _OffRadioHintState extends ConsumerState<_OffRadioHint> {
     try {
       final backend = await ref.read(backendProvider(widget.serverId).future);
       // Says how it went, also when it failed (no room on the radio, ...).
-      if (mounted) await pushContactToRadio(context, backend, contact);
+      if (mounted) {
+        await pushContactToRadio(context, backend, contact,
+            radio: ref.read(deviceProvider(widget.serverId)) != null);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1207,7 +1213,7 @@ class _ComposerState2 extends ConsumerWidget {
       LinkState.offline => (colors.meta, l10n.linkOffline),
       LinkState.authRevoked => (scheme.error, l10n.linkRevoked),
     };
-    final region = channel ? ref.watch(channelRegionProvider((serverId, conversationId))) : null;
+    final region = channel && !capabilitiesNow(ref, serverId).lacks(Cap.regions) ? ref.watch(channelRegionProvider((serverId, conversationId))) : null;
     final regionName = region?.value;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),

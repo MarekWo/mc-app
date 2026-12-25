@@ -228,7 +228,7 @@ class _ContactPickPageState extends ConsumerState<_ContactPickPage> {
                     leading: Icon(nodeIcon(c.type)),
                     title: Text(c.name),
                     subtitle: Text(_short(c.publicKey)),
-                    trailing: c.onDevice ? null : Text(l10n.shareInCache, style: small),
+                    trailing: c.onDevice ? null : Text(isRadioNow(ref, widget.serverId) ? l10n.storedOnPhone : l10n.shareInCache, style: small),
                     onTap: () => _pick(c.publicKey, c.type, c.name),
                   ),
                 if (!showOwn && hits.isEmpty)

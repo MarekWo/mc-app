@@ -14,6 +14,7 @@ import 'features/contacts/add_contact.dart';
 import 'features/contacts/contact_links.dart';
 import 'features/home/server_home_page.dart';
 import 'features/conversations/messages_page.dart';
+import 'features/direct/direct_mode.dart';
 import 'features/notifications/battery_banner.dart';
 import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_bridge.dart';
@@ -121,7 +122,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
   }
 
   /// A meshcore:// link from another app: shown for confirmation, then added
-  /// on the server the user picks.
+  /// on the server or the radio the user picks.
   Future<void> _openLink(String link) async {
     final cfg = await ref.read(configProvider.future);
     final nav = navigatorKey.currentState;
@@ -134,18 +135,22 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(l10n.errNotAContact)));
       return;
     }
-    // Adding a contact or a channel is the owner's: a viewer token (e.g. the
-    // demo) cannot.
-    final servers = cfg.servers.where((s) => s.active && s.role != 'viewer').toList();
-    if (servers.isEmpty) return;
-    var id = servers.first.id;
-    if (servers.length > 1) {
+    final targets = linkTargets(cfg);
+    if (targets.isEmpty) {
+      // Only radios, and none is switched on: adding needs the link.
+      if (directModeBuilt && cfg.directMode && cfg.devices.isNotEmpty) {
+        ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(l10n.errRadioOffline)));
+      }
+      return;
+    }
+    var id = targets.first.id;
+    if (targets.length > 1) {
       final picked = await showDialog<String>(
         context: ctx,
         builder: (d) => SimpleDialog(
-          title: Text(l10n.pickServer),
+          title: Text(cfg.activeDevice == null ? l10n.pickServer : l10n.pickTarget),
           children: [
-            for (final s in servers)
+            for (final s in targets)
               SimpleDialogOption(onPressed: () => Navigator.pop(d, s.id), child: Text(s.name)),
           ],
         ),
@@ -166,6 +171,10 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
       if (c3 == null || !c3.mounted) return;
       await confirmJoinChannel(c3, ref, id, channel);
       return;
+    }
+    if (cfg.device(id) != null && invite!.publicKey != null && (invite.name ?? '').isEmpty) {
+      // A radio needs a name.
+      return openManualAdd(c2, id, key: invite.publicKey);
     }
     await confirmAddContact(c2, ref, id, invite!);
   }

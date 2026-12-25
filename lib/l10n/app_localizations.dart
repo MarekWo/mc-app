@@ -8995,6 +8995,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not connected'**
   String get deviceOff;
+
+  /// No description provided for @movedToPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken off the radio (kept on the phone)'**
+  String get movedToPhone;
+
+  /// No description provided for @deleteFromRadioPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the radio (keep on the phone)'**
+  String get deleteFromRadioPhone;
+
+  /// No description provided for @filterPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone only'**
+  String get filterPhone;
+
+  /// No description provided for @hopSearchHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'A piece of the name or of the key (hex). Repeaters on the radio and on the phone.'**
+  String get hopSearchHintRadio;
+
+  /// No description provided for @signedAdvertHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio checks its signature'**
+  String get signedAdvertHintRadio;
+
+  /// No description provided for @msgBlockBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from {name} will be hidden in this app. Contacts > menu > Blocked lists them, with an unblock.'**
+  String msgBlockBodyRadio(String name);
+
+  /// No description provided for @blockedHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages of blocked senders are hidden in this app.'**
+  String get blockedHintRadio;
+
+  /// No description provided for @channelKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The channel\'s key is not on this phone. Connect the radio and try again.'**
+  String get channelKeyMissing;
+
+  /// No description provided for @dmStopRetryHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not sent again; it shows as not delivered.'**
+  String get dmStopRetryHintRadio;
+
+  /// No description provided for @channelDeleteBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The channel is removed from the radio, its messages from this phone. This cannot be undone; you can join it again later if you have its key.'**
+  String get channelDeleteBodyRadio;
+
+  /// No description provided for @dmRetryIntroRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'When no acknowledgement comes, the app sends a direct message again. Retries are counted after the first send: 3 retries = 4 attempts.'**
+  String get dmRetryIntroRadio;
+
+  /// No description provided for @messageSettingsSubtitleRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Retries of direct messages'**
+  String get messageSettingsSubtitleRadio;
+
+  /// No description provided for @messageSettingsSavedRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on the phone'**
+  String get messageSettingsSavedRadio;
+
+  /// No description provided for @dmRetryFloodAfterDirectHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood attempts after the direct retries are used up'**
+  String get dmRetryFloodAfterDirectHintRadio;
+
+  /// No description provided for @dmRetryFloodRetriesHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood attempts after the first one'**
+  String get dmRetryFloodRetriesHintRadio;
+
+  /// No description provided for @permissionRemoteCliConfirmRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be able to run commands on your radio over the mesh, also ones that change its settings. Allow?'**
+  String permissionRemoteCliConfirmRadio(String name);
+
+  /// No description provided for @keepPathInfoRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'When a direct message gets no confirmation, the retries use the path on the radio, but never reset it and never switch to flood. When the radio has no path for this contact, messages go by flood anyway.'**
+  String get keepPathInfoRadio;
+
+  /// No description provided for @setDirectBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages will go straight to the node, with no repeater in between.'**
+  String get setDirectBodyRadio;
+
+  /// No description provided for @pushUnblockBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'This contact is blocked. Putting it on the radio unblocks it; its messages come back.'**
+  String get pushUnblockBodyRadio;
+
+  /// No description provided for @channelRegionNotOverRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who shared it uses region {region}. Over a direct connection your messages go out without it for now.'**
+  String channelRegionNotOverRadio(String region);
+
+  /// No description provided for @pickTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to add it?'**
+  String get pickTarget;
+
+  /// No description provided for @errInvalidAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'The link is damaged or its signature is wrong.'**
+  String get errInvalidAdvert;
+
+  /// No description provided for @errNoAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio has not heard an advert of this contact yet.'**
+  String get errNoAdvert;
+
+  /// No description provided for @errInvalidInput.
+  ///
+  /// In en, this message translates to:
+  /// **'This value is not valid.'**
+  String get errInvalidInput;
+
+  /// No description provided for @errRadioRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio refused it.'**
+  String get errRadioRefused;
+
+  /// No description provided for @errNotKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not in the app any more.'**
+  String get errNotKnown;
+
+  /// No description provided for @errAppInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong in the app. Try again.'**
+  String get errAppInternal;
+
+  /// No description provided for @telemetryPermissionsHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts only where the radio\'s own telemetry setting is \"Contacts with permission\".'**
+  String get telemetryPermissionsHintRadio;
+
+  /// No description provided for @dmRetryNotRunningRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to stop: the retries are over.'**
+  String get dmRetryNotRunningRadio;
 }
 
 class _AppLocalizationsDelegate

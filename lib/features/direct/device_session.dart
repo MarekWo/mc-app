@@ -14,10 +14,14 @@ class DeviceSession implements MeshSession {
   MeshBackend get mesh => backend;
 
   @override
-  Future<void> start({required bool serviceMode}) => backend.start();
+  Future<void> start({required bool serviceMode}) {
+    // Should one run all the same, its answer to the attach says so.
+    if (!serviceMode) backend.engineGone();
+    return backend.start();
+  }
 
   @override
-  void setServiceMode(bool on) => on ? backend.attach() : backend.engineGone();
+  void setServiceMode(bool on) => on ? backend.engineComing() : backend.engineGone();
 
   @override
   void setForeground(bool fg) {

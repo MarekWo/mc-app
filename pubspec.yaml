@@ -51,6 +51,8 @@ dependencies:
     path: packages/mc_api
   mc_protocol:
     path: packages/mc_protocol
+  mc_wake:
+    path: packages/mc_wake
   sqlite3: ^3.9.2
   universal_ble: ^3.5.1
   usb_serial: ^0.6.0

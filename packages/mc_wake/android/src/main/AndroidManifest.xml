@@ -1,0 +1,2 @@
+<!-- WAKE_LOCK is declared by the app, in the flavours that use it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

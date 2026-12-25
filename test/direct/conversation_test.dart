@@ -10,104 +10,15 @@ import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/log.dart';
 import 'package:mc_app/features/direct/db/radio_db.dart';
 import 'package:mc_app/features/direct/device_config.dart';
-import 'package:mc_app/features/direct/device_link.dart';
-import 'package:mc_app/features/direct/device_secrets.dart';
-import 'package:mc_app/features/direct/device_session.dart';
-import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/direct/engine/deadlines.dart';
 import 'package:mc_app/features/direct/engine/engine_port.dart';
 import 'package:mc_app/features/direct/engine/radio_engine.dart';
 import 'package:mc_app/features/direct/link_trouble.dart';
 import 'package:mc_app/features/direct/radio_probe.dart';
-import 'package:mc_app/features/notifications/message_alert.dart';
-import 'package:mc_protocol/mc_protocol.dart' show Cmd, LinkTrouble, PathLen, RadioContact, Resp, channelIdOf, hashtagChannelKey, toHex;
+import 'package:mc_protocol/mc_protocol.dart' show Cmd, LinkTrouble, RadioContact, Resp, hashtagChannelKey, toHex;
 import 'package:mc_protocol/testing.dart';
 
-final radioKey = 'ab' * 32;
-final alice = 'a1' * 32;
-final bob = 'b2' * 32;
-final testChannel = 'c:${channelIdOf(secret: hashtagChannelKey('#test'))}';
-
-class _Lines implements LogSink {
-  final lines = <String>[];
-  @override
-  void write(String line) => lines.add(line);
-}
-
-/// A phone with the app: its files, and the two isolates as objects.
-class Phone {
-  Phone(this.radio);
-
-  final SimRadio radio;
-  final dir = Directory.systemTemp.createTempSync('mcapp_direct');
-  final secrets = MemoryDeviceSecretStore();
-  final alerts = <(MessageAlert, bool)>[];
-  final _ports = EnginePort.pair();
-  EnginePort get _uiPort => _ports.$1;
-  EnginePort get _servicePort => _ports.$2;
-  int _epoch = 0;
-
-  /// The clock of the phone may be moved.
-  Duration ahead = Duration.zero;
-  DateTime now() => DateTime.now().add(ahead);
-
-  DeviceLink? service;
-  EngineHost? _host;
-  DeviceSession? _ui;
-  MeshBackend get app => _ui!.mesh;
-  DirectBackend get backend => _ui!.backend;
-
-  /// Added to the service's clock.
-  Duration serviceAhead = Duration.zero;
-
-  void startService({DeviceConfig? device, Duration? commandTimeout, SimTransport Function()? transport}) {
-    final host = _host = EngineHost(_servicePort, epoch: '${_epoch++}');
-    service = DeviceLink(
-      device: device ?? DeviceConfig(publicKey: radioKey, name: 'Sim', addresses: const [TcpAddress('x', 1)], connect: true),
-      db: RadioDb.openHere(dir, device?.publicKey ?? radioKey),
-      host: host,
-      secrets: secrets,
-      onStateChanged: () {},
-      onAlert: (a, {required live}) async => alerts.add((a, live)),
-      transport: (_, _) => transport?.call() ?? SimTransport(radio),
-      commandTimeout: commandTimeout ?? const Duration(seconds: 5),
-      clock: () => DateTime.now().add(serviceAhead),
-      answerMargin: const Duration(milliseconds: 300),
-    )..start();
-  }
-
-  Future<void> stopService() async {
-    await service?.stop();
-    await _host?.dispose();
-    service = null;
-  }
-
-  Future<void> openApp() async {
-    _ui = DeviceSession(DirectBackend(publicKey: radioKey, db: RadioDb.openHere(dir, radioKey), port: _uiPort, clock: now));
-    await _ui!.start(serviceMode: service != null);
-  }
-
-  Future<void> closeApp() async {
-    await _ui?.dispose();
-    _ui = null;
-  }
-
-  Future<void> dispose() async {
-    await closeApp();
-    await stopService();
-    dir.deleteSync(recursive: true);
-  }
-
-  Future<void> live() => app.watchStatus().firstWhere((s) => s.link == LinkState.live && !s.syncing).timeout(const Duration(seconds: 5));
-
-  /// Waits until the messages of [conv] fulfil [ok] on the screen.
-  Future<List<ChatMessage>> messages(String conv, bool Function(List<ChatMessage> m) ok) =>
-      app.watchMessages(conv).firstWhere(ok).timeout(const Duration(seconds: 5));
-
-  Future<OutgoingMessage> outgoing(String conv, OutgoingState state) async =>
-      (await app.watchOutgoing(conv).firstWhere((l) => l.any((o) => o.state == state)).timeout(const Duration(seconds: 5)))
-          .firstWhere((o) => o.state == state);
-}
+import '../support/direct_phone.dart';
 
 /// An address where another radio may answer later.
 class _Swap extends SimTransport {
@@ -117,40 +28,21 @@ class _Swap extends SimTransport {
   SimRadio get radio => _at();
 }
 
-SimRadio newRadio() => SimRadio(publicKey: radioKey, name: 'Marek')
-  ..addChannel(0, '#test')
-  ..addContact(RadioContact(publicKey: alice, name: 'Alice', type: 1, flags: 1, lastMod: 100, outPathLen: const PathLen(2, 1), path: 'a1b2'));
-
-/// Waits for something no stream tells; a fixed delay fails on a busy machine.
-Future<void> until(bool Function() ok) async {
-  final end = DateTime.now().add(const Duration(seconds: 5));
-  while (!ok()) {
-    if (DateTime.now().isAfter(end)) fail('did not happen in 5 s');
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-}
-
-Iterable<String> texts(List<ChatMessage> l) => l.map((m) => m.text);
-
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late SimRadio radio;
   late Phone phone;
-  late _Lines log;
+  late LogLines log;
 
   setUp(() {
     radio = newRadio();
     phone = Phone(radio);
-    Log.sink = log = _Lines();
+    Log.sink = log = LogLines();
   });
   tearDown(() async {
     await phone.dispose();
     Log.sink = null;
-    // Rules of every run: no PIN, no channel key, no text in the log.
-    final all = log.lines.join('\n');
-    expect(all, isNot(contains('${SimRadio.blePin}')));
-    expect(all, isNot(contains(toHex(hashtagChannelKey('#test')))));
-    expect(all, isNot(contains('hello')));
+    log.check();
   });
 
   test('the whole conversation: connect, queue, send, lose the link, reconnect, restart', () async {
@@ -191,7 +83,7 @@ void main() {
     ch = await phone.messages(testChannel, (m) => m.length == 3);
     expect((ch.last.own, ch.last.text, ch.last.sender), (true, 'hello all', 'Marek'));
     final own = (await phone.messages('d:$alice', (m) => m.length == 2 && m.last.deliveryStatus == 'delivered')).last;
-    expect((own.own, own.text, own.deliveryAttempt, own.deliveryMaxAttempts), (true, 'hello Alice', 1, 1));
+    expect((own.own, own.text, own.deliveryAttempt, own.deliveryMaxAttempts), (true, 'hello Alice', 1, 5));
     expect(radio.sent.map((s) => (s.slot, s.recipient, s.text)), [(0, null, 'hello all'), (null, alice, 'hello Alice')]);
     expect(await phone.app.watchOutgoing(testChannel).first, isEmpty);
 
@@ -348,7 +240,10 @@ void main() {
     phone.startService();
     await phone.openApp();
     await phone.live();
+    await phone.app.setDmRetry(const {DmRetryField.directMaxRetries: 0, DmRetryField.directFloodRetries: 0});
     await phone.app.send('d:$alice', 'hello');
+    await phone.messages('d:$alice', (m) => m.singleOrNull?.deliveryStatus == 'pending');
+    phone.later(const Duration(seconds: 31));
     await phone.messages('d:$alice', (m) => m.singleOrNull?.deliveryStatus == 'failed');
     radio.confirm(radio.sent.single.ack);
     await phone.messages('d:$alice', (m) => m.singleOrNull?.deliveryStatus == 'delivered');
@@ -361,9 +256,11 @@ void main() {
     phone.startService();
     await phone.openApp();
     await phone.live();
+    await phone.app.setDmRetry(const {DmRetryField.directMaxRetries: 0, DmRetryField.directFloodRetries: 0});
     await phone.app.send('d:$alice', 'hello');
     await phone.messages('d:$alice', (m) => m.singleOrNull?.deliveryStatus == 'pending');
     await phone.stopService();
+    phone.serviceAhead = const Duration(seconds: 31);
     phone.startService();
     await phone.messages('d:$alice', (m) => m.singleOrNull?.deliveryStatus == 'failed');
   });
@@ -430,7 +327,7 @@ void main() {
     expect(phone.app.capabilities.of(Cap.search), CapState.no);
     await expectLater(phone.app.rebootRadio(), throwsA(isA<ActionFailed>().having((e) => e.isNotSupported, 'notSupported', isTrue)));
     // A service without this radio answers at once.
-    final host = EngineHost(phone._servicePort);
+    final host = EngineHost(phone.servicePort);
     await phone.app.refresh();
     final s = await phone.app.watchStatus().first;
     expect(s.lastSyncError, 'radio_offline');

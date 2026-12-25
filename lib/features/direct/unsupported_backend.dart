@@ -17,76 +17,10 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<List<AnalyzerLink>> analyzers() => _no();
 
   @override
-  Future<String?> channelRegion(String conversationId) => _no();
-
-  @override
-  Future<void> blockSender({String? name, String? publicKey}) => _no();
-
-  @override
-  Future<bool> cancelDmRetry(String messageId) => _no();
-
-  @override
-  Future<BlockedList> blocklist() => _no();
-
-  @override
-  Future<void> unblockName(String name) => _no();
-
-  @override
-  Future<String> channelShareUri(String conversationId) => _no();
-
-  @override
-  Future<ChannelInfo> channelInfo(String conversationId) => _no();
-
-  @override
-  Future<ChannelShareInfo> channelShare(String conversationId) => _no();
-
-  @override
-  Future<String> addChannel(ChannelInvite invite, {String? region}) => _no();
-
-  @override
-  Future<bool> deleteChannel(String conversationId) => _no();
-
-  @override
   Future<void> setChannelRegion(String conversationId, String? region) => _no();
 
   @override
   Future<RegionInfo> addRegion(String name) => _no();
-
-  @override
-  Future<void> setFavourite(String publicKey, bool on) => _no();
-
-  @override
-  Future<void> setContactState(String publicKey, {bool? protected, bool? ignored, bool? blocked}) => _no();
-
-  @override
-  Future<void> setKeepPath(String publicKey, bool on) => _no();
-
-  @override
-  Future<Contact> addContact(ContactInvite invite, {bool toCache = false}) => _no();
-
-  @override
-  Future<void> deleteContact(String publicKey, String scope) => _no();
-
-  @override
-  Future<void> pushToRadio(String publicKey) => _no();
-
-  @override
-  Future<void> moveToCache(String publicKey) => _no();
-
-  @override
-  Future<void> shareAdvert(String publicKey) => _no();
-
-  @override
-  Future<ContactLink> contactLink(String publicKey) => _no();
-
-  @override
-  Future<void> setPath(String publicKey, String path, int hashSize) => _no();
-
-  @override
-  Future<void> resetPath(String publicKey) => _no();
-
-  @override
-  Future<List<SavedPath>> savedPaths(String publicKey) => _no();
 
   @override
   Future<void> addSavedPath(String publicKey, String path, int hashSize, {String? label, bool primary = false}) => _no();
@@ -101,28 +35,10 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<void> applySavedPath(String publicKey, int pathId) => _no();
 
   @override
-  Future<Map<String, String>> approvePending(List<String> keys) => _no();
-
-  @override
-  Future<void> rejectPending(List<String> keys) => _no();
-
-  @override
-  Future<AutoAddPolicy> autoAddPolicy() => _no();
-
-  @override
-  Future<DmRetrySettings> dmRetry() => _no();
-
-  @override
-  Future<DmRetrySettings> setDmRetry(Map<DmRetryField, int> changes) => _no();
-
-  @override
   Future<ChannelResendSettings> channelResend() => _no();
 
   @override
   Future<ChannelResendSettings> setChannelResend({bool? enabled, int? delay}) => _no();
-
-  @override
-  Future<AutoAddPolicy> setAutoAddPolicy({ bool? manual, Map<String, bool>? types, bool? overwriteOldest, bool setHopLimit = false, int? hopLimit, bool? autoIgnore, }) => _no();
 
   @override
   Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) => _no();
@@ -156,12 +72,6 @@ abstract class UnsupportedBackend implements MeshBackend {
 
   @override
   Future<List<String>> deleteNotifyProfile(String id) => _no();
-
-  @override
-  Future<void> setChannelFavourite(String conversationId, bool on) => _no();
-
-  @override
-  Future<void> setChannelNotify(String conversationId, ChannelNotify notify) => _no();
 
   @override
   Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50}) => _no();
@@ -212,9 +122,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<WebSignOnCode> webSignOnCode() => _no();
 
   @override
-  Future<RadioDetails?> radioDetails() => _no();
-
-  @override
   Future<RadioStatsInfo?> radioStats({bool fresh = false}) => _no();
 
   @override
@@ -255,9 +162,6 @@ abstract class UnsupportedBackend implements MeshBackend {
 
   @override
   Future<CachedTelemetry?> cachedTelemetry(String publicKey) => _no();
-
-  @override
-  Future<void> setContactPermission(String publicKey, ContactPermission flag, bool on) => _no();
 
   @override
   Future<List<RepeaterInfo>> repeaters() => _no();

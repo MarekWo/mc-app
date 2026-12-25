@@ -147,7 +147,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
               }
             }),
           ),
-          ContactFilterButton(filter: _filter, onChanged: (f) => setState(() => _filter = f)),
+          ContactFilterButton(radio: isRadioNow(ref, widget.serverId), filter: _filter, onChanged: (f) => setState(() => _filter = f)),
           if (canPending)
             IconButton(
               tooltip: l10n.pendingTitle,
@@ -241,6 +241,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         key: ValueKey(c.publicKey),
         serverId: widget.serverId,
         c: c,
+        radio: isRadioNow(ref, widget.serverId),
         onToggleStorage: owner && !lacksNow(ref, widget.serverId, Cap.contactActions)
             ? () => toggleContactStorage(context, ref, widget.serverId, c)
             : null,
@@ -291,11 +292,12 @@ List<SwipeAction> contactSwipeButtons(
 /// An ignored or blocked contact is unhidden first (see [pushContactToRadio]).
 Future<void> toggleContactStorage(BuildContext context, WidgetRef ref, String serverId, Contact c) async {
   final l10n = AppLocalizations.of(context);
+  final radio = ref.read(deviceProvider(serverId)) != null;
   if (c.onDevice) {
     await runAction(context, () async {
       final b = await ref.read(backendProvider(serverId).future);
       await b.moveToCache(c.publicKey);
-    }, done: l10n.movedToCache);
+    }, done: radio ? l10n.movedToPhone : l10n.movedToCache);
     return;
   }
   final MeshBackend b;
@@ -307,14 +309,22 @@ Future<void> toggleContactStorage(BuildContext context, WidgetRef ref, String se
     }
     return;
   }
-  if (context.mounted) await pushContactToRadio(context, b, c);
+  if (context.mounted) await pushContactToRadio(context, b, c, radio: radio);
 }
 
 class ContactTile extends StatelessWidget {
   const ContactTile(
-      {super.key, required this.serverId, required this.c, this.onToggleStorage, this.swipeButtons = const []});
+      {super.key,
+      required this.serverId,
+      required this.c,
+      this.radio = false,
+      this.onToggleStorage,
+      this.swipeButtons = const []});
   final String serverId;
   final Contact c;
+
+  /// Of a radio of the phone's own, not of a server.
+  final bool radio;
 
   /// Swipe right (the owner's): see [toggleContactStorage].
   final VoidCallback? onToggleStorage;
@@ -332,7 +342,7 @@ class ContactTile extends StatelessWidget {
       start: onToggleStorage == null
           ? null
           : SwipeAction(
-              icon: c.onDevice ? Icons.cloud_download_outlined : Icons.memory,
+              icon: !c.onDevice ? Icons.memory : (radio ? Icons.smartphone : Icons.cloud_download_outlined),
               label: c.onDevice ? l10n.moveToCache : l10n.pushToRadio,
               color: c.onDevice ? scheme.tertiary : scheme.primary,
               onPressed: onToggleStorage!,
@@ -357,7 +367,7 @@ class ContactTile extends StatelessWidget {
           style: c.blocked ? TextStyle(color: scheme.outline, decoration: TextDecoration.lineThrough) : null),
       subtitle: Text('${agoText(l10n, c.heardAt)} · ${pathText(l10n, c)}',
           maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: c.onDevice ? null : Tooltip(message: l10n.filterCache, child: Icon(Icons.cloud_outlined, color: scheme.outline)),
+      trailing: c.onDevice ? null : Tooltip(message: radio ? l10n.filterPhone : l10n.filterCache, child: Icon(radio ? Icons.smartphone : Icons.cloud_outlined, color: scheme.outline)),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ContactDetailsPage(serverId: serverId, publicKey: c.publicKey),
       )),

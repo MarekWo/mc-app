@@ -63,7 +63,10 @@ class ChannelNotifyTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final conv = ref.watch(conversationProvider((serverId, conversationId)));
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
-    final profiles = ref.watch(notifyProfilesProvider(serverId)).value;
+    // A radio has none: every message, or muted.
+    final profiles = capabilitiesNow(ref, serverId).lacks(Cap.notifyProfiles)
+        ? null
+        : ref.watch(notifyProfilesProvider(serverId)).value;
     final n = conv?.notify ?? const ChannelNotify.all();
     return ListTile(
       leading: Icon(channelNotifyIcon(n)),
@@ -106,7 +109,8 @@ class _NotifySheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final profiles = ref.watch(notifyProfilesProvider(serverId));
+    final profiles =
+        capabilitiesNow(ref, serverId).lacks(Cap.notifyProfiles) ? null : ref.watch(notifyProfilesProvider(serverId));
     Widget option(ChannelNotify n, String title, String? subtitle) => RadioListTile<ChannelNotify>(
           value: n,
           title: Text(title),
@@ -123,7 +127,7 @@ class _NotifySheet extends ConsumerWidget {
               child: Text(l10n.notifyChannelTitle, style: Theme.of(context).textTheme.titleMedium),
             ),
             option(const ChannelNotify.all(), l10n.notifyModeAll, l10n.notifyModeAllHint),
-            ...profiles.when(
+            ...?profiles?.when(
               loading: () => [const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator())],
               error: (e, _) => [ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e)))],
               data: (list) => [
@@ -131,12 +135,14 @@ class _NotifySheet extends ConsumerWidget {
               ],
             ),
             option(const ChannelNotify.muted(), l10n.notifyModeMuted, l10n.notifyModeMutedHint),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.tune),
-              title: Text(l10n.notifyProfilesManage),
-              onTap: () => Navigator.pop(context, _manage),
-            ),
+            if (profiles != null) ...[
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.tune),
+                title: Text(l10n.notifyProfilesManage),
+                onTap: () => Navigator.pop(context, _manage),
+              ),
+            ],
           ]),
         ),
       ),

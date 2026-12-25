@@ -4,6 +4,17 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import '../../core/storage/config_store.dart';
+import '../direct/direct_mode.dart';
+
+/// Where a contact or a channel from a link can be added. That is the owner's: a
+/// viewer token (e.g. the demo) cannot. Of the radios only the one switched on.
+List<({String id, String name})> linkTargets(AppConfig cfg, {bool directBuilt = directModeBuilt}) => [
+      for (final s in cfg.servers)
+        if (s.active && s.role != 'viewer') (id: s.id, name: s.name),
+      if (cfg.activeDevice case final d? when directBuilt) (id: d.id, name: d.name),
+    ];
+
 class ContactLinks {
   ContactLinks._() {
     _channel.setMethodCallHandler((call) async {

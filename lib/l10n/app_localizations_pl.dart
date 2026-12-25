@@ -5310,4 +5310,112 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get deviceOff => 'Niepołączone';
+
+  @override
+  String get movedToPhone => 'Zdjęto z radia (zostaje w telefonie)';
+
+  @override
+  String get deleteFromRadioPhone => 'Z radia (zostaw w telefonie)';
+
+  @override
+  String get filterPhone => 'Tylko w telefonie';
+
+  @override
+  String get hopSearchHintRadio =>
+      'Fragment nazwy albo klucza (hex). Repeatery w radiu i w telefonie.';
+
+  @override
+  String get signedAdvertHintRadio => 'Radio sprawdzi podpis';
+
+  @override
+  String msgBlockBodyRadio(String name) {
+    return 'Wiadomości od $name będą ukryte w tej aplikacji. Lista z odblokowaniem: Kontakty > menu > Zablokowani.';
+  }
+
+  @override
+  String get blockedHintRadio =>
+      'Wiadomości zablokowanych nadawców są ukryte w tej aplikacji.';
+
+  @override
+  String get channelKeyMissing =>
+      'Klucza tego kanału nie ma w telefonie. Połącz radio i spróbuj ponownie.';
+
+  @override
+  String get dmStopRetryHintRadio =>
+      'Nie będzie wysyłana ponownie; zostanie oznaczona jako niedostarczona.';
+
+  @override
+  String get channelDeleteBodyRadio =>
+      'Kanał zostanie usunięty z radia, a jego wiadomości z tego telefonu. Tego nie da się cofnąć; możesz dołączyć ponownie, jeśli masz jego klucz.';
+
+  @override
+  String get dmRetryIntroRadio =>
+      'Gdy nie przychodzi potwierdzenie, aplikacja wysyła wiadomość prywatną ponownie. Ponowienia liczone są po pierwszym wysłaniu: 3 ponowienia = 4 próby.';
+
+  @override
+  String get messageSettingsSubtitleRadio => 'Ponawianie wiadomości prywatnych';
+
+  @override
+  String get messageSettingsSavedRadio => 'Zapisano w telefonie';
+
+  @override
+  String get dmRetryFloodAfterDirectHintRadio =>
+      'Próby flood po wyczerpaniu prób direct';
+
+  @override
+  String get dmRetryFloodRetriesHintRadio =>
+      'Próby flood po pierwszym wysłaniu';
+
+  @override
+  String permissionRemoteCliConfirmRadio(String name) {
+    return 'Kontakt $name uzyska możliwość uruchamiania poleceń w Twoim radiu przez sieć, także takich, które zmieniają jego ustawienia. Zezwolić?';
+  }
+
+  @override
+  String get keepPathInfoRadio =>
+      'Gdy wiadomość prywatna nie dostaje potwierdzenia, ponowienia idą ścieżką z radia, ale nie kasują jej i nie przechodzą na flood. Gdy radio nie ma ścieżki do tego kontaktu, wiadomości i tak idą floodem.';
+
+  @override
+  String get setDirectBodyRadio =>
+      'Wiadomości pójdą wprost do węzła, bez repeatera po drodze.';
+
+  @override
+  String get pushUnblockBodyRadio =>
+      'Ten kontakt jest zablokowany. Wgranie go do radia odblokuje go; jego wiadomości wrócą.';
+
+  @override
+  String channelRegionNotOverRadio(String region) {
+    return 'Osoba, która go udostępniła, używa regionu $region. Przy bezpośrednim połączeniu Twoje wiadomości na razie wychodzą bez niego.';
+  }
+
+  @override
+  String get pickTarget => 'Gdzie dodać?';
+
+  @override
+  String get errInvalidAdvert => 'Link jest uszkodzony albo ma zły podpis.';
+
+  @override
+  String get errNoAdvert =>
+      'Radio nie słyszało jeszcze ogłoszenia tego kontaktu.';
+
+  @override
+  String get errInvalidInput => 'Ta wartość jest nieprawidłowa.';
+
+  @override
+  String get errRadioRefused => 'Radio odmówiło.';
+
+  @override
+  String get errNotKnown => 'Nie ma już tego w aplikacji.';
+
+  @override
+  String get errAppInternal =>
+      'Coś poszło nie tak w aplikacji. Spróbuj ponownie.';
+
+  @override
+  String get telemetryPermissionsHintRadio =>
+      'Działa tylko, gdy ustawienie telemetrii w radiu to „Kontakty z uprawnieniem”.';
+
+  @override
+  String get dmRetryNotRunningRadio =>
+      'Nie ma czego zatrzymywać: ponowienia już się skończyły.';
 }

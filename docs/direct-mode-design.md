@@ -81,14 +81,14 @@ keeps a `DeadlineQueue`. Whatever wakes the process runs what is due:
 |---|---|---|---|
 | a. Every received frame | mesh traffic (about 8 packets a minute in D0) | everything, for free | a quiet mesh, a link that is down |
 | b. Dart timer | CPU awake | screen on, charging | stops in suspend |
-| c. Timed partial wake lock | held from the start of a send until its answer, at most 60 s per attempt and 3 min per message | the usual case: send, then lock the phone | ignored in Doze without the battery exemption |
+| c. Timed partial wake lock | held from the start of a send until its answer, at most 75 s per attempt and 5 min per message (a flood waits 60 s) | the usual case: send, then lock the phone | ignored in Doze without the battery exemption |
 | d. Exact alarm while idle | one alarm at the earliest deadline still open after (c) | long waits, a quiet mesh | in Doze at most one per about 9 min for the app; needs the exemption or the alarm permission |
 | e. The service's 60 s event | CPU awake | last resort | late in Doze like (b) |
 
 - No permanent wake lock: it got the service killed on Samsung (stage 4.1).
 - (c) is acquired with a timeout in the platform call, so a crash cannot leave it
-  held. It needs `WAKE_LOCK`, which `main` removes on purpose; it comes back in
-  the dev flavour when the lock is written.
+  held (`packages/mc_wake`; `WakePlan` works out until when). It needs
+  `WAKE_LOCK`, which `main` removes on purpose; only the dev flavour declares it.
 - For (d) Android's documentation exempts apps on the battery allowlist from the
   exact-alarm permission; the app already asks for that exemption. We do not
   request `USE_EXACT_ALARM`, which Play keeps for clocks and calendars.
@@ -217,7 +217,29 @@ the engine keeps the last reason until the link is up, and both the start screen
   so screens know it before the backend is open (`capabilitiesNow`, `mayDo`). For
   a server these helpers never hide anything.
 
-## 8. What was weak in the first draft
+## 8. Contacts, channels and retries (D2)
+
+- **Changes run one at a time** (`radio_edits.dart`) and are read back from the
+  radio before the database believes them. A lost answer is therefore no failure
+  where the result can be read.
+- **The app's own marks** (block, ignore, protect, keep path, mute, favourite
+  channel, retry settings) are written by the UI side and need no radio. The
+  engine never writes those columns.
+- **Blocked senders** are hidden by the queries, not deleted: unblocking brings
+  their messages back.
+- **New nodes.** With manual approval off the firmware adds every node and its
+  type bits do nothing; with it on the bits let types through. The app shows what
+  the radio does. `NEW_ADVERT` means "heard but not added": such a node waits for
+  approval, or is ignored by itself.
+- **Channels** are written to a free slot only after the queue was emptied (a
+  queued message names its channel by slot) and after the slot was read again
+  (another app may have used it). Slot 0 is left to the Public channel, which is
+  recognised by its key.
+- **Retries** follow mc-webui for a contact without saved paths: N tries by the
+  path, then M by flood with the path dropped; without a path, flood only. Every
+  try has its own code and any of them counts, also after "failed" or a cancel.
+
+## 9. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

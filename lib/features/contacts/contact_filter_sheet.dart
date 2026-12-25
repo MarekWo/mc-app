@@ -8,9 +8,12 @@ import 'contacts_page.dart';
 /// The filter button of the contacts list and the map: an icon in the app
 /// bar (marked while a filter is on) that opens [showContactFilter].
 class ContactFilterButton extends StatelessWidget {
-  const ContactFilterButton({super.key, required this.filter, required this.onChanged});
+  const ContactFilterButton({super.key, required this.filter, required this.onChanged, this.radio = false});
   final ContactFilter filter;
   final ValueChanged<ContactFilter> onChanged;
+
+  /// Of a radio of the phone's own, not of a server.
+  final bool radio;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,7 @@ class ContactFilterButton extends StatelessWidget {
         smallSize: 8,
         child: Icon(filter.active ? Icons.filter_alt : Icons.filter_alt_outlined),
       ),
-      onPressed: () => showContactFilter(context, filter, onChanged),
+      onPressed: () => showContactFilter(context, filter, onChanged, radio: radio),
     );
   }
 }
@@ -30,7 +33,8 @@ class ContactFilterButton extends StatelessWidget {
 /// Type, favourites and where a contact is stored, in a bottom sheet;
 /// every change applies at once.
 Future<void> showContactFilter(
-    BuildContext context, ContactFilter initial, ValueChanged<ContactFilter> onChanged) {
+    BuildContext context, ContactFilter initial, ValueChanged<ContactFilter> onChanged,
+    {bool radio = false}) {
   var f = initial;
   return showModalBottomSheet<void>(
     context: context,
@@ -83,7 +87,7 @@ Future<void> showContactFilter(
               segments: [
                 ButtonSegment(value: ContactPlace.all, label: Text(l10n.filterAllPlaces)),
                 ButtonSegment(value: ContactPlace.radio, label: Text(l10n.filterOnRadio)),
-                ButtonSegment(value: ContactPlace.cache, label: Text(l10n.filterCache)),
+                ButtonSegment(value: ContactPlace.cache, label: Text(radio ? l10n.filterPhone : l10n.filterCache)),
               ],
               selected: {f.place},
               onSelectionChanged: (v) => apply(f.copyWith(place: v.first)),

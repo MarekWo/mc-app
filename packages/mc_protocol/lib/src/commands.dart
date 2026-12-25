@@ -31,6 +31,17 @@ Uint8List _frame(int size, void Function(ByteData b) fill, [List<int> tail = con
   return Uint8List.fromList([...head.buffer.asUint8List(), ...tail]);
 }
 
+/// [s] in at most [max] bytes, without half a character at the end.
+Uint8List cutUtf8(String s, int max) {
+  final b = utf8.encode(s);
+  if (b.length <= max) return b;
+  var end = max;
+  while (end > 0 && b[end] & 0xC0 == 0x80) {
+    end--;
+  }
+  return b.sublist(0, end);
+}
+
 abstract final class Commands {
   /// The first command of a session. Lost while the link is being encrypted,
   /// so it is repeated soon.
@@ -59,6 +70,64 @@ abstract final class Commands {
   static RadioCommand<ContactFrame> getContact(String publicKey) => RadioCommand(
       'get_contact', Uint8List.fromList([Cmd.getContactByKey, ...fromHex(publicKey)]),
       sharesContactReply: true);
+
+  /// Adds a contact or replaces everything the radio has of it, so start from
+  /// the radio's own record. The radio sets the change time itself.
+  static RadioCommand<OkReply> putContact(RadioContact c) => RadioCommand(
+      'put_contact',
+      _frame(144, (b) {
+        final f = b.buffer.asUint8List();
+        f[0] = Cmd.addUpdateContact;
+        f.setAll(1, fromHex(c.publicKey));
+        f[33] = c.type;
+        f[34] = c.flags;
+        f[35] = c.outPathLen?.raw ?? 0xFF;
+        f.setAll(36, fromHex(c.path));
+        f.setAll(100, cutUtf8(c.name, 31));
+        b
+          ..setUint32(132, c.lastAdvert, Endian.little)
+          ..setInt32(136, (c.lat * 1e6).round(), Endian.little)
+          ..setInt32(140, (c.lon * 1e6).round(), Endian.little);
+      }));
+
+  /// Waits for a listing under way: the radio closes the gap in its table, and
+  /// the listing would step over a contact.
+  static RadioCommand<OkReply> removeContact(String publicKey) => RadioCommand(
+      'remove_contact', Uint8List.fromList([Cmd.removeContact, ...fromHex(publicKey)]),
+      sharesContactReply: true);
+
+  /// The radio floods to this contact until it learns a path again.
+  static RadioCommand<OkReply> resetPath(String publicKey) =>
+      RadioCommand('reset_path', Uint8List.fromList([Cmd.resetPath, ...fromHex(publicKey)]));
+
+  /// Sends the contact's last advert to direct neighbours.
+  static RadioCommand<OkReply> shareContact(String publicKey) =>
+      RadioCommand('share_contact', Uint8List.fromList([Cmd.shareContact, ...fromHex(publicKey)]));
+
+  /// A signed advert, taken as if just heard: the radio checks the signature
+  /// and follows its auto-add rules. `OK` only says that it is being looked at.
+  static RadioCommand<OkReply> importContact(List<int> advert) =>
+      RadioCommand('import_contact', Uint8List.fromList([Cmd.importContact, ...advert]));
+
+  /// An empty [name] and a key of zeros free the slot.
+  static RadioCommand<OkReply> setChannel(int slot, String name, List<int> secret) => RadioCommand(
+      'set_channel',
+      _frame(50, (b) => b.buffer.asUint8List()
+        ..[0] = Cmd.setChannel
+        ..[1] = slot
+        ..setAll(2, cutUtf8(name, 31))
+        ..setAll(34, secret)));
+
+  static RadioCommand<AutoAddConfig> getAutoAdd() =>
+      RadioCommand('get_auto_add', Uint8List.fromList([Cmd.getAutoAdd]));
+
+  /// [maxHops]: 0 no limit, n up to n - 1 hops.
+  static RadioCommand<OkReply> setAutoAdd(int config, int maxHops) =>
+      RadioCommand('set_auto_add', Uint8List.fromList([Cmd.setAutoAdd, config, maxHops]));
+
+  /// Only the first of the "other" parameters; the radio keeps the rest.
+  static RadioCommand<OkReply> setManualAdd(int value) =>
+      RadioCommand('set_manual_add', Uint8List.fromList([Cmd.setOtherParams, value]));
 
   static RadioCommand<CoreStats> coreStats() => RadioCommand('core_stats', Uint8List.fromList([Cmd.getStats, 0]));
 

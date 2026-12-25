@@ -893,6 +893,56 @@ class $RadioContactsTable extends RadioContacts
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _lastModMeta = const VerificationMeta(
+    'lastMod',
+  );
+  @override
+  late final GeneratedColumn<int> lastMod = GeneratedColumn<int>(
+    'last_mod',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _editedModMeta = const VerificationMeta(
+    'editedMod',
+  );
+  @override
+  late final GeneratedColumn<int> editedMod = GeneratedColumn<int>(
+    'edited_mod',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendingMeta = const VerificationMeta(
+    'pending',
+  );
+  @override
+  late final GeneratedColumn<bool> pending = GeneratedColumn<bool>(
+    'pending',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _mutedMeta = const VerificationMeta('muted');
+  @override
+  late final GeneratedColumn<bool> muted = GeneratedColumn<bool>(
+    'muted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("muted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     publicKey,
@@ -912,6 +962,10 @@ class $RadioContactsTable extends RadioContacts
     ignored,
     isProtected,
     noAutoFlood,
+    lastMod,
+    editedMod,
+    pending,
+    muted,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1036,6 +1090,30 @@ class $RadioContactsTable extends RadioContacts
         ),
       );
     }
+    if (data.containsKey('last_mod')) {
+      context.handle(
+        _lastModMeta,
+        lastMod.isAcceptableOrUnknown(data['last_mod']!, _lastModMeta),
+      );
+    }
+    if (data.containsKey('edited_mod')) {
+      context.handle(
+        _editedModMeta,
+        editedMod.isAcceptableOrUnknown(data['edited_mod']!, _editedModMeta),
+      );
+    }
+    if (data.containsKey('pending')) {
+      context.handle(
+        _pendingMeta,
+        pending.isAcceptableOrUnknown(data['pending']!, _pendingMeta),
+      );
+    }
+    if (data.containsKey('muted')) {
+      context.handle(
+        _mutedMeta,
+        muted.isAcceptableOrUnknown(data['muted']!, _mutedMeta),
+      );
+    }
     return context;
   }
 
@@ -1113,6 +1191,22 @@ class $RadioContactsTable extends RadioContacts
         DriftSqlType.bool,
         data['${effectivePrefix}no_auto_flood'],
       )!,
+      lastMod: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_mod'],
+      ),
+      editedMod: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}edited_mod'],
+      ),
+      pending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending'],
+      )!,
+      muted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}muted'],
+      )!,
     );
   }
 
@@ -1146,6 +1240,18 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
   final bool ignored;
   final bool isProtected;
   final bool noAutoFlood;
+
+  /// The radio's clock at the contact's last change: an advert, a message or
+  /// an edit by another app.
+  final int? lastMod;
+
+  /// The same clock at this app's own last edit, which does not say that the
+  /// contact was heard.
+  final int? editedMod;
+
+  /// Heard, not on the radio, waiting for the user's word.
+  final bool pending;
+  final bool muted;
   const RadioContactRow({
     required this.publicKey,
     required this.name,
@@ -1164,6 +1270,10 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     required this.ignored,
     required this.isProtected,
     required this.noAutoFlood,
+    this.lastMod,
+    this.editedMod,
+    required this.pending,
+    required this.muted,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1201,6 +1311,14 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     map['ignored'] = Variable<bool>(ignored);
     map['protected'] = Variable<bool>(isProtected);
     map['no_auto_flood'] = Variable<bool>(noAutoFlood);
+    if (!nullToAbsent || lastMod != null) {
+      map['last_mod'] = Variable<int>(lastMod);
+    }
+    if (!nullToAbsent || editedMod != null) {
+      map['edited_mod'] = Variable<int>(editedMod);
+    }
+    map['pending'] = Variable<bool>(pending);
+    map['muted'] = Variable<bool>(muted);
     return map;
   }
 
@@ -1231,6 +1349,14 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
       ignored: Value(ignored),
       isProtected: Value(isProtected),
       noAutoFlood: Value(noAutoFlood),
+      lastMod: lastMod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastMod),
+      editedMod: editedMod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(editedMod),
+      pending: Value(pending),
+      muted: Value(muted),
     );
   }
 
@@ -1257,6 +1383,10 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
       ignored: serializer.fromJson<bool>(json['ignored']),
       isProtected: serializer.fromJson<bool>(json['isProtected']),
       noAutoFlood: serializer.fromJson<bool>(json['noAutoFlood']),
+      lastMod: serializer.fromJson<int?>(json['lastMod']),
+      editedMod: serializer.fromJson<int?>(json['editedMod']),
+      pending: serializer.fromJson<bool>(json['pending']),
+      muted: serializer.fromJson<bool>(json['muted']),
     );
   }
   @override
@@ -1280,6 +1410,10 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
       'ignored': serializer.toJson<bool>(ignored),
       'isProtected': serializer.toJson<bool>(isProtected),
       'noAutoFlood': serializer.toJson<bool>(noAutoFlood),
+      'lastMod': serializer.toJson<int?>(lastMod),
+      'editedMod': serializer.toJson<int?>(editedMod),
+      'pending': serializer.toJson<bool>(pending),
+      'muted': serializer.toJson<bool>(muted),
     };
   }
 
@@ -1301,6 +1435,10 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     bool? ignored,
     bool? isProtected,
     bool? noAutoFlood,
+    Value<int?> lastMod = const Value.absent(),
+    Value<int?> editedMod = const Value.absent(),
+    bool? pending,
+    bool? muted,
   }) => RadioContactRow(
     publicKey: publicKey ?? this.publicKey,
     name: name ?? this.name,
@@ -1319,6 +1457,10 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     ignored: ignored ?? this.ignored,
     isProtected: isProtected ?? this.isProtected,
     noAutoFlood: noAutoFlood ?? this.noAutoFlood,
+    lastMod: lastMod.present ? lastMod.value : this.lastMod,
+    editedMod: editedMod.present ? editedMod.value : this.editedMod,
+    pending: pending ?? this.pending,
+    muted: muted ?? this.muted,
   );
   RadioContactRow copyWithCompanion(RadioContactsCompanion data) {
     return RadioContactRow(
@@ -1345,6 +1487,10 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
       noAutoFlood: data.noAutoFlood.present
           ? data.noAutoFlood.value
           : this.noAutoFlood,
+      lastMod: data.lastMod.present ? data.lastMod.value : this.lastMod,
+      editedMod: data.editedMod.present ? data.editedMod.value : this.editedMod,
+      pending: data.pending.present ? data.pending.value : this.pending,
+      muted: data.muted.present ? data.muted.value : this.muted,
     );
   }
 
@@ -1367,13 +1513,17 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
           ..write('blocked: $blocked, ')
           ..write('ignored: $ignored, ')
           ..write('isProtected: $isProtected, ')
-          ..write('noAutoFlood: $noAutoFlood')
+          ..write('noAutoFlood: $noAutoFlood, ')
+          ..write('lastMod: $lastMod, ')
+          ..write('editedMod: $editedMod, ')
+          ..write('pending: $pending, ')
+          ..write('muted: $muted')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     publicKey,
     name,
     type,
@@ -1391,7 +1541,11 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     ignored,
     isProtected,
     noAutoFlood,
-  );
+    lastMod,
+    editedMod,
+    pending,
+    muted,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1412,7 +1566,11 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
           other.blocked == this.blocked &&
           other.ignored == this.ignored &&
           other.isProtected == this.isProtected &&
-          other.noAutoFlood == this.noAutoFlood);
+          other.noAutoFlood == this.noAutoFlood &&
+          other.lastMod == this.lastMod &&
+          other.editedMod == this.editedMod &&
+          other.pending == this.pending &&
+          other.muted == this.muted);
 }
 
 class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
@@ -1433,6 +1591,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
   final Value<bool> ignored;
   final Value<bool> isProtected;
   final Value<bool> noAutoFlood;
+  final Value<int?> lastMod;
+  final Value<int?> editedMod;
+  final Value<bool> pending;
+  final Value<bool> muted;
   final Value<int> rowid;
   const RadioContactsCompanion({
     this.publicKey = const Value.absent(),
@@ -1452,6 +1614,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     this.ignored = const Value.absent(),
     this.isProtected = const Value.absent(),
     this.noAutoFlood = const Value.absent(),
+    this.lastMod = const Value.absent(),
+    this.editedMod = const Value.absent(),
+    this.pending = const Value.absent(),
+    this.muted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RadioContactsCompanion.insert({
@@ -1472,6 +1638,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     this.ignored = const Value.absent(),
     this.isProtected = const Value.absent(),
     this.noAutoFlood = const Value.absent(),
+    this.lastMod = const Value.absent(),
+    this.editedMod = const Value.absent(),
+    this.pending = const Value.absent(),
+    this.muted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : publicKey = Value(publicKey),
        name = Value(name),
@@ -1494,6 +1664,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     Expression<bool>? ignored,
     Expression<bool>? isProtected,
     Expression<bool>? noAutoFlood,
+    Expression<int>? lastMod,
+    Expression<int>? editedMod,
+    Expression<bool>? pending,
+    Expression<bool>? muted,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1514,6 +1688,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
       if (ignored != null) 'ignored': ignored,
       if (isProtected != null) 'protected': isProtected,
       if (noAutoFlood != null) 'no_auto_flood': noAutoFlood,
+      if (lastMod != null) 'last_mod': lastMod,
+      if (editedMod != null) 'edited_mod': editedMod,
+      if (pending != null) 'pending': pending,
+      if (muted != null) 'muted': muted,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1536,6 +1714,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     Value<bool>? ignored,
     Value<bool>? isProtected,
     Value<bool>? noAutoFlood,
+    Value<int?>? lastMod,
+    Value<int?>? editedMod,
+    Value<bool>? pending,
+    Value<bool>? muted,
     Value<int>? rowid,
   }) {
     return RadioContactsCompanion(
@@ -1556,6 +1738,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
       ignored: ignored ?? this.ignored,
       isProtected: isProtected ?? this.isProtected,
       noAutoFlood: noAutoFlood ?? this.noAutoFlood,
+      lastMod: lastMod ?? this.lastMod,
+      editedMod: editedMod ?? this.editedMod,
+      pending: pending ?? this.pending,
+      muted: muted ?? this.muted,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1614,6 +1800,18 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     if (noAutoFlood.present) {
       map['no_auto_flood'] = Variable<bool>(noAutoFlood.value);
     }
+    if (lastMod.present) {
+      map['last_mod'] = Variable<int>(lastMod.value);
+    }
+    if (editedMod.present) {
+      map['edited_mod'] = Variable<int>(editedMod.value);
+    }
+    if (pending.present) {
+      map['pending'] = Variable<bool>(pending.value);
+    }
+    if (muted.present) {
+      map['muted'] = Variable<bool>(muted.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1640,6 +1838,10 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
           ..write('ignored: $ignored, ')
           ..write('isProtected: $isProtected, ')
           ..write('noAutoFlood: $noAutoFlood, ')
+          ..write('lastMod: $lastMod, ')
+          ..write('editedMod: $editedMod, ')
+          ..write('pending: $pending, ')
+          ..write('muted: $muted, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4049,8 +4251,25 @@ class $DeliveriesTable extends Deliveries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _floodFromMeta = const VerificationMeta(
+    'floodFrom',
+  );
   @override
-  List<GeneratedColumn> get $columns => [message, attempt, dueAt, restorePath];
+  late final GeneratedColumn<int> floodFrom = GeneratedColumn<int>(
+    'flood_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    message,
+    attempt,
+    dueAt,
+    restorePath,
+    floodFrom,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4092,6 +4311,12 @@ class $DeliveriesTable extends Deliveries
         ),
       );
     }
+    if (data.containsKey('flood_from')) {
+      context.handle(
+        _floodFromMeta,
+        floodFrom.isAcceptableOrUnknown(data['flood_from']!, _floodFromMeta),
+      );
+    }
     return context;
   }
 
@@ -4117,6 +4342,10 @@ class $DeliveriesTable extends Deliveries
         DriftSqlType.string,
         data['${effectivePrefix}restore_path'],
       ),
+      floodFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}flood_from'],
+      ),
     );
   }
 
@@ -4138,11 +4367,16 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
   /// The contact's path before the retries changed it on the radio, to be put
   /// back (D3); null when it was not changed.
   final String? restorePath;
+
+  /// From this attempt on (from 0) the message floods: the contact's path is
+  /// dropped before it. Null: never.
+  final int? floodFrom;
   const DeliveryRow({
     required this.message,
     required this.attempt,
     required this.dueAt,
     this.restorePath,
+    this.floodFrom,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4152,6 +4386,9 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
     map['due_at'] = Variable<int>(dueAt);
     if (!nullToAbsent || restorePath != null) {
       map['restore_path'] = Variable<String>(restorePath);
+    }
+    if (!nullToAbsent || floodFrom != null) {
+      map['flood_from'] = Variable<int>(floodFrom);
     }
     return map;
   }
@@ -4164,6 +4401,9 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
       restorePath: restorePath == null && nullToAbsent
           ? const Value.absent()
           : Value(restorePath),
+      floodFrom: floodFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(floodFrom),
     );
   }
 
@@ -4177,6 +4417,7 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
       attempt: serializer.fromJson<int>(json['attempt']),
       dueAt: serializer.fromJson<int>(json['dueAt']),
       restorePath: serializer.fromJson<String?>(json['restorePath']),
+      floodFrom: serializer.fromJson<int?>(json['floodFrom']),
     );
   }
   @override
@@ -4187,6 +4428,7 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
       'attempt': serializer.toJson<int>(attempt),
       'dueAt': serializer.toJson<int>(dueAt),
       'restorePath': serializer.toJson<String?>(restorePath),
+      'floodFrom': serializer.toJson<int?>(floodFrom),
     };
   }
 
@@ -4195,11 +4437,13 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
     int? attempt,
     int? dueAt,
     Value<String?> restorePath = const Value.absent(),
+    Value<int?> floodFrom = const Value.absent(),
   }) => DeliveryRow(
     message: message ?? this.message,
     attempt: attempt ?? this.attempt,
     dueAt: dueAt ?? this.dueAt,
     restorePath: restorePath.present ? restorePath.value : this.restorePath,
+    floodFrom: floodFrom.present ? floodFrom.value : this.floodFrom,
   );
   DeliveryRow copyWithCompanion(DeliveriesCompanion data) {
     return DeliveryRow(
@@ -4209,6 +4453,7 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
       restorePath: data.restorePath.present
           ? data.restorePath.value
           : this.restorePath,
+      floodFrom: data.floodFrom.present ? data.floodFrom.value : this.floodFrom,
     );
   }
 
@@ -4218,13 +4463,15 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
           ..write('message: $message, ')
           ..write('attempt: $attempt, ')
           ..write('dueAt: $dueAt, ')
-          ..write('restorePath: $restorePath')
+          ..write('restorePath: $restorePath, ')
+          ..write('floodFrom: $floodFrom')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(message, attempt, dueAt, restorePath);
+  int get hashCode =>
+      Object.hash(message, attempt, dueAt, restorePath, floodFrom);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4232,7 +4479,8 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
           other.message == this.message &&
           other.attempt == this.attempt &&
           other.dueAt == this.dueAt &&
-          other.restorePath == this.restorePath);
+          other.restorePath == this.restorePath &&
+          other.floodFrom == this.floodFrom);
 }
 
 class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
@@ -4240,29 +4488,34 @@ class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
   final Value<int> attempt;
   final Value<int> dueAt;
   final Value<String?> restorePath;
+  final Value<int?> floodFrom;
   const DeliveriesCompanion({
     this.message = const Value.absent(),
     this.attempt = const Value.absent(),
     this.dueAt = const Value.absent(),
     this.restorePath = const Value.absent(),
+    this.floodFrom = const Value.absent(),
   });
   DeliveriesCompanion.insert({
     this.message = const Value.absent(),
     this.attempt = const Value.absent(),
     required int dueAt,
     this.restorePath = const Value.absent(),
+    this.floodFrom = const Value.absent(),
   }) : dueAt = Value(dueAt);
   static Insertable<DeliveryRow> custom({
     Expression<int>? message,
     Expression<int>? attempt,
     Expression<int>? dueAt,
     Expression<String>? restorePath,
+    Expression<int>? floodFrom,
   }) {
     return RawValuesInsertable({
       if (message != null) 'message': message,
       if (attempt != null) 'attempt': attempt,
       if (dueAt != null) 'due_at': dueAt,
       if (restorePath != null) 'restore_path': restorePath,
+      if (floodFrom != null) 'flood_from': floodFrom,
     });
   }
 
@@ -4271,12 +4524,14 @@ class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
     Value<int>? attempt,
     Value<int>? dueAt,
     Value<String?>? restorePath,
+    Value<int?>? floodFrom,
   }) {
     return DeliveriesCompanion(
       message: message ?? this.message,
       attempt: attempt ?? this.attempt,
       dueAt: dueAt ?? this.dueAt,
       restorePath: restorePath ?? this.restorePath,
+      floodFrom: floodFrom ?? this.floodFrom,
     );
   }
 
@@ -4295,6 +4550,9 @@ class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
     if (restorePath.present) {
       map['restore_path'] = Variable<String>(restorePath.value);
     }
+    if (floodFrom.present) {
+      map['flood_from'] = Variable<int>(floodFrom.value);
+    }
     return map;
   }
 
@@ -4304,7 +4562,8 @@ class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
           ..write('message: $message, ')
           ..write('attempt: $attempt, ')
           ..write('dueAt: $dueAt, ')
-          ..write('restorePath: $restorePath')
+          ..write('restorePath: $restorePath, ')
+          ..write('floodFrom: $floodFrom')
           ..write(')'))
         .toString();
   }
@@ -5561,6 +5820,216 @@ class RadioDraftsCompanion extends UpdateCompanion<RadioDraftRow> {
   }
 }
 
+class $BlockedNamesTable extends BlockedNames
+    with TableInfo<$BlockedNamesTable, BlockedNameRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BlockedNamesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sinceMeta = const VerificationMeta('since');
+  @override
+  late final GeneratedColumn<int> since = GeneratedColumn<int>(
+    'since',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, since];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'blocked_names';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BlockedNameRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('since')) {
+      context.handle(
+        _sinceMeta,
+        since.isAcceptableOrUnknown(data['since']!, _sinceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sinceMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  BlockedNameRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BlockedNameRow(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      since: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}since'],
+      )!,
+    );
+  }
+
+  @override
+  $BlockedNamesTable createAlias(String alias) {
+    return $BlockedNamesTable(attachedDatabase, alias);
+  }
+}
+
+class BlockedNameRow extends DataClass implements Insertable<BlockedNameRow> {
+  final String name;
+
+  /// Unix seconds.
+  final int since;
+  const BlockedNameRow({required this.name, required this.since});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['since'] = Variable<int>(since);
+    return map;
+  }
+
+  BlockedNamesCompanion toCompanion(bool nullToAbsent) {
+    return BlockedNamesCompanion(name: Value(name), since: Value(since));
+  }
+
+  factory BlockedNameRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BlockedNameRow(
+      name: serializer.fromJson<String>(json['name']),
+      since: serializer.fromJson<int>(json['since']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'since': serializer.toJson<int>(since),
+    };
+  }
+
+  BlockedNameRow copyWith({String? name, int? since}) =>
+      BlockedNameRow(name: name ?? this.name, since: since ?? this.since);
+  BlockedNameRow copyWithCompanion(BlockedNamesCompanion data) {
+    return BlockedNameRow(
+      name: data.name.present ? data.name.value : this.name,
+      since: data.since.present ? data.since.value : this.since,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BlockedNameRow(')
+          ..write('name: $name, ')
+          ..write('since: $since')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, since);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BlockedNameRow &&
+          other.name == this.name &&
+          other.since == this.since);
+}
+
+class BlockedNamesCompanion extends UpdateCompanion<BlockedNameRow> {
+  final Value<String> name;
+  final Value<int> since;
+  final Value<int> rowid;
+  const BlockedNamesCompanion({
+    this.name = const Value.absent(),
+    this.since = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BlockedNamesCompanion.insert({
+    required String name,
+    required int since,
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       since = Value(since);
+  static Insertable<BlockedNameRow> custom({
+    Expression<String>? name,
+    Expression<int>? since,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (since != null) 'since': since,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BlockedNamesCompanion copyWith({
+    Value<String>? name,
+    Value<int>? since,
+    Value<int>? rowid,
+  }) {
+    return BlockedNamesCompanion(
+      name: name ?? this.name,
+      since: since ?? this.since,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (since.present) {
+      map['since'] = Variable<int>(since.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BlockedNamesCompanion(')
+          ..write('name: $name, ')
+          ..write('since: $since, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$RadioDb extends GeneratedDatabase {
   _$RadioDb(QueryExecutor e) : super(e);
   $RadioDbManager get managers => $RadioDbManager(this);
@@ -5576,6 +6045,7 @@ abstract class _$RadioDb extends GeneratedDatabase {
   late final $RadioOutboxTable radioOutbox = $RadioOutboxTable(this);
   late final $ReadMarkersTable readMarkers = $ReadMarkersTable(this);
   late final $RadioDraftsTable radioDrafts = $RadioDraftsTable(this);
+  late final $BlockedNamesTable blockedNames = $BlockedNamesTable(this);
   late final Index messagesByTime = Index(
     'messages_by_time',
     'CREATE INDEX messages_by_time ON messages (conversation, ts, n)',
@@ -5609,6 +6079,7 @@ abstract class _$RadioDb extends GeneratedDatabase {
     radioOutbox,
     readMarkers,
     radioDrafts,
+    blockedNames,
     messagesByTime,
     messagesByN,
     messagesTs,
@@ -6027,6 +6498,10 @@ typedef $$RadioContactsTableCreateCompanionBuilder =
       Value<bool> ignored,
       Value<bool> isProtected,
       Value<bool> noAutoFlood,
+      Value<int?> lastMod,
+      Value<int?> editedMod,
+      Value<bool> pending,
+      Value<bool> muted,
       Value<int> rowid,
     });
 typedef $$RadioContactsTableUpdateCompanionBuilder =
@@ -6048,6 +6523,10 @@ typedef $$RadioContactsTableUpdateCompanionBuilder =
       Value<bool> ignored,
       Value<bool> isProtected,
       Value<bool> noAutoFlood,
+      Value<int?> lastMod,
+      Value<int?> editedMod,
+      Value<bool> pending,
+      Value<bool> muted,
       Value<int> rowid,
     });
 
@@ -6142,6 +6621,26 @@ class $$RadioContactsTableFilterComposer
 
   ColumnFilters<bool> get noAutoFlood => $composableBuilder(
     column: $table.noAutoFlood,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastMod => $composableBuilder(
+    column: $table.lastMod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get editedMod => $composableBuilder(
+    column: $table.editedMod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get muted => $composableBuilder(
+    column: $table.muted,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6239,6 +6738,26 @@ class $$RadioContactsTableOrderingComposer
     column: $table.noAutoFlood,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get lastMod => $composableBuilder(
+    column: $table.lastMod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get editedMod => $composableBuilder(
+    column: $table.editedMod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get muted => $composableBuilder(
+    column: $table.muted,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RadioContactsTableAnnotationComposer
@@ -6306,6 +6825,18 @@ class $$RadioContactsTableAnnotationComposer
     column: $table.noAutoFlood,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get lastMod =>
+      $composableBuilder(column: $table.lastMod, builder: (column) => column);
+
+  GeneratedColumn<int> get editedMod =>
+      $composableBuilder(column: $table.editedMod, builder: (column) => column);
+
+  GeneratedColumn<bool> get pending =>
+      $composableBuilder(column: $table.pending, builder: (column) => column);
+
+  GeneratedColumn<bool> get muted =>
+      $composableBuilder(column: $table.muted, builder: (column) => column);
 }
 
 class $$RadioContactsTableTableManager
@@ -6356,6 +6887,10 @@ class $$RadioContactsTableTableManager
                 Value<bool> ignored = const Value.absent(),
                 Value<bool> isProtected = const Value.absent(),
                 Value<bool> noAutoFlood = const Value.absent(),
+                Value<int?> lastMod = const Value.absent(),
+                Value<int?> editedMod = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
+                Value<bool> muted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RadioContactsCompanion(
                 publicKey: publicKey,
@@ -6375,6 +6910,10 @@ class $$RadioContactsTableTableManager
                 ignored: ignored,
                 isProtected: isProtected,
                 noAutoFlood: noAutoFlood,
+                lastMod: lastMod,
+                editedMod: editedMod,
+                pending: pending,
+                muted: muted,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6396,6 +6935,10 @@ class $$RadioContactsTableTableManager
                 Value<bool> ignored = const Value.absent(),
                 Value<bool> isProtected = const Value.absent(),
                 Value<bool> noAutoFlood = const Value.absent(),
+                Value<int?> lastMod = const Value.absent(),
+                Value<int?> editedMod = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
+                Value<bool> muted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RadioContactsCompanion.insert(
                 publicKey: publicKey,
@@ -6415,6 +6958,10 @@ class $$RadioContactsTableTableManager
                 ignored: ignored,
                 isProtected: isProtected,
                 noAutoFlood: noAutoFlood,
+                lastMod: lastMod,
+                editedMod: editedMod,
+                pending: pending,
+                muted: muted,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8015,12 +8562,14 @@ typedef $$DeliveriesTableCreateCompanionBuilder = DeliveriesCompanion Function({
   Value<int> attempt,
   required int dueAt,
   Value<String?> restorePath,
+  Value<int?> floodFrom,
 });
 typedef $$DeliveriesTableUpdateCompanionBuilder = DeliveriesCompanion Function({
   Value<int> message,
   Value<int> attempt,
   Value<int> dueAt,
   Value<String?> restorePath,
+  Value<int?> floodFrom,
 });
 
 final class $$DeliveriesTableReferences
@@ -8066,6 +8615,11 @@ class $$DeliveriesTableFilterComposer
 
   ColumnFilters<String> get restorePath => $composableBuilder(
     column: $table.restorePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get floodFrom => $composableBuilder(
+    column: $table.floodFrom,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8117,6 +8671,11 @@ class $$DeliveriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get floodFrom => $composableBuilder(
+    column: $table.floodFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RadioMessagesTableOrderingComposer get message {
     final $$RadioMessagesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8160,6 +8719,9 @@ class $$DeliveriesTableAnnotationComposer
     column: $table.restorePath,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get floodFrom =>
+      $composableBuilder(column: $table.floodFrom, builder: (column) => column);
 
   $$RadioMessagesTableAnnotationComposer get message {
     final $$RadioMessagesTableAnnotationComposer composer = $composerBuilder(
@@ -8217,11 +8779,13 @@ class $$DeliveriesTableTableManager
                 Value<int> attempt = const Value.absent(),
                 Value<int> dueAt = const Value.absent(),
                 Value<String?> restorePath = const Value.absent(),
+                Value<int?> floodFrom = const Value.absent(),
               }) => DeliveriesCompanion(
                 message: message,
                 attempt: attempt,
                 dueAt: dueAt,
                 restorePath: restorePath,
+                floodFrom: floodFrom,
               ),
           createCompanionCallback:
               ({
@@ -8229,11 +8793,13 @@ class $$DeliveriesTableTableManager
                 Value<int> attempt = const Value.absent(),
                 required int dueAt,
                 Value<String?> restorePath = const Value.absent(),
+                Value<int?> floodFrom = const Value.absent(),
               }) => DeliveriesCompanion.insert(
                 message: message,
                 attempt: attempt,
                 dueAt: dueAt,
                 restorePath: restorePath,
+                floodFrom: floodFrom,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9162,6 +9728,153 @@ typedef $$RadioDraftsTableProcessedTableManager =
       RadioDraftRow,
       PrefetchHooks Function()
     >;
+typedef $$BlockedNamesTableCreateCompanionBuilder =
+    BlockedNamesCompanion Function({
+      required String name,
+      required int since,
+      Value<int> rowid,
+    });
+typedef $$BlockedNamesTableUpdateCompanionBuilder =
+    BlockedNamesCompanion Function({
+      Value<String> name,
+      Value<int> since,
+      Value<int> rowid,
+    });
+
+class $$BlockedNamesTableFilterComposer
+    extends Composer<_$RadioDb, $BlockedNamesTable> {
+  $$BlockedNamesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get since => $composableBuilder(
+    column: $table.since,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BlockedNamesTableOrderingComposer
+    extends Composer<_$RadioDb, $BlockedNamesTable> {
+  $$BlockedNamesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get since => $composableBuilder(
+    column: $table.since,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BlockedNamesTableAnnotationComposer
+    extends Composer<_$RadioDb, $BlockedNamesTable> {
+  $$BlockedNamesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get since =>
+      $composableBuilder(column: $table.since, builder: (column) => column);
+}
+
+class $$BlockedNamesTableTableManager
+    extends
+        RootTableManager<
+          _$RadioDb,
+          $BlockedNamesTable,
+          BlockedNameRow,
+          $$BlockedNamesTableFilterComposer,
+          $$BlockedNamesTableOrderingComposer,
+          $$BlockedNamesTableAnnotationComposer,
+          $$BlockedNamesTableCreateCompanionBuilder,
+          $$BlockedNamesTableUpdateCompanionBuilder,
+          (
+            BlockedNameRow,
+            BaseReferences<_$RadioDb, $BlockedNamesTable, BlockedNameRow>,
+          ),
+          BlockedNameRow,
+          PrefetchHooks Function()
+        > {
+  $$BlockedNamesTableTableManager(_$RadioDb db, $BlockedNamesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BlockedNamesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BlockedNamesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BlockedNamesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> name = const Value.absent(),
+            Value<int> since = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => BlockedNamesCompanion(name: name, since: since, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String name,
+                required int since,
+                Value<int> rowid = const Value.absent(),
+              }) => BlockedNamesCompanion.insert(
+                name: name,
+                since: since,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BlockedNamesTable, BlockedNameRow>(table),
+                  BaseReferences<_$RadioDb, $BlockedNamesTable, BlockedNameRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BlockedNamesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$RadioDb,
+      $BlockedNamesTable,
+      BlockedNameRow,
+      $$BlockedNamesTableFilterComposer,
+      $$BlockedNamesTableOrderingComposer,
+      $$BlockedNamesTableAnnotationComposer,
+      $$BlockedNamesTableCreateCompanionBuilder,
+      $$BlockedNamesTableUpdateCompanionBuilder,
+      (
+        BlockedNameRow,
+        BaseReferences<_$RadioDb, $BlockedNamesTable, BlockedNameRow>,
+      ),
+      BlockedNameRow,
+      PrefetchHooks Function()
+    >;
 
 class $RadioDbManager {
   final _$RadioDb _db;
@@ -9188,4 +9901,6 @@ class $RadioDbManager {
       $$ReadMarkersTableTableManager(_db, _db.readMarkers);
   $$RadioDraftsTableTableManager get radioDrafts =>
       $$RadioDraftsTableTableManager(_db, _db.radioDrafts);
+  $$BlockedNamesTableTableManager get blockedNames =>
+      $$BlockedNamesTableTableManager(_db, _db.blockedNames);
 }

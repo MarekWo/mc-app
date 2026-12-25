@@ -130,7 +130,10 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
         if (mounted) _showResend(r);
       }
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(l10n.messageSettingsSaved)));
+      messenger.showSnackBar(SnackBar(
+          content: Text(ref.read(deviceProvider(widget.serverId)) != null
+              ? l10n.messageSettingsSavedRadio
+              : l10n.messageSettingsSaved)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(actionErrorText(l10n, e))));
     } finally {
@@ -147,11 +150,12 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
         DmRetryField.gracePeriod => l10n.dmRetryGrace,
       };
 
-  String _hint(AppLocalizations l10n, DmRetryField f) => switch (f) {
+  String _hint(AppLocalizations l10n, DmRetryField f, bool radio) => switch (f) {
         DmRetryField.directMaxRetries => l10n.dmRetryDirectRetriesHint,
-        DmRetryField.directFloodRetries => l10n.dmRetryFloodAfterDirectHint,
+        DmRetryField.directFloodRetries =>
+          radio ? l10n.dmRetryFloodAfterDirectHintRadio : l10n.dmRetryFloodAfterDirectHint,
         DmRetryField.directInterval => l10n.dmRetryDirectIntervalHint,
-        DmRetryField.floodMaxRetries => l10n.dmRetryFloodRetriesHint,
+        DmRetryField.floodMaxRetries => radio ? l10n.dmRetryFloodRetriesHintRadio : l10n.dmRetryFloodRetriesHint,
         DmRetryField.floodInterval => l10n.dmRetryFloodIntervalHint,
         DmRetryField.gracePeriod => l10n.dmRetryGraceHint,
       };
@@ -162,7 +166,7 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
       key: Key('dm-retry-${f.name}'),
       title: Row(children: [
         Flexible(child: Text(_label(l10n, f))),
-        InfoHint(_hint(l10n, f)),
+        InfoHint(_hint(l10n, f, isRadioNow(ref, widget.serverId))),
       ]),
       subtitle: bad ? Text(l10n.valueRange(f.min, f.max), style: TextStyle(color: Theme.of(context).colorScheme.error)) : null,
       trailing: SizedBox(
@@ -231,6 +235,7 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
+    final radio = isRadioNow(ref, widget.serverId);
     final stored = _stored;
     Widget body;
     if (stored == null && _error != null) {
@@ -248,15 +253,18 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
         _header(l10n.dmRetryTitle),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(l10n.dmRetryIntro, style: Theme.of(context).textTheme.bodySmall),
+          child: Text(radio ? l10n.dmRetryIntroRadio : l10n.dmRetryIntro, style: Theme.of(context).textTheme.bodySmall),
         ),
         _header(l10n.dmRetryDirectHeader),
         for (final f in [DmRetryField.directMaxRetries, DmRetryField.directFloodRetries, DmRetryField.directInterval])
           _field(l10n, f, owner),
         _header(l10n.dmRetryFloodHeader),
         for (final f in [DmRetryField.floodMaxRetries, DmRetryField.floodInterval]) _field(l10n, f, owner),
-        _header(l10n.dmRetryOtherHeader),
-        _field(l10n, DmRetryField.gracePeriod, owner),
+        // A radio's answers count at any time: nothing to wait for.
+        if (!radio) ...[
+          _header(l10n.dmRetryOtherHeader),
+          _field(l10n, DmRetryField.gracePeriod, owner),
+        ],
         if (_resend != null) ..._resendSection(l10n, owner),
       ]);
     }

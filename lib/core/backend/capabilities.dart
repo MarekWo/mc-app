@@ -36,6 +36,9 @@ enum Cap {
   blocking,
   contactActions,
   paths,
+
+  /// Several paths kept for a contact, tried in turn.
+  savedPaths,
   pendingContacts,
   autoAdd,
   channelActions,

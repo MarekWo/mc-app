@@ -5288,4 +5288,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceOff => 'Not connected';
+
+  @override
+  String get movedToPhone => 'Taken off the radio (kept on the phone)';
+
+  @override
+  String get deleteFromRadioPhone => 'Off the radio (keep on the phone)';
+
+  @override
+  String get filterPhone => 'Phone only';
+
+  @override
+  String get hopSearchHintRadio =>
+      'A piece of the name or of the key (hex). Repeaters on the radio and on the phone.';
+
+  @override
+  String get signedAdvertHintRadio => 'The radio checks its signature';
+
+  @override
+  String msgBlockBodyRadio(String name) {
+    return 'Messages from $name will be hidden in this app. Contacts > menu > Blocked lists them, with an unblock.';
+  }
+
+  @override
+  String get blockedHintRadio =>
+      'Messages of blocked senders are hidden in this app.';
+
+  @override
+  String get channelKeyMissing =>
+      'The channel\'s key is not on this phone. Connect the radio and try again.';
+
+  @override
+  String get dmStopRetryHintRadio =>
+      'It is not sent again; it shows as not delivered.';
+
+  @override
+  String get channelDeleteBodyRadio =>
+      'The channel is removed from the radio, its messages from this phone. This cannot be undone; you can join it again later if you have its key.';
+
+  @override
+  String get dmRetryIntroRadio =>
+      'When no acknowledgement comes, the app sends a direct message again. Retries are counted after the first send: 3 retries = 4 attempts.';
+
+  @override
+  String get messageSettingsSubtitleRadio => 'Retries of direct messages';
+
+  @override
+  String get messageSettingsSavedRadio => 'Saved on the phone';
+
+  @override
+  String get dmRetryFloodAfterDirectHintRadio =>
+      'Flood attempts after the direct retries are used up';
+
+  @override
+  String get dmRetryFloodRetriesHintRadio =>
+      'Flood attempts after the first one';
+
+  @override
+  String permissionRemoteCliConfirmRadio(String name) {
+    return '$name will be able to run commands on your radio over the mesh, also ones that change its settings. Allow?';
+  }
+
+  @override
+  String get keepPathInfoRadio =>
+      'When a direct message gets no confirmation, the retries use the path on the radio, but never reset it and never switch to flood. When the radio has no path for this contact, messages go by flood anyway.';
+
+  @override
+  String get setDirectBodyRadio =>
+      'Messages will go straight to the node, with no repeater in between.';
+
+  @override
+  String get pushUnblockBodyRadio =>
+      'This contact is blocked. Putting it on the radio unblocks it; its messages come back.';
+
+  @override
+  String channelRegionNotOverRadio(String region) {
+    return 'The person who shared it uses region $region. Over a direct connection your messages go out without it for now.';
+  }
+
+  @override
+  String get pickTarget => 'Where to add it?';
+
+  @override
+  String get errInvalidAdvert =>
+      'The link is damaged or its signature is wrong.';
+
+  @override
+  String get errNoAdvert =>
+      'The radio has not heard an advert of this contact yet.';
+
+  @override
+  String get errInvalidInput => 'This value is not valid.';
+
+  @override
+  String get errRadioRefused => 'The radio refused it.';
+
+  @override
+  String get errNotKnown => 'It is not in the app any more.';
+
+  @override
+  String get errAppInternal => 'Something went wrong in the app. Try again.';
+
+  @override
+  String get telemetryPermissionsHintRadio =>
+      'Counts only where the radio\'s own telemetry setting is \"Contacts with permission\".';
+
+  @override
+  String get dmRetryNotRunningRadio => 'Nothing to stop: the retries are over.';
 }

@@ -85,7 +85,7 @@ class _BlockedPageState extends ConsumerState<BlockedPage> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(l10n.blockedHint, style: small),
+            child: Text(isRadioNow(ref, widget.serverId) ? l10n.blockedHintRadio : l10n.blockedHint, style: small),
           ),
           if (list != null && list.isEmpty)
             Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(l10n.blockedNone))),

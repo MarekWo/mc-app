@@ -43,11 +43,12 @@ void openRepeaterAdmin(BuildContext context, String serverId, Contact c) =>
 
 /// Puts a cache-only contact on the radio (owner). The server refuses an
 /// ignored or blocked one, so ignore is switched off first; a block only
-/// after a confirmation (its messages come back). Returns whether it worked.
-Future<bool> pushContactToRadio(BuildContext context, MeshBackend b, Contact c) async {
+/// after a confirmation (its messages come back). [radio]: over a direct
+/// connection to one. Returns whether it worked.
+Future<bool> pushContactToRadio(BuildContext context, MeshBackend b, Contact c, {bool radio = false}) async {
   final l10n = AppLocalizations.of(context);
   if (c.blocked &&
-      !await confirm(context, l10n.pushUnblockTitle(c.name), l10n.pushUnblockBody, l10n.pushUnblockOk)) {
+      !await confirm(context, l10n.pushUnblockTitle(c.name), radio ? l10n.pushUnblockBodyRadio : l10n.pushUnblockBody, l10n.pushUnblockOk)) {
     return false;
   }
   if (!context.mounted) return false;
@@ -240,7 +241,7 @@ class ContactDetailsPage extends ConsumerWidget {
           _Header(l10n.contactPermissions),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Text(l10n.telemetryPermissionsHint, style: Theme.of(context).textTheme.bodySmall),
+            child: Text(radio ? l10n.telemetryPermissionsHintRadio : l10n.telemetryPermissionsHint, style: Theme.of(context).textTheme.bodySmall),
           ),
           for (final (f, title, on) in [
             (ContactPermission.telemetryBase, l10n.telemetryBase, c.telemetryPermissions.base),
@@ -257,7 +258,11 @@ class ContactDetailsPage extends ConsumerWidget {
             subtitle: Text(l10n.permissionRemoteCliHint),
             value: c.telemetryPermissions.remoteCli,
             onChanged: (v) async {
-              if (v && !await confirm(context, l10n.permissionRemoteCli, l10n.permissionRemoteCliConfirm(c.name), l10n.allow)) {
+              if (v && !await confirm(
+                      context,
+                      l10n.permissionRemoteCli,
+                      radio ? l10n.permissionRemoteCliConfirmRadio(c.name) : l10n.permissionRemoteCliConfirm(c.name),
+                      l10n.allow)) {
                 return;
               }
               if (!context.mounted) return;
@@ -275,6 +280,7 @@ class ContactDetailsPage extends ConsumerWidget {
 
   Future<void> _menu(BuildContext context, WidgetRef ref, Contact c, String v) async {
     final l10n = AppLocalizations.of(context);
+    final radio = ref.read(deviceProvider(serverId)) != null;
     final b = await ref.read(backendProvider(serverId).future);
     if (!context.mounted) return;
     switch (v) {
@@ -289,9 +295,9 @@ class ContactDetailsPage extends ConsumerWidget {
       case 'advert':
         await runAction(context, () => b.shareAdvert(publicKey), done: l10n.advertSent);
       case 'cache':
-        await runAction(context, () => b.moveToCache(publicKey), done: l10n.movedToCache);
+        await runAction(context, () => b.moveToCache(publicKey), done: radio ? l10n.movedToPhone : l10n.movedToCache);
       case 'push':
-        await pushContactToRadio(context, b, c);
+        await pushContactToRadio(context, b, c, radio: radio);
       case 'delete':
         final scope = await showDialog<String>(
           context: context,
@@ -299,7 +305,8 @@ class ContactDetailsPage extends ConsumerWidget {
             title: Text(l10n.deleteContactTitle(c.name)),
             children: [
               if (c.onDevice)
-                SimpleDialogOption(onPressed: () => Navigator.pop(d, 'device'), child: Text(l10n.deleteFromRadio)),
+                SimpleDialogOption(onPressed: () => Navigator.pop(d, 'device'), 
+                    child: Text(radio ? l10n.deleteFromRadioPhone : l10n.deleteFromRadio)),
               SimpleDialogOption(
                   onPressed: () => Navigator.pop(d, c.onDevice ? 'all' : 'cache'), child: Text(l10n.deleteEverywhere)),
               SimpleDialogOption(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),

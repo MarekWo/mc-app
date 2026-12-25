@@ -859,6 +859,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  mc_wake:
+    dependency: "direct main"
+    description:
+      path: "packages/mc_wake"
+      relative: true
+    source: path
+    version: "1.0.0"
   meta:
     dependency: transitive
     description:

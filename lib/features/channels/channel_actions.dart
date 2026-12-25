@@ -514,7 +514,7 @@ class _JoinSheetState extends State<_JoinSheet> {
       }
     });
     final scope = widget.invite.regionScope;
-    if (scope == null) {
+    if (scope == null || _noRegions) {
       _regionsLoaded = true;
     } else {
       widget.backend.regions().then((list) {
@@ -534,6 +534,9 @@ class _JoinSheetState extends State<_JoinSheet> {
       });
     }
   }
+
+  /// A radio of the phone's own: sends have no region yet.
+  bool get _noRegions => widget.backend.capabilities.lacks(Cap.regions);
 
   /// The scope as a registry name would be written (no leading #).
   String get _scopeName => widget.invite.regionScope!.trim().replaceFirst(RegExp(r'^#'), '');
@@ -560,7 +563,9 @@ class _JoinSheetState extends State<_JoinSheet> {
             subtitle: Text(inv.hashtag ? l10n.shareChannelHashtag : l10n.shareChannelPrivate),
           ),
           if (scope != null) ...[
-            if (!_regionsLoaded)
+            if (_noRegions)
+              Text(l10n.channelRegionNotOverRadio(_scopeName))
+            else if (!_regionsLoaded)
               const LinearProgressIndicator()
             else if (_region != null)
               CheckboxListTile(
@@ -603,7 +608,7 @@ class _JoinSheetState extends State<_JoinSheet> {
             FilledButton(
               onPressed: canJoin
                   ? () {
-                      if (scope == null || !_useRegion || _regionsFailed) {
+                      if (scope == null || _noRegions || !_useRegion || _regionsFailed) {
                         return Navigator.pop(context, const _JoinChoice());
                       }
                       Navigator.pop(

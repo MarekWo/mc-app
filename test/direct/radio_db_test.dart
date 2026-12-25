@@ -90,6 +90,24 @@ void main() {
       d.close();
     });
 
+    test('a file of stage D1 gets the columns of D2 and keeps what it holds', () async {
+      final d = sqlite3.open(RadioDb.fileOf(dir, radio).path);
+      migrateRadioDb(d, radioSchema.sublist(0, 1));
+      d
+        ..execute("INSERT INTO contacts (public_key, name, type, blocked) VALUES ('$alice', 'Alice', 1, 1)")
+        ..execute("INSERT INTO messages (conversation, dedup, body, ts, sender_ts, own, delivery_status) VALUES ('d:$alice', 'x', 'hej', 1, 1, 1, 'pending')")
+        ..execute("INSERT INTO meta (key, value) VALUES ('contacts_since', '7')")
+        ..execute('INSERT INTO deliveries (message, attempt, due_at) VALUES (1, 0, 5)')
+        ..close();
+      final db = RadioDb.openHere(dir, radio);
+      final c = (await db.contact(alice))!;
+      expect((c.blocked, c.pending, c.muted, c.lastMod), (true, false, false, null));
+      expect((await db.openDeliveries()).single.floodFrom, isNull);
+      expect(await db.getMeta('contacts_since'), isNull);
+      expect(await db.blockedNameRows(), isEmpty);
+      await db.close();
+    });
+
     test('a file of a newer build is refused, not touched', () {
       final d = sqlite3.open('${dir.path}/x.sqlite')..userVersion = 99;
       expect(() => prepareRadioDb(d), throwsStateError);

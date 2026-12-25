@@ -158,6 +158,23 @@ const radioSchema = <List<String>>[
     'CREATE INDEX messages_ts ON messages (ts)',
     'CREATE INDEX copies_by_message ON copies (message)',
   ],
+  // 2: stage D2
+  [
+    'ALTER TABLE contacts ADD COLUMN last_mod INTEGER NULL',
+    // Every contact is read once more, for the new column.
+    "DELETE FROM meta WHERE key = 'contacts_since'",
+    'ALTER TABLE contacts ADD COLUMN edited_mod INTEGER NULL',
+    'ALTER TABLE contacts ADD COLUMN pending INTEGER NOT NULL DEFAULT 0 CHECK (pending IN (0, 1))',
+    'ALTER TABLE contacts ADD COLUMN muted INTEGER NOT NULL DEFAULT 0 CHECK (muted IN (0, 1))',
+    'ALTER TABLE deliveries ADD COLUMN flood_from INTEGER NULL',
+    '''
+    CREATE TABLE blocked_names (
+      name TEXT NOT NULL,
+      since INTEGER NOT NULL,
+      PRIMARY KEY (name)
+    )
+    ''',
+  ],
 ];
 
 /// Brings [db] to the newest version. Runs before drift looks at the file.

@@ -6,6 +6,7 @@ import 'db/radio_db.dart';
 import 'device_config.dart';
 import 'device_secrets.dart';
 import 'engine/engine_port.dart';
+import 'engine/engine_wake.dart';
 import 'engine/radio_engine.dart';
 import 'transports/transport_factory.dart';
 
@@ -22,6 +23,7 @@ class DeviceLink implements ServiceLink {
     Duration answerMargin = const Duration(seconds: 3),
     Duration commandTimeout = const Duration(seconds: 5),
     DateTime Function()? clock,
+    EngineWake? wake,
   }) : id = device.id {
     engine = RadioEngine(
       publicKey: device.publicKey,
@@ -30,6 +32,7 @@ class DeviceLink implements ServiceLink {
       answerMargin: answerMargin,
       commandTimeout: commandTimeout,
       clock: clock,
+      wake: wake,
       transport: transport(device.addresses.first, Log('link').i),
       onLink: (l) {
         host.linkChanged(id, l, engine.trouble);

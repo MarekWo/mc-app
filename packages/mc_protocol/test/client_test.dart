@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -103,7 +104,7 @@ void main() {
       Object? second;
       keep(r.client.run(Commands.sendChannel(0, 1, 'one')), (v) => first = v);
       t.elapse(const Duration(milliseconds: 4999));
-      keep(r.client.run(Commands.sendChannel(7, 2, 'refused')), (v) => second = v);
+      keep(r.client.run(Commands.sendChannel(99, 2, 'refused')), (v) => second = v);
       // The barrier goes out; the lost OK shows up before its answer.
       r.radio.ignore = (f) => f[0] == Cmd.getDeviceTime;
       t.elapse(const Duration(milliseconds: 10));
@@ -370,5 +371,74 @@ void main() {
     await c.start();
     expect(await stuck.future.timeout(const Duration(seconds: 12)), LinkTrouble.unreachable);
     await c.stop();
+  });
+
+  group('contacts and channels', () {
+    late Rig r;
+    setUp(() async {
+      r = Rig();
+      await r.client.start();
+    });
+    tearDown(() => r.client.stop());
+
+    test('a contact is stored whole: name cut between characters, flags, path, position', () async {
+      const c = RadioContact(
+          publicKey: '', name: '', type: 1); // shows that copyWith keeps the rest
+      expect(c.copyWith(flags: 3).type, 1);
+      final x = RadioContact(
+          publicKey: 'c3' * 32, name: 'Zażółć gęślą jaźń ąąą', type: 2, flags: 5,
+          outPathLen: const PathLen(2, 2), path: 'a1a2b1b2', lastAdvert: 77, lat: 50.5, lon: -19.25);
+      await r.client.run(Commands.putContact(x));
+      final back = (await r.client.run(Commands.getContact(x.publicKey))).contact;
+      expect(utf8.encode(back.name).length, lessThanOrEqualTo(31));
+      expect(x.name, startsWith(back.name));
+      expect((back.type, back.flags, back.path, back.outPathLen!.hops, back.outPathLen!.hashSize, back.lastAdvert),
+          (2, 5, 'a1a2b1b2', 2, 2, 77));
+      expect((back.lat, back.lon), (50.5, -19.25));
+      await r.client.run(Commands.resetPath(x.publicKey));
+      expect((await r.client.run(Commands.getContact(x.publicKey))).contact.outPathLen, isNull);
+      await r.client.run(Commands.shareContact(x.publicKey));
+      expect(r.radio.shared, [x.publicKey]);
+      await r.client.run(Commands.removeContact(x.publicKey));
+      await expectLater(r.client.run(Commands.removeContact(x.publicKey)),
+          throwsA(isA<RadioRefused>().having((e) => e.code, 'code', ErrCode.notFound)));
+    });
+
+    test('a direct neighbour has a path of no hops, not "none"', () async {
+      await r.client.run(Commands.putContact(alice.copyWith(outPathLen: const PathLen(0, 1), path: '')));
+      final c = (await r.client.run(Commands.getContact(alice.publicKey))).contact;
+      expect(c.outPathLen?.hops, 0);
+    });
+
+    test('a channel is written, read back and removed', () async {
+      final key = List.generate(16, (i) => i + 1);
+      await r.client.run(Commands.setChannel(3, 'Ekipa', key));
+      final c = await r.client.run(Commands.getChannel(3));
+      expect(c.name, 'Ekipa');
+      expect(c.secret, key);
+      await r.client.run(Commands.setChannel(3, '', Uint8List(16)));
+      expect((await r.client.run(Commands.getChannel(3))).isEmpty, isTrue);
+    });
+
+    test('the rules for new nodes, and a signed advert taken in', () async {
+      await r.client.run(Commands.setManualAdd(1));
+      await r.client.run(Commands.setAutoAdd(AutoAddBit.repeater, 2));
+      final a = await r.client.run(Commands.getAutoAdd());
+      expect((a.config, a.maxHops), (AutoAddBit.repeater, 2));
+      expect((await r.client.run(Commands.appStart('x'))).manualAdd, 1);
+      final advert = advertOf('d4' * 32, 'Przekaźnik', type: 2, lat: 50, lon: 20);
+      expect(AdvertInfo.parse(advert)?.name, 'Przekaźnik');
+      await r.client.run(Commands.importContact(advert));
+      await pumpEventQueue();
+      expect((r.pushed.last as AdvertPush).publicKey, 'd4' * 32);
+      expect(r.radio.contacts['d4' * 32]?.lat, 50);
+      // Another type waits; so does one from too far.
+      await r.client.run(Commands.importContact(advertOf('e5' * 32, 'Ola')));
+      await pumpEventQueue();
+      r.radio.hear(RadioContact(publicKey: 'f6' * 32, name: 'Far', type: 2), hops: 2);
+      await pumpEventQueue();
+      expect(r.pushed.whereType<NewAdvertPush>().map((p) => p.contact.name), ['Ola', 'Far']);
+      expect(AdvertInfo.parse(Uint8List.fromList(List.filled(40, 0x11))), isNull);
+    });
   });
 }

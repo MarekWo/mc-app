@@ -30,6 +30,7 @@ import '../direct/device_link.dart';
 import '../direct/device_secrets.dart';
 import '../direct/direct_mode.dart';
 import '../direct/engine/engine_port.dart';
+import '../direct/platform_wake.dart';
 import '../direct/service_ports.dart';
 import '../realtime/ws_client.dart';
 import 'alert_poster.dart';
@@ -298,6 +299,7 @@ class McTaskHandler extends TaskHandler {
       db: RadioDb.open(_dir, d.id),
       host: _engines,
       secrets: SecureDeviceSecretStore(),
+      wake: const PlatformWake(),
       onStateChanged: _updateNotice,
       onAlert: (alert, {required live}) async {
         if (!_notify) return;

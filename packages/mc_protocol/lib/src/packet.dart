@@ -1,4 +1,5 @@
 // The mesh packet as it is on air (src/Packet.cpp), from the RX log or stored.
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -94,6 +95,46 @@ class MeshPacket {
 
   Uint8List toBytes() =>
       Uint8List.fromList([header, ...?transportCodes, pathLen.raw, ...path, ...payload]);
+}
+
+/// What a signed advert says. The signature is not checked here (the radio
+/// does, when it imports it).
+class AdvertInfo {
+  const AdvertInfo({required this.publicKey, required this.timestamp, required this.type, required this.name, this.lat = 0, this.lon = 0});
+
+  /// Null when [raw] is no advert with a name.
+  static AdvertInfo? parse(Uint8List raw) {
+    final p = MeshPacket.parse(raw);
+    if (p == null || p.payloadType != PayloadType.advert) return null;
+    // key 32, time 4, signature 64, then flags and what they announce
+    final d = p.payload;
+    if (d.length < 102) return null;
+    final b = ByteData.sublistView(d);
+    final flags = d[100];
+    var i = 101;
+    var lat = 0.0, lon = 0.0;
+    if (flags & 0x10 != 0) {
+      if (d.length < i + 8) return null;
+      lat = b.getInt32(i, Endian.little) / 1e6;
+      lon = b.getInt32(i + 4, Endian.little) / 1e6;
+      i += 8;
+    }
+    if (flags & 0x20 != 0) i += 2;
+    if (flags & 0x40 != 0) i += 2;
+    if (flags & 0x80 == 0 || i >= d.length) return null;
+    return AdvertInfo(
+      publicKey: toHex(d.sublist(0, 32)),
+      timestamp: b.getUint32(32, Endian.little),
+      type: flags & 0x0F,
+      name: utf8.decode(d.sublist(i), allowMalformed: true),
+      lat: lat,
+      lon: lon,
+    );
+  }
+
+  final String publicKey, name;
+  final int timestamp, type;
+  final double lat, lon;
 }
 
 /// 16 upper-case hex digits, as the packet analyzers show it. A trace also

@@ -3,14 +3,17 @@
 // radio itself. See docs/direct-mode-design.md.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show Random;
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:mc_protocol/mc_protocol.dart' show LinkTrouble, maxTextBytes;
+import 'package:mc_protocol/mc_protocol.dart' show AutoAddBit, LinkTrouble, maxTextBytes;
 import 'package:uuid/uuid.dart';
 
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import 'db/radio_db.dart';
+import 'device_secrets.dart';
+import 'engine/dm_retry.dart';
 import 'engine/engine_port.dart';
 import 'engine/radio_engine.dart';
 import 'link_trouble.dart';
@@ -21,6 +24,7 @@ class DirectBackend extends UnsupportedBackend {
     required this.publicKey,
     required this.db,
     required EnginePort port,
+    required this.secrets,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     _engine = EngineClient(port, publicKey, onLink: _onLink, onChanged: db.changedElsewhere);
@@ -28,6 +32,7 @@ class DirectBackend extends UnsupportedBackend {
 
   final String publicKey;
   final RadioDb db;
+  final DeviceSecretStore secrets;
   final DateTime Function() _clock;
   late final EngineClient _engine;
   final _log = Log('direct');
@@ -56,7 +61,16 @@ class DirectBackend extends UnsupportedBackend {
   }
 
   /// No service runs, so no engine either.
-  void engineGone() => _onLink(null, null);
+  void engineGone() {
+    _engine.gone();
+    _onLink(null, null);
+  }
+
+  /// A service runs again and answers, also when it has no engine yet.
+  void engineComing() {
+    _engine.back();
+    attach();
+  }
 
   /// The UI is back in the foreground: notices sent meanwhile may be lost.
   void attach() {
@@ -99,12 +113,22 @@ class DirectBackend extends UnsupportedBackend {
 
   // ------------------------------------------------------------ what it can do
 
-  static const _capabilities = Capabilities({});
+  static const _capabilities = Capabilities({
+    Cap.blocking,
+    Cap.contactActions,
+    Cap.paths,
+    Cap.pendingContacts,
+    Cap.autoAdd,
+    Cap.channelActions,
+    Cap.cancelDmRetry,
+    Cap.dmRetrySettings,
+    Cap.notifySettings,
+  });
 
   /// The same for every radio, so screens need not wait for the backend.
   static const capabilitiesOfRadio = _capabilities;
 
-  /// Stage D1: reading and simple sending, which every connection has.
+  /// Reading and sending are not listed: every connection has them.
   @override
   Capabilities get capabilities => _capabilities;
   @override
@@ -117,8 +141,6 @@ class DirectBackend extends UnsupportedBackend {
   Future<WebUiSupport> webUiSupport() async => WebUiSupport.none;
   @override
   Future<List<RoomInfo>> rooms() async => const [];
-  @override
-  Future<List<PendingContact>> pendingContacts() async => const [];
 
   // ------------------------------------------------------------ reading
 
@@ -174,7 +196,7 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<MessageDetails> messageDetails(String messageId) async {
     final r = await _rowOf(messageId);
-    if (r == null) throw const ActionFailed('not_found');
+    if (r == null) throw const ActionFailed('not_known');
     return MessageDetails(message: _message(r), echoes: const [], senderTs: r.senderTs);
   }
 
@@ -302,12 +324,24 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<void> refreshContacts() => refresh();
 
+  /// When it was last heard: by this app, or, for the time it was not there,
+  /// what the radio says. Its clock may be wrong: not later than now.
+  static int? _heard(RadioContactRow r) {
+    final seen = r.lastSeen ?? 0, mod = r.lastMod ?? 0;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final best = mod > seen && mod <= now + 60 ? mod : seen;
+    if (best > 0) return best;
+    // The node's own clock says something only while it is not ahead; 0 (never)
+    // keeps one from the future off the top of the list.
+    return (r.lastAdvert ?? 0) > now + 60 ? 0 : null;
+  }
+
   static Contact _contact(RadioContactRow r) => Contact(
         publicKey: r.publicKey,
         name: r.name,
         type: NodeType.of(r.type),
         flags: r.flags,
-        lastSeen: r.lastSeen,
+        lastSeen: _heard(r),
         lastAdvert: r.lastAdvert,
         firstSeen: r.firstSeen,
         lat: r.lat,
@@ -316,12 +350,334 @@ class DirectBackend extends UnsupportedBackend {
         outPathLen: r.hops,
         hashSize: r.hashSize,
         onDevice: r.onDevice,
+        pending: r.pending && !r.onDevice,
         blocked: r.blocked,
         ignored: r.ignored,
         protected: r.isProtected,
         noAutoFlood: r.noAutoFlood,
         conversationId: 'd:${r.publicKey}',
       );
+
+  int get _seconds => _clock().millisecondsSinceEpoch ~/ 1000;
+
+  /// A change of the radio, made by the engine.
+  Future<Object?> _write(String method, [Map<String, Object?> args = const {}]) =>
+      _engine.call(method, args: args, write: true);
+
+  @override
+  Future<void> setFavourite(String publicKey, bool on) =>
+      _write(EngineCall.setFlag, {'key': publicKey, 'bit': ContactFlags.favourite, 'on': on});
+
+  @override
+  Future<void> setContactPermission(String publicKey, ContactPermission flag, bool on) => _write(EngineCall.setFlag, {
+        'key': publicKey,
+        'bit': switch (flag) {
+          ContactPermission.telemetryBase => 0x02,
+          ContactPermission.telemetryLocation => 0x04,
+          ContactPermission.telemetryEnvironment => 0x08,
+          ContactPermission.remoteCli => 0x10,
+        },
+        'on': on,
+      });
+
+  /// Marks of the app: they need no radio.
+  @override
+  Future<void> setContactState(String publicKey, {bool? protected, bool? ignored, bool? blocked}) async {
+    final c = await db.contact(publicKey);
+    if (c == null) throw const ActionFailed('not_known');
+    if ((ignored == true || blocked == true) && (protected ?? c.isProtected)) throw const ActionFailed('protected');
+    await db.setContactMarks(publicKey, isProtected: protected, ignored: ignored, blocked: blocked);
+  }
+
+  @override
+  Future<void> setKeepPath(String publicKey, bool on) => db.setContactMarks(publicKey, noAutoFlood: on);
+
+  @override
+  Future<void> blockSender({String? name, String? publicKey}) async {
+    if (publicKey != null && await db.contact(publicKey) != null) return setContactState(publicKey, blocked: true);
+    if (name == null || name.isEmpty) throw const ActionFailed('not_known');
+    await db.blockName(name, _seconds);
+  }
+
+  @override
+  Future<BlockedList> blocklist() async => BlockedList(
+        names: [for (final n in await db.blockedNameRows()) BlockedName(name: n.name, since: n.since)],
+        contacts: [
+          for (final c in await db.blockedContactRows()) BlockedContact(name: c.name, publicKey: c.publicKey),
+        ],
+      );
+
+  @override
+  Future<void> unblockName(String name) => db.unblockName(name);
+
+  Future<Contact> _stored(String publicKey) async {
+    final r = await db.contact(publicKey);
+    if (r == null) throw const ActionFailed('not_known');
+    return _contact(r);
+  }
+
+  /// [toCache] is not offered for a radio: a contact added by hand is meant to
+  /// be used.
+  @override
+  Future<Contact> addContact(ContactInvite invite, {bool toCache = false}) async {
+    final key = invite.publicKey;
+    if (key == null) {
+      final hex = invite.uri?.replaceFirst(RegExp('^meshcore://', caseSensitive: false), '') ?? '';
+      return _stored(await _write(EngineCall.importAdvert, {'hex': hex.toLowerCase()}) as String);
+    }
+    final name = invite.name?.trim() ?? '';
+    if (name.isEmpty) throw const ActionFailed('invalid_input');
+    await _write(EngineCall.addContact, {'key': key, 'name': name, 'type': invite.type.code});
+    return _stored(key);
+  }
+
+  @override
+  Future<void> deleteContact(String publicKey, String scope) async {
+    await _notProtected(publicKey);
+    if (scope != 'cache') await _write(EngineCall.removeContact, {'key': publicKey});
+    if (scope != 'device') await db.deleteContactRow(publicKey);
+  }
+
+  Future<void> _notProtected(String publicKey) async {
+    if ((await db.contact(publicKey))?.isProtected ?? false) throw const ActionFailed('protected');
+  }
+
+  @override
+  Future<void> moveToCache(String publicKey) async {
+    await _notProtected(publicKey);
+    await _write(EngineCall.removeContact, {'key': publicKey});
+  }
+
+  /// One call per contact: many of them take longer than a call may.
+  Future<Map<String, String>> _push(List<String> keys) async {
+    final out = <String, String>{};
+    for (final k in keys) {
+      try {
+        out.addAll((await _write(EngineCall.pushContacts, {'keys': [k]}) as Map).cast<String, String>());
+      } on ActionFailed catch (e) {
+        if (!e.isNotReachable && e.code != 'radio_timeout') {
+          out[k] = e.code; // this one only
+          continue;
+        }
+        if (out.isEmpty) rethrow;
+        for (final left in keys.skip(out.length)) {
+          out[left] = e.code;
+        }
+        break;
+      }
+    }
+    return out;
+  }
+
+  @override
+  Future<void> pushToRadio(String publicKey) async {
+    final said = (await _push([publicKey]))[publicKey];
+    if (said != 'approved' && said != 'on_device') throw ActionFailed(said ?? 'app_internal');
+  }
+
+  @override
+  Future<void> shareAdvert(String publicKey) => _write(EngineCall.shareAdvert, {'key': publicKey});
+
+  @override
+  Future<ContactLink> contactLink(String publicKey) async {
+    final c = await _stored(publicKey);
+    return ContactLink(uri: ContactInvite.linkFor(c.publicKey, c.name, c.type));
+  }
+
+  @override
+  Future<void> setPath(String publicKey, String path, int hashSize) =>
+      _write(EngineCall.setPath, {'key': publicKey, 'path': path, 'hashSize': hashSize});
+  @override
+  Future<void> resetPath(String publicKey) => _write(EngineCall.resetPath, {'key': publicKey});
+
+  /// Saved paths come with the full retry (D3).
+  @override
+  Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
+
+  @override
+  Future<List<PendingContact>> pendingContacts() async => [
+        for (final r in await db.pendingRows())
+          PendingContact(
+              publicKey: r.publicKey, name: r.name, type: NodeType.of(r.type), lastAdvert: _heard(r), lat: r.lat, lon: r.lon),
+      ];
+
+  @override
+  Future<Map<String, String>> approvePending(List<String> keys) => _push(keys);
+  @override
+  Future<void> rejectPending(List<String> keys) => db.dropPending(keys);
+
+  // ------------------------------------------------------------ new nodes
+
+  static const _typeBits = {
+    'chat': AutoAddBit.chat,
+    'repeater': AutoAddBit.repeater,
+    'room': AutoAddBit.room,
+    'sensor': AutoAddBit.sensor,
+  };
+
+  /// As the firmware works: with manual approval off everything is added, and
+  /// the types only make exceptions from manual approval. So "manual" here is
+  /// approval on with no type let through.
+  Future<AutoAddPolicy> _policy(Map<Object?, Object?> a) async {
+    final on = (a['manual']! as int) & 1 != 0;
+    final config = a['config'] as int?, hops = a['maxHops'] as int?;
+    final types = (config ?? 0) & AutoAddBit.types;
+    return AutoAddPolicy(
+      manual: on && types == 0,
+      supported: config != null,
+      types: {for (final e in _typeBits.entries) e.key: !on || types & e.value != 0},
+      overwriteOldest: config == null ? null : config & AutoAddBit.overwriteOldest != 0,
+      hopLimit: hops == null || hops == 0 ? null : hops - 1,
+      autoIgnore: await db.getMeta('auto_ignore') == '1',
+    );
+  }
+
+  @override
+  Future<AutoAddPolicy> autoAddPolicy() async => _policy(await _engine.call(EngineCall.autoAdd) as Map);
+
+  @override
+  Future<AutoAddPolicy> setAutoAddPolicy({
+    bool? manual,
+    Map<String, bool>? types,
+    bool? overwriteOldest,
+    bool setHopLimit = false,
+    int? hopLimit,
+    bool? autoIgnore,
+  }) async {
+    final now = await _engine.call(EngineCall.autoAdd) as Map;
+    var on = (now['manual']! as int) & 1;
+    var config = now['config'] as int? ?? 0;
+    var hops = now['maxHops'] as int? ?? 0;
+    if (manual != null) {
+      on = manual ? 1 : 0;
+      config &= ~AutoAddBit.types & 0xFF;
+    }
+    if (types != null) {
+      var bits = on == 0 ? AutoAddBit.types : config & AutoAddBit.types;
+      for (final e in types.entries) {
+        final bit = _typeBits[e.key]!;
+        bits = e.value ? bits | bit : bits & ~bit;
+      }
+      on = bits == AutoAddBit.types ? 0 : 1;
+      config = (config & ~AutoAddBit.types & 0xFF) | (on == 0 ? 0 : bits);
+    }
+    if (overwriteOldest != null) {
+      config = overwriteOldest ? config | AutoAddBit.overwriteOldest : config & ~AutoAddBit.overwriteOldest & 0xFF;
+    }
+    if (setHopLimit) hops = hopLimit == null ? 0 : hopLimit + 1;
+    final set = await _write(EngineCall.setAutoAdd, {'manual': on, 'config': config, 'maxHops': hops}) as Map;
+    if (autoIgnore != null) await db.setMeta('auto_ignore', autoIgnore ? 1 : 0);
+    return _policy(set);
+  }
+
+  // ------------------------------------------------------------ channels
+
+  static final _publicChannel = channelIdForKey('8b3387e9c5cdea6ac9e5edbaa115cd72');
+
+  Future<ChannelRow> _channelRow(String conversationId) async {
+    final r = await db.channel(conversationId.substring(2));
+    if (r == null) throw const ActionFailed('not_known');
+    return r;
+  }
+
+  @override
+  Future<ChannelInfo> channelInfo(String conversationId) async {
+    final r = await _channelRow(conversationId);
+    return ChannelInfo(
+        id: r.channelId, conversationId: conversationId, name: r.name, slot: r.slot, isPublic: r.channelId == _publicChannel);
+  }
+
+  @override
+  Future<ChannelShareInfo> channelShare(String conversationId) async {
+    final r = await _channelRow(conversationId);
+    final key = await secrets.channelKey(publicKey, r.channelId);
+    if (key == null) throw const ActionFailed('channel_key_missing');
+    return ChannelShareInfo(name: r.name, key: key, uri: ChannelInvite.linkFor(r.name, key));
+  }
+
+  @override
+  Future<String> channelShareUri(String conversationId) async => (await channelShare(conversationId)).uri;
+
+  /// Regions come later (D3): sends use the radio's own default.
+  @override
+  Future<String?> channelRegion(String conversationId) async => null;
+
+  @override
+  Future<String> addChannel(ChannelInvite invite, {String? region}) async {
+    final name = invite.name.trim();
+    var key = invite.key?.toLowerCase();
+    if (channelNameError(name, hasKey: key != null) != null || (key != null && channelKeyError(key) != null)) {
+      throw const ActionFailed('invalid_input');
+    }
+    if (invite.hashtag) {
+      // Its key comes from the name; another one would be another channel.
+      final own = hashtagKeyHex(name);
+      if (key != null && key != own) throw const ActionFailed('invalid_input');
+      key = own;
+    }
+    final made = key == null;
+    if (key == null) {
+      final random = Random.secure();
+      key = [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+    }
+    final id = await _write(EngineCall.addChannel, {'name': name, 'secret': key, 'unlessNamed': made}) as String;
+    return 'c:$id';
+  }
+
+  @override
+  Future<bool> deleteChannel(String conversationId) async =>
+      await _write(EngineCall.deleteChannel, {'id': conversationId.substring(2)}) == true;
+
+  @override
+  Future<void> setChannelFavourite(String conversationId, bool on) =>
+      db.setChannelMarks(conversationId.substring(2), favourite: on);
+
+  /// Profiles come later (D3): every message, or none.
+  @override
+  Future<void> setChannelNotify(String conversationId, ChannelNotify notify) =>
+      db.setChannelMarks(conversationId.substring(2), muted: notify.mode == ChannelNotifyMode.muted);
+
+  // ------------------------------------------------------------ retries
+
+  @override
+  Future<DmRetrySettings> dmRetry() => readDmRetry(db);
+
+  @override
+  Future<DmRetrySettings> setDmRetry(Map<DmRetryField, int> changes) async {
+    final now = await readDmRetry(db);
+    await writeDmRetry(db, DmRetrySettings({...now.values, ...changes}));
+    return readDmRetry(db);
+  }
+
+  @override
+  Future<bool> cancelDmRetry(String messageId) async {
+    final r = await _rowOf(messageId);
+    return r != null && await _write(EngineCall.cancelRetry, {'message': r.n}) == true;
+  }
+
+  // ------------------------------------------------------------ the radio
+
+  /// What the last session read; its settings follow in part 3.
+  @override
+  Future<RadioDetails?> radioDetails() async {
+    final s = await _self();
+    if (s == null) return null;
+    final channels = await db.channelRows();
+    return RadioDetails(
+      publicKey: publicKey,
+      name: s['name'] as String?,
+      model: s['model'] as String?,
+      firmware: s['version'] as String?,
+      connected: _current.link == LinkState.live,
+      lat: s['lat'] as double?,
+      lon: s['lon'] as double?,
+      hashSize: s['hashSize'] as int?,
+      contactsUsed: (await db.keysOnDevice()).length,
+      contactsMax: s['maxContacts'] as int?,
+      channelsUsed: channels.where((c) => c.slot != null).length,
+      channelsMax: s['maxChannels'] as int?,
+    );
+  }
 
   @override
   Future<void> dispose() async {

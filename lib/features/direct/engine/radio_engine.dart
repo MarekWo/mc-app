@@ -6,11 +6,16 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:mc_protocol/mc_protocol.dart';
 
+import '../../../core/backend/mesh_backend.dart' show ActionFailed, DmRetryField;
 import '../../../core/log.dart';
 import '../../notifications/message_alert.dart';
 import '../db/radio_db.dart';
 import '../device_secrets.dart';
 import 'deadlines.dart';
+import 'dm_retry.dart';
+import 'engine_wake.dart';
+
+part 'radio_edits.dart';
 
 enum EngineLink {
   /// No link; the transport keeps trying.
@@ -29,7 +34,10 @@ typedef AlertFn = Future<void> Function(MessageAlert alert, {required bool live}
 /// An own message waits this long for the radio, then for the user.
 const outboxStaleAfter = Duration(minutes: 2);
 
-class RadioEngine {
+/// A try this late is of no use any more (the phone slept, the radio was away).
+const retryTooLate = Duration(minutes: 10);
+
+class RadioEngine with _RadioEdits {
   RadioEngine({
     required this.publicKey,
     required this.db,
@@ -42,14 +50,19 @@ class RadioEngine {
     this.commandTimeout = const Duration(seconds: 5),
     this.answerMargin = const Duration(seconds: 3),
     DateTime Function()? clock,
+    EngineWake? wake,
   }) : _clock = clock ?? DateTime.now {
+    _wake = WakePlan(wake, _clock);
     deadlines = DeadlineQueue(clock: _clock);
     client = RadioClient(transport,
         onFrame: _onFrame, onUp: _onUp, onDown: _onDown, onStuck: _onStuck, log: _log.i, commandTimeout: commandTimeout);
   }
 
+  @override
   final String publicKey;
+  @override
   final RadioDb db;
+  @override
   final DeviceSecretStore secrets;
   /// The link or its [trouble] changed.
   final void Function(EngineLink link)? onLink;
@@ -65,8 +78,11 @@ class RadioEngine {
   /// Added to the radio's estimate of how long an answer takes.
   final Duration answerMargin;
   final DateTime Function() _clock;
+  @override
   final _log = Log('radio');
 
+  late final WakePlan _wake;
+  @override
   late final RadioClient client;
   late final DeadlineQueue deadlines;
 
@@ -82,6 +98,7 @@ class RadioEngine {
   bool _stopped = false;
 
   /// Commands may go out: the radio is the right one and knows our version.
+  @override
   bool _ready = false;
 
   /// The queue was empty once in this session: what comes now is live.
@@ -90,6 +107,9 @@ class RadioEngine {
   /// The contacts were read in this session.
   bool _contactsRead = false;
   String _selfName = '';
+  @override
+  int _maxChannels = 8;
+  @override
   final _slots = <int, ({String id, String name, List<int> secret})>{};
   final _earlyAcks = <int, DateTime>{};
 
@@ -112,11 +132,14 @@ class RadioEngine {
     _gen++;
     _ready = false;
     deadlines.clear();
+    _wake.clear();
     await client.stop();
     // Let what already came be stored: the radio no longer has it.
     await _draining;
     await _sending;
     await _readingContacts;
+    await _editing;
+    await _retries;
     await _chain;
     _notify?.cancel();
     _flushChanged();
@@ -214,7 +237,13 @@ class RadioEngine {
         'lon': self.lon,
         'model': device.model,
         'version': device.version,
+        'hashSize': device.pathHashSize,
+        'maxContacts': device.maxContacts,
+        'maxChannels': device.maxChannels,
       }));
+      _manualAdd = self.manualAdd;
+      _manualUnsure = false;
+      _maxChannels = device.maxChannels ?? 8;
       // A region of an earlier client may still be set.
       try {
         await client.run(Commands.clearFloodScope());
@@ -229,6 +258,7 @@ class RadioEngine {
       await _drain();
       if (gen != _gen) return;
       kickOutbox();
+      _resumeRetries();
       await _readContacts(gen);
       if (gen == _gen) {
         _contactsRead = true;
@@ -275,6 +305,7 @@ class RadioEngine {
   }
 
   /// A failure costs nothing now: the radio gives the key at every session.
+  @override
   Future<void> _keepKey(String channelId, String hex) async {
     try {
       if (await secrets.channelKey(publicKey, channelId) != hex) {
@@ -285,6 +316,7 @@ class RadioEngine {
     }
   }
 
+  @override
   Future<({String id, String name, List<int> secret})?> _channel(int slot) async {
     for (var tries = 0;; tries++) {
       try {
@@ -312,7 +344,8 @@ class RadioEngine {
 
   void _onFrame(RadioFrame f) {
     _heardAt = _clock();
-    deadlines.tick();
+    // An answer may be the very thing an overdue deadline waits for.
+    if (f is! SendConfirmed) deadlines.tick();
     switch (f) {
       case MessageWaiting():
         if (_ready) unawaited(_drain());
@@ -320,28 +353,35 @@ class RadioEngine {
         _log.i('late_message'); // its command had given up
         _inOrder(() => _persist(() => _store(f)));
       case SendConfirmed(:final ack):
-        _inOrder(() => _acknowledged(ack));
+        _inOrder(() async {
+          await _acknowledged(ack);
+          deadlines.tick();
+        });
       case AdvertPush(:final publicKey):
         _readAgain(publicKey, heard: true);
       case NewAdvertPush(:final contact):
+        if (_heardNew.length > 300) _heardNew.clear();
+        _heardNew[contact.publicKey] = contact;
         _readAgain(contact.publicKey, heard: true);
       case PathUpdatedPush(:final publicKey):
         _readAgain(publicKey);
       case ContactDeletedPush(:final publicKey):
-        _inOrder(() async {
-          await db.setOffDevice(publicKey);
-          _changed({'contacts'});
-        });
+        _inOrder(() => _offDevice(publicKey));
       default:
         break; // the RX log is D3's
     }
   }
+
+  /// Nodes the radio did not add when it heard them, in this session.
+  @override
+  final _heardNew = <String, RadioContact>{};
 
   Future<void>? _draining;
   bool _drainAgain = false;
 
   /// Takes messages out of the radio's queue until it is empty. Each is
   /// stored before the next is asked for: the radio has forgotten it.
+  @override
   Future<void> _drain() {
     _drainAgain = true;
     return _draining ??= _drainLoop().whenComplete(() => _draining = null);
@@ -403,14 +443,14 @@ class RadioEngine {
           if (!q.cut && c.secret.isNotEmpty) {
             hash = packetHash(PayloadType.grpTxt, channelTextPayload(c.secret, q.senderTs, q.text, txtType: q.txtType));
           }
-          quiet = (await db.channelRows()).where((r) => r.channelId == c.id).firstOrNull?.muted ?? false;
+          quiet = ((await db.channel(c.id))?.muted ?? false) || (sender != null && await db.isNameBlocked(sender));
         case DirectMessage(:final senderPrefix):
           final from = await db.contactByPrefix(senderPrefix);
           conversation = 'd:${from?.publicKey ?? senderPrefix}';
           title = from?.name ?? senderPrefix;
           author = q.author;
           if (author != null) sender = (await db.contactByPrefix(author))?.name ?? author;
-          quiet = from?.blocked ?? false;
+          quiet = (from?.blocked ?? false) || (from?.muted ?? false);
       }
       return db.storeMessage(RadioMessagesCompanion.insert(
         conversation: conversation,
@@ -450,7 +490,7 @@ class RadioEngine {
       final row = await db.message(n); // under its contact now, if there is one
       if (row == null) continue;
       final c = await db.contact(row.conversation.substring(2));
-      if (c?.blocked ?? false) continue;
+      if ((c?.blocked ?? false) || (c?.muted ?? false)) continue;
       await _post(row, c?.name ?? row.conversation.substring(2), live: live);
     }
   }
@@ -502,21 +542,34 @@ class RadioEngine {
 
   // ------------------------------------------------------------- contacts
 
-  Future<void> _readContacts(int gen, {bool full = false}) async {
+  Future<void> _reading = Future.value();
+
+  /// One listing after another: they share [_removed] and [_listing].
+  Future<void> _readContacts(int gen) {
+    final run = _reading.then((_) => gen == _gen ? _readContactsNow(gen) : null);
+    _reading = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<void> _readContactsNow(int gen) async {
     final since = await db.getMetaInt('contacts_since');
     final fullAt = await db.getMetaInt('contacts_full_at');
     // The radio's clock went back (a reboot without a battery clock): changes
     // since then carry times before [since] and would be missed.
     final clock = (await client.run(Commands.getTime())).seconds;
-    final all = full || since == null || fullAt == null || _now - fullAt > 24 * 3600 || clock < since;
+    final all = since == null || fullAt == null || _now - fullAt > 24 * 3600 || clock < since;
     final before = all ? await db.keysOnDevice() : const <String>{};
     final got = <RadioContact>[];
     final ContactListing l;
+    _removed.clear();
+    _listing = true;
     try {
       l = await client.listContacts(all ? 0 : since, got.add);
     } finally {
-      // What came is good, also when the listing broke off.
-      await _putContacts(got);
+      _listing = false;
+      // What came is good, also when the listing broke off; but one taken off
+      // the radio meanwhile may have been listed before.
+      await _putContacts([for (final c in got) if (!_removed.contains(c.publicKey)) c]);
     }
     if (gen != _gen) return;
     if (all) {
@@ -533,6 +586,20 @@ class RadioEngine {
     _log.i('contacts', {'full': all, 'total': l.total, 'got': l.received});
   }
 
+  /// Contacts are being listed. Their rows are written at the end.
+  @override
+  bool _listing = false;
+
+  /// Taken off the radio since the last listing began.
+  final _removed = <String>{};
+
+  @override
+  Future<void> _offDevice(String key) async {
+    _removed.add(key);
+    await db.setOffDevice(key);
+    _changed({'contacts'});
+  }
+
   Future<void> _putContacts(List<RadioContact> list) async {
     if (list.isEmpty) return;
     await db.transaction(() async {
@@ -543,7 +610,11 @@ class RadioEngine {
     _changed({'contacts', 'messages', 'read_markers', 'drafts', 'outbox'});
   }
 
-  RadioContactsCompanion _row(RadioContact c, {bool heard = false}) => RadioContactsCompanion.insert(
+  /// [edited]: changed by this app, which moves the radio's change time but
+  /// does not mean that the contact was heard. The time is remembered, as every
+  /// later listing brings it again.
+  @override
+  RadioContactsCompanion _row(RadioContact c, {bool heard = false, bool edited = false}) => RadioContactsCompanion.insert(
         publicKey: c.publicKey,
         name: c.name,
         type: c.type,
@@ -557,6 +628,9 @@ class RadioEngine {
         hops: Value(c.outPathLen?.hops),
         hashSize: Value(c.outPathLen?.hashSize),
         onDevice: const Value(true),
+        pending: const Value(false),
+        lastMod: edited ? const Value.absent() : Value(c.lastMod == 0 ? null : c.lastMod),
+        editedMod: edited && !heard ? Value(c.lastMod) : const Value.absent(),
       );
 
   final _contactsToRead = <String, bool>{};
@@ -578,13 +652,19 @@ class RadioEngine {
 
   /// Reads one contact again. The radio not knowing it is the only proof
   /// that it was deleted.
-  Future<void> _contactChanged(String key, {bool heard = false}) async {
+  @override
+  Future<void> _contactChanged(String key, {bool heard = false, bool edited = false}) async {
     try {
       final c = (await client.run(Commands.getContact(key))).contact;
-      await db.putContact(_row(c, heard: heard));
+      _heardNew.remove(key);
+      await db.putContact(_row(c, heard: heard, edited: edited));
     } on RadioRefused catch (e) {
       if (e.code != ErrCode.notFound) return;
-      await db.setOffDevice(key);
+      await _offDevice(key);
+      final advert = _heardNew[key];
+      if (heard && advert != null) {
+        await db.putHeard(_row(advert, heard: true, edited: true), autoIgnore: await db.getMeta('auto_ignore') == '1');
+      }
     } on CommandFailed {
       return; // the next listing has it
     }
@@ -647,21 +727,28 @@ class RadioEngine {
       } else {
         final key = r.conversation.substring(2);
         if (key.length != 64) return await end(OutboxState.failed, 'recipient_unknown');
+        final to = await db.contact(key);
+        final plan = RetryPlan.of(await readDmRetry(db), hasPath: to?.path != null, keepPath: to?.noAutoFlood ?? false);
         final sent = await client.run(Commands.sendDirect(key, ts, r.body));
         final now = _clock().millisecondsSinceEpoch;
-        final due = now + sent.timeoutMs + answerMargin.inMilliseconds;
+        final due = now + _wait(sent.timeoutMs, plan.interval).inMilliseconds;
         final m = await _persist(() => db.confirmSent(
             r.clientId,
             base.copyWith(
               dedup: Value(dedupKey(r.conversation, ts, TxtType.plain, r.body, author: 'own')),
               deliveryStatus: const Value('pending'),
-              deliveryMaxAttempts: const Value(1),
+              deliveryAttempt: const Value(1),
+              deliveryMaxAttempts: Value(plan.attempts),
+              deliveryPath: Value(to?.path),
+              deliveryHashSize: Value(to?.hashSize),
             ),
             ack: sent.ack,
             dueAt: due,
+            floodFrom: plan.floodFrom,
             now: now));
         if (m == null) return; // stopped: "unknown" at the next start
         _awaitDelivery(m.n, due);
+        _wake.sent(m.n, DateTime.fromMillisecondsSinceEpoch(due));
         // The answer can be faster than the database. In the chain: it may be
         // looking for the message at this moment.
         _inOrder(() async {
@@ -678,11 +765,163 @@ class RadioEngine {
     }
   }
 
+  /// How long to wait for an answer: what the radio expects and some more, but
+  /// at least what the user set.
+  Duration _wait(int estimateMs, Duration atLeast) {
+    final expected = Duration(milliseconds: estimateMs * 6 ~/ 5) + answerMargin;
+    return expected > atLeast ? expected : atLeast;
+  }
+
   void _awaitDelivery(int message, int dueAt) =>
-      deadlines.set('dm:$message', DateTime.fromMillisecondsSinceEpoch(dueAt), () => _inOrder(() async {
-            await db.failDelivery(message);
-            _changed({'messages', 'deliveries'});
-          }));
+      deadlines.set('dm:$message', DateTime.fromMillisecondsSinceEpoch(dueAt), () => _retry(message));
+
+  Future<void> _retries = Future.value();
+
+  /// Not in [_chain]: a send waits for its reply, and an answer that comes
+  /// meanwhile must be taken.
+  void _retry(int message) {
+    _retries = _retries.then((_) => _stopped ? null : _retryStep(message)).catchError((Object e) {
+      _log.i('retry_failed', {'err': e.runtimeType});
+      // Not lost: looked at again soon.
+      if (!_stopped) deadlines.set('dm:$message', _clock().add(const Duration(seconds: 30)), () => _retry(message));
+    });
+  }
+
+  /// The radio is back: what became due meanwhile goes on.
+  void _resumeRetries() => unawaited(db.openDeliveries().then((open) {
+        for (final d in open) {
+          _awaitDelivery(d.message, d.dueAt);
+        }
+      }).catchError((Object e) => _log.i('resume_failed', {'err': e.runtimeType})));
+
+  /// The message a step works on, and whether it was delivered or cancelled
+  /// since: a step waits for the radio in between.
+  int? _stepping;
+  bool _stepOver = false;
+
+  void _over(int message) {
+    deadlines.cancel('dm:$message');
+    _wake.done(message);
+    _waited.remove(message);
+    if (_stepping == message) _stepOver = true;
+  }
+
+  /// The attempt whose overdue answer was waited for a little longer.
+  final _waited = <int, int>{};
+
+  Future<void> _retryStep(int message) async {
+    _stepping = message;
+    _stepOver = false;
+    try {
+      await _step(message);
+    } finally {
+      _stepping = null;
+    }
+  }
+
+  /// No answer came in time: sends once more, or gives up.
+  Future<void> _step(int message) async {
+    final d = await db.delivery(message);
+    final m = await db.message(message);
+    if (d == null || m == null) return; // delivered or cancelled meanwhile
+    final due = DateTime.fromMillisecondsSinceEpoch(d.dueAt), now = _clock();
+    if (due.isAfter(now)) return _awaitDelivery(message, d.dueAt);
+    final next = d.attempt + 1;
+    if (next >= (m.deliveryMaxAttempts ?? 1) || now.difference(due) > retryTooLate) return _giveUp(message);
+    if (!_ready) {
+      // [_resumeRetries] goes on; this only ends it when the radio stays away.
+      deadlines.set('dm:$message', due.add(retryTooLate + const Duration(seconds: 1)), () => _retry(message));
+      return;
+    }
+    // The phone slept: what woke it may be the answer, which is not read yet.
+    if (now.difference(due) > const Duration(seconds: 5) && _waited[message] != d.attempt) {
+      _waited[message] = d.attempt;
+      final at = now.add(answerMargin);
+      _wake.sent(message, at);
+      deadlines.set('dm:$message', at, () => _retry(message));
+      return;
+    }
+    final key = m.conversation.substring(2);
+    final settings = await readDmRetry(db);
+    if (next == d.floodFrom) {
+      if (_stepOver) return;
+      try {
+        await client.run(Commands.resetPath(key));
+      } on LinkDown {
+        return _awaitLater(message);
+      } on CommandTimeout {
+        // Nothing of the message is on air: this attempt is still to come.
+        deadlines.set('dm:$message', _clock().add(answerMargin), () => _retry(message));
+        return;
+      } on RadioRefused catch (e) {
+        if (e.code != ErrCode.notFound) rethrow;
+        await _offDevice(key);
+        return _giveUp(message);
+      }
+      await _pathGone(key);
+    }
+    if (_stepOver) return;
+    var ack = expectedAck(fromHex(publicKey), m.senderTs, next, m.body);
+    var estimate = 0;
+    try {
+      // The same time as at first: the receiver knows it for a repeat.
+      final sent = await client.run(Commands.sendDirect(key, m.senderTs, m.body, attempt: next));
+      ack = sent.ack;
+      estimate = sent.timeoutMs;
+    } on LinkDown catch (e) {
+      if (!e.maybeDone) return _awaitLater(message);
+      // It may be on air: counted, and its answer is expected.
+    } on RadioRefused catch (e) {
+      if (e.code == ErrCode.notFound) {
+        await _offDevice(key);
+        return _giveUp(message);
+      }
+      // No room for the packet right now: counted.
+    } on CommandTimeout {
+      // as above
+    }
+    final to = await db.contact(key);
+    final flood = to?.path == null;
+    final interval = Duration(seconds: settings[flood ? DmRetryField.floodInterval : DmRetryField.directInterval]);
+    final at = _clock().add(_wait(estimate, interval));
+    final open = await _persist(() => db.nextAttempt(message,
+        attempt: next, ack: ack, dueAt: at.millisecondsSinceEpoch, now: _clock().millisecondsSinceEpoch,
+        path: to?.path, hashSize: to?.hashSize));
+    _log.i('retried', {'attempt': next, 'flood': flood});
+    _changed({'messages', 'acks', 'deliveries'});
+    _inOrder(() async {
+      if (_earlyAcks.remove(ack) != null) await _acknowledged(ack);
+    });
+    if (open != true || _stepOver) return;
+    _awaitDelivery(message, at.millisecondsSinceEpoch);
+    _wake.sent(message, at);
+  }
+
+  @override
+  Future<void> _pathGone(String key) async {
+    await db.clearPath(key);
+    _changed({'contacts'});
+    // A listing under way may still bring the old one.
+    if (_listing) _readAgain(key);
+  }
+
+  void _awaitLater(int message) =>
+      deadlines.set('dm:$message', _clock().add(retryTooLate), () => _retry(message));
+
+  Future<void> _giveUp(int message) async {
+    _over(message);
+    await db.failDelivery(message);
+    _changed({'messages', 'deliveries'});
+  }
+
+  /// The user wants no more tries. False: none was open. An answer that still
+  /// comes turns the message to "delivered" all the same.
+  Future<bool> cancelRetry(int message) async {
+    _over(message);
+    final open = await db.failDelivery(message);
+    _changed({'messages', 'deliveries'});
+    return open;
+  }
 
   Future<void> _acknowledged(int code) async {
     final message = await db.confirmDelivery(code);
@@ -691,7 +930,7 @@ class RadioEngine {
       _earlyAcks.removeWhere((_, at) => _clock().difference(at) > const Duration(minutes: 1));
       return;
     }
-    deadlines.cancel('dm:$message');
+    _over(message);
     _changed({'messages', 'deliveries'});
   }
 
@@ -709,6 +948,7 @@ class RadioEngine {
   final _tables = <String>{};
   Timer? _notify;
 
+  @override
   void _changed(Set<String> tables) {
     _tables.addAll(tables);
     if (_stopped) return;

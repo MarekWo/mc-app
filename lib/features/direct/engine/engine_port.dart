@@ -46,6 +46,22 @@ abstract final class _Kind {
 abstract final class EngineCall {
   /// Reads the radio's queue and changed contacts.
   static const refresh = 'refresh';
+
+  static const addContact = 'add_contact';
+
+  /// A signed advert from a link.
+  static const importAdvert = 'import_advert';
+  static const pushContacts = 'push_contacts';
+  static const removeContact = 'remove_contact';
+  static const setFlag = 'set_flag';
+  static const setPath = 'set_path';
+  static const resetPath = 'reset_path';
+  static const shareAdvert = 'share_advert';
+  static const autoAdd = 'auto_add';
+  static const setAutoAdd = 'set_auto_add';
+  static const addChannel = 'add_channel';
+  static const deleteChannel = 'delete_channel';
+  static const cancelRetry = 'cancel_retry';
 }
 
 /// The service's end: serves the engines it is given.
@@ -86,22 +102,57 @@ class EngineHost {
 
   Future<void> _call(RadioEngine? engine, Map<String, Object?> m) async {
     ActionFailed? error;
+    Object? result;
     try {
       if (engine == null) throw const ActionFailed.radioOffline();
-      switch (m['method']) {
-        case EngineCall.refresh:
-          await engine.refresh();
-        default:
-          throw const ActionFailed.notSupported();
-      }
+      result = await _run(engine, '${m['method']}', (m['args'] as Map?)?.cast<String, Object?>() ?? const {});
     } catch (e) {
       error = actionFailedOfRadio(e);
     }
     _port.send({
       'kind': _Kind.reply,
       'id': m['id'],
-      if (error != null) ...{'error': error.code, 'maybeDone': error.maybeDone},
+      'result': ?result,
+      if (error != null) ...{'error': error.code, 'maybeDone': error.maybeDone, 'channel': error.channel},
     });
+  }
+
+  /// Arguments and results are what the platform channel can carry.
+  static Future<Object?> _run(RadioEngine e, String method, Map<String, Object?> a) async {
+    String key() => a['key']! as String;
+    switch (method) {
+      case EngineCall.refresh:
+        await e.refresh();
+      case EngineCall.addContact:
+        return e.addContact(key(), a['name']! as String, a['type']! as int);
+      case EngineCall.importAdvert:
+        return e.importAdvert(a['hex']! as String);
+      case EngineCall.pushContacts:
+        return e.pushContacts([for (final k in a['keys']! as List) '$k']);
+      case EngineCall.removeContact:
+        await e.removeContact(key());
+      case EngineCall.setFlag:
+        await e.setFlag(key(), a['bit']! as int, a['on'] == true);
+      case EngineCall.setPath:
+        await e.setPath(key(), a['path']! as String, a['hashSize']! as int);
+      case EngineCall.resetPath:
+        await e.resetPath(key());
+      case EngineCall.shareAdvert:
+        await e.shareAdvert(key());
+      case EngineCall.autoAdd:
+        return e.autoAdd();
+      case EngineCall.setAutoAdd:
+        return e.setAutoAdd(manual: a['manual']! as int, config: a['config']! as int, maxHops: a['maxHops']! as int);
+      case EngineCall.addChannel:
+        return e.addChannel(a['name']! as String, a['secret']! as String, unlessNamed: a['unlessNamed'] == true);
+      case EngineCall.deleteChannel:
+        return e.deleteChannel(a['id']! as String);
+      case EngineCall.cancelRetry:
+        return e.cancelRetry(a['message']! as int);
+      default:
+        throw const ActionFailed.notSupported();
+    }
+    return null;
   }
 
   Future<void> dispose() => _sub.cancel();
@@ -112,8 +163,8 @@ ActionFailed actionFailedOfRadio(Object e) => switch (e) {
       final ActionFailed a => a,
       LinkDown(:final maybeDone) => ActionFailed.radioOffline(maybeDone: maybeDone),
       CommandTimeout() => const ActionFailed('radio_timeout', maybeDone: true),
-      RadioRefused() => const ActionFailed('radio_rejected'),
-      CommandFailed() || _ => const ActionFailed('internal'),
+      RadioRefused() => const ActionFailed('refused_by_radio'),
+      CommandFailed() || _ => const ActionFailed('app_internal'),
     };
 
 /// The UI's end, for one radio.
@@ -135,7 +186,17 @@ class EngineClient {
 
   /// Tells the calls of two UI runs apart.
   final _run = DateTime.now().microsecondsSinceEpoch;
-  final _open = <String, Completer<void>>{};
+  final _open = <String, Completer<Object?>>{};
+
+  /// No service runs: nobody would answer.
+  bool _nobody = false;
+
+  void back() => _nobody = false;
+
+  void gone() {
+    _nobody = true;
+    _failOpen();
+  }
 
   /// Asks for the state of the link; what was told before may be missed.
   void attach() => _port.send({'kind': _Kind.attach, 'device': device});
@@ -144,10 +205,12 @@ class EngineClient {
   void kick() => _port.send({'kind': _Kind.kick, 'device': device});
 
   /// Throws [ActionFailed]. A lost answer to a [write] says it may be done.
-  Future<void> call(String method, {bool write = false, Duration timeout = const Duration(seconds: 60)}) {
+  Future<Object?> call(String method,
+      {Map<String, Object?> args = const {}, bool write = false, Duration timeout = const Duration(seconds: 60)}) {
+    if (_nobody) return Future.error(const ActionFailed.radioOffline());
     final id = '$_run.${_next++}';
-    final done = _open[id] = Completer<void>();
-    _port.send({'kind': _Kind.call, 'id': id, 'device': device, 'method': method});
+    final done = _open[id] = Completer<Object?>();
+    _port.send({'kind': _Kind.call, 'id': id, 'device': device, 'method': method, 'args': args});
     return done.future
         .timeout(timeout, onTimeout: () => throw ActionFailed('radio_timeout', maybeDone: write))
         .whenComplete(() => _open.remove(id));
@@ -156,10 +219,14 @@ class EngineClient {
   void _on(Map<String, Object?> m) {
     switch (m['kind']) {
       case _Kind.hello:
+        _nobody = false;
+        // It has just started: what was asked before it listened is lost.
+        if (m['epoch'] != _epoch) _failOpen();
         _newEpoch(m['epoch']);
         onLink(null, null);
         attach();
       case _Kind.link when m['device'] == device:
+        _nobody = false;
         _newEpoch(m['epoch']);
         onLink(EngineLink.values.asNameMap()[m['link']], LinkTrouble.values.asNameMap()[m['trouble']]);
       case _Kind.changed when m['device'] == device:
@@ -169,8 +236,9 @@ class EngineClient {
         if (c == null || c.isCompleted) return;
         final error = m['error'];
         error is String
-            ? c.completeError(ActionFailed(error, maybeDone: m['maybeDone'] == true))
-            : c.complete();
+            ? c.completeError(
+                ActionFailed(error, maybeDone: m['maybeDone'] == true, channel: m['channel'] as String?))
+            : c.complete(m['result']);
     }
   }
 

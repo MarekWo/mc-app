@@ -84,6 +84,7 @@ Future<void> confirmAddContact(
     BuildContext context, WidgetRef ref, String serverId, ContactInvite invite) async {
   final l10n = AppLocalizations.of(context);
   var toCache = false;
+  final radio = ref.read(deviceProvider(serverId)) != null;
   final go = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -98,16 +99,17 @@ Future<void> confirmAddContact(
               contentPadding: EdgeInsets.zero,
               leading: Icon(nodeIcon(invite.type)),
               title: Text(invite.name ?? l10n.signedAdvert),
-              subtitle: Text(invite.publicKey ?? l10n.signedAdvertHint,
+              subtitle: Text(invite.publicKey ?? (radio ? l10n.signedAdvertHintRadio : l10n.signedAdvertHint),
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.addToCacheOnly),
-              subtitle: Text(l10n.addToCacheOnlyHint),
-              value: toCache,
-              onChanged: (v) => set(() => toCache = v),
-            ),
+            if (!radio)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.addToCacheOnly),
+                subtitle: Text(l10n.addToCacheOnlyHint),
+                value: toCache,
+                onChanged: (v) => set(() => toCache = v),
+              ),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
@@ -221,13 +223,14 @@ class _ManualAddPageState extends ConsumerState<ManualAddPage> {
           ],
           onChanged: (t) => setState(() => _type = t ?? NodeType.chat),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.addToCacheOnly),
-          subtitle: Text(l10n.addToCacheOnlyHint),
-          value: _cache,
-          onChanged: (v) => setState(() => _cache = v),
-        ),
+        if (!isRadioNow(ref, widget.serverId))
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.addToCacheOnly),
+            subtitle: Text(l10n.addToCacheOnlyHint),
+            value: _cache,
+            onChanged: (v) => setState(() => _cache = v),
+          ),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _busy || !_keyOk || !_nameOk ? null : _add,
