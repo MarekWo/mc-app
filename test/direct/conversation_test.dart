@@ -1,6 +1,7 @@
 // A conversation with a simulated radio through the app's own MeshBackend: the
 // real DirectBackend and engine, with two connections to one database file, as
 // the UI and the service have them.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -215,8 +216,14 @@ void main() {
     expect(radio.sent.map((s) => s.text), ['hello all', 'hello Alice', 'hello later']);
     // The channel key is where it belongs.
     expect(phone.secrets.keys.values, [toHex(hashtagChannelKey('#test'))]);
-    expect(RadioDb.fileOf(phone.dir, radioKey).readAsStringSync(encoding: const SystemEncoding()),
-        isNot(contains(toHex(hashtagChannelKey('#test')))));
+    // Nowhere on disk: the database, its -wal and -shm, as text or as bytes.
+    final key = hashtagChannelKey('#test');
+    final files = phone.dir.listSync().whereType<File>().toList();
+    expect(files, isNotEmpty);
+    for (final f in files) {
+      final raw = latin1.decode(f.readAsBytesSync());
+      expect(raw.contains(toHex(key)) || raw.contains(latin1.decode(key)), isFalse, reason: f.path);
+    }
   });
 
   test('the service works with no UI; the UI attaches to a running one', () async {
