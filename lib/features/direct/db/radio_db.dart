@@ -1,0 +1,593 @@
+// Everything the app knows of one radio it talks to directly (stage D1).
+// Unlike the server cache (DataDb) this is the only copy: it is never wiped
+// by a sync, and its schema changes only by the steps of radio_schema.dart.
+//
+// Two isolates have it open at once. The engine (service) writes what comes
+// from the radio; the UI writes drafts, read markers and new outbox rows.
+// See docs/direct-mode-design.md, section 1.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+
+import 'radio_schema.dart';
+
+part 'radio_db.g.dart';
+
+/// Key/value: `public_key`, `self` (name, position, limits as JSON),
+/// `drained_at`, `contacts_since`, `contacts_full_at`.
+class Meta extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// Channels of the radio, and those it no longer has but whose messages are
+/// kept. The key is in secure storage only.
+@DataClassName('ChannelRow')
+class Channels extends Table {
+  /// `channelIdOf`: the `c:` id without its prefix.
+  TextColumn get channelId => text()();
+  TextColumn get name => text()();
+
+  /// Null: not on the radio any more.
+  IntColumn get slot => integer().nullable()();
+  BoolColumn get muted => boolean().withDefault(const Constant(false))();
+  BoolColumn get favourite => boolean().withDefault(const Constant(false))();
+  TextColumn get notifyProfile => text().nullable()();
+
+  /// Region scope of its sends (a name of [Regions]).
+  TextColumn get region => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {channelId};
+}
+
+@DataClassName('RadioContactRow')
+class RadioContacts extends Table {
+  @override
+  String get tableName => 'contacts';
+
+  TextColumn get publicKey => text()();
+  TextColumn get name => text()();
+  IntColumn get type => integer()();
+  IntColumn get flags => integer().withDefault(const Constant(0))();
+
+  /// The contact's own clock.
+  IntColumn get lastAdvert => integer().nullable()();
+
+  /// This phone's clock.
+  IntColumn get lastSeen => integer().nullable()();
+  IntColumn get firstSeen => integer().nullable()();
+  RealColumn get lat => real().nullable()();
+  RealColumn get lon => real().nullable()();
+
+  /// Hex; '' a direct neighbour; null: none, the radio floods.
+  TextColumn get path => text().nullable()();
+  IntColumn get hops => integer().nullable()();
+  IntColumn get hashSize => integer().nullable()();
+  BoolColumn get onDevice => boolean().withDefault(const Constant(true))();
+  BoolColumn get blocked => boolean().withDefault(const Constant(false))();
+  BoolColumn get ignored => boolean().withDefault(const Constant(false))();
+  BoolColumn get isProtected => boolean().named('protected').withDefault(const Constant(false))();
+  BoolColumn get noAutoFlood => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {publicKey};
+}
+
+/// Paths the user saved for a contact, tried in order by the retries (D3).
+@DataClassName('SavedPathRow')
+class SavedPaths extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get publicKey => text()();
+  TextColumn get path => text()();
+  IntColumn get hashSize => integer()();
+  TextColumn get label => text().withDefault(const Constant(''))();
+  BoolColumn get isPrimary => boolean().withDefault(const Constant(false))();
+  IntColumn get sort => integer().withDefault(const Constant(0))();
+}
+
+@DataClassName('RegionRow')
+class Regions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The key follows from the name; a private one ($name) goes to secure
+  /// storage.
+  TextColumn get name => text().unique()();
+  BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+}
+
+@DataClassName('RadioMessageRow')
+@TableIndex(name: 'messages_by_time', columns: {#conversation, #ts, #n})
+@TableIndex(name: 'messages_by_n', columns: {#conversation, #n})
+@TableIndex(name: 'messages_ts', columns: {#ts})
+class RadioMessages extends Table {
+  @override
+  String get tableName => 'messages';
+
+  /// Given by this phone, never used twice. The id is `cm:<n>` or `dm:<n>`;
+  /// one sequence serves both. Also the row id a search index can use (D3).
+  IntColumn get n => integer().autoIncrement()();
+
+  /// `c:<channel id>`, `d:<public key>`, or `d:<12 hex>` while the sender's
+  /// key is not known.
+  TextColumn get conversation => text()();
+
+  /// The same for every repeat of a message (see [dedupKey]).
+  TextColumn get dedup => text().unique()();
+  TextColumn get body => text()();
+
+  /// Unix seconds, for order and display.
+  IntColumn get ts => integer()();
+
+  /// The sender's clock, as in the packet.
+  IntColumn get senderTs => integer()();
+  BoolColumn get own => boolean().withDefault(const Constant(false))();
+
+  /// Channel sender or room author; null for a direct message.
+  TextColumn get sender => text().nullable()();
+  IntColumn get txtType => integer().withDefault(const Constant(0))();
+  IntColumn get hops => integer().nullable()();
+  IntColumn get hashSize => integer().nullable()();
+  RealColumn get snr => real().nullable()();
+  IntColumn get rssi => integer().nullable()();
+
+  /// The end of the text was lost between the radio and the phone.
+  BoolColumn get cut => boolean().withDefault(const Constant(false))();
+  TextColumn get region => text().nullable()();
+  TextColumn get packetHash => text().nullable()();
+
+  /// The packet as sent, to send the very same one again (D3).
+  BlobColumn get rawPacket => blob().nullable()();
+
+  /// Own direct messages: pending, delivered, failed.
+  TextColumn get deliveryStatus => text().nullable()();
+  IntColumn get deliveryAttempt => integer().nullable()();
+  IntColumn get deliveryMaxAttempts => integer().nullable()();
+  TextColumn get deliveryPath => text().nullable()();
+  IntColumn get deliveryHashSize => integer().nullable()();
+}
+
+/// Every copy of a message the radio heard, with the way it came (D3).
+@DataClassName('CopyRow')
+@TableIndex(name: 'copies_by_message', columns: {#message})
+class Copies extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get message => integer().references(RadioMessages, #n, onDelete: KeyAction.cascade)();
+  TextColumn get path => text()();
+  IntColumn get hashSize => integer()();
+  RealColumn get snr => real().nullable()();
+  IntColumn get rssi => integer().nullable()();
+  IntColumn get heardAt => integer()();
+}
+
+/// An own direct message that still waits for its answer. Survives a restart.
+@DataClassName('DeliveryRow')
+class Deliveries extends Table {
+  IntColumn get message => integer().references(RadioMessages, #n, onDelete: KeyAction.cascade)();
+
+  /// Attempts made so far, from 0.
+  IntColumn get attempt => integer().withDefault(const Constant(0))();
+
+  /// Unix milliseconds: when the next step is due if nothing came.
+  IntColumn get dueAt => integer()();
+
+  /// The contact's path before the retries changed it on the radio, to be put
+  /// back (D3); null when it was not changed.
+  TextColumn get restorePath => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {message};
+}
+
+/// Codes that acknowledge an own direct message, one per attempt. Kept after
+/// "failed", so a late answer still counts.
+@DataClassName('AckRow')
+class Acks extends Table {
+  IntColumn get code => integer()();
+  IntColumn get message => integer().references(RadioMessages, #n, onDelete: KeyAction.cascade)();
+  IntColumn get attempt => integer()();
+
+  /// Unix milliseconds.
+  IntColumn get sentAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {code};
+}
+
+/// Own messages the radio has not taken yet.
+@DataClassName('RadioOutboxRow')
+class RadioOutbox extends Table {
+  @override
+  String get tableName => 'outbox';
+
+  TextColumn get clientId => text()();
+  TextColumn get conversation => text()();
+  TextColumn get body => text()();
+
+  /// Unix milliseconds the user sent it (or tried it again).
+  IntColumn get createdAt => integer()();
+
+  /// See [OutboxState].
+  TextColumn get state => text()();
+  TextColumn get error => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {clientId};
+}
+
+@DataClassName('ReadMarkerRow')
+class ReadMarkers extends Table {
+  TextColumn get conversation => text()();
+
+  /// Read up to this message number and time.
+  IntColumn get n => integer()();
+  IntColumn get ts => integer()();
+
+  @override
+  Set<Column> get primaryKey => {conversation};
+}
+
+@DataClassName('RadioDraftRow')
+class RadioDrafts extends Table {
+  @override
+  String get tableName => 'drafts';
+
+  TextColumn get conversation => text()();
+  TextColumn get body => text()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {conversation};
+}
+
+abstract final class OutboxState {
+  /// Waits for the radio. Surely not sent.
+  static const waiting = 'waiting';
+
+  /// Waited too long: only the user sends it now. Surely not sent.
+  static const stalled = 'stalled';
+
+  /// Given to the radio, no answer yet.
+  static const taken = 'taken';
+
+  /// No answer came: it may be on air.
+  static const unknown = 'unknown';
+
+  /// Refused. Surely not sent.
+  static const failed = 'failed';
+}
+
+/// What makes two frames the same message: a direct message is repeated with
+/// the sender's first timestamp, and one packet can come twice. Only the start
+/// of the text counts, because a copy may arrive cut.
+///
+/// [author] tells the posts of a room apart, whose sender is the room itself.
+String dedupKey(String conversation, int senderTs, int txtType, String text, {String? author}) {
+  final b = utf8.encode(text);
+  final start = b.length > 100 ? b.sublist(0, 100) : b;
+  return '$conversation|$senderTs|$txtType|${author ?? ''}|${base64Encode(start)}';
+}
+
+/// A conversation as the list shows it.
+typedef ConversationInfo = ({
+  String id,
+  String name,
+  int? contactType,
+  bool muted,
+  bool favourite,
+  String? notifyProfile,
+  int unread,
+  int readTs,
+  String? lastText,
+  String? lastSender,
+  int? lastTs,
+});
+
+@DriftDatabase(tables: [
+  Meta,
+  Channels,
+  RadioContacts,
+  SavedPaths,
+  Regions,
+  RadioMessages,
+  Copies,
+  Deliveries,
+  Acks,
+  RadioOutbox,
+  ReadMarkers,
+  RadioDrafts,
+])
+class RadioDb extends _$RadioDb {
+  RadioDb(super.e);
+
+  /// The file of a radio under [dir]. Both isolates open it this way.
+  factory RadioDb.open(Directory dir, String publicKey) =>
+      RadioDb(NativeDatabase.createInBackground(fileOf(dir, publicKey), setup: prepareRadioDb));
+
+  /// In this isolate, for tests.
+  factory RadioDb.openHere(Directory dir, String publicKey) =>
+      RadioDb(NativeDatabase(fileOf(dir, publicKey), setup: prepareRadioDb));
+
+  static File fileOf(Directory dir, String publicKey) => File(p.join(dir.path, 'radio_$publicKey.sqlite'));
+
+  /// The file and what SQLite keeps beside it.
+  static Future<void> deleteFiles(Directory dir, String publicKey) async {
+    for (final suffix in ['', '-wal', '-shm', '-journal']) {
+      final f = File('${fileOf(dir, publicKey).path}$suffix');
+      if (await f.exists()) await f.delete();
+    }
+  }
+
+  @override
+  int get schemaVersion => radioSchema.length;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        // prepareRadioDb has done it before drift looks.
+        onCreate: (_) async => throw StateError('radio database was not prepared'),
+        onUpgrade: (_, from, to) async => throw StateError('radio database at version $from'),
+      );
+
+  /// The other isolate changed [tables] (all when null): queries run again.
+  void changedElsewhere([Iterable<String>? tables]) {
+    final names = tables?.toSet();
+    notifyUpdates({
+      for (final t in allTables)
+        if (names == null || names.contains(t.actualTableName)) TableUpdate.onTable(t),
+    });
+  }
+
+  // ---- meta
+
+  Future<String?> getMeta(String key) async =>
+      (await (select(meta)..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<int?> getMetaInt(String key) async => int.tryParse(await getMeta(key) ?? '');
+
+  Future<void> setMeta(String key, Object? value) =>
+      into(meta).insertOnConflictUpdate(MetaCompanion(key: Value(key), value: Value(value?.toString())));
+
+  // ---- channels
+
+  Future<List<ChannelRow>> channelRows() => select(channels).get();
+
+  /// The channels of the radio by slot; the others keep their messages and
+  /// lose their slot.
+  Future<void> replaceChannelSlots(Map<int, ({String id, String name})> slots) => transaction(() async {
+        await update(channels).write(const ChannelsCompanion(slot: Value(null)));
+        // The same channel in two slots: the first one is used.
+        for (final e in (slots.entries.toList()..sort((a, b) => b.key.compareTo(a.key)))) {
+          await into(channels).insert(
+            ChannelsCompanion.insert(channelId: e.value.id, name: e.value.name, slot: Value(e.key)),
+            onConflict: DoUpdate((_) => ChannelsCompanion(name: Value(e.value.name), slot: Value(e.key))),
+          );
+        }
+      });
+
+  // ---- contacts
+
+  Future<RadioContactRow?> contact(String publicKey) =>
+      (select(radioContacts)..where((t) => t.publicKey.equals(publicKey))).getSingleOrNull();
+
+  Stream<List<RadioContactRow>> watchContactRows() =>
+      (select(radioContacts)..orderBy([(t) => OrderingTerm(expression: t.name.collate(Collate.noCase))])).watch();
+
+  Stream<RadioContactRow?> watchContactRow(String publicKey) =>
+      (select(radioContacts)..where((t) => t.publicKey.equals(publicKey))).watchSingleOrNull();
+
+  /// The one contact whose key starts with [prefix]; null for none or several.
+  Future<RadioContactRow?> contactByPrefix(String prefix) async {
+    final rows = await (select(radioContacts)
+          ..where((t) => t.publicKey.like('$prefix%'))
+          ..limit(2))
+        .get();
+    return rows.length == 1 ? rows.single : null;
+  }
+
+  /// What the radio says of a contact; the app's own marks stay. Messages
+  /// stored under its key prefix move to it.
+  Future<void> putContact(RadioContactsCompanion c) => transaction(() async {
+        await into(radioContacts).insert(c, onConflict: DoUpdate((_) => c.copyWith(firstSeen: const Value.absent())));
+        await _relink(c.publicKey.value);
+      });
+
+  Future<void> _relink(String publicKey) async {
+    final from = 'd:${publicKey.substring(0, 12)}', to = 'd:$publicKey';
+    final rows = await (select(radioMessages)..where((t) => t.conversation.equals(from))).get();
+    if (rows.isEmpty) return;
+    for (final r in rows) {
+      final key = to + r.dedup.substring(from.length);
+      final there = await (select(radioMessages)..where((t) => t.dedup.equals(key))).getSingleOrNull();
+      if (there != null) {
+        await (delete(radioMessages)..where((t) => t.n.equals(r.n))).go();
+      } else {
+        await (update(radioMessages)..where((t) => t.n.equals(r.n)))
+            .write(RadioMessagesCompanion(conversation: Value(to), dedup: Value(key)));
+      }
+    }
+    final marker = await (select(readMarkers)..where((t) => t.conversation.equals(from))).getSingleOrNull();
+    if (marker != null) {
+      await markRead(to, marker.n, marker.ts);
+      await (delete(readMarkers)..where((t) => t.conversation.equals(from))).go();
+    }
+    final draft = await (select(radioDrafts)..where((t) => t.conversation.equals(from))).getSingleOrNull();
+    if (draft != null) {
+      await into(radioDrafts).insert(draft.copyWith(conversation: to), mode: InsertMode.insertOrIgnore);
+      await (delete(radioDrafts)..where((t) => t.conversation.equals(from))).go();
+    }
+  }
+
+  Future<Set<String>> keysOnDevice() async {
+    final q = selectOnly(radioContacts)
+      ..addColumns([radioContacts.publicKey])
+      ..where(radioContacts.onDevice.equals(true));
+    return {for (final r in await q.get()) r.read(radioContacts.publicKey)!};
+  }
+
+  Future<void> setOffDevice(String publicKey) => (update(radioContacts)..where((t) => t.publicKey.equals(publicKey)))
+      .write(const RadioContactsCompanion(onDevice: Value(false)));
+
+  // ---- messages
+
+  /// Stores a message unless it is there already. Null: it was. A whole copy
+  /// replaces the text of a cut one.
+  Future<RadioMessageRow?> storeMessage(RadioMessagesCompanion m) => transaction(() async {
+        final old = await (select(radioMessages)..where((t) => t.dedup.equals(m.dedup.value))).getSingleOrNull();
+        if (old == null) return into(radioMessages).insertReturning(m);
+        if (old.cut && utf8.encode(m.body.value).length > utf8.encode(old.body).length) {
+          await (update(radioMessages)..where((t) => t.n.equals(old.n)))
+              .write(RadioMessagesCompanion(body: m.body, cut: m.cut));
+        }
+        return null;
+      });
+
+  Future<RadioMessageRow?> message(int n) =>
+      (select(radioMessages)..where((t) => t.n.equals(n))).getSingleOrNull();
+
+  /// Oldest first.
+  Stream<List<RadioMessageRow>> watchMessageRows(String conversation) => (select(radioMessages)
+        ..where((t) => t.conversation.equals(conversation))
+        ..orderBy([(t) => OrderingTerm(expression: t.ts), (t) => OrderingTerm(expression: t.n)]))
+      .watch();
+
+  /// The newest sender's timestamp among own messages of a conversation.
+  Future<int> lastOwnSenderTs(String conversation) async {
+    final m = radioMessages.senderTs.max();
+    final q = selectOnly(radioMessages)
+      ..addColumns([m])
+      ..where(radioMessages.conversation.equals(conversation) & radioMessages.own.equals(true));
+    return (await q.getSingle()).read(m) ?? 0;
+  }
+
+  /// Channels of the radio and every conversation with messages.
+  Stream<List<ConversationInfo>> watchConversationInfos() => customSelect(
+        '''
+        WITH conv AS (
+          SELECT 'c:' || channel_id AS id, name, NULL AS type, muted, favourite, notify_profile
+            FROM channels c
+           WHERE slot IS NOT NULL OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation = 'c:' || c.channel_id)
+          UNION ALL
+          SELECT d.id, COALESCE(k.name, substr(d.id, 3, 12)), COALESCE(k.type, 1), 0, COALESCE(k.flags, 0) & 1, NULL
+            FROM (SELECT DISTINCT conversation AS id FROM messages WHERE conversation >= 'd:' AND conversation < 'd;') d
+            LEFT JOIN contacts k ON k.public_key = substr(d.id, 3)
+        )
+        SELECT conv.*, COALESCE(r.ts, 0) AS read_ts, l.body, l.sender, l.ts AS last_ts,
+               (SELECT COUNT(*) FROM messages u
+                 WHERE u.conversation = conv.id AND u.n > COALESCE(r.n, 0) AND u.own = 0) AS unread
+          FROM conv
+          LEFT JOIN read_markers r ON r.conversation = conv.id
+          LEFT JOIN messages l ON l.n =
+               (SELECT n FROM messages x WHERE x.conversation = conv.id ORDER BY x.ts DESC, x.n DESC LIMIT 1)
+         ORDER BY l.ts IS NULL, l.ts DESC, conv.name COLLATE NOCASE
+        ''',
+        readsFrom: {channels, radioMessages, radioContacts, readMarkers},
+      ).watch().map((rows) => [
+            for (final r in rows)
+              (
+                id: r.read<String>('id'),
+                name: r.read<String>('name'),
+                contactType: r.read<int?>('type'),
+                muted: r.read<bool>('muted'),
+                favourite: r.read<bool>('favourite'),
+                notifyProfile: r.read<String?>('notify_profile'),
+                unread: r.read<int>('unread'),
+                readTs: r.read<int>('read_ts'),
+                lastText: r.read<String?>('body'),
+                lastSender: r.read<String?>('sender'),
+                lastTs: r.read<int?>('last_ts'),
+              ),
+          ]);
+
+  /// Markers only move forward.
+  Future<void> markRead(String conversation, int n, int ts) => into(readMarkers).insert(
+        ReadMarkersCompanion.insert(conversation: conversation, n: n, ts: ts),
+        onConflict: DoUpdate.withExcluded((old, e) => ReadMarkersCompanion.custom(n: e.n, ts: e.ts),
+            where: (old, e) => old.n.isSmallerThan(e.n)),
+      );
+
+  /// The newest message of a conversation up to [ts].
+  Future<RadioMessageRow?> newestUpTo(String conversation, int ts) => (select(radioMessages)
+        ..where((t) => t.conversation.equals(conversation) & t.ts.isSmallerOrEqualValue(ts))
+        ..orderBy([(t) => OrderingTerm(expression: t.n, mode: OrderingMode.desc)])
+        ..limit(1))
+      .getSingleOrNull();
+
+  // ---- outbox
+
+  Stream<List<RadioOutboxRow>> watchOutbox(String conversation) => (select(radioOutbox)
+        ..where((t) => t.conversation.equals(conversation))
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+      .watch();
+
+  Future<List<RadioOutboxRow>> outboxIn(String state) => (select(radioOutbox)
+        ..where((t) => t.state.equals(state))
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+      .get();
+
+  /// Moves a row on only if it is still in one of [from]: both isolates write
+  /// here. False: the other one was first.
+  Future<bool> moveOutbox(String clientId, {required Set<String> from, required String to, String? error, int? createdAt}) async =>
+      await (update(radioOutbox)..where((t) => t.clientId.equals(clientId) & t.state.isIn(from))).write(
+          RadioOutboxCompanion(
+              state: Value(to),
+              error: Value(error),
+              createdAt: createdAt == null ? const Value.absent() : Value(createdAt))) >
+      0;
+
+  /// The radio took it: the message replaces the outbox row. For a direct
+  /// message [ack] and [dueAt] start its delivery.
+  Future<RadioMessageRow> confirmSent(String clientId, RadioMessagesCompanion m, {int? ack, int? dueAt, required int now}) =>
+      transaction(() async {
+        await (delete(radioOutbox)..where((t) => t.clientId.equals(clientId))).go();
+        final row = await into(radioMessages).insertReturning(m);
+        if (ack != null && dueAt != null) {
+          await into(acks).insertOnConflictUpdate(AckRow(code: ack, message: row.n, attempt: 0, sentAt: now));
+          await into(deliveries).insertOnConflictUpdate(DeliveriesCompanion.insert(message: Value(row.n), dueAt: dueAt));
+        }
+        return row;
+      });
+
+  // ---- deliveries
+
+  /// The answer to an own direct message. Null: the code is not known (yet).
+  Future<int?> confirmDelivery(int code) => transaction(() async {
+        final a = await (select(acks)..where((t) => t.code.equals(code))).getSingleOrNull();
+        if (a == null) return null;
+        await (update(radioMessages)..where((t) => t.n.equals(a.message))).write(RadioMessagesCompanion(
+            deliveryStatus: const Value('delivered'), deliveryAttempt: Value(a.attempt + 1)));
+        await (delete(deliveries)..where((t) => t.message.equals(a.message))).go();
+        return a.message;
+      });
+
+  Future<List<DeliveryRow>> openDeliveries() =>
+      (select(deliveries)..orderBy([(t) => OrderingTerm(expression: t.dueAt)])).get();
+
+  Future<void> failDelivery(int message) => transaction(() async {
+        await (update(radioMessages)..where((t) => t.n.equals(message) & t.deliveryStatus.equals('pending')))
+            .write(const RadioMessagesCompanion(deliveryStatus: Value('failed')));
+        await (delete(deliveries)..where((t) => t.message.equals(message))).go();
+      });
+
+  // ---- drafts
+
+  Future<String?> draft(String conversation) async =>
+      (await (select(radioDrafts)..where((t) => t.conversation.equals(conversation))).getSingleOrNull())?.body;
+
+  Future<void> setDraft(String conversation, String body) async {
+    if (body.trim().isEmpty) {
+      await (delete(radioDrafts)..where((t) => t.conversation.equals(conversation))).go();
+      return;
+    }
+    await into(radioDrafts).insertOnConflictUpdate(RadioDraftRow(
+        conversation: conversation, body: body, updatedAt: DateTime.now().millisecondsSinceEpoch));
+  }
+
+  Stream<Map<String, String>> watchDrafts() =>
+      select(radioDrafts).watch().map((rows) => {for (final r in rows) r.conversation: r.body});
+}

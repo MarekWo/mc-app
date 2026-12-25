@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../features/direct/device_config.dart';
 import '../../features/servers/server_config.dart';
 import '../app_language.dart' show normalLanguage;
 
@@ -11,6 +12,8 @@ import '../app_language.dart' show normalLanguage;
 class AppConfig {
   const AppConfig({
     this.servers = const [],
+    this.devices = const [],
+    this.directMode = false,
     this.notificationsEnabled = false,
     this.diagnosticLog = false,
     this.wrapperImportDone = false,
@@ -23,6 +26,14 @@ class AppConfig {
   });
 
   final List<ServerConfig> servers;
+
+  /// Radios the app talks to directly. A list of its own, so an older build
+  /// still reads its servers (it drops this list when it saves; the radios'
+  /// histories stay in their files).
+  final List<DeviceConfig> devices;
+
+  /// The hidden switch of direct mode (dev flavour only, until D2).
+  final bool directMode;
 
   /// The in-app notifications switch: the background service (and its
   /// persistent notification) runs only while this is on.
@@ -60,6 +71,8 @@ class AppConfig {
 
   AppConfig copyWith({
     List<ServerConfig>? servers,
+    List<DeviceConfig>? devices,
+    bool? directMode,
     bool? notificationsEnabled,
     bool? diagnosticLog,
     bool? wrapperImportDone,
@@ -72,6 +85,8 @@ class AppConfig {
   }) =>
       AppConfig(
         servers: servers ?? this.servers,
+        devices: devices ?? this.devices,
+        directMode: directMode ?? this.directMode,
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         diagnosticLog: diagnosticLog ?? this.diagnosticLog,
         wrapperImportDone: wrapperImportDone ?? this.wrapperImportDone,
@@ -90,9 +105,18 @@ class AppConfig {
     return null;
   }
 
+  DeviceConfig? device(String id) {
+    for (final d in devices) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
   Map<String, Object?> toJson() => {
         'version': 1,
         'servers': [for (final s in servers) s.toJson()],
+        if (devices.isNotEmpty) 'devices': [for (final d in devices) d.toJson()],
+        if (directMode) 'directMode': true,
         'notificationsEnabled': notificationsEnabled,
         'diagnosticLog': diagnosticLog,
         'wrapperImportDone': wrapperImportDone,
@@ -109,6 +133,11 @@ class AppConfig {
           for (final s in (j['servers'] as List? ?? const []))
             ServerConfig.fromJson((s as Map).cast<String, Object?>()),
         ],
+        devices: [
+          if (j['devices'] case final List<Object?> l)
+            for (final d in l) ?DeviceConfig.fromJson(d),
+        ],
+        directMode: j['directMode'] == true,
         notificationsEnabled: (j['notificationsEnabled'] as bool?) ?? false,
         diagnosticLog: (j['diagnosticLog'] as bool?) ?? false,
         wrapperImportDone: (j['wrapperImportDone'] as bool?) ?? false,

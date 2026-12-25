@@ -1,0 +1,253 @@
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_app/core/storage/config_store.dart';
+import 'package:mc_app/features/direct/db/radio_db.dart';
+import 'package:mc_app/features/direct/db/radio_schema.dart';
+import 'package:mc_app/features/direct/device_config.dart';
+import 'package:mc_app/features/direct/device_secrets.dart';
+import 'package:mc_app/features/servers/server_config.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+final radio = 'ab' * 32;
+final alice = 'a1' * 32;
+
+RadioMessagesCompanion incoming(String conv, String text, int ts, {String? sender, bool cut = false}) =>
+    RadioMessagesCompanion.insert(
+        conversation: conv, dedup: dedupKey(conv, ts, 0, text), body: text, ts: ts, senderTs: ts, sender: Value(sender), cut: Value(cut));
+
+/// Tables with their columns, and indexes with theirs.
+Future<Map<String, Object?>> shape(RadioDb db) async {
+  final out = <String, Object?>{};
+  final names = await db.customSelect("SELECT name, type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").get();
+  for (final r in names) {
+    final n = r.read<String>('name');
+    final info = r.read<String>('type') == 'table' ? 'table_info' : 'index_info';
+    out[n] = [for (final c in await db.customSelect('PRAGMA $info($n)').get()) c.data];
+    if (info == 'table_info') {
+      out['$n fk'] = [for (final c in await db.customSelect('PRAGMA foreign_key_list($n)').get()) c.data];
+      out['$n unique'] = [for (final c in await db.customSelect('PRAGMA index_list($n)').get()) (c.data['name'], c.data['unique'])]
+          .map((e) => '$e')
+          .toList()
+        ..sort();
+    }
+  }
+  return out;
+}
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('mcapp_radio'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  group('schema', () {
+    test('the SQL steps build what the table classes say', () async {
+      final sql = RadioDb.openHere(dir, radio);
+      final classes = RadioDb(NativeDatabase.memory(setup: (d) => d.userVersion = radioSchema.length));
+      await classes.createMigrator().createAll();
+      expect(await shape(sql), await shape(classes));
+      await sql.close();
+      await classes.close();
+    });
+
+    test('released steps are unchanged', () {
+      // A new step may be added; what a phone has already run may not change.
+      final digest = radioSchema.first.join('\n').hashCodeStable;
+      expect(digest, step1Digest);
+    });
+
+    test('two isolates open a new file at once', () async {
+      final path = RadioDb.fileOf(dir, radio).path;
+      final versions = await Future.wait([
+        for (var i = 0; i < 4; i++)
+          Isolate.run(() {
+            final d = sqlite3.open(path);
+            prepareRadioDb(d);
+            final v = d.userVersion;
+            d.close();
+            return v;
+          }),
+      ]);
+      expect(versions, everyElement(radioSchema.length));
+    });
+
+    test('a later step keeps the data; a failing one changes nothing', () {
+      final d = sqlite3.open('${dir.path}/x.sqlite');
+      migrateRadioDb(d, radioSchema);
+      d.execute("INSERT INTO messages (conversation, dedup, body, ts, sender_ts) VALUES ('c:k', 'x', 'hej', 1, 1)");
+      final next = [...radioSchema, ['ALTER TABLE messages ADD COLUMN extra TEXT NULL']];
+      expect(() => migrateRadioDb(d, [...next, ['CREATE TABLE a (b)', 'broken']]), throwsA(anything));
+      expect(d.userVersion, radioSchema.length);
+      migrateRadioDb(d, next);
+      expect(d.userVersion, next.length);
+      expect(d.select('SELECT body, extra FROM messages').single.values, ['hej', null]);
+      d.close();
+    });
+
+    test('a file of a newer build is refused, not touched', () {
+      final d = sqlite3.open('${dir.path}/x.sqlite')..userVersion = 99;
+      expect(() => prepareRadioDb(d), throwsStateError);
+      expect(d.userVersion, 99);
+      d.close();
+    });
+  });
+
+  group('messages', () {
+    late RadioDb db;
+    setUp(() => db = RadioDb.openHere(dir, radio));
+    tearDown(() => db.close());
+
+    test('a repeat is stored once; ids are never used twice', () async {
+      final a = await db.storeMessage(incoming('c:k1', 'Ala: hej', 100));
+      expect(await db.storeMessage(incoming('c:k1', 'Ala: hej', 100)), isNull);
+      expect(await db.storeMessage(incoming('c:k2', 'Ala: hej', 100)), isNotNull);
+      await db.delete(db.radioMessages).go();
+      final b = await db.storeMessage(incoming('c:k1', 'Ala: hej', 101));
+      expect(b!.n, greaterThan(a!.n + 1));
+    });
+
+    test('a whole copy completes a cut one, not the other way round', () async {
+      final whole = 'x' * 160;
+      final m = (await db.storeMessage(incoming('d:$alice', whole.substring(0, 157), 1, cut: true)))!;
+      expect(await db.storeMessage(incoming('d:$alice', whole, 1)), isNull);
+      var r = (await db.message(m.n))!;
+      expect((r.body, r.cut), (whole, false));
+      await db.storeMessage(incoming('d:$alice', whole.substring(0, 157), 1, cut: true));
+      r = (await db.message(m.n))!;
+      expect((r.body, r.cut), (whole, false));
+    });
+
+    test('messages of an unknown sender move to the contact when it appears', () async {
+      final prefix = 'd:${alice.substring(0, 12)}';
+      final m = (await db.storeMessage(incoming(prefix, 'hej', 5)))!;
+      await db.markRead(prefix, m.n, 5);
+      await db.setDraft(prefix, 'szkic');
+      await db.storeMessage(incoming(prefix, 'later', 6));
+      await db.putContact(RadioContactsCompanion.insert(publicKey: alice, name: 'Alice', type: 1));
+      final list = await db.watchConversationInfos().first;
+      expect(list.map((c) => (c.id, c.name, c.unread)), [('d:$alice', 'Alice', 1)]);
+      expect(await db.draft('d:$alice'), 'szkic');
+      // A repeat now comes under the full key and is still known.
+      expect(await db.storeMessage(incoming('d:$alice', 'hej', 5)), isNull);
+    });
+
+    test('conversations: unread by number, order by time, channels without messages', () async {
+      await db.replaceChannelSlots({0: (id: 'k1', name: 'Public'), 1: (id: 'k2', name: '#test'), 3: (id: 'k1', name: 'Public')});
+      await db.storeMessage(incoming('c:k2', 'one', 100, sender: 'Ala'));
+      final two = await db.storeMessage(incoming('c:k2', 'two', 90, sender: 'Ola')); // an older time
+      await db.markRead('c:k2', two!.n - 1, 100);
+      var l = await db.watchConversationInfos().first;
+      expect(l.map((c) => (c.id, c.unread, c.lastText)), [('c:k2', 1, 'one'), ('c:k1', 0, null)]);
+      await db.markRead('c:k2', two.n, 100);
+      await db.markRead('c:k2', 1, 1); // never back
+      l = await db.watchConversationInfos().first;
+      expect((l.first.unread, l.first.readTs), (0, 100));
+      expect((await db.channelRows()).firstWhere((c) => c.channelId == 'k1').slot, 0);
+      // Off the radio: kept while it has messages.
+      await db.replaceChannelSlots({});
+      expect((await db.watchConversationInfos().first).map((c) => c.id), ['c:k2']);
+    });
+
+    test('a contact update keeps the marks of the app', () async {
+      await db.putContact(RadioContactsCompanion.insert(publicKey: alice, name: 'Alice', type: 1, firstSeen: const Value(5)));
+      await (db.update(db.radioContacts)).write(const RadioContactsCompanion(blocked: Value(true)));
+      await db.putContact(RadioContactsCompanion.insert(publicKey: alice, name: 'Alicja', type: 1, firstSeen: const Value(9)));
+      final c = (await db.contact(alice))!;
+      expect((c.name, c.blocked, c.firstSeen), ('Alicja', true, 5));
+    });
+
+    test('delivery: a late answer beats "failed", an unknown code changes nothing', () async {
+      final m = await db.confirmSent('x', incoming('d:$alice', 'hej', 1).copyWith(own: const Value(true), deliveryStatus: const Value('pending')),
+          ack: 0xF1234567, dueAt: 5, now: 1);
+      expect((await db.openDeliveries()).single.message, m.n);
+      await db.failDelivery(m.n);
+      expect((await db.message(m.n))!.deliveryStatus, 'failed');
+      expect(await db.confirmDelivery(1), isNull);
+      expect(await db.confirmDelivery(0xF1234567), m.n);
+      expect((await db.message(m.n))!.deliveryStatus, 'delivered');
+      await db.failDelivery(m.n);
+      expect((await db.message(m.n))!.deliveryStatus, 'delivered');
+      expect(await db.openDeliveries(), isEmpty);
+    });
+  });
+
+  test('two connections: one takes an outbox row, a notice shows the change', () async {
+    final a = RadioDb.openHere(dir, radio), b = RadioDb.openHere(dir, radio);
+    await a.into(a.radioOutbox).insert(
+        RadioOutboxCompanion.insert(clientId: 'c1', conversation: 'c:k', body: 'x', createdAt: 1, state: OutboxState.waiting));
+    final seen = <String?>[];
+    final sub = a.watchOutbox('c:k').listen((l) => seen.add(l.firstOrNull?.state));
+    await pumpEventQueue();
+    expect(await b.moveOutbox('c1', from: {OutboxState.waiting}, to: OutboxState.taken), isTrue);
+    expect(await a.moveOutbox('c1', from: {OutboxState.waiting}, to: OutboxState.stalled), isFalse);
+    await pumpEventQueue();
+    a.changedElsewhere(['outbox']);
+    await pumpEventQueue();
+    expect(seen.last, OutboxState.taken);
+    await sub.cancel();
+    await a.close();
+    await b.close();
+  });
+
+  group('device profiles', () {
+    final d = DeviceConfig(publicKey: radio, name: 'Heltec', addresses: const [BleAddress('AA:BB')], connect: true);
+
+    test('round trip; the servers are untouched', () async {
+      final store = ConfigStore(dir);
+      const s = ServerConfig(id: 's1', name: 'Home', baseUrl: 'https://x.example');
+      await store.save(AppConfig(servers: const [s], devices: [
+        d.copyWith(addresses: const [BleAddress('AA:BB'), UsbAddress(vendorId: 1, productId: 2), TcpAddress('10.0.0.9', 5000)]),
+      ], directMode: true));
+      final c = await store.load();
+      expect(c.servers.single.id, 's1');
+      expect(c.device(radio)!.addresses, const [BleAddress('AA:BB'), UsbAddress(vendorId: 1, productId: 2), TcpAddress('10.0.0.9', 5000)]);
+      expect((c.device(radio)!.active, c.directMode), (true, true));
+    });
+
+    test('a config without devices is written as before', () {
+      expect(const AppConfig().toJson().keys, isNot(anyOf(contains('devices'), contains('directMode'))));
+    });
+
+    test('entries that cannot be read cost nothing else', () {
+      final c = AppConfig.fromJson({
+        'servers': const [],
+        'theme': 'dark',
+        'devices': [
+          5,
+          {'publicKey': 'short'},
+          {...d.toJson(), 'addresses': [{'kind': 'lora'}, {'kind': 'ble', 'id': 'X'}]},
+        ],
+      });
+      expect(c.theme, 'dark');
+      expect(c.devices.single.addresses, const [BleAddress('X')]);
+    });
+
+    test('one entry per radio with every address, one connected at a time', () {
+      final other = DeviceConfig(publicKey: 'cd' * 32, name: 'Xiao', addresses: const [UsbAddress()], connect: true);
+      var l = DeviceConfig.put([d], other);
+      expect(l.map((x) => x.connect), [false, true]);
+      l = DeviceConfig.put(l, DeviceConfig(publicKey: radio, name: 'Heltec', addresses: const [TcpAddress('h', 1)], connect: true));
+      expect(l.first.addresses, const [TcpAddress('h', 1), BleAddress('AA:BB')]);
+      expect(l.map((x) => x.connect), [true, false]);
+    });
+
+    test('secrets of one radio go together', () async {
+      final s = MemoryDeviceSecretStore();
+      await s.writeChannelKey(radio, 'k1', 'aa');
+      await s.writeChannelKey('cd' * 32, 'k1', 'bb');
+      await s.deleteRadio(radio);
+      expect((await s.channelKey(radio, 'k1'), await s.channelKey('cd' * 32, 'k1')), (null, 'bb'));
+    });
+  });
+}
+
+const step1Digest = 2020810842;
+
+extension on String {
+  /// FNV-1a: the same in every run.
+  int get hashCodeStable => codeUnits.fold(0x811c9dc5, (h, c) => ((h ^ c) * 0x01000193) & 0xffffffff);
+}
