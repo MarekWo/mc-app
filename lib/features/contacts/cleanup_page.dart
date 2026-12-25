@@ -87,7 +87,7 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
 
   Widget _filterForm(AppLocalizations l10n, CleanupState s) {
     final hybrid = ref.watch(webUiSupportProvider(widget.serverId)).value?.hybrid ?? false;
-    final nightly = ref.watch(serverFeaturesProvider(widget.serverId)).value?.contains(cleanupNightlyFeature) ?? false;
+    final nightly = ref.watch(capabilitiesProvider(widget.serverId)).value?.has(Cap.cleanupNightly) ?? false;
     final filters = _input.filters;
     final error = s.searchError;
     return Column(children: [

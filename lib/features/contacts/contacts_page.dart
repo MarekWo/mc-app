@@ -120,7 +120,7 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
     // T30: the app's own screen; else the web page (older server). T31: the
     // menu shows either only to an owner.
     final nativeCleanup =
-        ref.watch(serverFeaturesProvider(widget.serverId)).value?.contains(contactsCleanupFeature) ?? false;
+        ref.watch(capabilitiesProvider(widget.serverId)).value?.has(Cap.contactsCleanup) ?? false;
     final pending = owner ? ref.watch(pendingProvider(widget.serverId)).value : null;
     return Scaffold(
       appBar: AppBar(

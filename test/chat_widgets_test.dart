@@ -76,6 +76,8 @@ class FakeBackend implements MeshBackend {
   }
 
   @override
+  Capabilities get capabilities => Capabilities.unknown;
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 

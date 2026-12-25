@@ -10,12 +10,24 @@ import 'dart:async';
 import 'package:mc_api/mc_api.dart';
 
 import '../../core/log.dart';
+import 'message_alert.dart';
 import 'notify_db.dart';
 
 typedef MissedFetcher = Future<NotificationPage> Function(String since);
 
 /// Shows one alert. [live]: from the socket; false: from the catch-up.
-typedef AlertSink = Future<void> Function(NotifyFrame frame, {required bool live});
+typedef AlertSink = Future<void> Function(MessageAlert alert, {required bool live});
+
+MessageAlert alertOfFrame(NotifyFrame f) => MessageAlert(
+      message: f.message,
+      conversation: f.conversation,
+      title: f.title,
+      preview: f.preview,
+      sender: f.sender,
+      group: f.reason != NotifyFrameReasonEnum.dm,
+      sound: f.sound,
+      ts: f.ts,
+    );
 
 class NotifyInbox {
   NotifyInbox({
@@ -204,7 +216,7 @@ class NotifyInbox {
     } else {
       shownFromBacklog++;
     }
-    await post(frame, live: live);
+    await post(alertOfFrame(frame), live: live);
     await store.markSeen(serverId, frame.message, _clock().millisecondsSinceEpoch);
     if (++_shownSincePrune >= 100) {
       _shownSincePrune = 0;

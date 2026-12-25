@@ -2,10 +2,6 @@
 // features `analyzers.write` and `observer`). Owner settings: the server
 // keeps them; this app only edits them.
 
-/// GET /server features of revision 10.
-const analyzersWriteFeature = 'analyzers.write';
-const observerFeature = 'observer';
-
 /// The placeholder an analyzer URL template must contain.
 const analyzerPlaceholder = '{packetHash}';
 

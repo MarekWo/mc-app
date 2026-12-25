@@ -30,7 +30,7 @@ class RoleBackend extends CliBackend {
   Object? neighboursFails;
   Object? ownerFails;
   int statusAsked = 0;
-  Set<String> features = const {};
+  Set<Cap> features = const {};
   final ownerAsked = <bool>[];
   bool tooOld = false;
   final actions = <RepeaterAction>[];
@@ -60,7 +60,7 @@ class RoleBackend extends CliBackend {
   }
 
   @override
-  Future<Set<String>> serverFeatures() async => features;
+  Future<Capabilities> loadCapabilities() async => Capabilities(features);
 
   @override
   Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) async {
@@ -119,7 +119,7 @@ void tall(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<RoleBackend> open(WidgetTester tester, RepeaterInfo? info, {Set<String> features = const {}}) async {
+Future<RoleBackend> open(WidgetTester tester, RepeaterInfo? info, {Set<Cap> features = const {}}) async {
   tall(tester);
   final b = RoleBackend(info)..features = features;
   await pumpPage(tester, b, MemoryCliStore(), RepeaterPage(serverId: 's1', publicKey: rptKey, name: 'Hill'));
@@ -342,7 +342,7 @@ void main() {
     });
 
     testWidgets('a server with owner_info: a guest gets the version', (tester) async {
-      final b = await open(tester, listed(permissions: 0), features: {repeaterOwnerInfoFeature});
+      final b = await open(tester, listed(permissions: 0), features: {Cap.repeaterOwnerInfo});
       await ask(tester);
       expect(b.ownerAsked, [true]);
       expect(find.text('v1.19.0'), findsOneWidget);
@@ -350,7 +350,7 @@ void main() {
     });
 
     testWidgets('a server with owner_info, not logged in: the anonymous request (no version)', (tester) async {
-      final b = await open(tester, listed(loggedIn: false), features: {repeaterOwnerInfoFeature});
+      final b = await open(tester, listed(loggedIn: false), features: {Cap.repeaterOwnerInfo});
       expect(buttonOn(tester, l10n.rpOwnerRequest), isTrue);
       await ask(tester);
       expect(b.ownerAsked, [false]);
@@ -378,13 +378,13 @@ void main() {
   });
 
   testWidgets('clock anonymous on this server: open without a login', (tester) async {
-    await open(tester, listed(loggedIn: false), features: {repeaterClockAnonymousFeature});
+    await open(tester, listed(loggedIn: false), features: {Cap.repeaterClockAnonymous});
     expect(buttonOn(tester, l10n.clockRead), isTrue);
     expect(buttonOn(tester, l10n.repeaterRequestStatus), isFalse);
   });
 
   testWidgets('owner info of a repeater too old for the version says so', (tester) async {
-    final b = await open(tester, listed(permissions: 0), features: {repeaterOwnerInfoFeature});
+    final b = await open(tester, listed(permissions: 0), features: {Cap.repeaterOwnerInfo});
     b.tooOld = true;
     final btn = find.ancestor(of: find.text(l10n.rpOwnerRequest), matching: find.byWidgetPredicate((w) => w is FilledButton));
     await tester.tap(btn.first);
@@ -442,7 +442,7 @@ void main() {
     }
 
     testWidgets('guest, server with the feature: the flat list of names', (tester) async {
-      final b = await open(tester, listed(permissions: 0), features: {repeaterRegionsAnonymousFeature});
+      final b = await open(tester, listed(permissions: 0), features: {Cap.repeaterRegionsAnonymous});
       expect(tile(tester, 'repeater-regions').enabled, isTrue);
       expect(inTile('repeater-regions', find.text(l10n.rgAnonHint)), findsOneWidget);
       await openRegions(tester);
@@ -455,13 +455,13 @@ void main() {
     });
 
     testWidgets('not logged in, with the feature: open too', (tester) async {
-      final b = await open(tester, listed(loggedIn: false), features: {repeaterRegionsAnonymousFeature});
+      final b = await open(tester, listed(loggedIn: false), features: {Cap.repeaterRegionsAnonymous});
       await openRegions(tester);
       expect(b.regionsAnonAsked, 1);
     });
 
     testWidgets('read only, no reply: why, no login prompt; an empty list says so', (tester) async {
-      final b = await open(tester, listed(permissions: 1), features: {repeaterRegionsAnonymousFeature});
+      final b = await open(tester, listed(permissions: 1), features: {Cap.repeaterRegionsAnonymous});
       b.regionsAnonFails = timeout;
       await openRegions(tester);
       expect(find.text(l10n.rpOwnerAnonNoReply), findsOneWidget);
@@ -480,7 +480,7 @@ void main() {
     });
 
     testWidgets('admin with the feature: the tree to edit', (tester) async {
-      final b = await open(tester, listed(admin: true, permissions: 3), features: {repeaterRegionsAnonymousFeature});
+      final b = await open(tester, listed(admin: true, permissions: 3), features: {Cap.repeaterRegionsAnonymous});
       await openRegions(tester);
       expect(find.byType(RepeaterRegionsPage), findsOneWidget);
       expect(b.regionsTreeAsked, 1);
@@ -488,7 +488,7 @@ void main() {
     });
 
     testWidgets('session not known, with the feature: the tree, as before', (tester) async {
-      final b = await open(tester, null, features: {repeaterRegionsAnonymousFeature});
+      final b = await open(tester, null, features: {Cap.repeaterRegionsAnonymous});
       await openRegions(tester);
       expect(find.byType(RepeaterRegionsPage), findsOneWidget);
       expect(b.regionsAnonAsked, 0);

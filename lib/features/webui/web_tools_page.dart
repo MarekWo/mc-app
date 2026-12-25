@@ -52,11 +52,11 @@ class WebToolsPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     // Revision 10: these two are native screens in the Radio tab.
-    final features = ref.watch(serverFeaturesProvider(serverId)).value ?? const <String>{};
-    final nativeAnalyzers = features.contains(analyzersWriteFeature);
-    final nativeObserver = features.contains(observerFeature);
+    final caps = ref.watch(capabilitiesProvider(serverId)).value ?? Capabilities.unknown;
+    final nativeAnalyzers = caps.has(Cap.analyzersWrite);
+    final nativeObserver = caps.has(Cap.observer);
     // T30: in the Contacts menu.
-    final nativeCleanup = features.contains(contactsCleanupFeature);
+    final nativeCleanup = caps.has(Cap.contactsCleanup);
     Widget header(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),

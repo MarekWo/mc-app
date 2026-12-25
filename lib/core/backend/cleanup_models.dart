@@ -1,12 +1,6 @@
 // Contact cleanup (API revision 14, T30), part of the MeshBackend boundary.
 import 'mesh_models.dart' show NodeType;
 
-/// GET /server feature: POST /contacts/cleanup/preview and /contacts/cleanup.
-const contactsCleanupFeature = 'contacts.cleanup';
-
-/// GET /server feature: GET / PATCH /contacts/cleanup/settings.
-const cleanupNightlyFeature = 'contacts.cleanup.nightly';
-
 /// The server takes this many keys in one cleanup.
 const cleanupMaxKeys = 10000;
 

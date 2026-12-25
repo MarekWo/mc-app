@@ -2,6 +2,7 @@
 // interface and these models only, never on HTTP, the generated API client
 // or the radio protocol. 1.0 ships one implementation, RemoteBackend (a
 // client of mc-server); direct mode will add a second one.
+import 'capabilities.dart';
 import 'channel_models.dart';
 import 'cleanup_models.dart';
 import 'mesh_models.dart';
@@ -10,6 +11,7 @@ import 'notify_models.dart';
 import 'observer_models.dart';
 import 'radio_models.dart';
 
+export 'capabilities.dart';
 export 'channel_models.dart';
 export 'cleanup_models.dart';
 export 'mesh_models.dart';
@@ -17,28 +19,6 @@ export 'message_settings.dart';
 export 'notify_models.dart';
 export 'observer_models.dart';
 export 'radio_models.dart';
-
-/// GET /server feature of the logged-in owner info request (0x07, with the
-/// firmware version); asked for in T18, not in revision 10.
-const repeaterOwnerInfoFeature = 'repeater.owner_info';
-
-/// GET /server feature: `repeater.clock` needs no login (revision 11).
-const repeaterClockAnonymousFeature = 'repeater.clock.anonymous';
-
-/// GET /server feature: `repeater.regions.anonymous`, the names of the
-/// regions a repeater floods for, without a login (revision 12, T19).
-const repeaterRegionsAnonymousFeature = 'repeater.regions.anonymous';
-
-/// GET /server feature: copies heard of an incoming DM (echoes, packet hash,
-/// rssi; GET /messages/dm:{id}/echoes), revision 13 (T23).
-const dmEchoesFeature = 'message.dm_echoes';
-
-/// GET /server feature: echo_state / auto_resent of own channel messages,
-/// revision 13 (T25).
-const echoStateFeature = 'message.echo_state';
-
-/// GET /server feature: the channel_resend group of /settings (T25).
-const channelResendFeature = 'settings.channel_resend';
 
 /// What kind of conversation a row is.
 enum ConversationKind { channel, direct, room, unknown }
@@ -608,11 +588,13 @@ abstract interface class MeshBackend {
   /// cannot be reached (not remembered).
   Future<WebUiSupport> webUiSupport();
 
-  /// The server's feature flags (GET /server features). Read once, and
-  /// again after the link to the server came back up (an upgrade restarts
-  /// the server). Throws
-  /// [ActionFailed] when the server cannot be reached (not remembered).
-  Future<Set<String>> serverFeatures();
+  /// What this connection can do, as far as it is known now.
+  Capabilities get capabilities;
+
+  /// The same, asking the server when it is not known: once, and again after
+  /// the link to it came back up (an upgrade restarts the server). Throws
+  /// [ActionFailed] when it cannot be reached (not remembered).
+  Future<Capabilities> loadCapabilities();
 
   // ---- analyzer and observer settings (API revision 10, owner).
   // Writes throw [ActionFailed]; validation errors carry field and reason.
@@ -709,7 +691,7 @@ abstract interface class MeshBackend {
   Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey);
 
   /// Name, owner text and, with [withVersion] (the server has
-  /// [repeaterOwnerInfoFeature]), the firmware version: `repeater.owner_info`
+  /// [Cap.repeaterOwnerInfo]), the firmware version: `repeater.owner_info`
   /// needs a login of any role. Without it the anonymous `repeater.owner`:
   /// no login, but a direct route only and few answers per minutes.
   Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false});
@@ -755,7 +737,7 @@ abstract interface class MeshBackend {
 
   /// The names of the regions the repeater floods for, by its anonymous
   /// request (`repeater.regions.anonymous`; no login, the server has
-  /// [repeaterRegionsAnonymousFeature]). A direct route only, and the node
+  /// [Cap.repeaterRegionsAnonymous]). A direct route only, and the node
   /// answers 4 anonymous requests per 3 minutes from everyone together.
   Future<MeshOp<RepeaterRegionNames>> repeaterRegionsAnonymous(String publicKey);
 

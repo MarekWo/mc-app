@@ -5,9 +5,10 @@ import 'package:mc_api/mc_api.dart';
 import '../../core/log.dart';
 import '../realtime/ws_client.dart';
 import 'notify_inbox.dart';
+import 'service_link.dart';
 
 /// The service's connection to one server: the socket feeds the inbox.
-class ServerLink extends WsListener {
+class ServerLink extends WsListener implements ServiceLink {
   ServerLink({
     required this.serverId,
     required this.inbox,
@@ -55,6 +56,23 @@ class ServerLink extends WsListener {
   Future<void> get idle => _chain;
 
   WsState get state => client.state;
+
+  @override
+  String get id => serverId;
+  @override
+  String get stateName => state.name;
+  @override
+  bool get isLive => state == WsState.live;
+  @override
+  void setNetworkAvailable(bool up) => client.setNetworkAvailable(up);
+  @override
+  void reconnectNow() => client.reconnectNow();
+
+  /// Retries an owed catch-up that failed earlier.
+  @override
+  void heartbeat() {
+    if (isLive && inbox.pendingSince != null) inbox.catchUp();
+  }
 
   @override
   void onState(WsState state) {
@@ -134,8 +152,10 @@ class ServerLink extends WsListener {
   @override
   void onCatchUpNeeded(int code) => onSyncHint?.call(serverId);
 
+  @override
   void start() => client.start();
 
+  @override
   Future<void> stop() async {
     await client.stop();
     // Let the alerts already received finish (shown and recorded) first.

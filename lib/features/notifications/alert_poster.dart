@@ -1,17 +1,17 @@
 import 'dart:convert';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:mc_api/mc_api.dart' hide Message;
 
 import '../../core/log.dart';
 import '../../l10n/app_localizations.dart';
+import 'message_alert.dart';
 import 'notify_db.dart';
 
 /// Shows message alerts as Android notifications: one per conversation, with
 /// its newest messages inside (MessagingStyle), removed when the
 /// conversation is read anywhere.
 abstract interface class AlertPoster {
-  Future<void> show(String serverId, String serverName, NotifyFrame frame,
+  Future<void> show(String serverId, String serverName, MessageAlert alert,
       {required bool live});
 
   /// The conversation was read (here or on another device): remove its
@@ -93,27 +93,26 @@ class LocalAlertPoster implements AlertPoster {
   }
 
   @override
-  Future<void> show(String serverId, String serverName, NotifyFrame frame,
+  Future<void> show(String serverId, String serverName, MessageAlert alert,
       {required bool live}) async {
-    final conv = frame.conversation;
-    final channel = frame.sound ? channelSound : channelSilent;
-    final tsMs = (frame.ts ?? DateTime.now().millisecondsSinceEpoch ~/ 1000) * 1000;
+    final conv = alert.conversation;
+    final channel = alert.sound ? channelSound : channelSilent;
+    final tsMs = (alert.ts ?? DateTime.now().millisecondsSinceEpoch ~/ 1000) * 1000;
     try {
       StyleInformation? style;
       if (conv != null) {
         final lines = await _db.addRecent(RecentAlertRow(
           serverId: serverId,
           conversation: conv,
-          messageId: frame.message,
-          sender: frame.sender,
-          body: frame.preview,
+          messageId: alert.message,
+          sender: alert.sender,
+          body: alert.preview,
           ts: tsMs,
         ));
-        final group = frame.reason != NotifyFrameReasonEnum.dm;
         style = MessagingStyleInformation(
           Person(name: _l10n.you),
-          conversationTitle: group ? frame.title : null,
-          groupConversation: group,
+          conversationTitle: alert.group ? alert.title : null,
+          groupConversation: alert.group,
           messages: [
             for (final l in lines)
               Message(
@@ -126,13 +125,13 @@ class LocalAlertPoster implements AlertPoster {
       }
       await _plugin.show(
         id: notificationIdFor(serverId, conv),
-        title: frame.title,
-        body: frame.preview,
+        title: alert.title,
+        body: alert.preview,
         payload: notificationPayload(serverId, conv),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             channel,
-            frame.sound ? _l10n.channelMessages : _l10n.channelMessagesSilent,
+            alert.sound ? _l10n.channelMessages : _l10n.channelMessagesSilent,
             category: AndroidNotificationCategory.message,
             styleInformation: style,
             groupKey: 'server.$serverId',

@@ -400,6 +400,24 @@ class WebSignOnCode {
 
 class ActionFailed implements Exception {
   const ActionFailed(this.code, {this.maybeDone = false, this.message, this.channel, this.field, this.reason});
+
+  /// This connection can never do it (see `Capabilities`): trying again is
+  /// of no use.
+  const ActionFailed.notSupported() : this('not_supported');
+
+  /// The radio is not connected now: nothing was done, it may work later.
+  const ActionFailed.notConnected() : this('not_connected');
+
+  bool get isNotSupported => code == 'not_supported';
+
+  /// The server or the radio could not be reached.
+  bool get isNotReachable => const {
+        'not_connected',
+        'unreachable',
+        'network',
+        'timeout',
+      }.contains(code);
+
   final String code;
   final bool maybeDone;
 

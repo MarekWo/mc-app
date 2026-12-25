@@ -50,13 +50,13 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
     try {
       final b = await ref.read(backendProvider(widget.serverId).future);
       final s = await b.dmRetry();
-      Set<String> features;
+      Capabilities caps;
       try {
-        features = await b.serverFeatures();
+        caps = await b.loadCapabilities();
       } catch (_) {
-        features = const {}; // not known now: the retries alone
+        caps = Capabilities.unknown; // not known now: the retries alone
       }
-      final r = features.contains(channelResendFeature) ? await b.channelResend() : null;
+      final r = caps.has(Cap.channelResend) ? await b.channelResend() : null;
       if (!mounted) return;
       _show(s);
       if (r != null) _showResend(r);

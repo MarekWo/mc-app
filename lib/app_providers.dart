@@ -10,6 +10,7 @@ import 'core/app_language.dart';
 import 'core/backend/mesh_backend.dart';
 import 'core/log.dart';
 import 'core/net/http.dart';
+import 'core/session/mesh_session.dart';
 import 'core/storage/config_store.dart';
 import 'core/storage/secret_store.dart';
 import 'features/notifications/service_control.dart';
@@ -164,13 +165,13 @@ final sessionsProvider = Provider<SessionRegistry>((ref) {
 class SessionRegistry {
   SessionRegistry(this._ref);
   final Ref _ref;
-  final _sessions = <String, Future<ServerSession>>{};
+  final _sessions = <String, Future<MeshSession>>{};
   bool _foreground = true;
 
-  Future<ServerSession> get(String serverId) =>
+  Future<MeshSession> get(String serverId) =>
       _sessions.putIfAbsent(serverId, () => _open(serverId));
 
-  Future<ServerSession> _open(String serverId) async {
+  Future<MeshSession> _open(String serverId) async {
     final cfg = await _ref.read(configProvider.future);
     final server = cfg.server(serverId)!;
     final secrets = await _ref.read(secretStoreProvider).read(serverId);
@@ -322,18 +323,21 @@ final webUiSupportProvider = FutureProvider.family<WebUiSupport, String>((ref, s
   }
 });
 
-/// The server's feature flags (GET /server); empty while it cannot be
-/// reached (asked again later), so screens fall back to older paths.
-final serverFeaturesProvider = FutureProvider.family<Set<String>, String>((ref, serverId) async {
+/// What the connection can do. While a server cannot be reached (asked again
+/// later) its newer features are not known, so screens fall back to older
+/// paths.
+final capabilitiesProvider = FutureProvider.family<Capabilities, String>((ref, serverId) async {
   // Asked again when the link comes up (the backend then reads them anew).
   ref.watch(statusProvider(serverId).select((s) => s.value?.link == LinkState.live));
+  MeshBackend? backend;
   try {
-    final backend = await ref.watch(backendProvider(serverId).future);
-    return await backend.serverFeatures();
+    final MeshBackend b = await ref.watch(backendProvider(serverId).future);
+    backend = b;
+    return await b.loadCapabilities();
   } catch (_) {
     final retry = Timer(const Duration(seconds: 30), ref.invalidateSelf);
     ref.onDispose(retry.cancel);
-    return const <String>{};
+    return backend?.capabilities ?? Capabilities.unknown;
   }
 });
 

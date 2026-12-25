@@ -33,10 +33,10 @@ class RadioTab extends ConsumerWidget {
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     final r = details?.value;
     // Revision 10 servers have them natively; older ones in the web UI.
-    final features = ref.watch(serverFeaturesProvider(serverId)).value ?? const <String>{};
+    final caps = ref.watch(capabilitiesProvider(serverId)).value ?? Capabilities.unknown;
     final hybrid = ref.watch(webUiSupportProvider(serverId)).value?.hybrid ?? false;
-    final nativeObserver = features.contains(observerFeature);
-    final nativeAnalyzers = features.contains(analyzersWriteFeature);
+    final nativeObserver = caps.has(Cap.observer);
+    final nativeAnalyzers = caps.has(Cap.analyzersWrite);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabRadio)),
       body: RefreshIndicator(

@@ -88,9 +88,9 @@ String cKey(int i) => i.toRadixString(16).padLeft(64, '0');
 
 /// A server with contacts to clean up; nothing real is ever deleted.
 class CleanupBackend extends FakeBackend {
-  CleanupBackend({this.count = 3, super.myRole, this.features = const {contactsCleanupFeature}, this.searchFails});
+  CleanupBackend({this.count = 3, super.myRole, this.features = const {Cap.contactsCleanup}, this.searchFails});
   final int count;
-  final Set<String> features;
+  final Set<Cap> features;
   final Object? searchFails;
   final searches = <(CleanupScope, Map<String, Object?>)>[];
   final deletes = <(CleanupScope, List<String>)>[];
@@ -99,7 +99,7 @@ class CleanupBackend extends FakeBackend {
   int cancels = 0;
 
   @override
-  Future<Set<String>> serverFeatures() async => features;
+  Future<Capabilities> loadCapabilities() async => Capabilities(features);
   @override
   Future<WebUiSupport> webUiSupport() async => const WebUiSupport(signOn: true, embed: true);
   @override
@@ -377,7 +377,7 @@ void main() {
     });
 
     testWidgets('nightly: paused by the upgrade; on only with an age, after a confirmation', (t) async {
-      final b = CleanupBackend(features: const {contactsCleanupFeature, cleanupNightlyFeature});
+      final b = CleanupBackend(features: const {Cap.contactsCleanup, Cap.cleanupNightly});
       await open(t, b);
       await t.tap(find.byKey(const Key('cleanup-nightly')));
       await t.pumpAndSettle();

@@ -295,12 +295,12 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final hybrid = ref.watch(webUiSupportProvider(_id)).value?.hybrid ?? false;
     // T18: the owner info with the version (any login); else anonymous.
-    final features = ref.watch(serverFeaturesProvider(_id)).value ?? const <String>{};
-    final ownerInfoOp = features.contains(repeaterOwnerInfoFeature);
+    final caps = ref.watch(capabilitiesProvider(_id)).value ?? Capabilities.unknown;
+    final ownerInfoOp = caps.has(Cap.repeaterOwnerInfo);
     // T18: the clock is an anonymous request; this server asks it without a login.
-    final clockAnon = features.contains(repeaterClockAnonymousFeature);
+    final clockAnon = caps.has(Cap.repeaterClockAnonymous);
     // T19: below an admin, the names of the regions it floods for (anonymous).
-    final regionsAnon = features.contains(repeaterRegionsAnonymousFeature);
+    final regionsAnon = caps.has(Cap.repeaterRegionsAnonymous);
     // With a login: the request with the version; before one the anonymous
     // request (name and owner only).
     final withVersion = ownerInfoOp && (loggedIn || unknown);

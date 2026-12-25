@@ -19,6 +19,21 @@ import 'sync_source.dart';
 const webSessionFeature = 'auth.web_session';
 const webEmbedFeature = 'web.embed';
 
+/// The GET /server feature behind each capability that depends on the
+/// server's version. Every other one is part of the v1 API.
+const _featureOf = {
+  Cap.repeaterOwnerInfo: 'repeater.owner_info', // with the firmware version (T18)
+  Cap.repeaterClockAnonymous: 'repeater.clock.anonymous', // revision 11
+  Cap.repeaterRegionsAnonymous: 'repeater.regions.anonymous', // revision 12, T19
+  Cap.dmEchoes: 'message.dm_echoes', // revision 13, T23
+  Cap.echoState: 'message.echo_state', // revision 13, T25
+  Cap.channelResend: 'settings.channel_resend', // T25
+  Cap.contactsCleanup: 'contacts.cleanup', // revision 14
+  Cap.cleanupNightly: 'contacts.cleanup.nightly',
+  Cap.analyzersWrite: 'analyzers.write', // revision 10
+  Cap.observer: 'observer',
+};
+
 /// Callbacks into the server list (owned by the UI's config).
 abstract interface class ServerStateSink {
   Future<void> radioChanged(String serverId, String? radio);
@@ -398,7 +413,7 @@ class RemoteBackend implements MeshBackend {
     if (messageId.startsWith('cm:')) return true;
     if (!messageId.startsWith('dm:')) return false;
     try {
-      return (await serverFeatures()).contains(dmEchoesFeature);
+      return (await loadCapabilities()).has(Cap.dmEchoes);
     } catch (_) {
       return false;
     }
@@ -1222,7 +1237,21 @@ class RemoteBackend implements MeshBackend {
   Set<String>? _features;
 
   @override
-  Future<Set<String>> serverFeatures() async {
+  Capabilities get capabilities {
+    final f = _features;
+    return Capabilities({
+      for (final c in Cap.values)
+        if (!_featureOf.containsKey(c) || (f?.contains(_featureOf[c]) ?? false)) c,
+    }, unknown: f == null ? _featureOf.keys.toSet() : const {});
+  }
+
+  @override
+  Future<Capabilities> loadCapabilities() async {
+    await _serverFeatures();
+    return capabilities;
+  }
+
+  Future<Set<String>> _serverFeatures() async {
     final known = _features;
     if (known != null) return known;
     try {
@@ -1236,7 +1265,7 @@ class RemoteBackend implements MeshBackend {
 
   @override
   Future<WebUiSupport> webUiSupport() async {
-    final f = await serverFeatures();
+    final f = await _serverFeatures();
     return WebUiSupport(signOn: f.contains(webSessionFeature), embed: f.contains(webEmbedFeature));
   }
 

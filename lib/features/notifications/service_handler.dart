@@ -28,6 +28,7 @@ import 'notify_db.dart';
 import 'notify_inbox.dart';
 import 'notify_switch.dart';
 import 'server_link.dart';
+import 'service_link.dart';
 
 @pragma('vm:entry-point')
 void serviceEntryPoint() {
@@ -80,7 +81,7 @@ const serverPing = 60;
 
 class McTaskHandler extends TaskHandler {
   final _log = Log('svc');
-  final _links = <String, ServerLink>{};
+  final _links = <String, ServiceLink>{};
   final _linkKeys = <String, int>{};
   final _secrets = SecureSecretStore();
   late ConfigStore _config;
@@ -118,7 +119,7 @@ class McTaskHandler extends TaskHandler {
       _networkUp = up;
       _log.i('network', {'up': up});
       for (final l in _links.values) {
-        l.client.setNetworkAvailable(up);
+        l.setNetworkAvailable(up);
       }
       _updateNotice();
     });
@@ -197,14 +198,14 @@ class McTaskHandler extends TaskHandler {
                 .getNotificationsApi()
                 .listMissedNotifications(since: since, limit: 50))
             .data!,
-        post: (frame, {required live}) async {
-          if (_visible.isNotEmpty && _visible == notificationPayload(s.id, frame.conversation)) {
+        post: (alert, {required live}) async {
+          if (_visible.isNotEmpty && _visible == notificationPayload(s.id, alert.conversation)) {
             _log.i('alert_skipped_visible');
             return;
           }
           // Lines of this conversation read elsewhere since its last alert
           // go first (notify mode sends no read markers).
-          final conv = frame.conversation;
+          final conv = alert.conversation;
           // Live frames only (a catch-up page would pay one request per item),
           // and never let it stop the alert.
           try {
@@ -218,7 +219,7 @@ class McTaskHandler extends TaskHandler {
           } catch (e) {
             _log.i('read_ts_failed', {'err': e.runtimeType});
           }
-          await _poster.show(s.id, _names[s.id] ?? s.name, frame, live: live);
+          await _poster.show(s.id, _names[s.id] ?? s.name, alert, live: live);
           // Awake anyway: drop the alerts of conversations read elsewhere
           // (notify mode does not send read markers).
           if (live) _reconcileSoon(s.id, api);
@@ -247,7 +248,7 @@ class McTaskHandler extends TaskHandler {
           _checkServerSwitch(id, api);
         },
       );
-      link.client.setNetworkAvailable(_networkUp);
+      link.setNetworkAvailable(_networkUp);
       _links[s.id] = link;
       link.start();
     }
@@ -300,11 +301,8 @@ class McTaskHandler extends TaskHandler {
 
   @override
   void onRepeatEvent(DateTime timestamp) {
-    // A heartbeat: retry an owed catch-up that failed earlier.
     for (final l in _links.values) {
-      if (l.state == WsState.live && l.inbox.pendingSince != null) {
-        l.inbox.catchUp();
-      }
+      l.heartbeat();
     }
   }
 
@@ -327,7 +325,7 @@ class McTaskHandler extends TaskHandler {
       _sendLinks();
     } else if (data == ServiceMsg.reconnect) {
       for (final l in _links.values) {
-        l.client.reconnectNow();
+        l.reconnectNow();
       }
     }
   }
@@ -346,12 +344,12 @@ class McTaskHandler extends TaskHandler {
   String? _lastNotice;
 
   void _sendLinks() => FlutterForegroundTask.sendDataToMain({
-        ServiceMsg.links: {for (final e in _links.entries) e.key: e.value.state.name},
+        ServiceMsg.links: {for (final e in _links.entries) e.key: e.value.stateName},
       });
 
   void _updateNotice() {
     final total = _links.length;
-    final live = _links.values.where((l) => l.state == WsState.live).length;
+    final live = _links.values.where((l) => l.isLive).length;
     final String text;
     if (total == 0) {
       text = _l10n.serviceNoServers;

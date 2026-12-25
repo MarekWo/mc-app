@@ -230,8 +230,11 @@ void main() {
     });
 
     test('features are read once and gate the screens', () async {
-      final f = await backend.serverFeatures();
-      expect(f, containsAll([observerFeature, analyzersWriteFeature]));
+      expect(backend.capabilities.of(Cap.observer), CapState.unknown);
+      expect(backend.capabilities.has(Cap.search), isTrue);
+      final c = await backend.loadCapabilities();
+      expect((c.has(Cap.observer), c.has(Cap.analyzersWrite)), (true, true));
+      expect(c.of(Cap.contactsCleanup), CapState.no);
       expect((await backend.webUiSupport()).hybrid, isFalse);
     });
 
@@ -410,7 +413,7 @@ void main() {
   });
 
   group('Radio tab gate', () {
-    Widget tab({required Set<String> features, required bool hybrid, DeviceRole role = DeviceRole.owner}) =>
+    Widget tab({required Set<Cap> features, required bool hybrid, DeviceRole role = DeviceRole.owner}) =>
         ProviderScope(
           overrides: [
             appDirProvider.overrideWith((ref) async => Directory.systemTemp.createTempSync('mcapp_gate')),
@@ -418,7 +421,7 @@ void main() {
             roleProvider('s1').overrideWith((ref) async => role),
             radioDetailsProvider('s1').overrideWith((ref) async => null),
             radioStatsProvider('s1').overrideWith((ref) async => null),
-            serverFeaturesProvider('s1').overrideWith((ref) async => features),
+            capabilitiesProvider('s1').overrideWith((ref) async => Capabilities(features)),
             webUiSupportProvider('s1')
                 .overrideWith((ref) async => hybrid ? const WebUiSupport(signOn: true, embed: true) : WebUiSupport.none),
           ],
@@ -432,7 +435,7 @@ void main() {
     ListTile tile(WidgetTester t, String title) => t.widget<ListTile>(find.widgetWithText(ListTile, title));
 
     testWidgets('revision 10: both tiles, native pages', (t) async {
-      await t.pumpWidget(tab(features: {observerFeature, analyzersWriteFeature}, hybrid: true));
+      await t.pumpWidget(tab(features: {Cap.observer, Cap.analyzersWrite}, hybrid: true));
       await t.pumpAndSettle();
       expect(tile(t, 'Observer (MQTT)').enabled, isTrue);
       await t.tap(find.text('Analyzers'));
@@ -456,7 +459,7 @@ void main() {
     });
 
     testWidgets('a viewer: observer greyed out, analyzers open', (t) async {
-      await t.pumpWidget(tab(features: {observerFeature, analyzersWriteFeature}, hybrid: true, role: DeviceRole.viewer));
+      await t.pumpWidget(tab(features: {Cap.observer, Cap.analyzersWrite}, hybrid: true, role: DeviceRole.viewer));
       await t.pumpAndSettle();
       expect(tile(t, 'Observer (MQTT)').enabled, isFalse);
       // Below the viewer hint and Message sending (T24): scrolled to.
@@ -465,10 +468,10 @@ void main() {
     });
 
     testWidgets('web tools drop the two web tiles on revision 10', (t) async {
-      Widget tools(Set<String> f) => ProviderScope(
+      Widget tools(Set<Cap> f) => ProviderScope(
             overrides: [
               roleProvider('s1').overrideWith((ref) async => DeviceRole.owner),
-              serverFeaturesProvider('s1').overrideWith((ref) async => f),
+              capabilitiesProvider('s1').overrideWith((ref) async => Capabilities(f)),
             ],
             child: MaterialApp(
               localizationsDelegates: McApp.localizationsDelegates,
@@ -476,7 +479,7 @@ void main() {
               home: const WebToolsPage(serverId: 's1'),
             ),
           );
-      await t.pumpWidget(tools({observerFeature, analyzersWriteFeature}));
+      await t.pumpWidget(tools({Cap.observer, Cap.analyzersWrite}));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.text('Updates'), 200);
       expect(find.text('Observer and MQTT'), findsNothing);

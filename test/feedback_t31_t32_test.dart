@@ -61,7 +61,7 @@ void main() {
         final owner = role == DeviceRole.owner;
         final server = native ? 'a server that has it' : 'an older server';
         CleanupBackend backend() =>
-            CleanupBackend(myRole: role, features: native ? const {contactsCleanupFeature} : const {});
+            CleanupBackend(myRole: role, features: native ? const {Cap.contactsCleanup} : const {});
 
         testWidgets('Contacts menu, ${role.name}, $server', (t) async {
           await t.pumpWidget(app(const ContactsPage(serverId: 's'),

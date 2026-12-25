@@ -9,6 +9,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 
 import '../../core/backend/mesh_backend.dart';
 import '../../core/net/http.dart';
+import '../../core/session/mesh_session.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import '../notifications/alert_poster.dart';
@@ -17,7 +18,7 @@ import '../notifications/service_handler.dart';
 import '../realtime/ws_client.dart';
 import 'remote_backend.dart';
 
-class ServerSession extends WsListener {
+class ServerSession extends WsListener implements MeshSession {
   ServerSession({
     required this.serverId,
     required this.backend,
@@ -37,8 +38,12 @@ class ServerSession extends WsListener {
   Timer? _debounce;
   final _subs = <StreamSubscription<dynamic>>[];
 
+  @override
+  String get id => serverId;
+  @override
   MeshBackend get mesh => backend;
 
+  @override
   Future<void> start({required bool serviceMode}) async {
     await backend.start();
     _serviceMode = serviceMode;
@@ -57,6 +62,7 @@ class ServerSession extends WsListener {
   }
 
   /// The notifications switch changed (the service started or stopped).
+  @override
   void setServiceMode(bool on) {
     if (on == _serviceMode) return;
     _serviceMode = on;
@@ -64,6 +70,7 @@ class ServerSession extends WsListener {
   }
 
   /// App lifecycle: no own socket while the app is in the background.
+  @override
   void setForeground(bool fg) {
     if (fg == _foreground) return;
     _foreground = fg;
@@ -150,6 +157,7 @@ class ServerSession extends WsListener {
     if (event == 'operation.progress') backend.operationProgress(operation);
   }
 
+  @override
   Future<void> dispose() async {
     _debounce?.cancel();
     for (final s in _subs) {

@@ -43,11 +43,11 @@ class DmBackend extends FakeBackend {
 /// DM retry settings kept as a server would.
 class RetryBackend extends FakeBackend {
   RetryBackend({this.features = const {}});
-  final Set<String> features;
+  final Set<Cap> features;
   ChannelResendSettings resendSettings = ChannelResendSettings.defaults;
   final resendWrites = <(bool?, int?)>[];
   @override
-  Future<Set<String>> serverFeatures() async => features;
+  Future<Capabilities> loadCapabilities() async => Capabilities(features);
   @override
   Future<ChannelResendSettings> channelResend() async => resendSettings;
   @override
@@ -322,7 +322,7 @@ void main() {
       expect(find.byKey(const Key('channel-resend-on')), findsNothing);
       await t.pumpWidget(const SizedBox());
 
-      final b = RetryBackend(features: {channelResendFeature});
+      final b = RetryBackend(features: {Cap.channelResend});
       await t.pumpWidget(app(const MessageSettingsPage(serverId: 's'),
           overrides: [backendProvider.overrideWith((ref, id) async => b)]));
       await t.pumpAndSettle();
