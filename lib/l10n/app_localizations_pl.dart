@@ -5070,4 +5070,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String cleanupNightlyConfirmBody(String hour) {
     return 'O $hour serwer usunie wszystkie pasujące kontakty, bez pytania.';
   }
+
+  @override
+  String serviceRadioConnected(String name) {
+    return '$name: połączono';
+  }
+
+  @override
+  String serviceRadioConnecting(String name) {
+    return '$name: łączenie';
+  }
 }

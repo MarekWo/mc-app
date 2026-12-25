@@ -13,6 +13,12 @@ import 'core/net/http.dart';
 import 'core/session/mesh_session.dart';
 import 'core/storage/config_store.dart';
 import 'core/storage/secret_store.dart';
+import 'features/direct/db/radio_db.dart';
+import 'features/direct/device_config.dart';
+import 'features/direct/device_secrets.dart';
+import 'features/direct/device_session.dart';
+import 'features/direct/direct_backend.dart';
+import 'features/direct/service_ports.dart';
 import 'features/notifications/service_control.dart';
 import 'features/servers/server_config.dart';
 import 'features/servers/wrapper_import.dart';
@@ -25,6 +31,8 @@ import 'features/sync/sync_source.dart';
 final appDirProvider = FutureProvider<Directory>((ref) => getApplicationSupportDirectory());
 
 final secretStoreProvider = Provider<SecretStore>((ref) => SecureSecretStore());
+
+final deviceSecretsProvider = Provider<DeviceSecretStore>((ref) => SecureDeviceSecretStore());
 
 final configProvider = AsyncNotifierProvider<ConfigNotifier, AppConfig>(ConfigNotifier.new);
 
@@ -85,7 +93,29 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   /// sending) alerts to this device.
   Future<void> setNotifications(bool on) async {
     final cfg = await _update((c) => c.copyWith(notificationsEnabled: on));
-    await ref.read(sessionsProvider).setServiceMode(on && cfg.servers.any((s) => s.active));
+    await ref.read(sessionsProvider).setServiceMode(serviceNeedsOf(cfg));
+  }
+
+  /// The hidden switch of direct mode (dev flavour).
+  Future<void> setDirectMode(bool on) => _update((c) => c.copyWith(directMode: on));
+
+  /// Adds a radio, or an address to one already there.
+  Future<void> putDevice(DeviceConfig device) => _update((c) => c.copyWith(devices: DeviceConfig.put(c.devices, device)));
+
+  /// Connects a radio (and no other) or lets it go.
+  Future<void> connectDevice(String id, bool on) => _update((c) => c.copyWith(
+      devices: on ? DeviceConfig.only(c.devices, id) : [for (final d in c.devices) d.id == id ? d.copyWith(connect: false) : d]));
+
+  /// Forgets a radio, its history and its keys. It must not be connected: the
+  /// service still has its database open.
+  Future<void> removeDevice(String id) async {
+    await ref.read(sessionsProvider).close(id);
+    await ref.read(deviceSecretsProvider).deleteRadio(id);
+    await _update((c) => c.copyWith(devices: [
+          for (final d in c.devices)
+            if (d.id != id) d,
+        ]));
+    await RadioDb.deleteFiles(await ref.read(appDirProvider.future), id);
   }
 
   Future<void> setDiagnosticLog(bool on) => _update((c) => c.copyWith(diagnosticLog: on));
@@ -155,7 +185,7 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   }
 }
 
-/// Open server sessions, one per paired server, created on first use.
+/// Open sessions, one per server or radio, created on first use.
 final sessionsProvider = Provider<SessionRegistry>((ref) {
   final r = SessionRegistry(ref);
   ref.onDispose(r.closeAll);
@@ -173,6 +203,13 @@ class SessionRegistry {
 
   Future<MeshSession> _open(String serverId) async {
     final cfg = await _ref.read(configProvider.future);
+    if (cfg.device(serverId) != null) {
+      final dir = await _ref.read(appDirProvider.future);
+      final session = DeviceSession(DirectBackend(
+          publicKey: serverId, db: RadioDb.open(dir, serverId), port: UiEnginePort.instance));
+      await session.start(serviceMode: true);
+      return session;
+    }
     final server = cfg.server(serverId)!;
     final secrets = await _ref.read(secretStoreProvider).read(serverId);
     final dir = await _ref.read(appDirProvider.future);
@@ -200,9 +237,11 @@ class SessionRegistry {
     return session;
   }
 
-  Future<void> setServiceMode(bool on) async {
-    for (final s in _sessions.values) {
-      (await s).setServiceMode(on);
+  Future<void> setServiceMode(ServiceNeeds needs) async {
+    final active = (await _ref.read(configProvider.future)).activeDevice?.id;
+    for (final f in _sessions.values) {
+      final s = await f;
+      s.setServiceMode(s is DeviceSession ? needs.device && s.id == active : needs.servers);
     }
   }
 

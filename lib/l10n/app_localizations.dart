@@ -8593,6 +8593,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'At {hour} the server deletes all matching contacts, without asking.'**
   String cleanupNightlyConfirmBody(String hour);
+
+  /// No description provided for @serviceRadioConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} connected'**
+  String serviceRadioConnected(String name);
+
+  /// No description provided for @serviceRadioConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'connecting to {name}'**
+  String serviceRadioConnecting(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
+import '../direct/service_ports.dart';
 import 'notification_ui.dart';
 import 'service_handler.dart';
 
@@ -33,7 +34,7 @@ class ServiceBridge {
   }
 
   void _onData(Object data) {
-    if (data is! Map) return;
+    if (data is! Map || UiEnginePort.instance.offer(data)) return;
     final hint = data[ServiceMsg.hint];
     if (hint is String) _hints.add(hint);
     final revoked = data[ServiceMsg.revoked];

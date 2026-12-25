@@ -105,6 +105,15 @@ class AppConfig {
     return null;
   }
 
+  /// The radio the service holds a link to; none while direct mode is off.
+  DeviceConfig? get activeDevice {
+    if (!directMode) return null;
+    for (final d in devices) {
+      if (d.active) return d;
+    }
+    return null;
+  }
+
   DeviceConfig? device(String id) {
     for (final d in devices) {
       if (d.id == id) return d;

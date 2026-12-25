@@ -5049,4 +5049,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String cleanupNightlyConfirmBody(String hour) {
     return 'At $hour the server deletes all matching contacts, without asking.';
   }
+
+  @override
+  String serviceRadioConnected(String name) {
+    return '$name connected';
+  }
+
+  @override
+  String serviceRadioConnecting(String name) {
+    return 'connecting to $name';
+  }
 }

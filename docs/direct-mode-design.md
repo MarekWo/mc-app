@@ -32,10 +32,11 @@ users until D2.
   | Both | state of an outbox row, only by a conditional update (`WHERE state = ...`) |
 - **Sending** is an outbox row plus a `kick`. If the kick is lost (service
   starting, app killed) the row is still there and the engine takes it at its
-  next session. Taking a row is one transaction: outbox row out, message row in,
-  before the radio sees the command. After a crash in between, a message
-  that was given to the radio without an answer is `unknown`, never sent again
-  by itself.
+  next session. The engine marks a row `taken` before the radio sees the
+  command; the radio's answer turns it into a message in one transaction. A row
+  found `taken` at a start was given to the radio without an answer: it becomes
+  `unknown` and is never sent again by itself. A row that waited over 2 minutes
+  is `stalled` and waits for the user, as with a server.
 - **Change notices** go from the engine to the UI as a set of table names,
   gathered over 50 ms. The UI hands them to drift, whose streams query again.
   A notice can be lost while the UI is away, so after every attach and every
@@ -63,8 +64,9 @@ Rejected:
 as the UI, and both would migrate. File locks do not help, as they belong to the
 process and both isolates are in one. So the migration runs in drift's `setup`
 callback as plain SQL inside `BEGIN IMMEDIATE`: the second connection waits, then
-finds the new version. drift itself never migrates this file. A test compares the
-schema built by the SQL steps with the one drift expects.
+finds the new version. drift itself never migrates this file. The switch to WAL needs its
+own retry, because SQLite does not apply the busy timeout to it. A test compares
+the schema built by the SQL steps with the one drift expects.
 
 ## 2. Time-critical work while the phone sleeps
 
@@ -99,9 +101,8 @@ keeps a `DeadlineQueue`. Whatever wakes the process runs what is due:
 - What stays impossible: exact retries in deep Doze on a silent mesh without the
   exemption. The app must not promise it.
 
-D1 builds the queue with (a), (b), (e) and a `WakeGuard` interface that does
-nothing yet. D2 writes (c) with its simple retry, D3 adds (d) with the full
-retry and measures all of it.
+D1 builds the queue with (a), (b) and (e). D2 writes (c) with its simple retry,
+D3 adds (d) with the full retry and measures all of it.
 
 ## 3. When the service runs
 
@@ -182,6 +183,8 @@ A message is stored, in a transaction, before the next is asked for.
 - **Unread** counts by the local id, not by time.
 - A DM from an unknown key is stored under `d:<12 hex>` as the server does, and
   moves to `d:<public key>` when the contact appears.
+- An alert for a direct message from a key not known yet waits until the
+  contacts are read, so it can name the sender.
 - Channel keys go to secure storage, never into the database or a log.
 - Search (D3) can add an FTS5 table over `messages.n`; retention has an index on
   time.

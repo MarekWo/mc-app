@@ -1,13 +1,38 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import '../../core/log.dart';
+import '../../core/storage/config_store.dart';
 import '../../l10n/app_localizations.dart';
+import '../direct/direct_mode.dart';
 import 'service_handler.dart';
 
+/// What the background service has to hold.
+class ServiceNeeds {
+  const ServiceNeeds({this.servers = false, this.device = false});
+
+  /// Alerts of at least one server.
+  final bool servers;
+
+  /// The link to a radio.
+  final bool device;
+
+  bool get any => servers || device;
+  String get types => [if (device) 'device', if (servers) 'servers'].join('+');
+}
+
+ServiceNeeds serviceNeedsOf(AppConfig cfg, {bool directBuilt = directModeBuilt}) => ServiceNeeds(
+      servers: cfg.notificationsEnabled && cfg.servers.any((s) => s.active),
+      device: directBuilt && cfg.activeDevice != null,
+    );
+
 /// UI-side control of the background service. The service runs exactly when
-/// the in-app notifications switch is on and at least one server is paired;
-/// its persistent notification goes away with it.
+/// something needs it (see [serviceNeedsOf]); its persistent notification goes
+/// away with it.
 class ServiceControl {
+  /// The types the running service was started with (saved data): Android fixes
+  /// them at the start.
+  static const _typesKey = 'service_types';
+
   static final _log = Log('svc-ui');
 
   static void _init(AppLocalizations l10n) {
@@ -40,19 +65,33 @@ class ServiceControl {
   /// [userSwitchedOn]: the user just turned notifications on; the time they
   /// were off is not caught up.
   static Future<void> apply({
-    required bool wanted,
+    required ServiceNeeds needs,
     required AppLocalizations l10n,
     bool userSwitchedOn = false,
   }) async {
-    final running = await isRunning;
+    final wanted = needs.any;
+    var running = await isRunning;
+    if (wanted && running) {
+      // Nothing saved: started by a build that had servers only.
+      final types = await FlutterForegroundTask.getData<String>(key: _typesKey) ?? const ServiceNeeds(servers: true).types;
+      if (types != needs.types) {
+        await FlutterForegroundTask.stopService();
+        running = false;
+        _log.i('types_changed', {'to': needs.types});
+      }
+    }
     if (wanted && !running) {
       _init(l10n);
       if (userSwitchedOn) {
         await FlutterForegroundTask.saveData(key: ServiceMsg.freshStartKey, value: true);
       }
+      await FlutterForegroundTask.saveData(key: _typesKey, value: needs.types);
       final r = await FlutterForegroundTask.startService(
         serviceId: 4201,
-        serviceTypes: [ForegroundServiceTypes.remoteMessaging],
+        serviceTypes: [
+          if (needs.device) ForegroundServiceTypes.connectedDevice,
+          if (needs.servers) ForegroundServiceTypes.remoteMessaging,
+        ],
         notificationTitle: l10n.appTitle,
         notificationText: l10n.serviceStarting,
         notificationIcon: const NotificationIcon(metaDataName: 'it.wojtaszek.mcapp.SERVICE_ICON'),

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../direct/dev_devices.dart';
+import '../direct/direct_mode.dart';
 import '../home/server_home_page.dart';
 import '../settings/settings_page.dart';
 import '../webui/open_web_ui.dart';
@@ -101,6 +103,7 @@ class ServersPage extends ConsumerWidget {
                 }
               },
             ),
+          if (directModeBuilt && cfg.directMode) const DevDevices(),
         ]),
       ),
     );

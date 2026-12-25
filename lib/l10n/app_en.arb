@@ -2296,5 +2296,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "serviceRadioConnected": "{name} connected",
+  "@serviceRadioConnected": {"placeholders": {"name": {"type": "String"}}},
+  "serviceRadioConnecting": "connecting to {name}",
+  "@serviceRadioConnecting": {"placeholders": {"name": {"type": "String"}}}
 }

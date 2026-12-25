@@ -64,6 +64,9 @@ class SimRadio {
   bool answers = true;
   Duration answerAfter = const Duration(milliseconds: 20);
 
+  /// Time between two contacts of a listing (60 ms over BLE on an ESP32).
+  Duration contactEvery = Duration.zero;
+
   /// Reports SENT with this estimate.
   int sentTimeoutMs = 4000;
 
@@ -243,7 +246,7 @@ class SimRadio {
   Future<void> _list(int since, SimTransport? to) async {
     var last = 0;
     for (final c in contacts.values.toList()) {
-      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(contactEvery);
       if (!_listing || !identical(to, _client)) return;
       if (c.lastMod <= since) continue; // also a contact with 0 in a full listing
       _write(_contact(Resp.contact, c));

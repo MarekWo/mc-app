@@ -193,17 +193,17 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
       key: ServiceMsg.systemLocaleKey, value: WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag());
 
   void _applyService(AppConfig cfg, {bool userSwitchedOn = false}) {
-    final wanted = cfg.notificationsEnabled && cfg.servers.any((s) => s.active);
+    final needs = serviceNeedsOf(cfg);
     // The texts of a service that starts now: in the language just chosen
     // (this context may still have the one before).
     final l10n = lookupAppLocalizations(serviceLocaleOf(cfg.language,
         systemLocale: WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag()));
     _shareSystemLocale().then((_) => ServiceControl.apply(
-      wanted: wanted,
+      needs: needs,
       l10n: l10n,
       userSwitchedOn: userSwitchedOn,
     )).then((_) {
-      ref.read(sessionsProvider).setServiceMode(wanted);
+      ref.read(sessionsProvider).setServiceMode(needs);
     });
   }
 
@@ -221,6 +221,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
             c.notificationsEnabled,
             c.diagnosticLog,
             c.language, // its alerts and notice are in it
+            for (final d in [?c.activeDevice]) '${d.id}/${d.name}/${d.addresses.map((a) => a.toJson())}',
             // The name: the service shows it under each alert.
             for (final s in c.servers) '${s.id}/${s.name}/${s.deviceId}/${s.baseUrl}/${s.proxyUser}/${s.authRevoked}/${s.webOnly}',
           ].join('|');

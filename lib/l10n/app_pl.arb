@@ -1415,5 +1415,7 @@
   "cleanupNightlyPaused": "Wyłączone przy aktualizacji serwera: starych ustawień nie dało się bezpiecznie przenieść. Sprawdź filtry i włącz ponownie.",
   "cleanupNightlyNeedsDays": "Ustaw „Niesłyszane od (dni)”",
   "cleanupNightlyConfirmTitle": "Robić porządki co noc?",
-  "cleanupNightlyConfirmBody": "O {hour} serwer usunie wszystkie pasujące kontakty, bez pytania."
+  "cleanupNightlyConfirmBody": "O {hour} serwer usunie wszystkie pasujące kontakty, bez pytania.",
+  "serviceRadioConnected": "{name}: połączono",
+  "serviceRadioConnecting": "{name}: łączenie"
 }

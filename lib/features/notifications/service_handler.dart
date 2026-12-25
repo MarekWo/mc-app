@@ -1,13 +1,15 @@
-// The foreground-service isolate (flutter_foreground_task, service type
-// remoteMessaging). It runs while the in-app notifications switch is on, also
-// with no UI (started at boot). It holds one socket per paired server and
-// shows alerts; the UI isolate does the data sync with its own socket while
+// The foreground-service isolate (flutter_foreground_task, service types
+// remoteMessaging and, for a radio, connectedDevice). It runs while the in-app
+// notifications switch is on or a radio is connected, also with no UI (started
+// at boot). It holds one socket per paired server and the link to the radio
+// (DeviceLink), and shows alerts; the UI isolate does the data sync with its own socket while
 // it is in the foreground (ServerSession).
 //
 // The socket asks for the notify-only stream (api_revision 3): alerts with
 // their own cursor, no sync events, a server ping every [serverPing] s. A
 // server without the mode streams everything (the 4.3 behaviour).
 import 'dart:async';
+import 'dart:io' show Directory;
 import 'dart:ui' show Locale;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -22,6 +24,13 @@ import '../../core/net/http.dart';
 import '../../core/storage/config_store.dart';
 import '../../core/storage/secret_store.dart';
 import '../../l10n/app_localizations.dart';
+import '../direct/db/radio_db.dart';
+import '../direct/device_config.dart';
+import '../direct/device_link.dart';
+import '../direct/device_secrets.dart';
+import '../direct/direct_mode.dart';
+import '../direct/engine/engine_port.dart';
+import '../direct/service_ports.dart';
 import '../realtime/ws_client.dart';
 import 'alert_poster.dart';
 import 'notify_db.dart';
@@ -84,6 +93,12 @@ class McTaskHandler extends TaskHandler {
   final _links = <String, ServiceLink>{};
   final _linkKeys = <String, int>{};
   final _secrets = SecureSecretStore();
+  final _enginePort = ServiceEnginePort();
+  late final EngineHost _engines;
+
+  /// Alerts are wanted (the switch in Settings).
+  bool _notify = false;
+  late Directory _dir;
   late ConfigStore _config;
   final _names = <String, String>{};
   late NotifyDb _db;
@@ -105,6 +120,8 @@ class McTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
     final dir = await getApplicationSupportDirectory();
+    _dir = dir;
+    _engines = EngineHost(_enginePort);
     _config = ConfigStore(dir);
     await applyDiagnosticLog((await _config.load()).diagnosticLog, 'svc');
     _log.i('start', {'starter': starter.name});
@@ -157,16 +174,20 @@ class McTaskHandler extends TaskHandler {
       _log.i('language', {'lang': locale.languageCode});
       _updateNotice();
     }
+    _notify = cfg.notificationsEnabled;
+    // The service may run for a radio alone: servers only with alerts on.
     final wanted = {
-      for (final s in cfg.servers)
-        if (s.active) s.id: s,
+      if (_notify)
+        for (final s in cfg.servers)
+          if (s.active) s.id: s,
     };
+    final device = directModeBuilt ? cfg.activeDevice : null;
     // A renamed server keeps its link: its alerts read the name from here.
     _names
       ..clear()
-      ..addAll({for (final s in cfg.servers) s.id: s.name});
+      ..addAll({for (final s in cfg.servers) s.id: s.name, for (final d in cfg.devices) d.id: d.name});
     for (final id in _links.keys.toList()) {
-      if (!wanted.containsKey(id)) {
+      if (!wanted.containsKey(id) && id != device?.id) {
         await _links.remove(id)!.stop();
         _linkKeys.remove(id);
         await _poster.clearServer(id);
@@ -252,7 +273,30 @@ class McTaskHandler extends TaskHandler {
       _links[s.id] = link;
       link.start();
     }
+    if (device != null) await _reloadDevice(device);
     _updateNotice();
+  }
+
+  Future<void> _reloadDevice(DeviceConfig d) async {
+    final key = d.addresses.first.hashCode;
+    if (_links.containsKey(d.id)) {
+      if (_linkKeys[d.id] == key) return;
+      await _links.remove(d.id)!.stop();
+    }
+    _linkKeys[d.id] = key;
+    final link = _links[d.id] = DeviceLink(
+      device: d,
+      db: RadioDb.open(_dir, d.id),
+      host: _engines,
+      secrets: SecureDeviceSecretStore(),
+      onStateChanged: _updateNotice,
+      onAlert: (alert, {required live}) async {
+        if (!_notify) return;
+        if (_visible.isNotEmpty && _visible == notificationPayload(d.id, alert.conversation)) return;
+        await _poster.show(d.id, _names[d.id] ?? d.name, alert, live: live);
+      },
+    );
+    link.start();
   }
 
   final _switchChecked = <String>{};
@@ -308,6 +352,7 @@ class McTaskHandler extends TaskHandler {
 
   @override
   void onReceiveData(Object data) {
+    if (_enginePort.offer(data)) return;
     if (data is Map && data[ServiceMsg.visible] is String) {
       _visible = data[ServiceMsg.visible] as String;
       final p = parseNotificationPayload(_visible);
@@ -338,6 +383,7 @@ class McTaskHandler extends TaskHandler {
       await l.stop();
     }
     _links.clear();
+    await _engines.dispose();
     await _db.close();
   }
 
@@ -348,10 +394,14 @@ class McTaskHandler extends TaskHandler {
       });
 
   void _updateNotice() {
-    final total = _links.length;
-    final live = _links.values.where((l) => l.isLive).length;
-    final String text;
-    if (total == 0) {
+    final servers = _links.values.where((l) => l is! DeviceLink);
+    final radio = _links.values.whereType<DeviceLink>().firstOrNull;
+    final total = servers.length;
+    final live = servers.where((l) => l.isLive).length;
+    String text;
+    if (total == 0 && radio != null) {
+      text = '';
+    } else if (total == 0) {
       text = _l10n.serviceNoServers;
     } else if (!_networkUp) {
       text = _l10n.serviceNoNetwork;
@@ -359,6 +409,11 @@ class McTaskHandler extends TaskHandler {
       text = _l10n.serviceConnected(live);
     } else {
       text = _l10n.serviceConnecting(live, total);
+    }
+    if (radio != null) {
+      final name = _names[radio.id] ?? '';
+      final r = radio.isLive ? _l10n.serviceRadioConnected(name) : _l10n.serviceRadioConnecting(name);
+      text = text.isEmpty ? r : '$r · $text';
     }
     _sendLinks();
     if (text == _lastNotice) return;

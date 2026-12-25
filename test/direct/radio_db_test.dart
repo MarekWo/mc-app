@@ -38,6 +38,15 @@ Future<Map<String, Object?>> shape(RadioDb db) async {
   return out;
 }
 
+/// Outside of any closure that holds the test's own objects.
+Future<int> _openIn(String path) => Isolate.run(() {
+      final d = sqlite3.open(path);
+      prepareRadioDb(d);
+      final v = d.userVersion;
+      d.close();
+      return v;
+    });
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late Directory dir;
@@ -60,19 +69,12 @@ void main() {
       expect(digest, step1Digest);
     });
 
-    test('two isolates open a new file at once', () async {
-      final path = RadioDb.fileOf(dir, radio).path;
-      final versions = await Future.wait([
-        for (var i = 0; i < 4; i++)
-          Isolate.run(() {
-            final d = sqlite3.open(path);
-            prepareRadioDb(d);
-            final v = d.userVersion;
-            d.close();
-            return v;
-          }),
-      ]);
-      expect(versions, everyElement(radioSchema.length));
+    test('several isolates open a new file at once', () async {
+      for (var round = 0; round < 15; round++) {
+        final path = '${dir.path}/r$round.sqlite';
+        final versions = await Future.wait([for (var i = 0; i < 4; i++) _openIn(path)]);
+        expect(versions, everyElement(radioSchema.length));
+      }
     });
 
     test('a later step keeps the data; a failing one changes nothing', () {

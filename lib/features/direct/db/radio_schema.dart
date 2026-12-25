@@ -5,6 +5,8 @@
 // drift does not migrate this file, because both isolates may open it at the
 // same moment after an update: the step below runs in one exclusive
 // transaction, so the second one waits and finds the work done.
+import 'dart:io' show sleep;
+
 import 'package:sqlite3/sqlite3.dart';
 
 const radioSchema = <List<String>>[
@@ -162,11 +164,25 @@ const radioSchema = <List<String>>[
 /// A file of a newer build is refused, not touched.
 void prepareRadioDb(Database db) => migrateRadioDb(db, radioSchema);
 
+/// The switch of a new file to WAL does not wait for the busy timeout: with
+/// two connections opening at once one of them gets "locked" right away.
+void _useWal(Database db) {
+  for (var tries = 0;; tries++) {
+    try {
+      db.execute('PRAGMA journal_mode = WAL');
+      return;
+    } on SqliteException catch (e) {
+      if (e.resultCode != SqlError.SQLITE_BUSY || tries >= 500) rethrow;
+      sleep(const Duration(milliseconds: 20));
+    }
+  }
+}
+
 /// [prepareRadioDb] with other steps, for tests.
 void migrateRadioDb(Database db, List<List<String>> steps) {
   // Readers do not wait for the writer; writers wait for each other.
   db.execute('PRAGMA busy_timeout = 10000');
-  db.execute('PRAGMA journal_mode = WAL');
+  _useWal(db);
   db.execute('PRAGMA foreign_keys = ON');
   if (db.userVersion == steps.length) return;
   db.execute('BEGIN IMMEDIATE');

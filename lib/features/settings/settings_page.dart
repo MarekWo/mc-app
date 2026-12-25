@@ -9,6 +9,7 @@ import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart' show InfoHint;
 import '../conversations/image_preview.dart';
+import '../direct/direct_mode.dart';
 import '../notifications/notify_switch.dart';
 import '../notifications/battery_banner.dart';
 import '../notifications/service_control.dart';
@@ -154,13 +155,42 @@ class SettingsPage extends ConsumerWidget {
             ]),
           ),
         const Divider(),
-        ListTile(
-          dense: true,
-          title: Text(l10n.version(appVersion)),
-        ),
+        if (directModeBuilt)
+          const _VersionWithSwitch()
+        else
+          ListTile(
+            dense: true,
+            title: Text(l10n.version(appVersion)),
+          ),
       ]),
     );
   }
+}
+
+/// Dev flavour: seven taps on the version switch direct mode on or off.
+class _VersionWithSwitch extends ConsumerStatefulWidget {
+  const _VersionWithSwitch();
+  @override
+  ConsumerState<_VersionWithSwitch> createState() => _VersionWithSwitchState();
+}
+
+class _VersionWithSwitchState extends ConsumerState<_VersionWithSwitch> {
+  int _taps = 0;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        dense: true,
+        title: Text(AppLocalizations.of(context).version(appVersion)),
+        onTap: () async {
+          if (++_taps < 7) return;
+          _taps = 0;
+          final on = !(ref.read(configProvider).value?.directMode ?? false);
+          await ref.read(configProvider.notifier).setDirectMode(on);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Direct mode ${on ? 'on' : 'off'}')));
+          }
+        },
+      );
 }
 
 /// The app's language (T15): the phone's, English or Polish. The two
