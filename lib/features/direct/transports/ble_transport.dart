@@ -73,7 +73,9 @@ class BleTransport extends RadioTransport {
 
   @override
   Future<void> start() async {
-    _stopped = false;
+    _stopped = _halted = false;
+    // Started again while [stop] is still closing: it goes on from there.
+    _tryAfterClose = _closing;
     _subs
       ..add(UniversalBle.connectionChangeStream(deviceId).listen(_onConnection))
       ..add(UniversalBle.characteristicValueStream(deviceId, _fromRadio).listen((v) {
@@ -202,7 +204,7 @@ class BleTransport extends RadioTransport {
       // Android goes on by itself (autoConnect); this only tells the user.
       _away?.cancel();
       _away = Timer(connectTimeout, () {
-        if (!_connected && !_halted) _stuck(LinkTrouble.notFound);
+        if (!_connected && !_halted && _adapter != AvailabilityState.poweredOff) _stuck(LinkTrouble.notFound);
       });
       return;
     }
@@ -273,17 +275,18 @@ class BleTransport extends RadioTransport {
 
   @override
   Future<void> stop() async {
-    _stopped = true;
+    _stopped = _closing = true;
+    _tryAfterClose = false;
     _gen++;
     _retry?.cancel();
     _away?.cancel();
+    _guard.flush();
+    _up = _connected = false;
     for (final s in _subs) {
-      await s.cancel();
+      unawaited(s.cancel()); // nothing comes from now on
     }
     _subs.clear();
-    _guard.flush();
-    _up = false;
-    _connected = false;
     await _disconnect();
+    _afterClose();
   }
 }

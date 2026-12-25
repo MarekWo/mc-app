@@ -97,7 +97,9 @@ const serverPing = 60;
 
 class McTaskHandler extends TaskHandler {
   final _log = Log('svc');
-  final _links = <String, ServiceLink>{};
+  late final _links = ServiceLinks(onClosed: (l) {
+    if (l is DeviceLink) FlutterForegroundTask.sendDataToMain({ServiceMsg.released: l.id});
+  });
   final _linkKeys = <String, int>{};
   final _secrets = SecureSecretStore();
   final _enginePort = ServiceEnginePort();
@@ -193,9 +195,9 @@ class McTaskHandler extends TaskHandler {
     _names
       ..clear()
       ..addAll({for (final s in cfg.servers) s.id: s.name, for (final d in cfg.devices) d.id: d.name});
-    for (final id in _links.keys.toList()) {
+    for (final id in _links.ids.toList()) {
       if (!wanted.containsKey(id) && id != device?.id) {
-        await _stopLink(id);
+        await _links.close(id);
         _linkKeys.remove(id);
         await _poster.clearServer(id);
       }
@@ -205,9 +207,9 @@ class McTaskHandler extends TaskHandler {
       final token = secrets.token;
       // A re-paired server (new token, address or proxy login) gets a new link.
       final key = Object.hash(token, s.baseUrl, s.proxyUser, secrets.proxyPassword);
-      if (_links.containsKey(s.id)) {
+      if (_links[s.id] != null) {
         if (_linkKeys[s.id] == key) continue;
-        await _links.remove(s.id)!.stop();
+        await _links.close(s.id);
       }
       if (token == null) continue;
       _linkKeys[s.id] = key;
@@ -277,8 +279,7 @@ class McTaskHandler extends TaskHandler {
         },
       );
       link.setNetworkAvailable(_networkUp);
-      _links[s.id] = link;
-      link.start();
+      _links.add(link);
     }
     if (device != null) await _reloadDevice(device);
     _updateNotice();
@@ -286,12 +287,13 @@ class McTaskHandler extends TaskHandler {
 
   Future<void> _reloadDevice(DeviceConfig d) async {
     final key = d.addresses.first.hashCode;
-    if (_links.containsKey(d.id)) {
+    if (_links[d.id] != null) {
       if (_linkKeys[d.id] == key) return;
-      await _links.remove(d.id)!.stop();
     }
+    // Also one that is just being closed.
+    await _links.close(d.id);
     _linkKeys[d.id] = key;
-    final link = _links[d.id] = DeviceLink(
+    _links.add(DeviceLink(
       device: d,
       db: RadioDb.open(_dir, d.id),
       host: _engines,
@@ -302,20 +304,13 @@ class McTaskHandler extends TaskHandler {
         if (_visible.isNotEmpty && _visible == notificationPayload(d.id, alert.conversation)) return;
         await _poster.show(d.id, _names[d.id] ?? d.name, alert, live: live);
       },
-    );
-    link.start();
-  }
-
-  Future<void> _stopLink(String id) async {
-    final link = _links.remove(id)!;
-    await link.stop();
-    if (link is DeviceLink) FlutterForegroundTask.sendDataToMain({ServiceMsg.released: id});
+    ));
   }
 
   /// After the reload under way, which may still be about to connect it.
   Future<void> _release(String id) async {
     await _reload();
-    if (!_links.containsKey(id)) FlutterForegroundTask.sendDataToMain({ServiceMsg.released: id});
+    if (!_links.holds(id)) FlutterForegroundTask.sendDataToMain({ServiceMsg.released: id});
   }
 
   final _switchChecked = <String>{};
@@ -406,10 +401,7 @@ class McTaskHandler extends TaskHandler {
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
     _log.i('destroy', {'timeout': isTimeout});
     await _net?.cancel();
-    // A radio first: the UI may be waiting to use it.
-    for (final id in _links.keys.toList()..sort((a, b) => (_links[a] is DeviceLink ? 0 : 1) - (_links[b] is DeviceLink ? 0 : 1))) {
-      await _stopLink(id);
-    }
+    await _links.closeAll();
     await _engines.dispose();
     await _db.close();
   }
@@ -417,7 +409,7 @@ class McTaskHandler extends TaskHandler {
   String? _lastNotice;
 
   void _sendLinks() => FlutterForegroundTask.sendDataToMain({
-        ServiceMsg.links: {for (final e in _links.entries) e.key: e.value.stateName},
+        ServiceMsg.links: {for (final l in _links.values) l.id: l.stateName},
       });
 
   void _updateNotice() {

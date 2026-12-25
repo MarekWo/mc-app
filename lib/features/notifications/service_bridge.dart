@@ -15,6 +15,10 @@ class ServiceBridge {
   final _revoked = StreamController<String>.broadcast();
   final _links = StreamController<Map<String, String>>.broadcast();
   Map<String, String> lastLinks = const {};
+
+  /// Radios the service had a link to and has not reported closed. One being
+  /// closed is in no link report any more.
+  final heldRadios = <String>{};
   final _released = StreamController<String>.broadcast();
   bool _attached = false;
 
@@ -32,6 +36,15 @@ class ServiceBridge {
     FlutterForegroundTask.addTaskDataCallback(_onData);
   }
 
+  /// Done when a service that was told to stop has closed its radio. At once
+  /// when it had none.
+  Future<void> radiosClosed({Duration timeout = const Duration(seconds: 10)}) async {
+    for (final id in heldRadios.toList()) {
+      if (heldRadios.contains(id)) await released.firstWhere((r) => r == id).timeout(timeout, onTimeout: () => id);
+    }
+    heldRadios.clear();
+  }
+
   /// Asks a running service to report its link states.
   void queryLinks() {
     if (_attached) FlutterForegroundTask.sendDataToTask(ServiceMsg.queryLinks);
@@ -45,6 +58,7 @@ class ServiceBridge {
     if (revoked is String) _revoked.add(revoked);
     final released = data[ServiceMsg.released];
     if (released is String) {
+      heldRadios.remove(released);
       // A service that ends sends no more link states.
       if (lastLinks.containsKey(released)) {
         lastLinks = {...lastLinks}..remove(released);
@@ -58,6 +72,7 @@ class ServiceBridge {
       // it again what is on screen (a restarted service has lost it).
       NotificationUi.instance.resendVisible();
       lastLinks = links.map((k, v) => MapEntry('$k', '$v'));
+      heldRadios.addAll(lastLinks.keys.where((id) => id.length == 64));
       _links.add(lastLinks);
     }
   }

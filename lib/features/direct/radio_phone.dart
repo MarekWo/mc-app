@@ -133,7 +133,7 @@ class AndroidRadioPhone implements RadioPhone {
       for (var i = 0; i < 15; i++) {
         final running = await ServiceControl.isRunning;
         // No service, and none that was just closing it.
-        if (!running && !bridge.lastLinks.containsKey(id)) return true;
+        if (!running && !bridge.heldRadios.contains(id)) return true;
         if (running) FlutterForegroundTask.sendDataToTask({ServiceMsg.release: id});
         try {
           await done.future.timeout(const Duration(seconds: 1));
@@ -145,6 +145,7 @@ class AndroidRadioPhone implements RadioPhone {
       // A service that the system killed says nothing; it holds nothing either.
       final running = await ServiceControl.isRunning;
       Log('radio-ui').i('not_released', {'running': running});
+      if (!running) bridge.heldRadios.remove(id);
       return !running;
     } finally {
       await sub.cancel();

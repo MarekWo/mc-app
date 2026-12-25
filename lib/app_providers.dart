@@ -46,7 +46,11 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
     if (cfg.pausedDevice == null) return cfg;
     // The app was killed while a radio was being added.
     final next = cfg.resumed();
-    await _store.save(next);
+    try {
+      await _store.save(next);
+    } catch (e) {
+      Log('config').i('save_failed', {'err': e.runtimeType}); // the next change saves it
+    }
     return next;
   }
 

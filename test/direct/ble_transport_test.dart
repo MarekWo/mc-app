@@ -191,6 +191,27 @@ void main() {
     }, before: () => ble.inRange = false);
   });
 
+  test('started again while it is still being closed: it connects', () {
+    play((time) {
+      link
+        ..stop()
+        ..start();
+      time.elapse(const Duration(seconds: 2));
+      expect((events.last, link.isUp, ble.connects), ('up', true, 2));
+    });
+  });
+
+  test('a lost link reported after "Bluetooth off" does not hide that', () {
+    play((time) {
+      ble.updateAvailability(AvailabilityState.poweredOn);
+      time.elapse(const Duration(seconds: 1));
+      ble.updateAvailability(AvailabilityState.poweredOff);
+      ble.updateConnection(id, false);
+      time.elapse(const Duration(minutes: 2));
+      expect(events.last, LinkTrouble.bluetoothOff);
+    });
+  });
+
   test('a try asked for while the old link is being closed comes after it', () {
     play((time) {
       link.reset('test');

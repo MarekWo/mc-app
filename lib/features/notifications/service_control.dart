@@ -4,6 +4,7 @@ import '../../core/log.dart';
 import '../../core/storage/config_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../direct/direct_mode.dart';
+import 'service_bridge.dart';
 import 'service_handler.dart';
 
 /// What the background service has to hold.
@@ -89,6 +90,8 @@ class ServiceControl {
       final types = await FlutterForegroundTask.getData<String>(key: _typesKey) ?? const ServiceNeeds(servers: true).types;
       if (types != needs.types) {
         await FlutterForegroundTask.stopService();
+        // The old one may still be closing a radio; two would fight over it.
+        await ServiceBridge.instance.radiosClosed();
         running = false;
         _log.i('types_changed', {'to': needs.types});
       }

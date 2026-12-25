@@ -167,10 +167,14 @@ Future<bool> removeDevice(BuildContext context, WidgetRef ref, DeviceConfig d) a
   final phone = ref.read(radioPhoneProvider);
   final messenger = ScaffoldMessenger.of(context);
   final gone = await waitWith(context, () async {
+    final was = (await ref.read(configProvider.future)).device(d.id)?.connect ?? false;
     await notifier.connectDevice(d.id, false);
     // Also one switched off a moment ago: the service may still have its
     // database open.
-    if (!await phone.released(d.id)) return false;
+    if (!await phone.released(d.id)) {
+      if (was) await notifier.connectDevice(d.id, true);
+      return false;
+    }
     await notifier.removeDevice(d.id);
     return true;
   }());
