@@ -1,0 +1,206 @@
+# Direct mode: design of the foundations (stage D1)
+
+The accepted plan is `docs/v3/direct-mode-plan.md` in mc-webui; the hardware
+facts come from the D0 trial (Galaxy S20 FE, Heltec V4, Xiao nRF52840, firmware
+1.19.0). This file says how D1 is built and why. Nothing here is visible to
+users until D2.
+
+```
+ UI isolate                              service isolate
+ ----------                              ---------------
+ screens -> MeshBackend                  McTaskHandler
+              |- RemoteBackend            |- ServerLink  (one per server)
+              '- DirectBackend            '- RadioLink   (one connected radio)
+                   |   |                        '- RadioEngine
+                   |   '--- EnginePort (messages) ---'  |  '- RadioClient (mc_protocol)
+                   |                                    |        '- RadioTransport (BLE/USB/TCP)
+                   '------------ RadioDb (one SQLite file, two connections)
+```
+
+## 1. How the UI talks to the engine
+
+**The database is the main channel, messages are only hints and commands.**
+
+- One SQLite file per radio, WAL mode, opened by both isolates, each with its
+  own connection and a busy timeout. History therefore opens with no service
+  and no radio.
+- Who writes what:
+  | Writer | Rows |
+  |---|---|
+  | Engine | messages, copies, contacts, channels, delivery and retry state, `meta` |
+  | UI | drafts, read markers, new rows in the outbox |
+  | Both | state of an outbox row, only by a conditional update (`WHERE state = ...`) |
+- **Sending** is an outbox row plus a `kick`. If the kick is lost (service
+  starting, app killed) the row is still there and the engine takes it at its
+  next session. Taking a row is one transaction: outbox row out, message row in,
+  before the radio sees the command. After a crash in between, a message
+  that was given to the radio without an answer is `unknown`, never sent again
+  by itself.
+- **Change notices** go from the engine to the UI as a set of table names,
+  gathered over 50 ms. The UI hands them to drift, whose streams query again.
+  A notice can be lost while the UI is away, so after every attach and every
+  return to the foreground the UI marks all tables as changed.
+- **Commands** are maps `{call, id, device, method, args}` with a reply
+  `{id, ok | error}`, over the existing `sendDataToTask` / `sendDataToMain`
+  channel. Every call has a timeout in the UI. The service starts with a `hello`
+  carrying a new epoch: calls open from an older epoch fail at once, as "may
+  have been done" when the call is a write. The UI never repeats a write itself.
+- **Attach and detach** need no handshake. The UI asks for a status when it
+  attaches and gets the last one; the engine never waits for the UI.
+
+`EnginePort` is an interface with two forms: the service channel, and a pair in
+memory. The tests run the real `DirectBackend` and the real engine with two
+connections to one file, so attach, detach and lost notices are tested.
+
+Rejected:
+- *drift's shared isolate server.* The two Flutter engines are separate isolate
+  groups, and the server would live in the service, so history could not be
+  opened without it.
+- *Only the engine reads and writes, the UI asks by message.* Every screen would
+  need its own message type, and nothing would work without the service.
+
+**Migrations.** After an update the service can start at boot at the same moment
+as the UI, and both would migrate. File locks do not help, as they belong to the
+process and both isolates are in one. So the migration runs in drift's `setup`
+callback as plain SQL inside `BEGIN IMMEDIATE`: the second connection waits, then
+finds the new version. drift itself never migrates this file. A test compares the
+schema built by the SQL steps with the one drift expects.
+
+## 2. Time-critical work while the phone sleeps
+
+Measured in D0: a 5-minute Dart timer ran every 25-32 minutes, a 60 s one up to
+472 s late. This is the CPU being suspended, which starts soon after the
+screen goes off, not only deep Doze. Received BLE frames did wake the app on time.
+
+**Rule: a deadline is a stored wall-clock time, never just a timer.** The engine
+keeps a `DeadlineQueue`. Whatever wakes the process runs what is due:
+
+| Layer | Wakes when | Good for | Limit |
+|---|---|---|---|
+| a. Every received frame | mesh traffic (about 8 packets a minute in D0) | everything, for free | a quiet mesh, a link that is down |
+| b. Dart timer | CPU awake | screen on, charging | stops in suspend |
+| c. Timed partial wake lock | held from the start of a send until its answer, at most 60 s per attempt and 3 min per message | the usual case: send, then lock the phone | ignored in Doze without the battery exemption |
+| d. Exact alarm while idle | one alarm at the earliest deadline still open after (c) | long waits, a quiet mesh | in Doze at most one per about 9 min for the app; needs the exemption or the alarm permission |
+| e. The service's 60 s event | CPU awake | last resort | late in Doze like (b) |
+
+- No permanent wake lock: it got the service killed on Samsung (stage 4.1).
+- (c) is acquired with a timeout in the platform call, so a crash cannot leave it
+  held. It needs `WAKE_LOCK`, which `main` removes on purpose; it comes back in
+  the dev flavour when the lock is written.
+- For (d) Android's documentation exempts apps on the battery allowlist from the
+  exact-alarm permission; the app already asks for that exemption. We do not
+  request `USE_EXACT_ALARM`, which Play keeps for clocks and calendars.
+- Late must be harmless. A retry that runs late is still sent with the same
+  timestamp, so the receiver recognises a repeat; an acknowledgement that comes
+  after "failed" turns the message to "delivered". A retry older than 10 minutes
+  is not sent any more: the message is marked failed.
+- Keep-alives: BLE and USB need none. TCP uses the radio's traffic; MQTT (D4)
+  takes a keep-alive of 15 min or more, since published packets count as one.
+- What stays impossible: exact retries in deep Doze on a silent mesh without the
+  exemption. The app must not promise it.
+
+D1 builds the queue with (a), (b), (e) and a `WakeGuard` interface that does
+nothing yet. D2 writes (c) with its simple retry, D3 adds (d) with the full
+retry and measures all of it.
+
+## 3. When the service runs
+
+```
+wanted = (notifications on and an active server) or (a device set to connected)
+```
+
+- "Connected" is the user's choice, stored in the profile. It survives a restart
+  of the app and the phone. At most one device has it.
+- With notifications off and a radio connected, the service runs for the radio
+  only: **server links are opened only while notifications are on**, as today.
+  Alerts of the radio follow the same switch.
+- Types: `remoteMessaging` for servers, `connectedDevice` for a radio, both for
+  both. Android fixes them when the service starts and the plugin cannot change
+  them later, so a change of the set stops and starts the service. Server links
+  then reconnect and catch up from their cursor.
+- `connectedDevice` is asked for only where the manifest has it (dev flavour).
+  On Android 14+ it also needs a Bluetooth grant or `CHANGE_NETWORK_STATE`
+  before the start; the dev manifest has the latter.
+- One permanent notification for everything, as now.
+
+## 4. Sessions, capabilities, alerts
+
+- `MeshSession` (UI) and `ServiceLink` (service) are what a server and a device
+  have in common. `ServerSession` and `ServerLink` keep their code; the registry
+  and the task handler know only the interfaces. An id is a server's UUID or a
+  radio's public key (64 hex); neither can be mistaken for the other.
+- `MeshBackend.capabilities` is synchronous and has three answers per item:
+  *yes*, *no* and *not known yet*. The strings of `GET /server` stay inside
+  `RemoteBackend`.
+- `ActionFailed.notSupported` (this connection can never do it) and
+  `ActionFailed.notReachable` (the radio or server is away now) are told apart.
+- `MessageAlert` replaces the generated `NotifyFrame` from the inbox outwards.
+
+## 5. The protocol package
+
+- **Replies carry no number**, so one command runs at a time and each has a
+  timeout. After a timeout a late `OK` could be taken for the answer of the next
+  command. So a timeout is followed by a *barrier*: `GET_DEVICE_TIME`, whose
+  reply has a code nothing else uses. Until it arrives, generic replies are
+  dropped. Three failed barriers reset the link.
+- **A message frame is never dropped**, also when nobody waits for it: the radio
+  has already removed it from its queue.
+- **Contacts stream beside other commands.** The firmware answers commands while
+  it lists contacts, and a full list takes 21 s over BLE. The list therefore
+  frees the command slot after its first reply. Only `GET_CONTACT_BY_KEY`, which
+  uses the same reply code, waits.
+- **Cut frames** (ESP32, over MTU - 3 bytes): read the characteristic back, use
+  it only if its beginning is the same, else deliver the frame marked as cut.
+  Later notifications wait, so the order stays.
+- Frames of unknown codes are reported by code and length and never fail
+  anything. The device info frame has no public raw form (it holds the PIN).
+
+## 6. Session order and what is stored
+
+1. `APP_START`, repeated while the link is being encrypted; the public key must
+   be the profile's, otherwise the link is closed (`wrong_radio`).
+2. `DEVICE_QUERY`: switches the radio to the new message format.
+3. Channels, then the message queue, then contacts. D0 said messages first; the
+   channel list is the exception, because a queued message names its channel by
+   slot only, and a wrong slot would store it in the wrong conversation. It
+   costs up to 3 s against 21 s for contacts.
+4. Contacts: a full read when there was none, after 24 h, or when the radio's
+   clock went back; else only the changes. A contact missing from a full read is
+   confirmed one by one with `GET_CONTACT_BY_KEY` before it is taken as deleted.
+
+A message is stored, in a transaction, before the next is asked for.
+
+- **Dedup key:** conversation, sender (DM), sender's timestamp, text type and the
+  first 100 bytes of the text. It covers repeats of a DM (the sender keeps the
+  timestamp), the echo of an own channel message, and a cut copy next to a whole
+  one, whose longer text then wins.
+- **Own timestamps** grow by at least 1 s per conversation: two equal channel
+  messages in one second would be one packet on air, and lost.
+- **Time shown:** receipt time for live messages. The radio does not say when a
+  queued one came, so it gets the sender's time, kept between the last moment
+  the queue was empty and now.
+- **Unread** counts by the local id, not by time.
+- A DM from an unknown key is stored under `d:<12 hex>` as the server does, and
+  moves to `d:<public key>` when the contact appears.
+- Channel keys go to secure storage, never into the database or a log.
+- Search (D3) can add an FTS5 table over `messages.n`; retention has an index on
+  time.
+
+## 7. What was weak in the first draft
+
+- *Kick without a stored row:* a send during a service restart vanished. Hence
+  the outbox.
+- *Trusting `OK` after a timeout:* it would mark the wrong message as sent.
+  Hence the barrier.
+- *Deleting contacts missing from a full read:* one lost frame would have deleted
+  a contact, and contacts with a zero change time are never listed. Hence the
+  check by key.
+- *Two connections migrating at once:* see section 1.
+- *`devices` in `config.json`:* an older build ignores the list, but drops it
+  when it saves. The histories stay in their own files, so adding the radio
+  again brings everything back. Accepted for a downgrade.
+- *Adding a radio* must learn its key first and may need Android's pairing or USB
+  dialog, which needs an activity. So the UI isolate opens the radio once, reads
+  the key, closes the link, and only then the service connects. This is the one
+  exception to "the UI never opens the radio", and it is refused while a radio
+  is connected.
