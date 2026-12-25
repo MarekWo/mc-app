@@ -23,6 +23,9 @@ class UsbTransport extends RadioTransport {
   Timer? _retry;
   int _failures = 0;
   bool _stopped = true, _opening = false;
+
+  /// The user said no: only they, or a new plug-in, make Android ask again.
+  bool _refused = false;
   final _decoder = SerialDecoder();
 
   @override
@@ -36,6 +39,7 @@ class UsbTransport extends RadioTransport {
     _events = UsbSerial.usbEventStream?.listen((e) {
       if (e.event == UsbEvent.ACTION_USB_ATTACHED) {
         _failures = 0;
+        _refused = false;
         _schedule(1); // the device needs a moment
       } else if (e.event == UsbEvent.ACTION_USB_DETACHED) {
         unawaited(_checkStillThere());
@@ -91,6 +95,7 @@ class UsbTransport extends RadioTransport {
       final refused = (e.message ?? '').contains('permission');
       log?.call('usb_open_failed', {'refused': refused});
       // A refusal must not become a question every few seconds.
+      _refused = refused;
       _stuck(refused ? LinkTrouble.usbRefused : LinkTrouble.inUse);
       if (!refused) _schedule(backoffSeconds(++_failures));
     } catch (e) {
@@ -135,7 +140,9 @@ class UsbTransport extends RadioTransport {
 
   @override
   void kick(String why, {bool byUser = false}) {
-    if (!_stopped) unawaited(_open());
+    if (_stopped || (_refused && !byUser)) return;
+    _refused = false;
+    unawaited(_open());
   }
 
   @override

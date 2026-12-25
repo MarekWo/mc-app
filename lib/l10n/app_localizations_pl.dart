@@ -5303,4 +5303,8 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get batteryWarningRadio =>
       'Połączenie z radiem może się zrywać, gdy telefon śpi: optymalizacja baterii jest włączona dla mc-app.';
+
+  @override
+  String get deviceStillBusy =>
+      'Połączenie z radiem jest jeszcze zamykane. Spróbuj ponownie za chwilę.';
 }

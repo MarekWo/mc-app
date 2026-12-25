@@ -8983,6 +8983,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The connection to the radio may break while the phone sleeps: battery optimisation is on for mc-app.'**
   String get batteryWarningRadio;
+
+  /// No description provided for @deviceStillBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection to the radio is still being closed. Try again in a moment.'**
+  String get deviceStillBusy;
 }
 
 class _AppLocalizationsDelegate

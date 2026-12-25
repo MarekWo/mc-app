@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/storage/config_store.dart';
 import 'package:mc_app/features/direct/device_config.dart';
+import 'package:mc_app/features/direct/device_secrets.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/direct/link_trouble.dart';
 import 'package:mc_app/features/direct/radio_phone.dart';
@@ -29,7 +31,7 @@ DeviceConfig radio(String key, String name, {bool connect = false, List<RadioAdd
     DeviceConfig(publicKey: key, name: name, addresses: at, connect: connect);
 
 class PlayedPhone implements RadioPhone {
-  bool on = true, allowed = true, grants = true, exempt = true;
+  bool on = true, allowed = true, grants = true, exempt = true, letsGo = true;
   final asked = <String>[];
   final probed = <RadioAddress>[];
   final found = StreamController<FoundRadio>.broadcast();
@@ -72,9 +74,15 @@ class PlayedPhone implements RadioPhone {
   @override
   Future<bool> batteryExempt() async => exempt;
   @override
-  Future<void> released(String id) async => asked.add('released ${id.substring(0, 2)}');
+  Future<bool> released(String id) async {
+    asked.add('released ${id.substring(0, 2)}');
+    return letsGo;
+  }
+
   @override
-  void reconnectNow() => asked.add('reconnect');
+  Future<void> probesDone() async {}
+  @override
+  void reconnectNow(String id) => asked.add('reconnect');
 }
 
 /// Holds the config in memory: a widget test cannot wait for real files.
@@ -96,6 +104,14 @@ class _Config extends ConfigNotifier {
   @override
   Future<void> connectDevice(String id, bool on) async =>
       on ? _set((c) => c.copyWith(devices: DeviceConfig.only(c.devices, id))) : _device(id, (d) => d.copyWith(connect: false));
+  @override
+  Future<void> pauseDevice(String id) async {
+    _set((c) => c.copyWith(pausedDevice: () => id));
+    _device(id, (d) => d.copyWith(connect: false));
+  }
+
+  @override
+  Future<void> resumeDevice() async => _set((c) => c.resumed());
   @override
   Future<void> renameDevice(String id, String name) async => _device(id, (d) => d.copyWith(name: name.trim()));
   @override
@@ -131,7 +147,9 @@ void main() {
     ));
     await t.pump();
     await t.pump();
-    return ProviderScope.containerOf(t.element(find.byType(Scaffold).first));
+    final c = ProviderScope.containerOf(t.element(find.byType(Scaffold).first));
+    await c.read(configProvider.future);
+    return c;
   }
 
   List<DeviceConfig> devices(ProviderContainer c) => c.read(configProvider).requireValue.devices;
@@ -367,6 +385,35 @@ void main() {
       expect(devices(c).single.connect, isTrue);
     });
 
+    testWidgets('a tapped notification closes the page: the radio before comes back all the same', (t) async {
+      phone.answer = (_) => Completer<DeviceConfig>().future;
+      final a = radio(keyA, 'A', connect: true);
+      final c = await show(t, AppConfig(devices: [a], directMode: true), button(addDevice));
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Disconnect'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Connect by cable'));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(c.read(configProvider).requireValue.pausedDevice, keyA);
+      t.state<NavigatorState>(find.byType(Navigator)).popUntil((r) => r.isFirst);
+      await t.pumpAndSettle();
+      final cfg = c.read(configProvider).requireValue;
+      expect((cfg.devices.single.connect, cfg.pausedDevice), (true, null));
+    });
+
+    testWidgets('a service that does not let go: nothing is probed, all stays as it was', (t) async {
+      phone.letsGo = false;
+      final c = await show(t, AppConfig(devices: [radio(keyA, 'A', connect: true)], directMode: true), button(addDevice));
+      await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Disconnect'));
+      await t.pumpAndSettle();
+      expect(find.byType(AddDevicePage), findsNothing);
+      expect(find.textContaining('still being closed'), findsOneWidget);
+      expect(devices(c).single.connect, isTrue);
+    });
+
     test('addresses', () {
       expect(parseTcpAddress(' radio.lan ', '5000'), const TcpAddress('radio.lan', 5000));
       for (final (h, p) in [('', '5000'), ('http://x', '5000'), ('a b', '5000'), ('x', ''), ('x', '0'), ('x', '70000')]) {
@@ -393,6 +440,71 @@ void main() {
     // Let go by the service before its files are deleted.
     expect(phone.asked, ['released ab']);
     expect(config.removed, [keyA]);
+  });
+
+  testWidgets('a radio still held by the service is not removed', (t) async {
+    phone.letsGo = false;
+    final d = radio(keyA, 'A');
+    final c = await show(t, AppConfig(devices: [d], directMode: true),
+        button((c, ref) async => expect(await removeDevice(c, ref, d), isFalse)));
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await t.pumpAndSettle();
+    // Asked also for one that is off: it may have been switched off just now.
+    expect(phone.asked, ['released ab']);
+    expect(config.removed, isEmpty);
+    expect(devices(c), hasLength(1));
+  });
+
+  test('the app killed while a radio was being added: the one before is connected at the next start', () async {
+    final dir = Directory.systemTemp.createTempSync('mcapp_paused');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    ProviderContainer app() => ProviderContainer(overrides: [appDirProvider.overrideWith((ref) async => dir)]);
+    final first = app();
+    await first.read(configProvider.future);
+    await first.read(configProvider.notifier).putDevice(radio(keyA, 'A', connect: true));
+    await first.read(configProvider.notifier).pauseDevice(keyA);
+    first.dispose();
+    expect((await ConfigStore(dir).load()).devices.single.connect, isFalse);
+    final second = app();
+    final cfg = await second.read(configProvider.future);
+    expect((cfg.devices.single.connect, cfg.pausedDevice), (true, null));
+    expect((await ConfigStore(dir).load()).devices.single.connect, isTrue);
+    // Another radio took its place: it stays off.
+    final n = second.read(configProvider.notifier);
+    await n.pauseDevice(keyA);
+    await n.putDevice(radio(keyB, 'B', connect: true));
+    await n.resumeDevice();
+    expect([for (final d in second.read(configProvider).requireValue.devices) d.connect], [false, true]);
+    second.dispose();
+  });
+
+  test('a radio removed and added again in one run has a living backend', () async {
+    const service = MethodChannel('flutter_foreground_task/methods');
+    final m = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    m.setMockMethodCallHandler(service, (_) async => null);
+    addTearDown(() => m.setMockMethodCallHandler(service, null));
+    final dir = Directory.systemTemp.createTempSync('mcapp_readd');
+    final app = ProviderContainer(overrides: [
+      appDirProvider.overrideWith((ref) async => dir),
+      deviceSecretsProvider.overrideWithValue(MemoryDeviceSecretStore()),
+    ]);
+    addTearDown(() async {
+      await app.read(sessionsProvider).closeAll();
+      app.dispose();
+      dir.deleteSync(recursive: true);
+    });
+    await app.read(configProvider.future);
+    final n = app.read(configProvider.notifier);
+    await n.putDevice(radio(keyA, 'A'));
+    final one = await app.read(backendProvider(keyA).future);
+    await one.saveDraft('c:x', 'old');
+    await n.removeDevice(keyA);
+    await n.putDevice(radio(keyA, 'A'));
+    final two = await app.read(backendProvider(keyA).future);
+    expect(identical(one, two), isFalse);
+    expect(await two.draft('c:x'), isNull);
   });
 
   test('a radio added again keeps the name the user gave it, and its link', () {

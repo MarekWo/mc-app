@@ -5281,4 +5281,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get batteryWarningRadio =>
       'The connection to the radio may break while the phone sleeps: battery optimisation is on for mc-app.';
+
+  @override
+  String get deviceStillBusy =>
+      'The connection to the radio is still being closed. Try again in a moment.';
 }

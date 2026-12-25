@@ -69,7 +69,7 @@ Future<void> connectDevice(BuildContext context, WidgetRef ref, DeviceConfig d, 
 /// The user asks a waiting connection to try now.
 Future<void> retryDevice(BuildContext context, WidgetRef ref, DeviceConfig d) async {
   if (d.addresses.firstOrNull is BleAddress && !await ensureBluetoothAllowed(context, ref)) return;
-  ref.read(radioPhoneProvider).reconnectNow();
+  ref.read(radioPhoneProvider).reconnectNow(d.id);
 }
 
 /// Adds a radio, or with [forDevice] another address of one, and opens it.
@@ -81,33 +81,42 @@ Future<void> addDevice(BuildContext context, WidgetRef ref, {DeviceConfig? forDe
   final notifier = ref.read(configProvider.notifier);
   final phone = ref.read(radioPhoneProvider);
   final nav = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
   final before = (await ref.read(configProvider.future)).activeDevice;
   if (!context.mounted) return;
-  if (before != null) {
-    if (!await confirm(
-        context, l10n.deviceDisconnectFirst(before.name), l10n.deviceDisconnectFirstBody, l10n.deviceDisconnect)) {
-      return;
-    }
-    await notifier.connectDevice(before.id, false);
-    if (!context.mounted) return;
-    await waitWith(context, phone.released(before.id));
-    if (!context.mounted) return;
-  }
-  final added = await nav.push<DeviceConfig>(MaterialPageRoute(builder: (_) => AddDevicePage(forDevice: forDevice)));
-  // A new radio is connected right away; otherwise all is as it was before.
-  if (added != null) await notifier.putDevice(added.copyWith(connect: forDevice == null));
-  if (added == null || forDevice != null) {
-    if (before != null) await notifier.connectDevice(before.id, true);
+  DeviceConfig? added;
+  if (before != null &&
+      !await confirm(
+          context, l10n.deviceDisconnectFirst(before.name), l10n.deviceDisconnectFirstBody, l10n.deviceDisconnect)) {
     return;
   }
-  if (!context.mounted) return;
+  try {
+    if (before != null) {
+      await notifier.pauseDevice(before.id);
+      if (!context.mounted) return;
+      if (!await waitWith(context, phone.released(before.id))) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.deviceStillBusy)));
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    added = await nav.push<DeviceConfig>(MaterialPageRoute(builder: (_) => AddDevicePage(forDevice: forDevice)));
+    // A new radio is connected right away, and the one before stays off.
+    if (added != null) await notifier.putDevice(added.copyWith(connect: forDevice == null));
+  } finally {
+    // Whatever happened to the screen meanwhile (a tapped notification closes
+    // it): all is as it was before, unless a new radio took the place.
+    await phone.probesDone();
+    await notifier.resumeDevice();
+  }
+  if (added == null || forDevice != null || !context.mounted) return;
   await _prepareBackground(context, ref);
   if (!nav.mounted) return;
-  await nav.push(MaterialPageRoute<void>(builder: (_) => ServerHomePage(serverId: added.id)));
+  await nav.push(MaterialPageRoute<void>(builder: (_) => ServerHomePage(serverId: added!.id)));
 }
 
 /// A spinner over the screen until [work] is done.
-Future<void> waitWith(BuildContext context, Future<void> work) async {
+Future<T> waitWith<T>(BuildContext context, Future<T> work) async {
   final nav = Navigator.of(context, rootNavigator: true);
   final route = DialogRoute<void>(
     context: context,
@@ -116,7 +125,7 @@ Future<void> waitWith(BuildContext context, Future<void> work) async {
   );
   nav.push(route);
   try {
-    await work;
+    return await work;
   } finally {
     if (route.isActive) nav.removeRoute(route);
   }
@@ -156,13 +165,15 @@ Future<bool> removeDevice(BuildContext context, WidgetRef ref, DeviceConfig d) a
   if (!context.mounted) return false;
   final notifier = ref.read(configProvider.notifier);
   final phone = ref.read(radioPhoneProvider);
-  await waitWith(context, () async {
-    if ((await ref.read(configProvider.future)).device(d.id)?.connect ?? false) {
-      await notifier.connectDevice(d.id, false);
-      // The service still has its database open.
-      await phone.released(d.id);
-    }
+  final messenger = ScaffoldMessenger.of(context);
+  final gone = await waitWith(context, () async {
+    await notifier.connectDevice(d.id, false);
+    // Also one switched off a moment ago: the service may still have its
+    // database open.
+    if (!await phone.released(d.id)) return false;
     await notifier.removeDevice(d.id);
+    return true;
   }());
-  return true;
+  if (!gone) messenger.showSnackBar(SnackBar(content: Text(l10n.deviceStillBusy)));
+  return gone;
 }

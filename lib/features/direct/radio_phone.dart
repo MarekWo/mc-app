@@ -33,15 +33,19 @@ abstract interface class RadioPhone {
   /// See [probeRadio].
   Future<DeviceConfig> probe(RadioAddress address, {Future<void>? cancel});
 
+  /// Done when no [probe] holds a link any more.
+  Future<void> probesDone();
+
   /// The permanent notice of the background service.
   Future<bool> askNotifications();
   Future<bool> batteryExempt();
 
-  /// Done when the background service has let go of radio [id].
-  Future<void> released(String id);
+  /// Done when the background service has closed the link and the database of
+  /// radio [id], which was switched off before. False: it did not in time.
+  Future<bool> released(String id);
 
-  /// A connection that waits for something tries now.
-  void reconnectNow();
+  /// Radio [id], waiting for something, tries now.
+  void reconnectNow(String id);
 }
 
 final radioPhoneProvider = Provider<RadioPhone>((ref) => const AndroidRadioPhone());
@@ -102,7 +106,15 @@ class AndroidRadioPhone implements RadioPhone {
   }
 
   @override
-  Future<DeviceConfig> probe(RadioAddress address, {Future<void>? cancel}) => probeRadio(address, cancel: cancel);
+  Future<DeviceConfig> probe(RadioAddress address, {Future<void>? cancel}) {
+    final p = probeRadio(address, cancel: cancel);
+    _probe = p.then<void>((_) {}, onError: (_) {});
+    return p;
+  }
+
+  static Future<void> _probe = Future.value();
+  @override
+  Future<void> probesDone() => _probe;
 
   @override
   Future<bool> askNotifications() => ServiceControl.ensureNotificationPermission();
@@ -110,26 +122,37 @@ class AndroidRadioPhone implements RadioPhone {
   Future<bool> batteryExempt() => ServiceControl.isBatteryExempt;
 
   @override
-  Future<void> released(String id) async {
-    var gone = false;
-    // Only a report sent from now on counts: the last one may be older than
-    // the change.
-    final sub = ServiceBridge.instance.links.listen((l) => gone = !l.containsKey(id));
+  Future<bool> released(String id) async {
+    final bridge = ServiceBridge.instance;
+    final done = Completer<void>();
+    final sub = bridge.released.listen((r) {
+      if (r == id && !done.isCompleted) done.complete();
+    });
     try {
-      for (var i = 0; i < 40 && !gone; i++) {
-        ServiceBridge.instance.queryLinks();
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        if (!await ServiceControl.isRunning) break;
+      // More than an engine may take to stop (8 s) and its database to close.
+      for (var i = 0; i < 15; i++) {
+        final running = await ServiceControl.isRunning;
+        // No service, and none that was just closing it.
+        if (!running && !bridge.lastLinks.containsKey(id)) return true;
+        if (running) FlutterForegroundTask.sendDataToTask({ServiceMsg.release: id});
+        try {
+          await done.future.timeout(const Duration(seconds: 1));
+          return true;
+        } on TimeoutException {
+          // asked again: the service may just have been starting
+        }
       }
-      // The service names a link no more a moment before it is closed.
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      // A service that the system killed says nothing; it holds nothing either.
+      final running = await ServiceControl.isRunning;
+      Log('radio-ui').i('not_released', {'running': running});
+      return !running;
     } finally {
       await sub.cancel();
     }
   }
 
   @override
-  void reconnectNow() => FlutterForegroundTask.sendDataToTask(ServiceMsg.reconnect);
+  void reconnectNow(String id) => FlutterForegroundTask.sendDataToTask({ServiceMsg.reconnect: id});
 }
 
 /// The links of the background service by session id, as it reports them (see

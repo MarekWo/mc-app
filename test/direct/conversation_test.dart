@@ -592,6 +592,9 @@ void main() {
     await phone.closeApp();
     await phone.openApp();
     await phone.app.watchStatus().firstWhere((s) => s.lastSyncError == LinkTrouble.bluetoothOff.code).timeout(const Duration(seconds: 5));
+    // Opening the contacts refreshes; the reason stays on the screen.
+    await phone.app.refreshContacts();
+    expect((await phone.app.watchStatus().first).lastSyncError, LinkTrouble.bluetoothOff.code);
     radio.reachable = true;
     await phone.live();
     expect((await phone.app.watchStatus().first).lastSyncError, isNull);

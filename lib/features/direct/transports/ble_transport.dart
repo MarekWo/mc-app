@@ -50,6 +50,13 @@ class BleTransport extends RadioTransport {
   bool _anyway = false;
   int _seenInUse = 0, _notAllowed = 0;
   bool _allowed = true;
+  LinkTrouble? _trouble;
+
+  /// A disconnect is under way: a try now would be torn down with it.
+  bool _closing = false, _tryAfterClose = false;
+
+  /// Says "not found" when a lost link stays away.
+  Timer? _away;
 
   late final _guard = CutFrameGuard(
     readBack: () => UniversalBle.read(deviceId, meshcoreBleService, _fromRadio),
@@ -80,7 +87,7 @@ class BleTransport extends RadioTransport {
   }
 
   Future<void> _connect() async {
-    if (_stopped || _halted || _connecting || _connected) return;
+    if (_stopped || _halted || _closing || _connecting || _connected) return;
     _connecting = true;
     _retry?.cancel();
     try {
@@ -102,6 +109,7 @@ class BleTransport extends RadioTransport {
   }
 
   void _stuck(LinkTrouble t) {
+    _trouble = t;
     if (!_stopped) onEvent?.call(TransportStuck(t));
   }
 
@@ -139,24 +147,36 @@ class BleTransport extends RadioTransport {
     _setDown('pairing');
     // Android would connect again by itself, and ask again.
     await _disconnect();
-    _connected = false;
     if (_halted) _stuck(LinkTrouble.pairing);
+    _afterClose();
   }
 
   Future<void> _disconnect() async {
+    _closing = true;
+    _away?.cancel();
     try {
       await UniversalBle.disconnect(deviceId, timeout: const Duration(seconds: 5));
     } catch (_) {
       // it may be gone already
     }
+    _closing = _connected = false;
+  }
+
+  /// The user asked for a try while the old link was being closed.
+  bool _afterClose() {
+    if (!_tryAfterClose) return false;
+    _tryAfterClose = false;
+    unawaited(_connect());
+    return true;
   }
 
   @override
   void kick(String why, {bool byUser = false}) {
     if (_stopped || _connected || !byUser) return;
     _halted = false;
-    _anyway = true;
+    if (_trouble == LinkTrouble.inUse) _anyway = true;
     _failures = 0;
+    _tryAfterClose = _closing;
     unawaited(_connect());
   }
 
@@ -176,9 +196,18 @@ class BleTransport extends RadioTransport {
   }
 
   void _onConnection(BleConnectionChange c) {
-    if (_stopped || _halted) return;
-    if (!c.isConnected) return _setDown('ble ${c.errorCode?.name ?? 'closed'}');
+    if (_stopped || _halted || _closing) return;
+    if (!c.isConnected) {
+      _setDown('ble ${c.errorCode?.name ?? 'closed'}');
+      // Android goes on by itself (autoConnect); this only tells the user.
+      _away?.cancel();
+      _away = Timer(connectTimeout, () {
+        if (!_connected && !_halted) _stuck(LinkTrouble.notFound);
+      });
+      return;
+    }
     if (_connected) return;
+    _away?.cancel();
     _connected = true;
     unawaited(_setUp(++_gen));
   }
@@ -200,6 +229,7 @@ class BleTransport extends RadioTransport {
       if (gen != _gen || _stopped) return;
       _failures = _notAllowed = 0;
       _anyway = false;
+      _trouble = null;
       _up = true;
       log?.call('ble_ready', {'mtu': mtu});
       onEvent?.call(const TransportUp());
@@ -217,10 +247,12 @@ class BleTransport extends RadioTransport {
     if (s == before) return;
     _adapter = s;
     if (_stopped || before == null) return;
+    _away?.cancel();
     if (s == AvailabilityState.poweredOff) {
       _setDown('bluetooth off');
       _stuck(LinkTrouble.bluetoothOff);
     } else if (s == AvailabilityState.poweredOn && !_connected) {
+      if (_halted) return _stuck(LinkTrouble.pairing);
       // The old GATT client died with the adapter (D0).
       unawaited(_startOver('bluetooth on'));
     }
@@ -229,8 +261,7 @@ class BleTransport extends RadioTransport {
   Future<void> _startOver(String why) async {
     _setDown(why);
     await _disconnect();
-    _connected = false;
-    _schedule();
+    if (!_afterClose()) _schedule();
   }
 
   @override
@@ -245,6 +276,7 @@ class BleTransport extends RadioTransport {
     _stopped = true;
     _gen++;
     _retry?.cancel();
+    _away?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }

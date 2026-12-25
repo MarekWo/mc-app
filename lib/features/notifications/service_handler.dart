@@ -54,7 +54,14 @@ abstract final class ServiceMsg {
   /// not see a change of it.
   static const systemLocaleKey = 'systemLocale';
 
-  /// UI -> service: connect every link now.
+  /// UI -> service: {'release': id}: the radio was switched off; say when its
+  /// link and its database are closed.
+  static const release = 'release';
+
+  /// service -> UI: {'released': id}: closed, see [release].
+  static const released = 'released';
+
+  /// UI -> service: connect every link now, or {'reconnect': id} that one.
   static const reconnect = 'reconnect';
 
   /// service -> UI: {'hint': serverId}: pull /sync.
@@ -188,7 +195,7 @@ class McTaskHandler extends TaskHandler {
       ..addAll({for (final s in cfg.servers) s.id: s.name, for (final d in cfg.devices) d.id: d.name});
     for (final id in _links.keys.toList()) {
       if (!wanted.containsKey(id) && id != device?.id) {
-        await _links.remove(id)!.stop();
+        await _stopLink(id);
         _linkKeys.remove(id);
         await _poster.clearServer(id);
       }
@@ -299,6 +306,18 @@ class McTaskHandler extends TaskHandler {
     link.start();
   }
 
+  Future<void> _stopLink(String id) async {
+    final link = _links.remove(id)!;
+    await link.stop();
+    if (link is DeviceLink) FlutterForegroundTask.sendDataToMain({ServiceMsg.released: id});
+  }
+
+  /// After the reload under way, which may still be about to connect it.
+  Future<void> _release(String id) async {
+    await _reload();
+    if (!_links.containsKey(id)) FlutterForegroundTask.sendDataToMain({ServiceMsg.released: id});
+  }
+
   final _switchChecked = <String>{};
 
   /// Once per link after it is live: the server's per-device switch must be
@@ -364,6 +383,14 @@ class McTaskHandler extends TaskHandler {
       if (p != null && p.$2 != null) _poster.clear(p.$1, p.$2!);
       return;
     }
+    if (data is Map && data[ServiceMsg.release] is String) {
+      _release(data[ServiceMsg.release] as String);
+      return;
+    }
+    if (data is Map && data[ServiceMsg.reconnect] is String) {
+      _links[data[ServiceMsg.reconnect]]?.reconnectNow();
+      return;
+    }
     if (data == ServiceMsg.reload) {
       _reload();
     } else if (data == ServiceMsg.queryLinks) {
@@ -379,10 +406,10 @@ class McTaskHandler extends TaskHandler {
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
     _log.i('destroy', {'timeout': isTimeout});
     await _net?.cancel();
-    for (final l in _links.values) {
-      await l.stop();
+    // A radio first: the UI may be waiting to use it.
+    for (final id in _links.keys.toList()..sort((a, b) => (_links[a] is DeviceLink ? 0 : 1) - (_links[b] is DeviceLink ? 0 : 1))) {
+      await _stopLink(id);
     }
-    _links.clear();
     await _engines.dispose();
     await _db.close();
   }

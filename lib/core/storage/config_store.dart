@@ -14,6 +14,7 @@ class AppConfig {
     this.servers = const [],
     this.devices = const [],
     this.directMode = false,
+    this.pausedDevice,
     this.notificationsEnabled = false,
     this.diagnosticLog = false,
     this.wrapperImportDone = false,
@@ -34,6 +35,10 @@ class AppConfig {
 
   /// The hidden switch of direct mode (dev flavour only, until D2).
   final bool directMode;
+
+  /// The radio let go while another is being added: it is connected again
+  /// afterwards, also when the app was killed in between.
+  final String? pausedDevice;
 
   /// The in-app notifications switch: the background service (and its
   /// persistent notification) runs only while this is on.
@@ -73,6 +78,7 @@ class AppConfig {
     List<ServerConfig>? servers,
     List<DeviceConfig>? devices,
     bool? directMode,
+    String? Function()? pausedDevice,
     bool? notificationsEnabled,
     bool? diagnosticLog,
     bool? wrapperImportDone,
@@ -87,6 +93,7 @@ class AppConfig {
         servers: servers ?? this.servers,
         devices: devices ?? this.devices,
         directMode: directMode ?? this.directMode,
+        pausedDevice: pausedDevice == null ? this.pausedDevice : pausedDevice(),
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         diagnosticLog: diagnosticLog ?? this.diagnosticLog,
         wrapperImportDone: wrapperImportDone ?? this.wrapperImportDone,
@@ -114,6 +121,13 @@ class AppConfig {
     return null;
   }
 
+  /// With the radio of [pausedDevice] connected again, unless another one is.
+  AppConfig resumed() => pausedDevice == null
+      ? this
+      : copyWith(
+          pausedDevice: () => null,
+          devices: devices.any((d) => d.connect) ? null : DeviceConfig.only(devices, pausedDevice));
+
   DeviceConfig? device(String id) {
     for (final d in devices) {
       if (d.id == id) return d;
@@ -126,6 +140,7 @@ class AppConfig {
         'servers': [for (final s in servers) s.toJson()],
         if (devices.isNotEmpty) 'devices': [for (final d in devices) d.toJson()],
         if (directMode) 'directMode': true,
+        if (pausedDevice != null) 'pausedDevice': pausedDevice,
         'notificationsEnabled': notificationsEnabled,
         'diagnosticLog': diagnosticLog,
         'wrapperImportDone': wrapperImportDone,
@@ -147,6 +162,7 @@ class AppConfig {
             for (final d in l) ?DeviceConfig.fromJson(d),
         ],
         directMode: j['directMode'] == true,
+        pausedDevice: j['pausedDevice'] is String ? j['pausedDevice'] as String : null,
         notificationsEnabled: (j['notificationsEnabled'] as bool?) ?? false,
         diagnosticLog: (j['diagnosticLog'] as bool?) ?? false,
         wrapperImportDone: (j['wrapperImportDone'] as bool?) ?? false,

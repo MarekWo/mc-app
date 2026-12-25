@@ -151,6 +151,57 @@ void main() {
     });
   });
 
+  test('after a wrong PIN, Bluetooth off and on says "pairing" again', () {
+    play((time) {
+      ble.updateAvailability(AvailabilityState.poweredOn);
+      time.elapse(const Duration(seconds: 1));
+      ble.updateAvailability(AvailabilityState.poweredOff);
+      time.elapse(const Duration(seconds: 1));
+      expect(events.last, LinkTrouble.bluetoothOff);
+      ble.updateAvailability(AvailabilityState.poweredOn);
+      time.elapse(const Duration(seconds: 1));
+      expect((events.last, ble.connects), (LinkTrouble.pairing, 1));
+    }, before: () => ble.onSubscribe = () async => ble.updatePairingFailure(id));
+  });
+
+  test('a link that is lost and stays away is said after a minute', () {
+    play((time) {
+      ble.updateConnection(id, false);
+      time.elapse(const Duration(seconds: 59));
+      expect(events.last, 'down');
+      time.elapse(const Duration(seconds: 2));
+      expect(events.last, LinkTrouble.notFound);
+      ble.updateConnection(id, true);
+      time.elapse(const Duration(seconds: 1));
+      expect(events.last, 'up');
+    });
+  });
+
+  test('"try again" for another reason is no leave to share the radio with another app', () {
+    play((time) {
+      time.elapse(const Duration(seconds: 61));
+      link.kick('user', byUser: true);
+      ble
+        ..held = true
+        ..inRange = true;
+      link.reset('test');
+      time.elapse(const Duration(seconds: 20));
+      expect(events.last, LinkTrouble.inUse);
+      expect(link.isUp, isFalse);
+    }, before: () => ble.inRange = false);
+  });
+
+  test('a try asked for while the old link is being closed comes after it', () {
+    play((time) {
+      link.reset('test');
+      link.kick('user', byUser: true);
+      time.elapse(const Duration(milliseconds: 500));
+      expect((events.last, link.isUp, ble.connects), ('up', true, 2));
+      time.elapse(const Duration(minutes: 2));
+      expect((ble.connects, link.isUp), (2, true));
+    });
+  });
+
   test('a radio that forgot the pairing: said, and tried on', () {
     play((time) {
       time.elapse(const Duration(minutes: 2));

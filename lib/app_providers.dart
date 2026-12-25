@@ -42,7 +42,12 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   @override
   Future<AppConfig> build() async {
     _store = ConfigStore(await ref.watch(appDirProvider.future));
-    return _store.load();
+    final cfg = await _store.load();
+    if (cfg.pausedDevice == null) return cfg;
+    // The app was killed while a radio was being added.
+    final next = cfg.resumed();
+    await _store.save(next);
+    return next;
   }
 
   Future<void> _updates = Future.value();
@@ -111,7 +116,18 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   Future<void> setDirectMode(bool on) => _update((c) => c.copyWith(directMode: on));
 
   /// Adds a radio, or an address to one already there.
-  Future<void> putDevice(DeviceConfig device) => _update((c) => c.copyWith(devices: DeviceConfig.put(c.devices, device)));
+  Future<void> putDevice(DeviceConfig device) async {
+    final known = (state.value ?? await future).device(device.id) != null;
+    await _update((c) => c.copyWith(devices: DeviceConfig.put(c.devices, device)));
+    // Removed earlier in this run: its closed backend is still remembered.
+    if (!known) ref.invalidate(backendProvider(device.id));
+  }
+
+  /// Lets a radio go for a moment; [resumeDevice] takes it back.
+  Future<void> pauseDevice(String id) => _update((c) => c.copyWith(
+      pausedDevice: () => id, devices: [for (final d in c.devices) d.id == id ? d.copyWith(connect: false) : d]));
+
+  Future<void> resumeDevice() => _update((c) => c.resumed());
 
   /// Connects a radio (and no other) or lets it go.
   Future<void> connectDevice(String id, bool on) => _update((c) => c.copyWith(
@@ -220,8 +236,14 @@ class SessionRegistry {
   final _sessions = <String, Future<MeshSession>>{};
   bool _foreground = true;
 
-  Future<MeshSession> get(String serverId) =>
-      _sessions.putIfAbsent(serverId, () => _open(serverId));
+  Future<MeshSession> get(String serverId) => _sessions.putIfAbsent(serverId, () {
+        final opening = _open(serverId);
+        // One that could not be opened is tried again by the next caller.
+        opening.then<void>((_) {}, onError: (_) {
+          if (identical(_sessions[serverId], opening)) _sessions.remove(serverId);
+        });
+        return opening;
+      });
 
   Future<MeshSession> _open(String serverId) async {
     final cfg = await _ref.read(configProvider.future);

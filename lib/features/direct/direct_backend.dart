@@ -91,7 +91,9 @@ class DirectBackend extends UnsupportedBackend {
       await _engine.call(EngineCall.refresh);
     } on ActionFailed catch (e) {
       _log.i('refresh_failed', {'reason': e.code});
-      if (!_disposed) _emit(_current.copyWith(lastSyncError: e.code));
+      // Why there is no link says more than that there is none.
+      final known = _current.lastSyncError?.startsWith('link_') ?? false;
+      if (!_disposed && !known) _emit(_current.copyWith(lastSyncError: e.code));
     }
   }
 

@@ -142,6 +142,7 @@ class RadioEngine {
     if (_wrongAt != null && !_stopped) {
       // The link was closed; the right radio may be there now.
       _wrongAt = null;
+      _setLink(EngineLink.connecting);
       unawaited(client.start());
       return;
     }
