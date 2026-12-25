@@ -131,6 +131,7 @@ class RadioDetails {
     this.contactsMax,
     this.channelsUsed,
     this.channelsMax,
+    this.ownPin,
   });
 
   final String? publicKey;
@@ -156,6 +157,10 @@ class RadioDetails {
   final int? contactsMax;
   final int? channelsUsed;
   final int? channelsMax;
+
+  /// A Bluetooth PIN of the user's own is set (never the PIN itself); null:
+  /// not told.
+  final bool? ownPin;
 }
 
 /// Counters of the radio (device.stats / GET /device/stats).
@@ -216,7 +221,8 @@ class RadioStatsInfo {
   }
 }
 
-/// The radio's clock against the server's (device.time / device.sync_clock).
+/// The radio's clock against the server's (device.time / device.sync_clock),
+/// or the phone's for a radio of its own.
 class ClockState {
   const ClockState({this.radioTime, this.serverTime, this.offset, this.outcome});
 

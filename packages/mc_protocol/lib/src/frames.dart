@@ -41,6 +41,9 @@ sealed class RadioFrame {
           maxTxPower: b.getInt8(3),
           lat: b.getInt32(36, Endian.little) / 1e6,
           lon: b.getInt32(40, Endian.little) / 1e6,
+          multiAcks: f[44],
+          advertLocation: f[45],
+          telemetry: f[46],
           manualAdd: f[47],
           freqKhz: u32(48),
           bwHz: u32(52),
@@ -65,9 +68,10 @@ sealed class RadioFrame {
       case Resp.currTime:
         return DeviceTime(u32(1));
       case Resp.battAndStorage:
-        return BatteryInfo(b.getUint16(1, Endian.little));
+        return BatteryInfo(b.getUint16(1, Endian.little),
+            usedKb: f.length >= 11 ? u32(3) : null, totalKb: f.length >= 11 ? u32(7) : null);
       case Resp.deviceInfo:
-        // Bytes 4 to 7 are the Bluetooth PIN: not read, not kept.
+        // Bytes 4 to 7 are the Bluetooth PIN: only whether there is one is kept.
         return DeviceInfo._(
           protocol: f[1],
           maxContacts: f.length > 2 ? f[2] * 2 : null,
@@ -76,17 +80,41 @@ sealed class RadioFrame {
           model: f.length >= 60 ? _cstr(f, 20, 40) : '',
           version: f.length >= 80 ? _cstr(f, 60, 20) : '',
           pathHashSize: f.length > 81 ? f[81] + 1 : 1,
+          clientRepeat: f.length > 80 ? f[80] != 0 : null,
+          hasOwnPin: f.length >= 8 ? f.sublist(4, 8).any((x) => x != 0) : null,
         );
       case Resp.channelInfo:
         return ChannelInfo(f[1], _cstr(f, 2, 32), Uint8List.fromList(f.sublist(34, 50)));
       case Resp.autoAddConfig:
         return AutoAddConfig(f[1], f.length > 2 ? f[2] : 0);
       case Resp.stats when f[1] == 0:
-        return CoreStats(batteryMv: b.getUint16(2, Endian.little), uptimeS: u32(4));
+        return CoreStats(
+            batteryMv: b.getUint16(2, Endian.little),
+            uptimeS: u32(4),
+            errors: f.length >= 10 ? b.getUint16(8, Endian.little) : null,
+            queue: f.length >= 11 ? f[10] : null);
+      case Resp.stats when f[1] == 1:
+        return RadioStats(
+            noiseFloor: b.getInt16(2, Endian.little),
+            lastRssi: b.getInt8(4),
+            lastSnr: b.getInt8(5) / 4,
+            txAirS: u32(6),
+            rxAirS: u32(10));
+      case Resp.stats when f[1] == 2:
+        return PacketStats(
+            received: u32(2),
+            sent: u32(6),
+            sentFlood: u32(10),
+            sentDirect: u32(14),
+            receivedFlood: u32(18),
+            receivedDirect: u32(22),
+            receiveErrors: f.length >= 30 ? u32(26) : null);
       case Push.advert:
         return AdvertPush(key(1));
       case Push.newAdvert:
         return NewAdvertPush(RadioContact._of(f, b));
+      case Push.telemetry:
+        return TelemetryPush(toHex(f.sublist(2, 8)), Uint8List.fromList(f.sublist(8)));
       case Push.pathUpdated:
         return PathUpdatedPush(key(1));
       case Push.sendConfirmed:
@@ -179,6 +207,9 @@ class SelfInfo extends RadioFrame {
     required this.maxTxPower,
     required this.lat,
     required this.lon,
+    required this.multiAcks,
+    required this.advertLocation,
+    required this.telemetry,
     required this.manualAdd,
     required this.freqKhz,
     required this.bwHz,
@@ -192,6 +223,14 @@ class SelfInfo extends RadioFrame {
   final String name;
   final int txPower, maxTxPower, freqKhz, bwHz, sf, cr;
   final double lat, lon;
+
+  /// Whether adverts carry the position: 0 no, 1 yes.
+  final int advertLocation;
+
+  /// Who may ask for telemetry, two bits each from the lowest: base, location,
+  /// environment. 0 nobody, 1 contacts with the flag, 2 everyone.
+  final int telemetry;
+  final int multiAcks;
 
   /// Bit 0: new nodes wait for approval, except the types of the auto-add
   /// byte. The other bits are not ours.
@@ -207,6 +246,8 @@ class DeviceInfo extends RadioFrame {
     required this.model,
     required this.version,
     required this.pathHashSize,
+    required this.clientRepeat,
+    required this.hasOwnPin,
   });
 
   final int protocol;
@@ -215,6 +256,12 @@ class DeviceInfo extends RadioFrame {
 
   /// Bytes per hop in the radio's own floods, 1 to 3.
   final int pathHashSize;
+
+  /// Null: firmware that does not have it.
+  final bool? clientRepeat;
+
+  /// A Bluetooth PIN was set. The PIN itself never leaves the frame.
+  final bool? hasOwnPin;
 }
 
 class DeviceTime extends RadioFrame {
@@ -223,13 +270,51 @@ class DeviceTime extends RadioFrame {
 }
 
 class BatteryInfo extends RadioFrame {
-  const BatteryInfo(this.millivolts);
+  const BatteryInfo(this.millivolts, {this.usedKb, this.totalKb});
   final int millivolts;
+
+  /// The radio's storage.
+  final int? usedKb, totalKb;
 }
 
 class CoreStats extends RadioFrame {
-  const CoreStats({required this.batteryMv, required this.uptimeS});
+  const CoreStats({required this.batteryMv, required this.uptimeS, this.errors, this.queue});
   final int batteryMv, uptimeS;
+
+  /// Error flags, and packets waiting to be sent.
+  final int? errors, queue;
+}
+
+class RadioStats extends RadioFrame {
+  const RadioStats(
+      {required this.noiseFloor, required this.lastRssi, required this.lastSnr, required this.txAirS, required this.rxAirS});
+  final int noiseFloor, lastRssi, txAirS, rxAirS;
+  final double lastSnr;
+}
+
+/// Counted since the radio started.
+class PacketStats extends RadioFrame {
+  const PacketStats({
+    required this.received,
+    required this.sent,
+    required this.sentFlood,
+    required this.sentDirect,
+    required this.receivedFlood,
+    required this.receivedDirect,
+    this.receiveErrors,
+  });
+  final int received, sent, sentFlood, sentDirect, receivedFlood, receivedDirect;
+  final int? receiveErrors;
+}
+
+class TelemetryPush extends RadioFrame {
+  const TelemetryPush(this.keyPrefix, this.lpp);
+
+  /// 12 hex: whose it is.
+  final String keyPrefix;
+
+  /// See [decodeLpp].
+  final Uint8List lpp;
 }
 
 class ChannelInfo extends RadioFrame {

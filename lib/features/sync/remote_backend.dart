@@ -1236,12 +1236,20 @@ class RemoteBackend implements MeshBackend {
   /// Cleared when the link comes up again ([setLink]).
   Set<String>? _features;
 
+  /// The server's API has no such thing.
+  static const _radioOnly = {Cap.contactMute, Cap.bluetoothPin};
+
+  @override
+  Future<void> setBluetoothPin(int? pin) => Future.error(const ActionFailed.notSupported());
+  @override
+  Future<void> setContactMuted(String publicKey, bool on) => Future.error(const ActionFailed.notSupported());
+
   @override
   Capabilities get capabilities {
     final f = _features;
     return Capabilities({
       for (final c in Cap.values)
-        if (!_featureOf.containsKey(c) || (f?.contains(_featureOf[c]) ?? false)) c,
+        if (!_radioOnly.contains(c) && !_featureOf.containsKey(c) || (f?.contains(_featureOf[c]) ?? false)) c,
     }, unknown: f == null ? _featureOf.keys.toSet() : const {});
   }
 

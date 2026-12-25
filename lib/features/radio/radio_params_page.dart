@@ -130,7 +130,7 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
         messenger.showSnackBar(SnackBar(content: Text(l10n.radioApplied)));
         if (mounted) Navigator.pop(context, true);
       } else {
-        final repeatHint = out.fields['radio']?.error == 'radio_rejected' ? '\n${l10n.paramsRepeatHint}' : '';
+        final repeatHint = out.fields['radio']?.error == 'radio_rejected' ? '\n${ref.read(deviceProvider(widget.serverId)) != null ? l10n.paramsRepeatHintRadio : l10n.paramsRepeatHint}' : '';
         messenger.showSnackBar(SnackBar(
           duration: const Duration(seconds: 12),
           content: Text('${l10n.radioNotApplied(failed.join('\n'))}$repeatHint'),

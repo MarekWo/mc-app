@@ -122,27 +122,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<WebSignOnCode> webSignOnCode() => _no();
 
   @override
-  Future<RadioStatsInfo?> radioStats({bool fresh = false}) => _no();
-
-  @override
-  Future<ConfigureOutcome> configureRadio({ String? name, double? lat, double? lon, AdvertLocation? advertLocation, int? txPower, RadioParams? params, int? hashSize, TelemetryMode? telemetryBase, TelemetryMode? telemetryLocation, TelemetryMode? telemetryEnvironment, }) => _no();
-
-  @override
-  Future<void> sendAdvert({required bool flood}) => _no();
-
-  @override
-  Future<void> rebootRadio() => _no();
-
-  @override
-  Future<ClockState> radioClock() => _no();
-
-  @override
-  Future<ClockState> syncRadioClock() => _no();
-
-  @override
-  Future<List<LppValue>> ownTelemetry() => _no();
-
-  @override
   Future<List<RegionInfo>> regions() => _no();
 
   @override

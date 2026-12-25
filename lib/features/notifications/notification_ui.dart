@@ -60,8 +60,17 @@ class NotificationUi {
 
   Future<void> cancelConversation(String serverId, String conversation) async {
     try {
-      await _plugin.cancel(id: notificationIdFor(serverId, conversation));
+      for (final c in alertPlaces(serverId, conversation)) {
+        await _plugin.cancel(id: notificationIdFor(serverId, c));
+      }
     } catch (_) {}
+  }
+
+  /// Read, muted or gone without being opened: the service also forgets the
+  /// lines its notification showed.
+  void conversationQuiet(String serverId, String conversation) {
+    unawaited(cancelConversation(serverId, conversation));
+    FlutterForegroundTask.sendDataToTask({ServiceMsg.read: notificationPayload(serverId, conversation)});
   }
 
   /// The conversation on screen ([serverId] null: none). The service shows

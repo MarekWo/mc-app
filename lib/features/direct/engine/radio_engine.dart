@@ -16,6 +16,7 @@ import 'dm_retry.dart';
 import 'engine_wake.dart';
 
 part 'radio_edits.dart';
+part 'radio_settings.dart';
 
 enum EngineLink {
   /// No link; the transport keeps trying.
@@ -37,7 +38,7 @@ const outboxStaleAfter = Duration(minutes: 2);
 /// A try this late is of no use any more (the phone slept, the radio was away).
 const retryTooLate = Duration(minutes: 10);
 
-class RadioEngine with _RadioEdits {
+class RadioEngine with _RadioEdits, _RadioSettings {
   RadioEngine({
     required this.publicKey,
     required this.db,
@@ -105,7 +106,9 @@ class RadioEngine with _RadioEdits {
   bool _drained = false;
 
   /// The contacts were read in this session.
+  @override
   bool _contactsRead = false;
+  @override
   String _selfName = '';
   @override
   int _maxChannels = 8;
@@ -113,6 +116,7 @@ class RadioEngine with _RadioEdits {
   final _slots = <int, ({String id, String name, List<int> secret})>{};
   final _earlyAcks = <int, DateTime>{};
 
+  @override
   int get _now => _clock().millisecondsSinceEpoch ~/ 1000;
 
   Future<void> start() async {
@@ -150,6 +154,7 @@ class RadioEngine with _RadioEdits {
   /// About once a minute while the phone is awake.
   void heartbeat() {
     deadlines.tick();
+    unawaited(_keepClock());
     final wrong = _wrongAt;
     if (wrong != null && _clock().difference(wrong) > const Duration(minutes: 5)) kick('wrong radio');
     // A radio that lost power over Wi-Fi closes nothing: only a question left
@@ -203,6 +208,7 @@ class RadioEngine with _RadioEdits {
   void _onUp() {
     final gen = ++_gen;
     _drained = _ready = _contactsRead = false;
+    _clockCheckedAt = null;
     _heardAt = _clock();
     _setLink(EngineLink.syncing);
     unawaited(_session(gen));
@@ -228,21 +234,9 @@ class RadioEngine with _RadioEdits {
         await client.stop();
         return;
       }
-      _selfName = self.name;
       final device = await client.run(Commands.deviceQuery());
       await db.setMeta('public_key', publicKey);
-      await db.setMeta('self', jsonEncode({
-        'name': self.name,
-        'lat': self.lat,
-        'lon': self.lon,
-        'model': device.model,
-        'version': device.version,
-        'hashSize': device.pathHashSize,
-        'maxContacts': device.maxContacts,
-        'maxChannels': device.maxChannels,
-      }));
-      _manualAdd = self.manualAdd;
-      _manualUnsure = false;
+      await _adopt(self, device);
       _maxChannels = device.maxChannels ?? 8;
       // A region of an earlier client may still be set.
       try {
@@ -264,6 +258,7 @@ class RadioEngine with _RadioEdits {
         _contactsRead = true;
         await _postHeld();
         _setLink(EngineLink.live);
+        unawaited(_keepClock());
       }
       _log.i('synced', {'ms': sw.elapsedMilliseconds});
     } on LinkDown {
@@ -272,6 +267,35 @@ class RadioEngine with _RadioEdits {
       _log.i('session_failed', {'err': e.runtimeType});
       if (gen == _gen && !_stopped) await client.transport.reset('session');
     }
+  }
+
+  /// What the radio says of itself, for the engine and for the screens.
+  @override
+  Future<void> _adopt(SelfInfo self, DeviceInfo device) async {
+    _selfName = self.name;
+    _manualAdd = self.manualAdd;
+    _manualUnsure = false;
+    await db.setMeta('self', jsonEncode({
+      'name': self.name,
+      'lat': self.lat,
+      'lon': self.lon,
+      'model': device.model,
+      'version': device.version,
+      'hashSize': device.pathHashSize,
+      'maxContacts': device.maxContacts,
+      'maxChannels': device.maxChannels,
+      'txPower': self.txPower,
+      'maxTxPower': self.maxTxPower,
+      'freqKhz': self.freqKhz,
+      'bwHz': self.bwHz,
+      'sf': self.sf,
+      'cr': self.cr,
+      'advertLocation': self.advertLocation,
+      'telemetry': self.telemetry,
+      'manualAdd': self.manualAdd,
+      'multiAcks': self.multiAcks,
+      'ownPin': device.hasOwnPin,
+    }));
   }
 
   /// While the link is being encrypted commands get lost: repeated soon.
@@ -542,8 +566,6 @@ class RadioEngine with _RadioEdits {
 
   // ------------------------------------------------------------- contacts
 
-  Future<void> _reading = Future.value();
-
   /// One listing after another: they share [_removed] and [_listing].
   Future<void> _readContacts(int gen) {
     final run = _reading.then((_) => gen == _gen ? _readContactsNow(gen) : null);
@@ -691,7 +713,7 @@ class RadioEngine with _RadioEdits {
         if (_clock().millisecondsSinceEpoch - r.createdAt > outboxStaleAfter.inMilliseconds) {
           await db.moveOutbox(r.clientId, from: {OutboxState.waiting}, to: OutboxState.stalled, error: 'radio_offline');
         } else if (_ready) {
-          await _sendOne(r);
+          await _withName(() => _sendOne(r));
         } else {
           deadlines.set('stale', DateTime.fromMillisecondsSinceEpoch(r.createdAt).add(outboxStaleAfter + const Duration(seconds: 1)), kickOutbox);
         }

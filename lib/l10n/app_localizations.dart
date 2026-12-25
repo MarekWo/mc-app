@@ -8966,12 +8966,6 @@ abstract class AppLocalizations {
   /// **'only on this phone'**
   String get storedOnPhone;
 
-  /// No description provided for @radioTabNotYet.
-  ///
-  /// In en, this message translates to:
-  /// **'The radio\'s settings are not here yet.'**
-  String get radioTabNotYet;
-
   /// No description provided for @batteryExplainRadio.
   ///
   /// In en, this message translates to:
@@ -9161,7 +9155,7 @@ abstract class AppLocalizations {
   /// No description provided for @telemetryPermissionsHintRadio.
   ///
   /// In en, this message translates to:
-  /// **'Counts only where the radio\'s own telemetry setting is \"Contacts with permission\".'**
+  /// **'Counts only where the radio\'s own telemetry setting is \"Contacts with permission\" (Radio, My radio).'**
   String get telemetryPermissionsHintRadio;
 
   /// No description provided for @dmRetryNotRunningRadio.
@@ -9169,6 +9163,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing to stop: the retries are over.'**
   String get dmRetryNotRunningRadio;
+
+  /// No description provided for @radioNotConnectedRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio is not connected now. Shown is what it said last; changes are not possible.'**
+  String get radioNotConnectedRadio;
+
+  /// No description provided for @radioUnknownRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is known of this radio yet. Connect it once.'**
+  String get radioUnknownRadio;
+
+  /// No description provided for @clockPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone\'s clock'**
+  String get clockPhone;
+
+  /// No description provided for @clockSyncConfirmRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the radio\'s clock from the phone\'s? It only goes forward: a radio that is ahead stays ahead.'**
+  String get clockSyncConfirmRadio;
+
+  /// No description provided for @clockOutcomeSetRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock set from the phone'**
+  String get clockOutcomeSetRadio;
+
+  /// No description provided for @clockOutcomeAheadRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio is ahead of the phone: nothing was changed, as the firmware cannot go back. A reboot usually does not help either.'**
+  String get clockOutcomeAheadRadio;
+
+  /// No description provided for @clockAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app keeps the radio\'s clock right by itself: at every connection and once an hour.'**
+  String get clockAutoHint;
+
+  /// No description provided for @errPhoneClock.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s own clock looks wrong. Set it first.'**
+  String get errPhoneClock;
+
+  /// No description provided for @rebootConfirmRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot the radio?\n\nIt drops off the mesh for a few seconds while it restarts. Messages sent to you meanwhile may be lost. The app reconnects on its own.'**
+  String get rebootConfirmRadio;
+
+  /// No description provided for @paramsRepeatHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'With client repeat on, the firmware takes only its repeat frequencies. This app cannot switch repeat off yet.'**
+  String get paramsRepeatHintRadio;
+
+  /// No description provided for @pinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth PIN'**
+  String get pinTitle;
+
+  /// No description provided for @pinOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own'**
+  String get pinOwn;
+
+  /// No description provided for @pinRadios.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s'**
+  String get pinRadios;
+
+  /// No description provided for @pinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Six digits. The new PIN counts after a reboot of the radio, for phones paired from then on. A radio without Bluetooth has no use for it.'**
+  String get pinHint;
+
+  /// No description provided for @pinInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Six digits, not starting with 0'**
+  String get pinInvalid;
+
+  /// No description provided for @pinUseRadios.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the radio\'s'**
+  String get pinUseRadios;
+
+  /// No description provided for @pinSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It counts after a reboot of the radio.'**
+  String get pinSaved;
+
+  /// No description provided for @contactMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get contactMute;
+
+  /// No description provided for @contactUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get contactUnmute;
+
+  /// No description provided for @contactMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted: no alerts, unread messages are still counted.'**
+  String get contactMuted;
+
+  /// No description provided for @contactUnmuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts are on again.'**
+  String get contactUnmuted;
 }
 
 class _AppLocalizationsDelegate

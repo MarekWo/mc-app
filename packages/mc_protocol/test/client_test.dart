@@ -420,6 +420,69 @@ void main() {
       expect((await r.client.run(Commands.getChannel(3))).isEmpty, isTrue);
     });
 
+    test('every setting of the radio is written and told back', () async {
+      Future<SelfInfo> self() => r.client.run(Commands.appStart('x'));
+      Future<DeviceInfo> device() => r.client.run(Commands.deviceQuery());
+      await r.client.run(Commands.setName('Zażółć gęślą jaźń ąąą'));
+      await r.client.run(Commands.setPosition(-33.868820, 151.209290));
+      await r.client.run(Commands.setTxPower(-3));
+      await r.client.run(Commands.setOther(manualAdd: 1, telemetry: 0x24, advertLocation: 1, multiAcks: 1));
+      final s = await self();
+      expect(utf8.encode(s.name).length, lessThanOrEqualTo(31));
+      expect('Zażółć gęślą jaźń ąąą', startsWith(s.name));
+      expect((s.lat, s.lon), (-33.868820, 151.209290));
+      expect((s.txPower, s.maxTxPower, s.manualAdd, s.telemetry, s.advertLocation, s.multiAcks), (-3, 22, 1, 0x24, 1, 1));
+      // The first parameter alone leaves the others.
+      await r.client.run(Commands.setManualAdd(0));
+      expect(((await self()).manualAdd, (await self()).telemetry), (0, 0x24));
+
+      await r.client.run(Commands.setPathHashSize(3));
+      await r.client.run(Commands.setPin(0));
+      final d = await device();
+      expect((d.pathHashSize, d.clientRepeat, d.hasOwnPin), (3, false, false));
+      await expectLater(r.client.run(Commands.setPin(99)), throwsA(isA<RadioRefused>()));
+      await expectLater(r.client.run(Commands.setTxPower(30)), throwsA(isA<RadioRefused>()));
+    });
+
+    test('radio parameters: client repeat goes off when it is not said', () async {
+      r.radio.clientRepeat = true;
+      await r.client.run(Commands.setRadioParams(freqKhz: 869495, bwHz: 62500, sf: 7, cr: 5, repeat: true));
+      expect((r.radio.freqKhz, r.radio.sf, r.radio.cr, r.radio.clientRepeat), (869495, 7, 5, true));
+      await expectLater(
+          r.client.run(Commands.setRadioParams(freqKhz: 869618, bwHz: 62500, sf: 7, cr: 5, repeat: true)),
+          throwsA(isA<RadioRefused>()));
+      await r.client.run(Commands.setRadioParams(freqKhz: 869618, bwHz: 250000, sf: 7, cr: 5));
+      expect((r.radio.bwHz, r.radio.clientRepeat), (250000, false));
+    });
+
+    test('the clock goes forward only', () async {
+      final now = r.radio.clock();
+      await r.client.run(Commands.setTime(now + 1000));
+      expect((await r.client.run(Commands.getTime())).seconds, inInclusiveRange(now + 1000, now + 1003));
+      await expectLater(r.client.run(Commands.setTime(now)), throwsA(isA<RadioRefused>()));
+    });
+
+    test('statistics, own telemetry, adverts, reboot', () async {
+      final c = await r.client.run(Commands.coreStats());
+      expect((c.batteryMv, c.errors, c.queue), (0x1010, 0, 0));
+      final s = await r.client.run(Commands.radioStats());
+      expect((s.noiseFloor, s.lastRssi, s.lastSnr, s.txAirS, s.rxAirS), (-110, -90, 5.5, 60, 300));
+      final p = await r.client.run(Commands.packetStats());
+      expect((p.received, p.sent, p.sentFlood, p.sentDirect, p.receivedFlood, p.receivedDirect, p.receiveErrors),
+          (10, 20, 30, 40, 50, 60, 70));
+      final b = await r.client.run(Commands.battery());
+      expect((b.usedKb, b.totalKb), (1, 100));
+      final t = await r.client.run(Commands.ownTelemetry());
+      expect(t.keyPrefix, 'ab' * 6);
+      expect([for (final v in decodeLpp(t.lpp)) (v.channel, v.type, v.value)], [(1, 'voltage', 4.1), (1, 'temperature', 21.5)]);
+      await r.client.run(Commands.sendAdvert(flood: false));
+      await r.client.run(Commands.sendAdvert(flood: true));
+      expect(r.radio.adverts, [false, true]);
+      await expectLater(r.client.run(Commands.reboot()),
+          throwsA(isA<LinkDown>().having((e) => e.maybeDone, 'maybeDone', isTrue)));
+      expect(r.radio.reboots, 1);
+    });
+
     test('the rules for new nodes, and a signed advert taken in', () async {
       await r.client.run(Commands.setManualAdd(1));
       await r.client.run(Commands.setAutoAdd(AutoAddBit.repeater, 2));

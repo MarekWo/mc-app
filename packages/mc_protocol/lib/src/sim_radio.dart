@@ -85,6 +85,20 @@ class SimRadio {
   /// manual_add_contacts, the auto-add byte and its hop limit.
   int manualAdd = 0, autoAdd = 0, autoAddMaxHops = 0;
 
+  /// The radio's own settings, as SELF_INFO and DEVICE_INFO tell them.
+  int lat = 50100000, lon = 19900000;
+  int multiAcks = 0, advertLocation = 0, telemetryModes = 0;
+  int freqKhz = 869618, bwHz = 62500, sf = 8, cr = 8, txPower = 22;
+  bool clientRepeat = false;
+  int hashMode = 0, pin = blePin;
+
+  /// Own adverts put on air; true: a flood.
+  final adverts = <bool>[];
+  int reboots = 0;
+
+  /// The answer to a request for its own telemetry: 4.1 V, 21.5 degrees.
+  List<int> ownLpp = [1, 116, 0x01, 0x9A, 1, 103, 0, 215];
+
   /// Whether the signature of an imported advert is right; a wrong one is
   /// dropped without a word, as in the firmware.
   bool signatureOk = true;
@@ -193,20 +207,20 @@ class SimRadio {
       case Cmd.appStart when f.length >= 8:
         _listing = false;
         _write([
-          Resp.selfInfo, 1, 22, 22,
+          Resp.selfInfo, 1, txPower & 0xFF, 22,
           ...fromHex(publicKey),
-          ..._i32(50100000), ..._i32(19900000),
-          0, 0, 0, manualAdd,
-          ..._u32(869618), ..._u32(62500), 8, 8,
+          ..._i32(lat), ..._i32(lon),
+          multiAcks, advertLocation, telemetryModes, manualAdd,
+          ..._u32(freqKhz), ..._u32(bwHz), sf, cr,
           ...utf8.encode(name),
         ]);
       case Cmd.deviceQuery when f.length >= 2:
         _appVersion = f[1];
         _write([
           Resp.deviceInfo, 14, maxContacts ~/ 2, maxChannels,
-          ..._u32(blePin),
+          ..._u32(pin),
           ..._pad('01 Dec 2026', 12), ..._pad('Simulated', 40), ..._pad('v1.19.0', 20),
-          0, 0,
+          clientRepeat ? 1 : 0, hashMode,
         ]);
       case Cmd.getDeviceTime:
         _write([Resp.currTime, ..._u32(clock())]);
@@ -217,6 +231,61 @@ class SimRadio {
           Resp.stats, 0, 0x10, 0x10,
           ..._u32(DateTime.now().difference(_bootedAt).inSeconds), 0, 0, 0,
         ]);
+      case Cmd.getStats when f[1] == 1:
+        _write([Resp.stats, 1, -110 & 0xFF, 0xFF, -90 & 0xFF, 22, ..._u32(60), ..._u32(300)]);
+      case Cmd.getStats when f[1] == 2:
+        _write([Resp.stats, 2, for (var i = 1; i <= 7; i++) ..._u32(i * 10)]);
+      case Cmd.setDeviceTime when f.length >= 5:
+        final to = b.getUint32(1, Endian.little), from = clock();
+        if (to < from) return _err(ErrCode.illegalArg);
+        final was = clock;
+        clock = () => was() + to - from;
+        _write([Resp.ok]);
+      case Cmd.sendSelfAdvert:
+        adverts.add(f.length > 1 && f[1] == 1);
+        _write([Resp.ok]);
+      case Cmd.setAdvertName when f.length >= 2:
+        name = utf8.decode(f.sublist(1).take(31).toList(), allowMalformed: true);
+        _write([Resp.ok]);
+      case Cmd.setAdvertPosition when f.length >= 9:
+        final la = b.getInt32(1, Endian.little), lo = b.getInt32(5, Endian.little);
+        if (la.abs() > 90000000 || lo.abs() > 180000000) return _err(ErrCode.illegalArg);
+        lat = la;
+        lon = lo;
+        _write([Resp.ok]);
+      case Cmd.setRadioParams when f.length >= 11:
+        final khz = b.getUint32(1, Endian.little), hz = b.getUint32(5, Endian.little);
+        final repeat = f.length > 11 && f[11] != 0;
+        if ((repeat && !const {433000, 869495, 918000}.contains(khz)) ||
+            khz < 150000 || khz > 2500000 || hz < 7000 || hz > 500000 ||
+            f[9] < 5 || f[9] > 12 || f[10] < 5 || f[10] > 8) {
+          return _err(ErrCode.illegalArg);
+        }
+        freqKhz = khz;
+        bwHz = hz;
+        sf = f[9];
+        cr = f[10];
+        clientRepeat = repeat;
+        _write([Resp.ok]);
+      case Cmd.setTxPower:
+        final p = b.getInt8(1);
+        if (p < -9 || p > 22) return _err(ErrCode.illegalArg);
+        txPower = p;
+        _write([Resp.ok]);
+      case Cmd.setPathHashMode when f.length >= 3 && f[1] == 0:
+        if (f[2] >= 3) return _err(ErrCode.illegalArg);
+        hashMode = f[2];
+        _write([Resp.ok]);
+      case Cmd.setDevicePin when f.length >= 5:
+        final p = b.getUint32(1, Endian.little);
+        if (p != 0 && (p < 100000 || p > 999999)) return _err(ErrCode.illegalArg);
+        pin = p;
+        _write([Resp.ok]);
+      case Cmd.sendTelemetryReq when f.length == 4:
+        _write([Push.telemetry, 0, ...fromHex(publicKey).take(6), ...ownLpp]);
+      case Cmd.reboot when f.length == 7:
+        reboots++;
+        reboot();
       case Cmd.syncNextMessage:
         // Out of the queue before anyone knows whether the frame arrives.
         _write(queue.isEmpty ? [Resp.noMoreMessages] : queue.removeAt(0));
@@ -262,6 +331,9 @@ class SimRadio {
         _write([Resp.ok]);
       case Cmd.setOtherParams:
         manualAdd = f[1];
+        if (f.length >= 3) telemetryModes = f[2] & 0x3F;
+        if (f.length >= 4) advertLocation = f[3];
+        if (f.length >= 5) multiAcks = f[4];
         _write([Resp.ok]);
       case Cmd.getContactByKey:
         final c = contacts[toHex(f.sublist(1, 33))];

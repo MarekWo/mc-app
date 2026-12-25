@@ -15,11 +15,14 @@ class PickedPosition {
   const PickedPosition(this.lat, this.lon);
   final double lat;
   final double lon;
+
+  /// What a radio without a position has.
+  static const none = PickedPosition(0, 0);
 }
 
 class PositionPickerPage extends StatefulWidget {
   const PositionPickerPage(
-      {super.key, required this.serverId, required this.title, this.lat, this.lon, this.saveLabel});
+      {super.key, required this.serverId, required this.title, this.lat, this.lon, this.saveLabel, this.canRemove = false});
   final String serverId;
   final String title;
 
@@ -27,6 +30,9 @@ class PositionPickerPage extends StatefulWidget {
   final String? saveLabel;
   final double? lat;
   final double? lon;
+
+  /// Offers to take a position away ([PickedPosition.none]).
+  final bool canRemove;
 
   @override
   State<PositionPickerPage> createState() => _PositionPickerPageState();
@@ -109,6 +115,8 @@ class _PositionPickerPageState extends State<PositionPickerPage> {
     final p = _picked;
     return Scaffold(
       appBar: AppBar(title: Text(widget.title), actions: [
+        if (widget.canRemove && _start != null)
+          TextButton(onPressed: () => Navigator.pop(context, PickedPosition.none), child: Text(l10n.remove)),
         TextButton(
           onPressed: p == null && _typedPosition() == null ? null : _save,
           child: Text(widget.saveLabel ?? l10n.save),

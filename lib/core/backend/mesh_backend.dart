@@ -561,6 +561,9 @@ abstract interface class MeshBackend {
   /// sync.
   Future<void> setChannelNotify(String conversationId, ChannelNotify notify);
 
+  /// No alerts for this contact's messages ([Cap.contactMute]).
+  Future<void> setContactMuted(String publicKey, bool on);
+
   /// Searches the messages this device may read; [conversationId]: only
   /// there. [before]: the [SearchResults.next] of the page before.
   Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50});
@@ -650,6 +653,10 @@ abstract interface class MeshBackend {
 
   Future<void> sendAdvert({required bool flood});
   Future<void> rebootRadio();
+
+  /// Six digits, or null for the radio's own. Counts after its next start
+  /// ([Cap.bluetoothPin]).
+  Future<void> setBluetoothPin(int? pin);
   Future<ClockState> radioClock();
   Future<ClockState> syncRadioClock();
 

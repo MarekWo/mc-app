@@ -19,6 +19,7 @@ import 'features/direct/device_secrets.dart';
 import 'features/direct/device_session.dart';
 import 'features/direct/direct_backend.dart';
 import 'features/direct/service_ports.dart';
+import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_control.dart';
 import 'features/servers/server_config.dart';
 import 'features/servers/wrapper_import.dart';
@@ -257,7 +258,8 @@ class SessionRegistry {
           publicKey: serverId,
           db: RadioDb.open(dir, serverId),
           port: UiEnginePort.instance,
-          secrets: _ref.read(deviceSecretsProvider)));
+          secrets: _ref.read(deviceSecretsProvider),
+          onQuiet: (conv) => NotificationUi.instance.conversationQuiet(serverId, conv)));
       // One that is switched off has no engine to answer.
       await session.start(serviceMode: cfg.activeDevice?.id == serverId);
       return session;
@@ -365,13 +367,13 @@ final conversationProvider = Provider.family<ConversationSummary?, (String, Stri
 });
 
 /// A radio tells its name and limits in a session: asked again after each.
-void _afterRadioSession(Ref ref, String id) {
+void afterRadioSession(Ref ref, String id) {
   if (ref.watch(deviceProvider(id)) == null) return;
   ref.watch(statusProvider(id).select((s) => (s.value?.link, s.value?.syncing)));
 }
 
 final limitsProvider = FutureProvider.family<SendLimits?, String>((ref, serverId) async {
-  _afterRadioSession(ref, serverId);
+  afterRadioSession(ref, serverId);
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.sendLimits();
 });
@@ -438,6 +440,9 @@ Capabilities capabilitiesNow(WidgetRef ref, String id) => _fixed(ref.watch(devic
 bool mayDo(WidgetRef ref, String id, Cap c) =>
     ref.read(roleProvider(id)).value == DeviceRole.owner && !lacksNow(ref, id, c);
 
+/// [Capabilities.has] for a callback: false for a server, whatever it can do.
+bool radioCan(WidgetRef ref, String id, Cap c) => _fixed(ref.read(deviceProvider(id))).has(c);
+
 /// [Capabilities.lacks] for a callback.
 bool lacksNow(WidgetRef ref, String id, Cap c) => _fixed(ref.read(deviceProvider(id))).lacks(c);
 
@@ -465,7 +470,7 @@ final capabilitiesProvider = FutureProvider.family<Capabilities, String>((ref, s
 });
 
 final ownRadioProvider = FutureProvider.family<OwnRadio?, String>((ref, serverId) async {
-  _afterRadioSession(ref, serverId);
+  afterRadioSession(ref, serverId);
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.ownRadio();
 });

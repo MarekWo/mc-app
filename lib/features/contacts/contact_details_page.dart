@@ -69,7 +69,7 @@ void openContactDetails(BuildContext context, String serverId, String publicKey)
 Future<bool> toggleContactFavourite(BuildContext context, WidgetRef ref, String serverId, Contact c) =>
     runAction(context, () async => (await ref.read(backendProvider(serverId).future)).setFavourite(c.publicKey, !c.favourite));
 
-enum ContactActionId { details, chat, map, share, paths, repeater, ping, trace, favourite }
+enum ContactActionId { details, chat, map, share, paths, repeater, ping, trace, mute, favourite }
 
 /// One thing to do with a contact: a button on the contact screen, an item
 /// of the DM chat's menu (T20), the same code behind both.
@@ -115,6 +115,15 @@ List<ContactAction> contactActions(BuildContext context, WidgetRef ref, String s
       ContactAction(ContactActionId.ping, Icons.network_ping, l10n.pingStart, () => showPingSheet(context, ref, serverId, c)),
     if (owner && traceHopsTo(c) != null && has(Cap.probes))
       ContactAction(ContactActionId.trace, Icons.route, l10n.traceTitle, () => openTraceTo(context, serverId, c)),
+    if (canDmContact(c) && radioCan(ref, serverId, Cap.contactMute))
+      ContactAction(
+          ContactActionId.mute,
+          c.muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
+          c.muted ? l10n.contactUnmute : l10n.contactMute,
+          () => runAction(
+              context,
+              () async => (await ref.read(backendProvider(serverId).future)).setContactMuted(c.publicKey, !c.muted),
+              done: c.muted ? l10n.contactUnmuted : l10n.contactMuted)),
     if (owner && c.onDevice && has(Cap.contactActions))
       ContactAction(ContactActionId.favourite, c.favourite ? Icons.star : Icons.star_border,
           c.favourite ? l10n.unfavourite : l10n.favourite, () => toggleContactFavourite(context, ref, serverId, c)),

@@ -5272,9 +5272,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storedOnPhone => 'only on this phone';
 
   @override
-  String get radioTabNotYet => 'The radio\'s settings are not here yet.';
-
-  @override
   String get batteryExplainRadio =>
       'To keep the connection to the radio while the phone sleeps, Android must not put mc-app to sleep. On the next screen show all apps, find mc-app and choose \"Don\'t optimise\" (Samsung: Apps, mc-app, Battery, Unrestricted).';
 
@@ -5391,8 +5388,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get telemetryPermissionsHintRadio =>
-      'Counts only where the radio\'s own telemetry setting is \"Contacts with permission\".';
+      'Counts only where the radio\'s own telemetry setting is \"Contacts with permission\" (Radio, My radio).';
 
   @override
   String get dmRetryNotRunningRadio => 'Nothing to stop: the retries are over.';
+
+  @override
+  String get radioNotConnectedRadio =>
+      'The radio is not connected now. Shown is what it said last; changes are not possible.';
+
+  @override
+  String get radioUnknownRadio =>
+      'Nothing is known of this radio yet. Connect it once.';
+
+  @override
+  String get clockPhone => 'Phone\'s clock';
+
+  @override
+  String get clockSyncConfirmRadio =>
+      'Set the radio\'s clock from the phone\'s? It only goes forward: a radio that is ahead stays ahead.';
+
+  @override
+  String get clockOutcomeSetRadio => 'Clock set from the phone';
+
+  @override
+  String get clockOutcomeAheadRadio =>
+      'The radio is ahead of the phone: nothing was changed, as the firmware cannot go back. A reboot usually does not help either.';
+
+  @override
+  String get clockAutoHint =>
+      'The app keeps the radio\'s clock right by itself: at every connection and once an hour.';
+
+  @override
+  String get errPhoneClock =>
+      'The phone\'s own clock looks wrong. Set it first.';
+
+  @override
+  String get rebootConfirmRadio =>
+      'Reboot the radio?\n\nIt drops off the mesh for a few seconds while it restarts. Messages sent to you meanwhile may be lost. The app reconnects on its own.';
+
+  @override
+  String get paramsRepeatHintRadio =>
+      'With client repeat on, the firmware takes only its repeat frequencies. This app cannot switch repeat off yet.';
+
+  @override
+  String get pinTitle => 'Bluetooth PIN';
+
+  @override
+  String get pinOwn => 'Your own';
+
+  @override
+  String get pinRadios => 'The radio\'s';
+
+  @override
+  String get pinHint =>
+      'Six digits. The new PIN counts after a reboot of the radio, for phones paired from then on. A radio without Bluetooth has no use for it.';
+
+  @override
+  String get pinInvalid => 'Six digits, not starting with 0';
+
+  @override
+  String get pinUseRadios => 'Use the radio\'s';
+
+  @override
+  String get pinSaved => 'Saved. It counts after a reboot of the radio.';
+
+  @override
+  String get contactMute => 'Mute';
+
+  @override
+  String get contactUnmute => 'Unmute';
+
+  @override
+  String get contactMuted =>
+      'Muted: no alerts, unread messages are still counted.';
+
+  @override
+  String get contactUnmuted => 'Alerts are on again.';
 }

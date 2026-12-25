@@ -17,22 +17,32 @@ abstract final class Cmd {
   static const sendChannelTxtMsg = 3;
   static const getContacts = 4;
   static const getDeviceTime = 5;
+  static const setDeviceTime = 6;
+  static const sendSelfAdvert = 7;
+  static const setAdvertName = 8;
   static const addUpdateContact = 9;
   static const syncNextMessage = 10;
+  static const setRadioParams = 11;
+  static const setTxPower = 12;
   static const resetPath = 13;
+  static const setAdvertPosition = 14;
   static const removeContact = 15;
   static const shareContact = 16;
   static const importContact = 18;
+  static const reboot = 19;
   static const getBattAndStorage = 20;
   static const deviceQuery = 22;
   static const getContactByKey = 30;
   static const getChannel = 31;
   static const setChannel = 32;
+  static const setDevicePin = 37;
   static const setOtherParams = 38;
+  static const sendTelemetryReq = 39;
   static const setFloodScope = 54;
   static const getStats = 56;
   static const setAutoAdd = 58;
   static const getAutoAdd = 59;
+  static const setPathHashMode = 61;
 }
 
 abstract final class Resp {
@@ -64,6 +74,7 @@ abstract final class Push {
   static const msgWaiting = 0x83;
   static const logRx = 0x88;
   static const newAdvert = 0x8A;
+  static const telemetry = 0x8B;
   static const contactDeleted = 0x8F;
   static const contactsFull = 0x90;
 

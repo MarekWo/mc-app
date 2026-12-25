@@ -1,9 +1,10 @@
-// The server's own radio (baseline section 7, the 1.0 rows): identity,
+// The server's own radio, or the phone's (baseline section 7, the 1.0 rows): identity,
 // position, adverts, radio parameters, network defaults, telemetry policy,
 // counters, clock and reboot. Every write says what it does to the radio
 // before it runs, and shows per field what the radio took.
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,9 @@ class _RadioPageState extends ConsumerState<RadioPage> {
   bool _statsBusy = false;
 
   String get _id => widget.serverId;
+  /// The phone talks to the radio itself: no server to speak of. For callbacks.
+  bool get _direct => ref.read(deviceProvider(_id)) != null;
+
   Future<MeshBackend> _backend() => ref.read(backendProvider(_id).future);
 
   void _reload() {
@@ -112,11 +116,12 @@ class _RadioPageState extends ConsumerState<RadioPage> {
         title: l10n.radioPosition,
         lat: r.lat,
         lon: r.lon,
+        canRemove: _direct,
       ),
     ));
     if (picked == null || !mounted) return;
     final share = r.advertLocation != null && r.advertLocation != AdvertLocation.none;
-    if (share &&
+    if (share && validPosition(picked.lat, picked.lon) &&
         !await confirm(context, l10n.radioPosition, l10n.radioPositionShared, l10n.save)) {
       return;
     }
@@ -148,7 +153,11 @@ class _RadioPageState extends ConsumerState<RadioPage> {
     final l10n = AppLocalizations.of(context);
     final v = await _choose(
       l10n.radioAdvertLocation,
-      [for (final a in AdvertLocation.values) (a, advertLocationLabel(l10n, a))],
+      [
+        for (final a in AdvertLocation.values)
+          // A radio itself knows only yes and no.
+          if (!_direct || a != AdvertLocation.prefs) (a, advertLocationLabel(l10n, a)),
+      ],
       r.advertLocation,
       note: l10n.radioAdvertLocationHint,
     );
@@ -212,6 +221,43 @@ class _RadioPageState extends ConsumerState<RadioPage> {
         ));
   }
 
+  Future<void> _editPin(RadioDetails r) async {
+    final l10n = AppLocalizations.of(context);
+    final ctl = TextEditingController();
+    final pin = await showDialog<int>(
+      context: context,
+      builder: (c) => StatefulBuilder(builder: (c, set) {
+        final ok = RegExp(r'^[1-9][0-9]{5}$').hasMatch(ctl.text);
+        return AlertDialog(
+          title: Text(l10n.pinTitle),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextField(
+              controller: ctl,
+              autofocus: true,
+              maxLength: 6,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: (_) => set(() {}),
+              decoration: InputDecoration(errorText: ctl.text.length == 6 && !ok ? l10n.pinInvalid : null),
+            ),
+            Text(l10n.pinHint, style: Theme.of(c).textTheme.bodySmall),
+          ]),
+          actions: [
+            if (r.ownPin != false) TextButton(onPressed: () => Navigator.pop(c, 0), child: Text(l10n.pinUseRadios)),
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(l10n.cancel)),
+            FilledButton(onPressed: ok ? () => Navigator.pop(c, int.parse(ctl.text)) : null, child: Text(l10n.save)),
+          ],
+        );
+      }),
+    );
+    disposeLater(ctl);
+    if (pin == null || !mounted) return;
+    final b = await _backend();
+    if (!mounted) return;
+    await runAction(context, () => b.setBluetoothPin(pin == 0 ? null : pin), done: l10n.pinSaved);
+    if (mounted) _reload();
+  }
+
   Future<void> _advert(bool flood) async {
     final l10n = AppLocalizations.of(context);
     if (flood && !await confirm(context, l10n.advertFlood, l10n.advertFloodConfirm, l10n.send)) return;
@@ -223,7 +269,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
 
   Future<void> _reboot() async {
     final l10n = AppLocalizations.of(context);
-    if (!await confirm(context, l10n.rebootTitle, l10n.rebootConfirm, l10n.rebootTitle)) return;
+    if (!await confirm(context, l10n.rebootTitle, _direct ? l10n.rebootConfirmRadio : l10n.rebootConfirm, l10n.rebootTitle)) return;
     if (!mounted) return;
     final b = await _backend();
     if (!mounted) return;
@@ -232,7 +278,12 @@ class _RadioPageState extends ConsumerState<RadioPage> {
 
   Future<void> _readClock({bool sync = false}) async {
     final l10n = AppLocalizations.of(context);
-    if (sync && !await confirm(context, l10n.clockSync, l10n.clockSyncConfirm, l10n.clockSync)) return;
+    final direct = _direct;
+    if (sync &&
+        !await confirm(
+            context, l10n.clockSync, direct ? l10n.clockSyncConfirmRadio : l10n.clockSyncConfirm, l10n.clockSync)) {
+      return;
+    }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _clockBusy = true);
@@ -248,9 +299,9 @@ class _RadioPageState extends ConsumerState<RadioPage> {
         messenger.showSnackBar(SnackBar(
           duration: const Duration(seconds: 8),
           content: Text(switch (c.outcome) {
-            'set' => l10n.clockOutcomeSet,
+            'set' => direct ? l10n.clockOutcomeSetRadio : l10n.clockOutcomeSet,
             'in_sync' => l10n.clockOutcomeInSync,
-            'ahead' => l10n.clockOutcomeAhead,
+            'ahead' => direct ? l10n.clockOutcomeAheadRadio : l10n.clockOutcomeAhead,
             _ => l10n.radioApplied,
           }),
         ));
@@ -289,7 +340,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
         onRefresh: () async {
           _reload();
           ref.invalidate(radioStatsProvider(_id));
-          ref.invalidate(regionsProvider(_id));
+          if (!lacksNow(ref, _id, Cap.regions)) ref.invalidate(regionsProvider(_id));
           await ref.read(radioDetailsProvider(_id).future).catchError((_) => null);
         },
         child: details.when(
@@ -301,7 +352,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
             ),
           ]),
           data: (r) => r == null
-              ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Text(l10n.radioUnknown))])
+              ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Text(isRadioNow(ref, _id) ? l10n.radioUnknownRadio : l10n.radioUnknown))])
               : _body(context, r, owner),
         ),
       ),
@@ -311,9 +362,11 @@ class _RadioPageState extends ConsumerState<RadioPage> {
   Widget _body(BuildContext context, RadioDetails r, bool owner) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final regions = ref.watch(regionsProvider(_id));
+    final direct = isRadioNow(ref, _id);
+    final caps = capabilitiesNow(ref, _id);
+    final regions = caps.lacks(Cap.regions) ? null : ref.watch(regionsProvider(_id));
     final stats = ref.watch(radioStatsProvider(_id)).value;
-    final scope = regions.value?.where((x) => x.isDefault).firstOrNull;
+    final scope = regions?.value?.where((x) => x.isDefault).firstOrNull;
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -335,7 +388,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
     return ListView(children: [
       if (!r.connected)
         MaterialBanner(
-          content: Text(l10n.radioNotConnected),
+          content: Text(direct ? l10n.radioNotConnectedRadio : l10n.radioNotConnected),
           backgroundColor: theme.colorScheme.errorContainer,
           actions: [TextButton(onPressed: _reload, child: Text(l10n.refresh))],
         ),
@@ -358,6 +411,9 @@ class _RadioPageState extends ConsumerState<RadioPage> {
         ]),
       ),
       row(l10n.radioModel, [r.model, if (r.firmware != null) 'fw ${r.firmware}'].nonNulls.join(' · ')),
+      if (caps.has(Cap.bluetoothPin))
+        row(l10n.pinTitle, switch (r.ownPin) { null => '—', true => l10n.pinOwn, false => l10n.pinRadios },
+            onTap: edit ? () => _editPin(r) : null),
       header(l10n.radioPositionSection),
       row(l10n.radioPosition, pos, onTap: edit ? () => _editPosition(r) : null),
       row(l10n.radioAdvertLocation, r.advertLocation == null ? '—' : advertLocationLabel(l10n, r.advertLocation!),
@@ -401,7 +457,8 @@ class _RadioPageState extends ConsumerState<RadioPage> {
       header(l10n.radioNetwork),
       row(l10n.radioHashSize, r.hashSize == null ? '—' : l10n.hashSizeBytes(r.hashSize!),
           onTap: edit ? () => _editHashSize(r) : null),
-      row(l10n.radioDefaultScope, regions.isLoading ? '…' : (scope?.name ?? l10n.radioNoScope),
+      if (regions != null)
+        row(l10n.radioDefaultScope, regions.isLoading ? '…' : (scope?.name ?? l10n.radioNoScope),
           onTap: owner && regions.hasValue ? () => _editRegion(regions.value!) : null),
       header(l10n.telemetryPolicy),
       for (final f in const ['base', 'location', 'environment'])
@@ -457,8 +514,8 @@ class _RadioPageState extends ConsumerState<RadioPage> {
         title: l10n.clockTitle,
         trailing: _clockBusy
             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : null,
-        rows: _clockRows(l10n),
+            : (direct ? InfoHint(l10n.clockAutoHint) : null),
+        rows: _clockRows(l10n, direct),
       ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -508,7 +565,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
     ];
   }
 
-  List<(String, String)> _clockRows(AppLocalizations l10n) {
+  List<(String, String)> _clockRows(AppLocalizations l10n, bool direct) {
     final c = _clock;
     if (c == null) return [(l10n.clockRadio, l10n.clockNotRead)];
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -518,7 +575,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
     final off = c.offset;
     return [
       (l10n.clockRadio, t(c.radioTime)),
-      (l10n.clockServer, t(c.serverTime)),
+      (direct ? l10n.clockPhone : l10n.clockServer, t(c.serverTime)),
       (
         l10n.clockOffset,
         off == null
@@ -576,6 +633,7 @@ String configureErrorText(AppLocalizations l10n, String? code) => switch (code) 
       'radio_timeout' => l10n.cfgTimeout,
       'not_stored' => l10n.cfgNotStored,
       'not_connected' => l10n.errNotConnected,
+      'radio_offline' => l10n.errRadioOffline,
       'radio_changed' => l10n.errRadioChanged,
       _ => l10n.actionFailed(code ?? '?'),
     };

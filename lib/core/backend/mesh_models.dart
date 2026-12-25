@@ -45,6 +45,7 @@ class Contact {
     this.ignored = false,
     this.protected = false,
     this.noAutoFlood = false,
+    this.muted = false,
     this.source,
     this.conversationId,
   });
@@ -82,6 +83,9 @@ class Contact {
 
   /// DM retries keep the path (no flood fallback).
   final bool noAutoFlood;
+
+  /// No alerts for its messages ([Cap.contactMute]).
+  final bool muted;
   final String? source;
 
   /// `d:<public key>`.

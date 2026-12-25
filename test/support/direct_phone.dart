@@ -53,6 +53,9 @@ class Phone {
   final dir = Directory.systemTemp.createTempSync('mcapp_direct');
   final secrets = MemoryDeviceSecretStore();
   final alerts = <(MessageAlert, bool)>[];
+
+  /// Conversations whose notification was taken away.
+  final quiet = <String>[];
   final _ports = EnginePort.pair();
   EnginePort get _uiPort => _ports.$1;
   EnginePort get servicePort => _ports.$2;
@@ -103,7 +106,7 @@ class Phone {
   }
 
   Future<void> openApp() async {
-    _ui = DeviceSession(DirectBackend(publicKey: radioKey, db: RadioDb.openHere(dir, radioKey), port: _uiPort, secrets: secrets, clock: now));
+    _ui = DeviceSession(DirectBackend(publicKey: radioKey, db: RadioDb.openHere(dir, radioKey), port: _uiPort, secrets: secrets, clock: now, onQuiet: quiet.add));
     await _ui!.start(serviceMode: service != null);
   }
 

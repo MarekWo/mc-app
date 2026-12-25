@@ -239,7 +239,32 @@ the engine keeps the last reason until the link is up, and both the start screen
   path, then M by flood with the path dropped; without a path, flood only. Every
   try has its own code and any of them counts, also after "failed" or a cancel.
 
-## 9. What was weak in the first draft
+## 9. The radio's own settings and its clock (D2)
+
+- **A setting is judged by what the radio reports afterwards**
+  (`radio_settings.dart`), field by field. Radio parameters go last, so that a
+  wrong value leaves the rest done.
+- Asking for the settings (`APP_START`) ends a listing of contacts under way, so it
+  waits for the listing and holds the next one off.
+- **One command sets several things.** "Other parameters" holds manual approval,
+  telemetry, position in adverts and extra ACKs: read first, written back whole.
+  `SET_RADIO_PARAMS` switches client repeat off when it is not said, so its state is
+  asked for first and sent along.
+- **The clock goes forward only**, as in the firmware. It is set from the phone's
+  when it is over 30 s behind, after the contacts of a session were read and then
+  every hour. Not before: a radio that restarted in the past stamps changes with old
+  times, and only its slow clock tells that a full listing is needed. A phone whose
+  own clock is before 2026 never sets it. One that is ahead cannot be put right, not
+  even by a reboot: the firmware then starts from the newest change of a contact. So
+  a phone set ahead by mistake spoils the radio's clock; accepted, as mc-webui does it.
+- **A reboot** is never answered. The message queue is emptied first, as the radio
+  forgets it.
+- **The Bluetooth PIN** is never read, stored or logged; the app keeps only whether one
+  is set. It counts from the radio's next start.
+- **Notifications** of a chat go when it is read from the list, muted, blocked or
+  deleted (`onQuiet`), not only when it is opened.
+
+## 10. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

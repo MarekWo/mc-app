@@ -14,6 +14,7 @@ import 'features/contacts/add_contact.dart';
 import 'features/contacts/contact_links.dart';
 import 'features/home/server_home_page.dart';
 import 'features/conversations/messages_page.dart';
+import 'features/direct/direct_backend.dart';
 import 'features/direct/direct_mode.dart';
 import 'features/notifications/battery_banner.dart';
 import 'features/notifications/notification_ui.dart';
@@ -106,7 +107,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
 
   /// A tapped notification: its conversation, over the server's list.
   Future<void> _open((String, String?) tap) async {
-    final (serverId, conv) = tap;
+    var (serverId, conv) = tap;
     final cfg = await ref.read(configProvider.future);
     final nav = navigatorKey.currentState;
     if (nav == null || (cfg.server(serverId) == null && cfg.device(serverId) == null)) return;
@@ -114,9 +115,15 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
     unawaited(nav.push(MaterialPageRoute<void>(
       builder: (_) => ServerHomePage(serverId: serverId),
     )));
+    if (conv != null && cfg.device(serverId) != null) {
+      final b = await ref.read(backendProvider(serverId).future);
+      if (b is DirectBackend) conv = await b.conversationNow(conv);
+      if (!mounted) return;
+    }
     if (conv != null) {
+      final id = conv;
       unawaited(nav.push(MaterialPageRoute<void>(
-        builder: (_) => MessagesPage(serverId: serverId, conversationId: conv),
+        builder: (_) => MessagesPage(serverId: serverId, conversationId: id),
       )));
     }
   }

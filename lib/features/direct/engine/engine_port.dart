@@ -62,6 +62,14 @@ abstract final class EngineCall {
   static const addChannel = 'add_channel';
   static const deleteChannel = 'delete_channel';
   static const cancelRetry = 'cancel_retry';
+  static const configure = 'configure';
+  static const setPin = 'set_pin';
+  static const sendAdvert = 'send_advert';
+  static const reboot = 'reboot';
+  static const clock = 'clock';
+  static const syncClock = 'sync_clock';
+  static const stats = 'stats';
+  static const ownTelemetry = 'own_telemetry';
 }
 
 /// The service's end: serves the engines it is given.
@@ -149,6 +157,22 @@ class EngineHost {
         return e.deleteChannel(a['id']! as String);
       case EngineCall.cancelRetry:
         return e.cancelRetry(a['message']! as int);
+      case EngineCall.configure:
+        return e.configure(a);
+      case EngineCall.setPin:
+        await e.setPin(a['pin']! as int);
+      case EngineCall.sendAdvert:
+        await e.sendAdvert(flood: a['flood'] == true);
+      case EngineCall.reboot:
+        await e.reboot();
+      case EngineCall.clock:
+        return e.clock();
+      case EngineCall.syncClock:
+        return e.syncClock();
+      case EngineCall.stats:
+        return e.stats();
+      case EngineCall.ownTelemetry:
+        return e.ownTelemetry();
       default:
         throw const ActionFailed.notSupported();
     }

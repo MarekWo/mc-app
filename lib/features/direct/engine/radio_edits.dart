@@ -33,11 +33,18 @@ mixin _RadioEdits {
 
   Future<T> _edit<T>(Future<T> Function() change) {
     final run = _editing.then((_) {
-      if (!_ready) throw const LinkDown('edit', maybeDone: false);
+      _needReady('edit');
       return change();
     });
     _editing = run.then<void>((_) {}, onError: (_) {});
     return run;
+  }
+
+  /// Linked, but still reading its channels: that is over in seconds.
+  void _needReady(String what) {
+    if (_ready) return;
+    if (client.isUp) throw const ActionFailed('radio_starting');
+    throw LinkDown(what, maybeDone: false);
   }
 
   // ---- contacts

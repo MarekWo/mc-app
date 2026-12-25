@@ -22,6 +22,8 @@ import 'package:mc_app/features/direct/device_config.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/radio/hop_picker.dart';
 import 'package:mc_app/features/radio/message_settings_page.dart';
+import 'package:mc_app/features/radio/radio_page.dart';
+import 'package:mc_app/features/radio/radio_params_page.dart';
 import 'package:mc_app/features/radio/radio_tab.dart';
 import 'package:mc_app/features/servers/server_config.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
@@ -72,7 +74,40 @@ class _Radio extends FakeBackend {
       ChannelInfo(id: conversationId.substring(2), conversationId: conversationId, name: '#test', slot: 1);
   @override
   Future<RadioDetails?> radioDetails() async =>
-      RadioDetails(publicKey: radioId, name: 'Me', channelsUsed: 1, channelsMax: 8, hashSize: 1);
+      RadioDetails(
+          publicKey: radioId, name: 'Me', connected: connected, lat: lat, lon: lat, channelsUsed: 1, channelsMax: 8, hashSize: 1,
+          params: const RadioParams(freq: 869.618, bw: 62.5, sf: 8, cr: 8), txPower: 22, maxTxPower: 22,
+          advertLocation: AdvertLocation.none, telemetryBase: TelemetryMode.contacts,
+          telemetryLocation: TelemetryMode.nobody, telemetryEnvironment: TelemetryMode.nobody, ownPin: ownPin);
+  bool connected = true;
+  bool? ownPin = false;
+  final pins = <int?>[];
+  final muted = <(String, bool)>[];
+  int reboots = 0;
+  double? lat;
+  final moved = <(double?, double?)>[];
+  @override
+  Future<RadioStatsInfo?> radioStats({bool fresh = false}) async => const RadioStatsInfo(readAt: 1, batteryMv: 4100);
+  @override
+  Future<ClockState> radioClock() async => const ClockState(radioTime: 1000, serverTime: 1000, offset: 0);
+  @override
+  Future<ClockState> syncRadioClock() async =>
+      const ClockState(radioTime: 1100, serverTime: 1000, offset: 100, outcome: 'ahead');
+  @override
+  Future<ConfigureOutcome> configureRadio({
+    String? name, double? lat, double? lon, AdvertLocation? advertLocation, int? txPower, RadioParams? params,
+    int? hashSize, TelemetryMode? telemetryBase, TelemetryMode? telemetryLocation, TelemetryMode? telemetryEnvironment,
+  }) async {
+    moved.add((lat, lon));
+    return const ConfigureOutcome(fields: {'lat': FieldOutcome(applied: true)});
+  }
+
+  @override
+  Future<void> rebootRadio() async => reboots++;
+  @override
+  Future<void> setBluetoothPin(int? pin) async => pins.add(pin);
+  @override
+  Future<void> setContactMuted(String publicKey, bool on) async => muted.add((publicKey, on));
   @override
   Future<DmRetrySettings> dmRetry() async => DmRetrySettings.defaults;
   @override
@@ -168,6 +203,10 @@ void main() {
         'chat': () => MessagesPage(serverId: radioId, conversationId: chan),
         'message settings': () => MessageSettingsPage(serverId: radioId),
         'radio tab': () => RadioTab(serverId: radioId),
+        'my radio': () => RadioPage(serverId: radioId),
+        'radio parameters': () => RadioParamsPage(
+            serverId: radioId,
+            current: const RadioDetails(params: RadioParams(freq: 869.618, bw: 62.5, sf: 8, cr: 8), txPower: 22)),
       };
       for (final p in pages.entries) {
         testWidgets(p.key, (t) async {
@@ -203,6 +242,35 @@ void main() {
         noServer(t);
       });
 
+      testWidgets('my radio: not connected, the clock, the reboot, the PIN', (t) async {
+        final b = _Radio()..connected = false;
+        await show(t, RadioPage(serverId: radioId), b, locale: locale);
+        expect(find.text(l10n.radioNotConnectedRadio), findsOneWidget);
+        expect(find.text(l10n.radioDefaultScope), findsNothing);
+        noServer(t);
+        await show(t, RadioPage(serverId: radioId), b..connected = true, locale: locale);
+        await t.tap(find.text(l10n.clockRead));
+        await t.pumpAndSettle();
+        expect(find.text(l10n.clockPhone), findsOneWidget);
+        noServer(t);
+        await t.tap(find.text(l10n.clockSync));
+        await t.pumpAndSettle();
+        noServer(t);
+        await t.tap(find.widgetWithText(FilledButton, l10n.clockSync));
+        await t.pumpAndSettle();
+        expect(find.text(l10n.clockOutcomeAheadRadio), findsOneWidget);
+        await t.pump(const Duration(seconds: 9)); // the bar lies over the button
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.widgetWithText(OutlinedButton, l10n.rebootTitle));
+        await t.pumpAndSettle();
+        await t.tap(find.widgetWithText(OutlinedButton, l10n.rebootTitle));
+        await t.pumpAndSettle();
+        noServer(t);
+        await t.tap(find.widgetWithText(FilledButton, l10n.rebootTitle));
+        await t.pumpAndSettle();
+        expect(b.reboots, 1);
+      });
+
       testWidgets('deleting a contact and a channel', (t) async {
         await show(t, ContactDetailsPage(serverId: radioId, publicKey: bob), _Radio(contactsList: people), locale: locale);
         await t.tap(find.byType(PopupMenuButton<String>));
@@ -224,7 +292,7 @@ void main() {
       for (final code in const [
         'radio_offline', 'radio_timeout', 'refused_by_radio', 'app_internal', 'not_supported', 'contacts_full', 'own_key',
         'protected', 'not_on_device', 'invalid_advert', 'no_advert', 'invalid_input', 'not_known', 'channel_key_missing',
-        'no_free_slot', 'channel_exists', 'channel_changed',
+        'no_free_slot', 'channel_exists', 'channel_changed', 'phone_clock', 'radio_starting',
       ]) {
         final text = channelErrorText(l10n, ActionFailed(code));
         expect(text, isNot(contains(code)));
@@ -246,6 +314,65 @@ void main() {
     await t.tap(find.text(en.notifyModeMuted));
     await t.pumpAndSettle();
     expect(b.notify, [const ChannelNotify.muted()]);
+  });
+
+  testWidgets('the PIN: six digits, or the radio\'s own', (t) async {
+    final b = _Radio();
+    await show(t, RadioPage(serverId: radioId), b);
+    Future<void> open() async {
+      await t.tap(find.text(en.pinTitle));
+      await t.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text(en.pinUseRadios), findsNothing);
+    FilledButton save() => t.widget(find.widgetWithText(FilledButton, en.save));
+    await t.enterText(find.byType(TextField), '012345');
+    await t.pump();
+    expect((save().onPressed, find.text(en.pinInvalid).evaluate().length), (null, 1));
+    await t.enterText(find.byType(TextField), '654321');
+    await t.pump();
+    await t.tap(find.text(en.save));
+    await t.pumpAndSettle();
+    expect(find.text(en.pinSaved), findsOneWidget);
+    b.ownPin = true;
+    await show(t, RadioPage(serverId: radioId), b);
+    expect(find.text(en.pinOwn), findsOneWidget);
+    await open();
+    await t.tap(find.text(en.pinUseRadios));
+    await t.pumpAndSettle();
+    expect(b.pins, [654321, null]);
+    await t.pump(const Duration(seconds: 1)); // the text field is disposed of late
+  });
+
+  testWidgets('a position can be taken away, when there is one', (t) async {
+    final b = _Radio();
+    Future<void> open(String id, AppConfig config) async {
+      await show(t, RadioPage(serverId: id), b, config: config);
+      await t.tap(find.widgetWithText(ListTile, en.radioPosition).first);
+      await t.pumpAndSettle();
+    }
+
+    await open(radioId, radioConfig);
+    expect(find.text(en.remove), findsNothing);
+    b.lat = 50;
+    await open('s', serverConfig);
+    expect(find.text(en.remove), findsNothing);
+    await open(radioId, radioConfig);
+    await t.tap(find.text(en.remove));
+    await t.pumpAndSettle();
+    expect(b.moved, [(0.0, 0.0)]);
+  });
+
+  testWidgets('a contact is muted on its page', (t) async {
+    final b = _Radio(contactsList: people);
+    await show(t, ContactDetailsPage(serverId: radioId, publicKey: bob), b);
+    await t.tap(find.text(en.contactMute));
+    await t.pumpAndSettle();
+    expect(b.muted, [(bob, true)]);
+    // Nobody writes with a repeater.
+    await show(t, ContactDetailsPage(serverId: radioId, publicKey: carol), b);
+    expect(find.text(en.contactMute), findsNothing);
   });
 
   testWidgets('a shared channel with a region: said, and joined without it', (t) async {
@@ -311,6 +438,11 @@ void main() {
     expect(find.text(en.dmRetryIntro), findsOneWidget);
     await show(t, ChannelInfoPage(serverId: 's', conversationId: chan), b, config: serverConfig);
     expect(find.text(en.channelRegion), findsOneWidget);
+    await show(t, ContactDetailsPage(serverId: 's', publicKey: bob), b, config: serverConfig);
+    expect(find.text(en.contactMute), findsNothing);
+    await show(t, RadioPage(serverId: 's'), b, config: serverConfig);
+    expect(find.text(en.pinTitle), findsNothing);
+    expect(find.text(en.radioDefaultScope), findsOneWidget);
   });
 
   test('where a link can be added', () {

@@ -5294,9 +5294,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get storedOnPhone => 'tylko w tym telefonie';
 
   @override
-  String get radioTabNotYet => 'Ustawień radia jeszcze tu nie ma.';
-
-  @override
   String get batteryExplainRadio =>
       'Żeby połączenie z radiem trwało, gdy telefon śpi, Android nie może usypiać mc-app. Na następnym ekranie pokaż wszystkie aplikacje, znajdź mc-app i wybierz „Nie optymalizuj” (Samsung: Aplikacje, mc-app, Bateria, Bez ograniczeń).';
 
@@ -5413,9 +5410,82 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get telemetryPermissionsHintRadio =>
-      'Działa tylko, gdy ustawienie telemetrii w radiu to „Kontakty z uprawnieniem”.';
+      'Działa tylko, gdy ustawienie telemetrii w radiu to „Kontakty z uprawnieniem” (Radio, Moje radio).';
 
   @override
   String get dmRetryNotRunningRadio =>
       'Nie ma czego zatrzymywać: ponowienia już się skończyły.';
+
+  @override
+  String get radioNotConnectedRadio =>
+      'Radio nie jest teraz połączone. Widać to, co podało ostatnio; zmiany nie są możliwe.';
+
+  @override
+  String get radioUnknownRadio =>
+      'Nic jeszcze nie wiadomo o tym radiu. Połącz się z nim raz.';
+
+  @override
+  String get clockPhone => 'Zegar telefonu';
+
+  @override
+  String get clockSyncConfirmRadio =>
+      'Ustawić zegar radia według telefonu? Da się go przestawić tylko do przodu: radio, które się śpieszy, nadal będzie się śpieszyć.';
+
+  @override
+  String get clockOutcomeSetRadio => 'Zegar ustawiony według telefonu';
+
+  @override
+  String get clockOutcomeAheadRadio =>
+      'Radio śpieszy się względem telefonu: nic nie zmieniono, bo firmware nie cofa zegara. Restart zwykle też nie pomaga.';
+
+  @override
+  String get clockAutoHint =>
+      'Aplikacja sama pilnuje zegara radia: przy każdym połączeniu i co godzinę.';
+
+  @override
+  String get errPhoneClock =>
+      'Zegar telefonu wygląda na zły. Najpierw ustaw go w telefonie.';
+
+  @override
+  String get rebootConfirmRadio =>
+      'Zrestartować radio?\n\nNa kilka sekund zniknie z sieci. Wiadomości wysłane do Ciebie w tym czasie mogą zginąć. Aplikacja połączy się ponownie sama.';
+
+  @override
+  String get paramsRepeatHintRadio =>
+      'Przy włączonym powtarzaniu firmware przyjmuje tylko swoje częstotliwości powtarzania. Ta aplikacja nie umie jeszcze go wyłączyć.';
+
+  @override
+  String get pinTitle => 'PIN Bluetooth';
+
+  @override
+  String get pinOwn => 'Własny';
+
+  @override
+  String get pinRadios => 'Ustalony przez radio';
+
+  @override
+  String get pinHint =>
+      'Sześć cyfr. Nowy PIN działa po restarcie radia, dla telefonów parowanych od tej chwili. Radiu bez Bluetooth nic nie daje.';
+
+  @override
+  String get pinInvalid => 'Sześć cyfr, pierwsza inna niż 0';
+
+  @override
+  String get pinUseRadios => 'Użyj ustalonego przez radio';
+
+  @override
+  String get pinSaved => 'Zapisano. Zadziała po restarcie radia.';
+
+  @override
+  String get contactMute => 'Wycisz';
+
+  @override
+  String get contactUnmute => 'Wyłącz wyciszenie';
+
+  @override
+  String get contactMuted =>
+      'Wyciszono: bez powiadomień, nieprzeczytane są nadal liczone.';
+
+  @override
+  String get contactUnmuted => 'Powiadomienia znów włączone.';
 }

@@ -4,12 +4,15 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 
 final radioDetailsProvider = FutureProvider.autoDispose.family<RadioDetails?, String>((ref, serverId) async {
+  afterRadioSession(ref, serverId);
   final b = await ref.watch(backendProvider(serverId).future);
   return b.radioDetails();
 });
 
-/// The server's last read of the counters (no request to the radio).
+/// The server's last read of the counters (no request to the radio). The
+/// phone's own radio is asked.
 final radioStatsProvider = FutureProvider.autoDispose.family<RadioStatsInfo?, String>((ref, serverId) async {
+  afterRadioSession(ref, serverId);
   final b = await ref.watch(backendProvider(serverId).future);
   return b.radioStats();
 });

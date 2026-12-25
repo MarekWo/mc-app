@@ -9,6 +9,7 @@ export 'src/cut_frames.dart';
 export 'src/frames.dart';
 export 'src/hex.dart';
 export 'src/ids.dart';
+export 'src/lpp.dart';
 export 'src/packet.dart';
 export 'src/regions.dart';
 export 'src/serial_codec.dart';

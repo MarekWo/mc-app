@@ -74,6 +74,19 @@ void main() {
     expect(RadioFrame.parse(f([5, 1])), isA<UnknownFrame>());
   });
 
+  test('telemetry: signs, sizes, padding, a type nobody knows', () {
+    List<Object> read(List<int> b) => [for (final v in decodeLpp(f(b))) v.value];
+    expect(read([1, 103, 0xFF, 0x9C, 2, 104, 101, 3, 121, 0xFF, 0xF6]), [-10.0, 50.5, -10]);
+    expect(read([1, 136, 0x07, 0xA5, 0x30, 0xFC, 0xF9, 0xF0, 0, 0x52, 0x08]), [
+      {'latitude': 50.104, 'longitude': -19.8160, 'altitude': 210.0},
+    ]);
+    expect(read([1, 113, 0, 1, 0xFF, 0xFF, 3, 0xE8]), [[0.001, -0.001, 1.0]]);
+    expect(read([1, 116, 1, 0x9A, 0, 0, 0, 0]), [4.1]);
+    expect(read([1, 116, 1, 0x9A, 1, 99, 5, 5, 1, 116, 1, 0x9A]), [4.1]);
+    expect(read([1, 116, 1]), isEmpty);
+    expect(read([]), isEmpty);
+  });
+
   test('sent and acknowledged carry the same code', () {
     final s = RadioFrame.parse(f([6, 1, 1, 2, 3, 0xF4, 0x10, 0x27, 0, 0])) as SentReply;
     final a = RadioFrame.parse(f([0x82, 1, 2, 3, 0xF4, 5, 0, 0, 0])) as SendConfirmed;

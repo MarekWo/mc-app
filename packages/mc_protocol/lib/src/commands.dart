@@ -129,6 +129,76 @@ abstract final class Commands {
   static RadioCommand<OkReply> setManualAdd(int value) =>
       RadioCommand('set_manual_add', Uint8List.fromList([Cmd.setOtherParams, value]));
 
+  // ---- the radio's own settings
+
+  /// All of the "other" parameters at once, so start from what the radio has.
+  /// [telemetry]: two bits each for base, location and environment.
+  static RadioCommand<OkReply> setOther(
+          {required int manualAdd, required int telemetry, required int advertLocation, required int multiAcks}) =>
+      RadioCommand('set_other',
+          Uint8List.fromList([Cmd.setOtherParams, manualAdd, telemetry & 0x3F, advertLocation, multiAcks]));
+
+  static RadioCommand<OkReply> setName(String name) =>
+      RadioCommand('set_name', Uint8List.fromList([Cmd.setAdvertName, ...cutUtf8(name, 31)]));
+
+  static RadioCommand<OkReply> setPosition(double lat, double lon) => RadioCommand(
+      'set_position',
+      _frame(9, (b) => b
+        ..setUint8(0, Cmd.setAdvertPosition)
+        ..setInt32(1, (lat * 1e6).round(), Endian.little)
+        ..setInt32(5, (lon * 1e6).round(), Endian.little)));
+
+  /// In effect at once. The firmware switches client repeat off when [repeat]
+  /// is left out: null only for firmware that does not know it.
+  static RadioCommand<OkReply> setRadioParams(
+          {required int freqKhz, required int bwHz, required int sf, required int cr, bool? repeat}) =>
+      RadioCommand(
+          'set_radio',
+          _frame(11, (b) => b
+            ..setUint8(0, Cmd.setRadioParams)
+            ..setUint32(1, freqKhz, Endian.little)
+            ..setUint32(5, bwHz, Endian.little)
+            ..setUint8(9, sf)
+            ..setUint8(10, cr), [if (repeat != null) repeat ? 1 : 0]));
+
+  static RadioCommand<OkReply> setTxPower(int dbm) =>
+      RadioCommand('set_tx_power', Uint8List.fromList([Cmd.setTxPower, dbm & 0xFF]));
+
+  /// Bytes per hop, 1 to 3.
+  static RadioCommand<OkReply> setPathHashSize(int bytes) =>
+      RadioCommand('set_hash_size', Uint8List.fromList([Cmd.setPathHashMode, 0, bytes - 1]));
+
+  /// The clock only goes forward: an earlier time is refused.
+  static RadioCommand<OkReply> setTime(int seconds) => RadioCommand(
+      'set_time',
+      _frame(5, (b) => b
+        ..setUint8(0, Cmd.setDeviceTime)
+        ..setUint32(1, seconds, Endian.little)));
+
+  /// 0: the radio's own (fixed, or a new one on its screen at every start);
+  /// else six digits. Counts from the next start of the radio.
+  static RadioCommand<OkReply> setPin(int pin) => RadioCommand(
+      'set_pin',
+      _frame(5, (b) => b
+        ..setUint8(0, Cmd.setDevicePin)
+        ..setUint32(1, pin, Endian.little)));
+
+  static RadioCommand<OkReply> sendAdvert({required bool flood}) =>
+      RadioCommand('advert', Uint8List.fromList([Cmd.sendSelfAdvert, flood ? 1 : 0]));
+
+  /// Never answered: the link goes, or the command times out.
+  static RadioCommand<OkReply> reboot() => RadioCommand(
+      'reboot', Uint8List.fromList([Cmd.reboot, ...ascii.encode('reboot')]),
+      timeout: const Duration(seconds: 2));
+
+  static RadioCommand<TelemetryPush> ownTelemetry() =>
+      RadioCommand('own_telemetry', Uint8List.fromList([Cmd.sendTelemetryReq, 0, 0, 0]));
+
+  static RadioCommand<RadioStats> radioStats() => RadioCommand('radio_stats', Uint8List.fromList([Cmd.getStats, 1]));
+
+  static RadioCommand<PacketStats> packetStats() =>
+      RadioCommand('packet_stats', Uint8List.fromList([Cmd.getStats, 2]));
+
   static RadioCommand<CoreStats> coreStats() => RadioCommand('core_stats', Uint8List.fromList([Cmd.getStats, 0]));
 
   static RadioCommand<BatteryInfo> battery() => RadioCommand('battery', Uint8List.fromList([Cmd.getBattAndStorage]));

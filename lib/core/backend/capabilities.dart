@@ -50,6 +50,11 @@ enum Cap {
   radioSettings,
   notifySettings,
 
+  // Only over a direct connection to a radio.
+  /// Muting one contact.
+  contactMute,
+  bluetoothPin,
+
   /// Rules for which channel messages alert.
   notifyProfiles,
 

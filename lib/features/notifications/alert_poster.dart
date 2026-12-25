@@ -55,6 +55,15 @@ String notificationPayload(String serverId, String? conversation) =>
   return (payload.substring(0, i), conv.isEmpty ? null : conv);
 }
 
+/// Where notifications of [conversation] may be. One of a radio's contact may
+/// still stand under the beginning of its key, from before the app knew it.
+List<String> alertPlaces(String serverId, String conversation) => [
+      conversation,
+      // A radio's id is its key, a server's is a UUID.
+      if (serverId.length == 64 && conversation.startsWith('d:') && conversation.length == 2 + 64)
+        conversation.substring(0, 2 + 12),
+    ];
+
 class LocalAlertPoster implements AlertPoster {
   LocalAlertPoster._(this._plugin, this._l10n, this._db);
 
@@ -151,8 +160,10 @@ class LocalAlertPoster implements AlertPoster {
   @override
   Future<void> clear(String serverId, String conversation) async {
     try {
-      await _db.clearRecent(serverId, conversation);
-      await _plugin.cancel(id: notificationIdFor(serverId, conversation));
+      for (final c in alertPlaces(serverId, conversation)) {
+        await _db.clearRecent(serverId, c);
+        await _plugin.cancel(id: notificationIdFor(serverId, c));
+      }
     } catch (e) {
       _log.i('clear_failed', {'err': e.runtimeType});
     }

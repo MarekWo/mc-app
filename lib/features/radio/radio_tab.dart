@@ -28,9 +28,7 @@ class RadioTab extends ConsumerWidget {
     final role = ref.watch(roleProvider(serverId)).value;
     final owner = role == DeviceRole.owner;
     final details = owner ? ref.watch(radioDetailsProvider(serverId)) : null;
-    final stats = owner && !capabilitiesNow(ref, serverId).lacks(Cap.radioSettings)
-        ? ref.watch(radioStatsProvider(serverId)).value
-        : null;
+    final stats = owner ? ref.watch(radioStatsProvider(serverId)).value : null;
     final server = ref.watch(configProvider).value?.server(serverId);
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     final r = details?.value;
@@ -41,7 +39,6 @@ class RadioTab extends ConsumerWidget {
     final nativeAnalyzers = caps.has(Cap.analyzersWrite);
     // What a radio of the phone's own cannot do yet is not listed.
     final now = capabilitiesNow(ref, serverId);
-    final settings = !now.lacks(Cap.radioSettings);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabRadio)),
       body: RefreshIndicator(
@@ -52,25 +49,22 @@ class RadioTab extends ConsumerWidget {
         child: ListView(children: [
           if (role == DeviceRole.viewer)
             Padding(padding: const EdgeInsets.all(16), child: Text(l10n.radioViewerHint)),
-          if (!settings)
-            Padding(padding: const EdgeInsets.all(16), child: Text(l10n.radioTabNotYet))
-          else
-            Card(
-              margin: const EdgeInsets.all(16),
-              child: ListTile(
-                leading: Icon(Icons.router, color: r?.connected == true ? Theme.of(context).colorScheme.primary : null),
-                title: Text(r?.name ?? (details?.isLoading == true ? '…' : l10n.radioTitle)),
-                subtitle: Text(r == null
-                    ? (details?.hasError == true ? actionErrorTextShort(l10n) : '')
-                    : [
-                        r.connected ? l10n.radioConnected : l10n.radioNotConnectedShort,
-                        if (stats?.batteryMv != null) voltsText(stats!.batteryMv),
-                        if (r.params != null) r.params!.label,
-                      ].join(' · ')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: owner ? () => push(RadioPage(serverId: serverId)) : null,
-              ),
+          Card(
+            margin: const EdgeInsets.all(16),
+            child: ListTile(
+              leading: Icon(Icons.router, color: r?.connected == true ? Theme.of(context).colorScheme.primary : null),
+              title: Text(r?.name ?? (details?.isLoading == true ? '…' : l10n.radioTitle)),
+              subtitle: Text(r == null
+                  ? (details?.hasError == true ? actionErrorTextShort(l10n) : '')
+                  : [
+                      r.connected ? l10n.radioConnected : l10n.radioNotConnectedShort,
+                      if (stats?.batteryMv != null) voltsText(stats!.batteryMv),
+                      if (r.params != null) r.params!.label,
+                    ].join(' · ')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: owner ? () => push(RadioPage(serverId: serverId)) : null,
             ),
+          ),
           if (!now.lacks(Cap.repeaters))
             ListTile(
               leading: const Icon(Icons.cell_tower),

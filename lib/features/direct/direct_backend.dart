@@ -25,6 +25,7 @@ class DirectBackend extends UnsupportedBackend {
     required this.db,
     required EnginePort port,
     required this.secrets,
+    this.onQuiet,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     _engine = EngineClient(port, publicKey, onLink: _onLink, onChanged: db.changedElsewhere);
@@ -33,6 +34,10 @@ class DirectBackend extends UnsupportedBackend {
   final String publicKey;
   final RadioDb db;
   final DeviceSecretStore secrets;
+
+  /// A conversation has nothing to tell any more (read, muted, gone): its
+  /// notification goes.
+  final void Function(String conversation)? onQuiet;
   final DateTime Function() _clock;
   late final EngineClient _engine;
   final _log = Log('direct');
@@ -123,6 +128,9 @@ class DirectBackend extends UnsupportedBackend {
     Cap.cancelDmRetry,
     Cap.dmRetrySettings,
     Cap.notifySettings,
+    Cap.contactMute,
+    Cap.radioSettings,
+    Cap.bluetoothPin,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -218,10 +226,14 @@ class DirectBackend extends UnsupportedBackend {
   Future<void> markRead(String conversationId, String messageId) async {
     final r = await _rowOf(messageId);
     if (r != null && r.conversation == conversationId) await db.markReadUpTo(conversationId, r.ts, n: r.n);
+    // Not the notification: the chat is on screen, and opening it took it away.
   }
 
   @override
-  Future<void> markReadAt(String conversationId, int ts) => db.markReadUpTo(conversationId, ts);
+  Future<void> markReadAt(String conversationId, int ts) async {
+    await db.markReadUpTo(conversationId, ts);
+    onQuiet?.call(conversationId);
+  }
 
   // ------------------------------------------------------------ sending
 
@@ -355,6 +367,7 @@ class DirectBackend extends UnsupportedBackend {
         ignored: r.ignored,
         protected: r.isProtected,
         noAutoFlood: r.noAutoFlood,
+        muted: r.muted,
         conversationId: 'd:${r.publicKey}',
       );
 
@@ -387,6 +400,14 @@ class DirectBackend extends UnsupportedBackend {
     if (c == null) throw const ActionFailed('not_known');
     if ((ignored == true || blocked == true) && (protected ?? c.isProtected)) throw const ActionFailed('protected');
     await db.setContactMarks(publicKey, isProtected: protected, ignored: ignored, blocked: blocked);
+    if (blocked == true) onQuiet?.call('d:$publicKey');
+  }
+
+  @override
+  Future<void> setContactMuted(String publicKey, bool on) async {
+    if (await db.contact(publicKey) == null) throw const ActionFailed('not_known');
+    await db.setContactMarks(publicKey, muted: on);
+    if (on) onQuiet?.call('d:$publicKey');
   }
 
   @override
@@ -625,8 +646,11 @@ class DirectBackend extends UnsupportedBackend {
   }
 
   @override
-  Future<bool> deleteChannel(String conversationId) async =>
-      await _write(EngineCall.deleteChannel, {'id': conversationId.substring(2)}) == true;
+  Future<bool> deleteChannel(String conversationId) async {
+    final gone = await _write(EngineCall.deleteChannel, {'id': conversationId.substring(2)}) == true;
+    if (gone) onQuiet?.call(conversationId);
+    return gone;
+  }
 
   @override
   Future<void> setChannelFavourite(String conversationId, bool on) =>
@@ -634,8 +658,19 @@ class DirectBackend extends UnsupportedBackend {
 
   /// Profiles come later (D3): every message, or none.
   @override
-  Future<void> setChannelNotify(String conversationId, ChannelNotify notify) =>
-      db.setChannelMarks(conversationId.substring(2), muted: notify.mode == ChannelNotifyMode.muted);
+  Future<void> setChannelNotify(String conversationId, ChannelNotify notify) async {
+    final muted = notify.mode == ChannelNotifyMode.muted;
+    await db.setChannelMarks(conversationId.substring(2), muted: muted);
+    if (muted) onQuiet?.call(conversationId);
+  }
+
+  /// A notification may still name a sender the radio did not know then; the
+  /// messages have moved to the contact since.
+  Future<String> conversationNow(String id) async {
+    if (!id.startsWith('d:') || id.length != 2 + 12) return id;
+    final c = await db.contactByPrefix(id.substring(2));
+    return c == null ? id : 'd:${c.publicKey}';
+  }
 
   // ------------------------------------------------------------ retries
 
@@ -657,12 +692,14 @@ class DirectBackend extends UnsupportedBackend {
 
   // ------------------------------------------------------------ the radio
 
-  /// What the last session read; its settings follow in part 3.
+  /// What the radio last said, in a session or after a change.
   @override
   Future<RadioDetails?> radioDetails() async {
     final s = await _self();
     if (s == null) return null;
     final channels = await db.channelRows();
+    final telemetry = s['telemetry'] as int?, freq = s['freqKhz'] as int?;
+    TelemetryMode? mode(int shift) => telemetry == null ? null : TelemetryMode.values.elementAtOrNull(telemetry >> shift & 3);
     return RadioDetails(
       publicKey: publicKey,
       name: s['name'] as String?,
@@ -672,10 +709,129 @@ class DirectBackend extends UnsupportedBackend {
       lat: s['lat'] as double?,
       lon: s['lon'] as double?,
       hashSize: s['hashSize'] as int?,
+      // This firmware knows only yes and no.
+      advertLocation: switch (s['advertLocation']) {
+        null => null,
+        0 => AdvertLocation.none,
+        _ => AdvertLocation.share,
+      },
+      params: freq == null
+          ? null
+          : RadioParams(freq: freq / 1000, bw: (s['bwHz']! as int) / 1000, sf: s['sf']! as int, cr: s['cr']! as int),
+      txPower: s['txPower'] as int?,
+      maxTxPower: s['maxTxPower'] as int?,
+      telemetryBase: mode(0),
+      telemetryLocation: mode(2),
+      telemetryEnvironment: mode(4),
+      manualAdd: s['manualAdd'] == null ? null : (s['manualAdd']! as int) & 1 != 0,
+      multiAcks: s['multiAcks'] == null ? null : s['multiAcks'] != 0,
+      ownPin: s['ownPin'] as bool?,
       contactsUsed: (await db.keysOnDevice()).length,
       contactsMax: s['maxContacts'] as int?,
       channelsUsed: channels.where((c) => c.slot != null).length,
       channelsMax: s['maxChannels'] as int?,
+    );
+  }
+
+  @override
+  Future<ConfigureOutcome> configureRadio({
+    String? name,
+    double? lat,
+    double? lon,
+    AdvertLocation? advertLocation,
+    int? txPower,
+    RadioParams? params,
+    int? hashSize,
+    TelemetryMode? telemetryBase,
+    TelemetryMode? telemetryLocation,
+    TelemetryMode? telemetryEnvironment,
+  }) async {
+    final out = await _write(EngineCall.configure, {
+      RadioField.name: ?name,
+      RadioField.lat: ?lat,
+      RadioField.lon: ?lon,
+      RadioField.advertLocation: ?(advertLocation == null ? null : (advertLocation == AdvertLocation.none ? 0 : 1)),
+      RadioField.txPower: ?txPower,
+      if (params != null)
+        RadioField.radio: {
+          'freq': (params.freq * 1000).round(),
+          'bw': (params.bw * 1000).round(),
+          'sf': params.sf,
+          'cr': params.cr,
+        },
+      RadioField.hashSize: ?hashSize,
+      RadioField.telemetryBase: ?telemetryBase?.index,
+      RadioField.telemetryLocation: ?telemetryLocation?.index,
+      RadioField.telemetryEnvironment: ?telemetryEnvironment?.index,
+    }) as Map;
+    final fields = <String, FieldOutcome>{};
+    for (final MapEntry(:key, :value) in (out['fields']! as Map).entries) {
+      final k = '$key'.startsWith('telemetry_') ? 'telemetry' : '$key';
+      final f = FieldOutcome(applied: value == null, error: value as String?);
+      if (fields[k]?.applied ?? true) fields[k] = f;
+    }
+    return ConfigureOutcome(fields: fields, name: out['name'] as String?);
+  }
+
+  @override
+  Future<void> setBluetoothPin(int? pin) => _write(EngineCall.setPin, {'pin': pin ?? 0});
+  @override
+  Future<void> sendAdvert({required bool flood}) => _write(EngineCall.sendAdvert, {'flood': flood});
+  @override
+  Future<void> rebootRadio() => _write(EngineCall.reboot);
+
+  static ClockState _clockOf(Object? c) => switch (c) {
+        final Map m => ClockState(
+            radioTime: m['radio'] as int?,
+            serverTime: m['phone'] as int?,
+            offset: m['offset'] as int?,
+            outcome: m['outcome'] as String?),
+        _ => const ClockState(),
+      };
+
+  @override
+  Future<ClockState> radioClock() async => _clockOf(await _engine.call(EngineCall.clock));
+  @override
+  Future<ClockState> syncRadioClock() async => _clockOf(await _write(EngineCall.syncClock));
+
+  @override
+  Future<List<LppValue>> ownTelemetry() async => lppOf({'lpp': await _engine.call(EngineCall.ownTelemetry)});
+
+  /// The last reading, or a new one when that is over a minute old: asking the
+  /// phone's own radio costs next to nothing. Without a link, what there is.
+  @override
+  Future<RadioStatsInfo?> radioStats({bool fresh = false}) async {
+    final raw = await db.getMeta('stats');
+    var s = raw == null ? null : (jsonDecode(raw) as Map).cast<String, Object?>();
+    if (fresh || s == null || (_seconds - (s['at']! as int)).abs() > 60) {
+      try {
+        s = (await _engine.call(EngineCall.stats) as Map).cast<String, Object?>();
+      } on ActionFailed {
+        if (fresh) rethrow;
+      }
+    }
+    if (s == null) return null;
+    num? n(String k) => s![k] as num?;
+    return RadioStatsInfo(
+      readAt: s['at'] as int?,
+      batteryMv: n('batteryMv'),
+      uptimeSecs: n('uptime'),
+      queueLen: n('queue'),
+      errors: n('errors'),
+      storageUsedKb: n('usedKb'),
+      storageTotalKb: n('totalKb'),
+      lastRssi: n('rssi'),
+      lastSnr: n('snr'),
+      noiseFloor: n('noise'),
+      txAirSecs: n('txAir'),
+      rxAirSecs: n('rxAir'),
+      sent: n('sent'),
+      recv: n('recv'),
+      floodTx: n('floodTx'),
+      directTx: n('directTx'),
+      floodRx: n('floodRx'),
+      directRx: n('directRx'),
+      recvErrors: n('recvErrors'),
     );
   }
 
