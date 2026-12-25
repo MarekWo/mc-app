@@ -90,10 +90,10 @@ abstract final class ServiceMsg {
 }
 
 /// Seconds between the server's protocol pings on the notify socket. Below
-/// the 90 s idle timeout of the test server's proxy: the server's ping (and
-/// the pong dart:io sends at once) keeps the tunnel open even when Doze
-/// delays the app's own ping timer.
-const serverPing = 60;
+/// 60 s, nginx's default idle timeout (T34): the server's ping (and the pong
+/// dart:io sends at once) keeps the tunnel open even when Doze delays the
+/// app's own ping timer.
+const serverPing = 50;
 
 class McTaskHandler extends TaskHandler {
   final _log = Log('svc');

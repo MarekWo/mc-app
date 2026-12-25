@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_app/features/notifications/service_handler.dart' show serverPing;
 import 'package:mc_app/features/realtime/ws_client.dart';
 
 /// A scripted socket.
@@ -110,7 +111,7 @@ void main() {
       wallClock: () => DateTime.fromMillisecondsSinceEpoch(0).add(fa.elapsed),
       monoMs: () => fa.elapsed.inMilliseconds,
       notifyMode: notify,
-      serverPingInterval: notify ? 60 : null,
+      serverPingInterval: notify ? serverPing : null,
       connector: (uri, headers) async {
         handshakes.add(headers);
         if (failConnect) throw StateError('refused');
@@ -213,7 +214,7 @@ void main() {
       final ws = build(fa)..start();
       fa.flushMicrotasks();
       goLive(fa, conns.single);
-      fa.elapse(const Duration(seconds: 61)); // ping sent at the tick after 60 s
+      fa.elapse(const Duration(seconds: 46)); // ping sent at the tick after 40 s
       expect(conns.single.sent.last, {'type': 'ping'});
       fa.elapse(const Duration(seconds: 40)); // no pong
       expect(conns.first.closed, isTrue);
@@ -232,7 +233,7 @@ void main() {
       final c = conns.single;
       goLive(fa, c);
       for (var i = 0; i < 5; i++) {
-        fa.elapse(const Duration(seconds: 61));
+        fa.elapse(const Duration(seconds: 46));
         c.frame({'type': 'pong'});
         fa.flushMicrotasks();
       }
@@ -241,6 +242,38 @@ void main() {
       ws.stop();
       fa.flushMicrotasks();
     });
+  });
+
+  test('T34: never silent for 60 s, wherever the link goes live between two ticks', () {
+    expect(serverPing, lessThan(60));
+    for (var offset = 0; offset < 15; offset++) {
+      fakeAsync((fa) {
+        final ws = build(fa)..start();
+        fa.flushMicrotasks();
+        final c = conns.single;
+        fa.elapse(Duration(seconds: offset));
+        goLive(fa, c);
+        var silent = 0;
+        var pings = 0;
+        for (var s = 0; s < 300; s++) {
+          final before = c.sent.length;
+          fa.elapse(const Duration(seconds: 1));
+          silent++;
+          if (c.sent.length > before) {
+            expect(c.sent.last, {'type': 'ping'});
+            pings++;
+            silent = 0;
+            c.frame({'type': 'pong'});
+            fa.flushMicrotasks();
+          }
+          expect(silent, lessThan(60), reason: 'offset $offset');
+        }
+        expect(pings, greaterThanOrEqualTo(5));
+        expect(c.closed, isFalse);
+        ws.stop();
+        fa.flushMicrotasks();
+      });
+    }
   });
 
   test('close 4001: revoked, no more attempts', () {
@@ -358,13 +391,13 @@ void main() {
         final c = conns.single;
         c.frame({'type': 'ready', 'role': 'owner'});
         fa.flushMicrotasks();
-        expect(c.sent[1], {'type': 'resume', 'cursor': 'r.5', 'mode': 'notify', 'ping_interval': 60});
+        expect(c.sent[1], {'type': 'resume', 'cursor': 'r.5', 'mode': 'notify', 'ping_interval': serverPing});
         c.frame({'type': 'notify', 'notify': {'message': 'dm:1', 'cursor': 'n.1'}});
-        c.frame({'type': 'caught_up', 'cursor': 'n.2', 'mode': 'notify', 'ping_interval': 60});
+        c.frame({'type': 'caught_up', 'cursor': 'n.2', 'mode': 'notify', 'ping_interval': serverPing});
         c.frame({'type': 'notify', 'notify': {'message': 'dm:2', 'cursor': 'n.3'}});
         fa.flushMicrotasks();
         expect(ws.notifyActive, isTrue);
-        expect(ws.effectivePingInterval, 60);
+        expect(ws.effectivePingInterval, serverPing);
         expect(ws.resumedFrom, 'r.5');
         expect(rec.notifies.map((n) => '${n['message']}${n['_replay'] == true ? ' replay' : ''}'),
             ['dm:1 replay', 'dm:2']);
@@ -443,7 +476,7 @@ void main() {
       });
     });
 
-    test('the app ping still goes at most 75 s apart (below the 90 s proxy timeout)', () {
+    test('the app ping goes in notify mode too, under 60 s', () {
       fakeAsync((fa) {
         final ws = build(fa, notify: true)..start();
         fa.flushMicrotasks();
@@ -462,7 +495,7 @@ void main() {
           }
         }
         expect(pings, isNotEmpty);
-        expect(pings.first, lessThanOrEqualTo(const Duration(seconds: 75)));
+        expect(pings.first, lessThan(const Duration(seconds: 60)));
         ws.stop();
         fa.flushMicrotasks();
       });

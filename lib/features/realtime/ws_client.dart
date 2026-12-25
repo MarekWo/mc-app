@@ -4,7 +4,8 @@
 // the reconnect logic runs under fake_async in tests. Used by the background
 // service isolate (notifications) and by the UI isolate when the service is
 // off (sync hints). Behaviour measured in stage 4.1 (spike):
-// - JSON ping every 60 s; the link is dead when no pong came for 20 s of wall
+// - JSON ping every 45 s or so, always under 60 s (nginx's default idle
+//   timeout, T34); the link is dead when no pong came for 20 s of wall
 //   time AND 10 s of monotonic time (a CPU asleep in Doze stops the monotonic
 //   clock, so a late timer alone does not kill a healthy socket);
 // - backoff 1, 2, 5, 10, 30, 60 s with +-20 % jitter, reset once live;
@@ -109,7 +110,7 @@ abstract class WsListener {
 
 class WsTiming {
   const WsTiming({
-    this.pingEvery = const Duration(seconds: 60),
+    this.pingEvery = const Duration(seconds: 40),
     this.pongWallLimit = const Duration(seconds: 20),
     this.pongMonoLimit = const Duration(seconds: 10),
     this.tick = const Duration(seconds: 15),
@@ -117,6 +118,7 @@ class WsTiming {
     this.backoff = const [1, 2, 5, 10, 30, 60],
   });
 
+  /// Sent at the first [tick] after it, so up to one tick later: at most 55 s.
   final Duration pingEvery;
   final Duration pongWallLimit;
   final Duration pongMonoLimit;
