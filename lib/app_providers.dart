@@ -45,7 +45,18 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
     return _store.load();
   }
 
-  Future<AppConfig> _update(AppConfig Function(AppConfig) f) async {
+  Future<void> _updates = Future.value();
+
+  /// One change after another: two at once wrote the same temporary file (the
+  /// second rename failed) and started from the same config, so one was lost.
+  Future<AppConfig> _update(AppConfig Function(AppConfig) f) {
+    final run = _updates.then((_) => _updateNow(f));
+    // A failed change is its caller's; the next one goes on.
+    _updates = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<AppConfig> _updateNow(AppConfig Function(AppConfig) f) async {
     final current = state.value ?? await future;
     final next = f(current);
     await _store.save(next);
