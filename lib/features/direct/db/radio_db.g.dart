@@ -3177,7 +3177,7 @@ class $RadioMessagesTable extends RadioMessages
 
 class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
   /// Given by this phone, never used twice. The id is `cm:<n>` or `dm:<n>`;
-  /// one sequence serves both. Also the row id a search index can use (D3).
+  /// one sequence serves both. Also the row id of the search index.
   final int n;
 
   /// `c:<channel id>`, `d:<public key>`, or `d:<12 hex>` while the sender's
