@@ -1577,5 +1577,20 @@
   "libraryRefreshed": "Odświeżono",
   "libraryStale": "Nie udało się odświeżyć wszystkiego: serwer nie odpowiedział albo odmówił. Zostaje ostatnia kopia.",
   "libraryNotAsked": "Ten serwer trzeba sparować ponownie; kopia się nie odświeża.",
-  "copyPartly": "Kontakt jest w radiu, ale nie wszystkie ścieżki się skopiowały: {reason}"
+  "copyPartly": "Kontakt jest w radiu, ale nie wszystkie ścieżki się skopiowały: {reason}",
+  "notifyProfilesSubtitle": "O których wiadomościach z kanału powiadamiać",
+  "regionsSubtitle": "Dokąd są przekazywane wiadomości z kanału",
+  "regionsIntro": "Regiony, do których można wysyłać wiadomości z kanału: przekazują je tylko repeatery zezwalające na dany region. Region kanału wybierasz na jego stronie, a domyślny region radia w „Moje radio”.",
+  "regionUsedBy": "Używany przez: {channels}",
+  "regionFromServer": "Z serwera",
+  "regionDeleteTitle": "Usunąć region {name}?",
+  "regionDeleteBody": "Zniknie z listy tego radia. Zapisane wiadomości zachowają jego nazwę.",
+  "regionDeleted": "Usunięto {name}.",
+  "errRegionInUse": "Ten region jest ustawiony w kanale. Najpierw wybierz dla kanału inny.",
+  "errRegionDefault": "To domyślny region radia. Najpierw wybierz inny domyślny w „Moje radio”.",
+  "errRegionFromServer": "Ten region pochodzi z serwera i zostałby dodany ponownie. Najpierw przełącz listę na własną.",
+  "libraryRegionsNote": "Nowe regiony z serwera dochodzą same. Możesz też dodać własne.",
+  "librarySourceChange": "Zmień źródło",
+  "libraryMakeOwn": "Przełącz na własne",
+  "libraryNowOwn": "Lista jest teraz własna."
 }

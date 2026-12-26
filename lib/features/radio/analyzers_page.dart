@@ -78,7 +78,7 @@ class AnalyzersPage extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Text(l10n.analyzersIntro(analyzerPlaceholder), style: theme.textTheme.bodySmall),
             ),
-            if (source != null) LibrarySourceNote(deviceId: serverId, source: source),
+            if (source != null) LibrarySourceNote(deviceId: serverId, kind: LibraryKind.analyzers, source: source),
             if (items.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text(l10n.analyzersEmpty, textAlign: TextAlign.center)),
             for (final a in items)

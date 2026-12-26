@@ -264,10 +264,16 @@ class ConfigureOutcome {
 
 /// A region (flood scope) the server knows.
 class RegionInfo {
-  const RegionInfo({required this.id, required this.name, this.isDefault = false});
+  const RegionInfo(
+      {required this.id, required this.name, this.isDefault = false, this.usedBy = const [], this.fromServer = false});
   final int id;
   final String name;
   final bool isDefault;
+
+  /// Names of the channels that send into it. Only for a radio of the phone's
+  /// own, as [fromServer]: it is on the list copied from a paired server.
+  final List<String> usedBy;
+  final bool fromServer;
 }
 
 /// One value of a Cayenne LPP telemetry answer.

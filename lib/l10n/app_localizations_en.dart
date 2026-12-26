@@ -5641,4 +5641,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String copyPartly(String reason) {
     return 'The contact is on the radio, but not every path was copied: $reason';
   }
+
+  @override
+  String get notifyProfilesSubtitle => 'Which messages of a channel alert';
+
+  @override
+  String get regionsSubtitle => 'Where a channel\'s messages are passed on';
+
+  @override
+  String get regionsIntro =>
+      'Regions a channel\'s messages can be sent into: only repeaters that allow the region pass them on. Pick one for a channel on its page, the radio\'s default on \"My radio\".';
+
+  @override
+  String regionUsedBy(String channels) {
+    return 'Used by $channels';
+  }
+
+  @override
+  String get regionFromServer => 'From the server';
+
+  @override
+  String regionDeleteTitle(String name) {
+    return 'Delete region $name?';
+  }
+
+  @override
+  String get regionDeleteBody =>
+      'It goes off this radio\'s list. Stored messages keep its name.';
+
+  @override
+  String regionDeleted(String name) {
+    return '$name deleted.';
+  }
+
+  @override
+  String get errRegionInUse =>
+      'A channel uses this region. Choose another one for the channel first.';
+
+  @override
+  String get errRegionDefault =>
+      'This is the radio\'s default region. Choose another default on \"My radio\" first.';
+
+  @override
+  String get errRegionFromServer =>
+      'This region comes from the server and would be added again. Switch to your own list first.';
+
+  @override
+  String get libraryRegionsNote =>
+      'New regions of the server are added by themselves. You can add your own too.';
+
+  @override
+  String get librarySourceChange => 'Change source';
+
+  @override
+  String get libraryMakeOwn => 'Switch to own';
+
+  @override
+  String get libraryNowOwn => 'The list is your own now.';
 }

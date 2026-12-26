@@ -55,6 +55,12 @@ class Server extends FakeBackend {
   }
 }
 
+Future<void> until2(Future<bool> Function() ok) async {
+  for (var i = 0; i < 200 && !await ok(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late SimRadio radio;
@@ -131,6 +137,39 @@ void main() {
       server.regionNames = ['pl'];
       await sync.refresh(force: true);
       expect(await names(), containsAll(['de', 'pl', 'pl-maz']));
+    });
+
+    test('a region is deleted, unless it is needed or would come back', () async {
+      final app = phone.app;
+      phone.startService();
+      phone.backend.engineComing();
+      await phone.live();
+      Future<RegionInfo> region(String name) async => (await app.regions()).firstWhere((r) => r.name == name);
+      Future<List<String>> names() async => [for (final r in await app.regions()) r.name];
+      await app.addRegion('de');
+      await app.addRegion('at');
+      await app.setChannelRegion(testChannel, 'de');
+      final de = await region('de');
+      expect(de.usedBy, ['#test']);
+      await expectLater(app.deleteRegion(de.id), failsWith('region_in_use'));
+      await app.setChannelRegion(testChannel, null);
+      await app.setDefaultRegion(de.id);
+      await until2(() async => (await region('de')).isDefault);
+      await expectLater(app.deleteRegion(de.id), failsWith('region_default'));
+      await app.deleteRegion((await region('at')).id);
+      await expectLater(app.deleteRegion(999), failsWith('not_known'));
+
+      await sync.link(LibraryKind.regions, home);
+      expect(await names(), ['de', 'pl', 'pl-maz']);
+      final pl = await region('pl');
+      expect((pl.fromServer, (await region('de')).fromServer), (true, false));
+      await expectLater(app.deleteRegion(pl.id), failsWith('from_server'));
+      // The user's own list: it goes, and does not come back at the next start.
+      await phone.library.unlink(LibraryKind.regions);
+      await app.deleteRegion(pl.id);
+      await phone.closeApp();
+      await phone.openApp();
+      expect([for (final r in await phone.app.regions()) r.name], ['de', 'pl-maz']);
     });
 
     test('a server that does not answer changes nothing', () async {

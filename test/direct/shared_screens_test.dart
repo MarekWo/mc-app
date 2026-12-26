@@ -36,6 +36,7 @@ import 'package:mc_app/features/radio/message_settings_page.dart';
 import 'package:mc_app/features/radio/radio_page.dart';
 import 'package:mc_app/features/radio/radio_params_page.dart';
 import 'package:mc_app/features/radio/radio_tab.dart';
+import 'package:mc_app/features/radio/regions_page.dart';
 import 'package:mc_app/features/search/search_page.dart';
 import 'package:mc_app/features/servers/server_config.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
@@ -56,6 +57,8 @@ class _Radio extends FakeBackend {
   final regionList = <RegionInfo>[];
   @override
   Future<List<RegionInfo>> regions() async => [...regionList];
+  @override
+  Future<void> deleteRegion(int id) async => regionList.removeWhere((r) => r.id == id);
   @override
   Future<RegionInfo> addRegion(String name) async {
     final r = RegionInfo(id: regionList.length + 1, name: name);
@@ -189,6 +192,12 @@ class _MemoryLibrary extends SettingsLibrary {
   @override
   Future<LibraryData> load() async => data;
   @override
+  Future<void> unlink(LibraryKind kind) async {
+    data = data.copyWith(sources: {...data.sources}..remove(kind));
+    _changed.add(null);
+  }
+
+  @override
   Future<void> take(LibraryKind kind, LibrarySource source, LibraryCopy copy, {bool linking = false}) async {
     data = data.copyWith(analyzers: copy.analyzers, profiles: copy.profiles, regions: copy.regions, sources: {...data.sources, kind: source});
     _changed.add(null);
@@ -312,6 +321,7 @@ void main() {
         'message settings': () => MessageSettingsPage(serverId: radioId),
         'radio tab': () => RadioTab(serverId: radioId),
         'analyzers': () => AnalyzersPage(serverId: radioId),
+        'regions': () => RegionsPage(deviceId: radioId),
         'profiles': () => NotifyProfilesPage(serverId: radioId),
         'a new profile': () => NotifyProfileEditPage(serverId: radioId),
         'my radio': () => RadioPage(serverId: radioId),
@@ -514,6 +524,61 @@ void main() {
     expect(find.byTooltip(en.analyzerAdd), findsNothing);
     expect(find.byType(Switch), findsNothing);
     expect(find.text(en.analyzersViewerHint), findsNothing);
+    // Back to a list of the user's own, right there.
+    await t.tap(find.text(en.libraryMakeOwn));
+    await t.pumpAndSettle();
+    expect(find.text(en.libraryFrom('Home')), findsNothing);
+    expect(find.byTooltip(en.analyzerAdd), findsOneWidget);
+    expect(library.data.analyzers.single.name, 'Of the server');
+  });
+
+  testWidgets('the Radio tab leads to the three lists, also without a server', (t) async {
+    final b = _Radio();
+    for (final (entry, title) in [
+      (en.analyzersTitle, en.analyzerAdd),
+      (en.notifyProfilesTitle, en.notifyProfileAdd),
+      (en.libraryRegions, en.regionAdd),
+    ]) {
+      await show(t, RadioTab(serverId: radioId), b);
+      expect(find.text(en.libraryTitle), findsNothing);
+      await t.tap(find.text(entry));
+      await t.pumpAndSettle();
+      expect(find.byTooltip(title), findsOneWidget, reason: entry);
+    }
+    // Server mode is as it was.
+    await show(t, const RadioTab(serverId: 's'), b, config: serverConfig);
+    expect((find.text(en.notifyProfilesTitle).evaluate().length, find.text(en.libraryRegions).evaluate().length), (0, 0));
+  });
+
+  testWidgets('regions are added and deleted; one that is needed says why it stays', (t) async {
+    final b = _Radio()
+      ..regionList.addAll(const [
+        RegionInfo(id: 1, name: 'pl', usedBy: ['#test']),
+        RegionInfo(id: 2, name: 'de', isDefault: true),
+        RegionInfo(id: 3, name: 'at', fromServer: true),
+        RegionInfo(id: 4, name: 'cz'),
+      ]);
+    await show(t, RegionsPage(deviceId: radioId), b);
+    expect(find.text(en.regionUsedBy('#test')), findsOneWidget);
+    for (final (i, why) in [en.errRegionInUse, en.errRegionDefault, en.errRegionFromServer].indexed) {
+      await t.tap(find.byTooltip(en.delete).at(i));
+      await t.pumpAndSettle();
+      expect(find.text(why), findsOneWidget);
+      await t.pump(const Duration(seconds: 9));
+      await t.pumpAndSettle();
+    }
+    await t.tap(find.byTooltip(en.delete).at(3));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, en.delete));
+    await t.pumpAndSettle();
+    expect(find.text('cz'), findsNothing);
+    await t.tap(find.byTooltip(en.regionAdd));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'pl-ma');
+    await t.tap(find.widgetWithText(FilledButton, en.add));
+    await t.pumpAndSettle();
+    expect(find.text('pl-ma'), findsOneWidget);
+    await t.pump(const Duration(seconds: 1));
   });
 
   testWidgets('copying: what is offered, chosen and what came of it', (t) async {

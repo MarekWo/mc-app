@@ -804,7 +804,40 @@ class DirectBackend extends UnsupportedBackend {
   static RegionInfo _region(RegionRow r) => RegionInfo(id: r.id, name: r.name, isDefault: r.isDefault);
 
   @override
-  Future<List<RegionInfo>> regions() async => [for (final r in await db.regionRows()) _region(r)];
+  Future<List<RegionInfo>> regions() async {
+    await _regionWork; // those of a server that are just being added
+    var ofServer = const <String>[];
+    try {
+      final l = await library.load();
+      if (l.sources.containsKey(LibraryKind.regions)) ofServer = l.regions;
+    } catch (e) {
+      _log.i('library_unread', {'err': e.runtimeType});
+    }
+    final channels = await db.channelRows();
+    return [
+      for (final r in await db.regionRows())
+        RegionInfo(
+          id: r.id,
+          name: r.name,
+          isDefault: r.isDefault,
+          usedBy: [for (final c in channels) if (c.slot != null && c.region == r.name) c.name],
+          fromServer: ofServer.contains(r.name),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> deleteRegion(int id) async {
+    final r = (await regions()).where((r) => r.id == id).firstOrNull;
+    if (r == null) throw const ActionFailed('not_known');
+    if (r.usedBy.isNotEmpty) throw const ActionFailed('region_in_use');
+    if (r.isDefault) throw const ActionFailed('region_default');
+    // First the last copy of a server's list, or it would come back from there.
+    await library.dropRegion(r.name);
+    await _regionWork;
+    final why = await db.deleteRegion(id);
+    if (why != null) throw ActionFailed(why);
+  }
 
   /// The list is the app's own: no radio is needed.
   @override

@@ -6,6 +6,8 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../direct/ui/library_page.dart';
+import '../notifications/notify_profiles_page.dart';
+import 'regions_page.dart';
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
 import '../webui/web_tools_page.dart';
@@ -118,6 +120,21 @@ class RadioTab extends ConsumerWidget {
                   ? push(AnalyzersPage(serverId: serverId))
                   : openWebLink(context, ref, serverId, WebLink.analyzerTemplates, title: l10n.analyzersTitle),
             ),
+          // Settings the phone keeps for its own radios, together.
+          if (isRadioNow(ref, serverId)) ...[
+            ListTile(
+              leading: const Icon(Icons.filter_alt_outlined),
+              title: Text(l10n.notifyProfilesTitle),
+              subtitle: Text(l10n.notifyProfilesSubtitle),
+              onTap: () => push(NotifyProfilesPage(serverId: serverId)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.public),
+              title: Text(l10n.libraryRegions),
+              subtitle: Text(l10n.regionsSubtitle),
+              onTap: () => push(RegionsPage(deviceId: serverId)),
+            ),
+          ],
           // Nothing to take from without a paired server.
           if (isRadioNow(ref, serverId) && (ref.watch(configProvider).value?.servers.isNotEmpty ?? false))
             ListTile(

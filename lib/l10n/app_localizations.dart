@@ -9565,6 +9565,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The contact is on the radio, but not every path was copied: {reason}'**
   String copyPartly(String reason);
+
+  /// No description provided for @notifyProfilesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which messages of a channel alert'**
+  String get notifyProfilesSubtitle;
+
+  /// No description provided for @regionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where a channel\'s messages are passed on'**
+  String get regionsSubtitle;
+
+  /// No description provided for @regionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions a channel\'s messages can be sent into: only repeaters that allow the region pass them on. Pick one for a channel on its page, the radio\'s default on \"My radio\".'**
+  String get regionsIntro;
+
+  /// No description provided for @regionUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by {channels}'**
+  String regionUsedBy(String channels);
+
+  /// No description provided for @regionFromServer.
+  ///
+  /// In en, this message translates to:
+  /// **'From the server'**
+  String get regionFromServer;
+
+  /// No description provided for @regionDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete region {name}?'**
+  String regionDeleteTitle(String name);
+
+  /// No description provided for @regionDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes off this radio\'s list. Stored messages keep its name.'**
+  String get regionDeleteBody;
+
+  /// No description provided for @regionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} deleted.'**
+  String regionDeleted(String name);
+
+  /// No description provided for @errRegionInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel uses this region. Choose another one for the channel first.'**
+  String get errRegionInUse;
+
+  /// No description provided for @errRegionDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the radio\'s default region. Choose another default on \"My radio\" first.'**
+  String get errRegionDefault;
+
+  /// No description provided for @errRegionFromServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This region comes from the server and would be added again. Switch to your own list first.'**
+  String get errRegionFromServer;
+
+  /// No description provided for @libraryRegionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New regions of the server are added by themselves. You can add your own too.'**
+  String get libraryRegionsNote;
+
+  /// No description provided for @librarySourceChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change source'**
+  String get librarySourceChange;
+
+  /// No description provided for @libraryMakeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to own'**
+  String get libraryMakeOwn;
+
+  /// No description provided for @libraryNowOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'The list is your own now.'**
+  String get libraryNowOwn;
 }
 
 class _AppLocalizationsDelegate

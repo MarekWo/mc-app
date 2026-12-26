@@ -5664,4 +5664,62 @@ class AppLocalizationsPl extends AppLocalizations {
   String copyPartly(String reason) {
     return 'Kontakt jest w radiu, ale nie wszystkie ścieżki się skopiowały: $reason';
   }
+
+  @override
+  String get notifyProfilesSubtitle =>
+      'O których wiadomościach z kanału powiadamiać';
+
+  @override
+  String get regionsSubtitle => 'Dokąd są przekazywane wiadomości z kanału';
+
+  @override
+  String get regionsIntro =>
+      'Regiony, do których można wysyłać wiadomości z kanału: przekazują je tylko repeatery zezwalające na dany region. Region kanału wybierasz na jego stronie, a domyślny region radia w „Moje radio”.';
+
+  @override
+  String regionUsedBy(String channels) {
+    return 'Używany przez: $channels';
+  }
+
+  @override
+  String get regionFromServer => 'Z serwera';
+
+  @override
+  String regionDeleteTitle(String name) {
+    return 'Usunąć region $name?';
+  }
+
+  @override
+  String get regionDeleteBody =>
+      'Zniknie z listy tego radia. Zapisane wiadomości zachowają jego nazwę.';
+
+  @override
+  String regionDeleted(String name) {
+    return 'Usunięto $name.';
+  }
+
+  @override
+  String get errRegionInUse =>
+      'Ten region jest ustawiony w kanale. Najpierw wybierz dla kanału inny.';
+
+  @override
+  String get errRegionDefault =>
+      'To domyślny region radia. Najpierw wybierz inny domyślny w „Moje radio”.';
+
+  @override
+  String get errRegionFromServer =>
+      'Ten region pochodzi z serwera i zostałby dodany ponownie. Najpierw przełącz listę na własną.';
+
+  @override
+  String get libraryRegionsNote =>
+      'Nowe regiony z serwera dochodzą same. Możesz też dodać własne.';
+
+  @override
+  String get librarySourceChange => 'Zmień źródło';
+
+  @override
+  String get libraryMakeOwn => 'Przełącz na własne';
+
+  @override
+  String get libraryNowOwn => 'Lista jest teraz własna.';
 }

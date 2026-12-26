@@ -19,6 +19,8 @@ final radioStatsProvider = FutureProvider.autoDispose.family<RadioStatsInfo?, St
 
 final regionsProvider = FutureProvider.autoDispose.family<List<RegionInfo>, String>((ref, serverId) async {
   afterRadioSession(ref, serverId);
+  // Also when a copy from a server is refreshed.
+  if (ref.watch(deviceProvider(serverId)) != null) ref.watch(librarySourcesProvider);
   final b = await ref.watch(backendProvider(serverId).future);
   return b.regions();
 });

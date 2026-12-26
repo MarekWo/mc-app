@@ -612,6 +612,10 @@ class RemoteBackend implements MeshBackend {
         return RegionInfo(id: r.id, name: r.name, isDefault: r.isDefault);
       });
 
+  /// Done in the web UI.
+  @override
+  Future<void> deleteRegion(int id) => Future.error(const ActionFailed.notSupported());
+
   // ---------------------------------------------------------------- contacts
 
   ManageSource get _m => manage ?? (throw const ActionFailed('no_server'));

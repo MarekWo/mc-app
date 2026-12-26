@@ -68,6 +68,8 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'too_many_paths' => l10n.errTooManyPaths,
     'phone_clock' => l10n.errPhoneClock,
     'region_exists' => l10n.errRegionExists,
+    'region_in_use' => l10n.errRegionInUse,
+    'region_default' => l10n.errRegionDefault,
     'radio_starting' => l10n.errRadioStarting,
     'app_internal' => l10n.errAppInternal,
     'library_stale' => l10n.libraryStale,

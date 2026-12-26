@@ -388,6 +388,12 @@ the engine keeps the last reason until the link is up, and both the start screen
 - **Regions are only added** to each radio's own list, which stays the one that counts:
   channels and stored messages name regions, and a radio's default is its own. So this
   kind is not read-only, and a region gone from the server stays.
+- **A region is deleted by the user only**, from the radio's list, and not while a channel
+  of the radio sends into it, while it is the radio's default, or while it would come back
+  from a server. It leaves the last copy of a server's list too. Stored messages keep the
+  name.
+- The three lists stand together on the Radio tab, with or without a server; one that comes
+  from a server has a button that makes it the user's own.
 - **"Copy to this radio"** (`copy_to_radio.dart`) is done once: channels with keys and
   regions (the server gives keys to owners only), contacts with saved paths. It adds and
   never removes; a contact that is there gets only the paths, and the user's own primary

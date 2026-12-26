@@ -502,6 +502,20 @@ class RadioDb extends _$RadioDb {
         return row;
       });
 
+  /// Null: done. Else why not: a channel of the radio sends into it, or it is
+  /// the radio's default. Stored messages keep the name. A channel that is not
+  /// on the radio any more forgets it.
+  Future<String?> deleteRegion(int id) => transaction(() async {
+        final r = await (select(regions)..where((t) => t.id.equals(id))).getSingleOrNull();
+        if (r == null) return 'not_known';
+        final users = await (select(channels)..where((t) => t.region.equals(r.name))).get();
+        if (users.any((c) => c.slot != null)) return 'region_in_use';
+        if (r.isDefault) return 'region_default';
+        await (update(channels)..where((t) => t.region.equals(r.name))).write(const ChannelsCompanion(region: Value(null)));
+        await (delete(regions)..where((t) => t.id.equals(id))).go();
+        return null;
+      });
+
   /// The radio's default is region [name] now; null: none, or one not known.
   Future<void> setDefaultRegion(String? name) => transaction(() async {
         await update(regions).write(const RegionsCompanion(isDefault: Value(false)));

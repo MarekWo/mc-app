@@ -218,6 +218,13 @@ class SettingsLibrary {
   Future<void> unlink(LibraryKind kind) =>
       _edit((now) => (now.copyWith(sources: {...now.sources}..remove(kind)), null));
 
+  /// A region the user deleted is not given to the radios again.
+  Future<void> dropRegion(String name) => _edit((now) {
+        if (!now.regions.contains(name)) return (now, null);
+        _mustBeOwn(now, LibraryKind.regions);
+        return (now.copyWith(regions: [for (final r in now.regions) if (r != name) r]), null);
+      });
+
   /// The server is not in the app any more.
   Future<void> unlinkServer(String serverId) => _edit((now) => now.sources.values.any((s) => s.serverId == serverId)
       ? (now.copyWith(sources: {...now.sources}..removeWhere((_, s) => s.serverId == serverId)), null)

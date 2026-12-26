@@ -191,7 +191,7 @@ class NotifyProfilesPage extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Text(radio ? l10n.notifyProfilesIntroRadio : l10n.notifyProfilesIntro, style: Theme.of(context).textTheme.bodySmall),
             ),
-            if (source != null) LibrarySourceNote(deviceId: serverId, source: source),
+            if (source != null) LibrarySourceNote(deviceId: serverId, kind: LibraryKind.profiles, source: source),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text(l10n.notifyProfilesEmpty, textAlign: TextAlign.center)),
             for (final p in list)

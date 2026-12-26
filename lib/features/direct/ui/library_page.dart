@@ -152,22 +152,41 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 }
 
-/// On the list of a kind that comes from a server: from which, and where to
-/// change that.
-class LibrarySourceNote extends StatelessWidget {
-  const LibrarySourceNote({super.key, required this.deviceId, required this.source});
+/// On the list of a kind that comes from a server: from which, and the way back
+/// to a list of the user's own.
+class LibrarySourceNote extends ConsumerWidget {
+  const LibrarySourceNote({super.key, required this.deviceId, required this.kind, required this.source});
   final String deviceId;
+  final LibraryKind kind;
   final LibrarySource source;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return ListTile(
-      leading: const Icon(Icons.cloud_download_outlined),
-      title: Text(l10n.libraryFrom(source.serverName)),
-      subtitle: Text('${l10n.libraryAsOf(_when(context, source.at))}\n${l10n.libraryReadOnly}'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LibraryPage(deviceId: deviceId))),
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ListTile(
+          leading: const Icon(Icons.cloud_download_outlined),
+          title: Text(l10n.libraryFrom(source.serverName)),
+          subtitle: Text('${l10n.libraryAsOf(_when(context, source.at))}\n'
+              '${kind == LibraryKind.regions ? l10n.libraryRegionsNote : l10n.libraryReadOnly}'),
+        ),
+        OverflowBar(alignment: MainAxisAlignment.end, children: [
+          TextButton(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => LibraryPage(deviceId: deviceId))),
+            child: Text(l10n.librarySourceChange),
+          ),
+          TextButton(
+            // Nothing is lost: the copy stays, as the user's own.
+            onPressed: () => runAction(
+                context, () async => (await ref.read(settingsLibraryProvider.future)).unlink(kind),
+                done: l10n.libraryNowOwn),
+            child: Text(l10n.libraryMakeOwn),
+          ),
+        ]),
+      ]),
     );
   }
 }

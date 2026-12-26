@@ -436,6 +436,11 @@ abstract interface class MeshBackend {
   /// Adds a region to the server's registry (its key comes from the name).
   Future<RegionInfo> addRegion(String name);
 
+  /// Takes a region off the app's list (a radio of the phone's own only).
+  /// Throws [ActionFailed] region_in_use (by a channel), region_default,
+  /// from_server.
+  Future<void> deleteRegion(int id);
+
   /// Text limits of the current radio; cached for offline use.
   Future<SendLimits?> sendLimits();
 

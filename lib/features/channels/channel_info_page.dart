@@ -295,6 +295,31 @@ Future<void> showChannelShare(BuildContext context, ChannelShareInfo s) => showM
       },
     );
 
+/// Asks for the name of a region to add.
+Future<String?> askRegionName(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final ctl = TextEditingController();
+  final name = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l10n.regionAdd),
+      content: TextField(
+        controller: ctl,
+        autofocus: true,
+        autocorrect: false,
+        maxLength: 30,
+        decoration: InputDecoration(labelText: l10n.regionName, helperText: l10n.regionNameHint, helperMaxLines: 3),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: Text(l10n.add)),
+      ],
+    ),
+  );
+  disposeLater(ctl);
+  return name;
+}
+
 /// Picks a region of the server's registry (or none); a new one can be
 /// added here. Answers the name, '' for none.
 class _RegionDialog extends StatefulWidget {
@@ -337,25 +362,7 @@ class _RegionDialogState extends State<_RegionDialog> {
 
   Future<void> _addRegion() async {
     final l10n = AppLocalizations.of(context);
-    final ctl = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l10n.regionAdd),
-        content: TextField(
-          controller: ctl,
-          autofocus: true,
-          autocorrect: false,
-          maxLength: 30,
-          decoration: InputDecoration(labelText: l10n.regionName, helperText: l10n.regionNameHint, helperMaxLines: 3),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: Text(l10n.add)),
-        ],
-      ),
-    );
-    disposeLater(ctl);
+    final name = await askRegionName(context);
     if (name == null || name.isEmpty || !mounted) return;
     try {
       final r = await widget.backend.addRegion(name);
