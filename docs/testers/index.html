@@ -49,7 +49,7 @@
 <main>
 
 <h1>mc-app: instrukcja dla testerów</h1>
-<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui. Wersja testowa 1.0.0-beta.23, grudzień 2026.</p>
+<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui albo wprost do radia MeshCore. Wersja testowa 1.0.0-beta.23, grudzień 2026.</p>
 
 <div class="warn">
   <strong>To wczesna wersja.</strong> Działa podstawa: czaty, powiadomienia, kontakty, mapa, pokoje i narzędzia radia.
@@ -67,6 +67,7 @@
     <li><a href="#play">Krok 2: aplikacja z Google Play</a></li>
     <li><a href="#parowanie">Krok 3: parowanie telefonu z serwerem</a></li>
     <li><a href="#powiadomienia">Krok 4: powiadomienia i bateria</a></li>
+    <li><a href="#radio">Radio bez serwera: Dodaj urządzenie</a></li>
     <li><a href="#zglaszanie">Jak zgłaszać błędy</a></li>
     <li><a href="#pytania">Częste pytania</a></li>
   </ol>
@@ -107,6 +108,7 @@
       <li>Trace (śledzenie ścieżki) z wynikiem na mapie, ping, wykrywanie węzłów w pobliżu; telemetria kontaktów (ostatnia odpowiedź zostaje zapamiętana) i własnego radia; uprawnienia kontaktów do Twojego radia.</li>
       <li>Repeatery: logowanie, stan, telemetria, zegar. Od 1.0.0-beta.17 natywnie także <span class="ui">Sąsiedzi</span> (lista z SNR i czasem, mapa, wykrywanie, usuwanie, eksport do CSV) i <span class="ui">Wiersz poleceń</span> (historia i ulubione polecenia). Od 1.0.0-beta.18 natywnie także <span class="ui">Ustawienia</span> (nazwa, pozycja, hasła, radio, adverty, przekazywanie; odczyt na żądanie, zapis tylko zmienionych pól) i w ich menu akcje (adverty, zegar, restart, wyłączenie). Od 1.0.0-beta.19 natywnie także <span class="ui">Regiony</span> (które regiony przepuszcza, region macierzysty, domyślny zakres; zapis na repeaterze przyciskiem Zapisz). Sąsiedzi, wiersz poleceń, ustawienia i regiony wymagają serwera mc-webui v3 z 1 grudnia 2026 lub nowszego. Od 1.0.0-beta.20 ekran repeatera pokazuje narzędzia według roli logowania: gość ma stan, telemetrię, sąsiadów, zegar oraz <span class="ui">Właściciel i wersja</span>; wiersz poleceń, ustawienia i regiony wymagają logowania jako administrator. Wersję firmware podaje serwer mc-webui v3 z 16 grudnia 2026 lub nowszy. Od 1.0.0-beta.21 administrator ma <span class="ui">Advert</span> i <span class="ui">Flood advert</span>, a gość lub niezalogowany widzi nazwy regionów repeatera (serwer v3 z 18 grudnia 2026).</li>
       <li>Observer (MQTT) i Analizatory w zakładce <span class="ui">Radio</span> (serwer v3 z API rev 10): włączanie observera, kod IATA, interwał advertów, brokerzy z gotowych presetów albo własni, z ich stanem na żywo; lista analizatorów pakietów z domyślnym (gwiazdka). Starszy serwer otwiera te ustawienia w interfejsie WWW, jak dotąd.</li>
+      <li>Połączenie wprost z radiem, bez serwera, przez Bluetooth, USB albo Wi-Fi: <span class="ui">Dodaj urządzenie</span> (<a href="#radio">punkt 7</a>).</li>
       <li>Publiczne demo bez własnego serwera: <span class="ui">Wypróbuj demo</span>.</li>
       <li>Motyw jasny, ciemny albo systemowy; język polski i angielski (od 1.0.0-beta.20 do wyboru w <span class="ui">Ustawieniach</span>: systemowy, English, Polski).</li>
       <li>Pełny interfejs WWW w aplikacji (do wszystkiego, czego jeszcze nie ma natywnie).</li>
@@ -118,19 +120,22 @@
       <li>Numeru bieżącej próby podczas ponawiania DM (widać go po zakończeniu).</li>
       <li>Pełnego Analizatora ścieżek (analiza z wielu dni, statystyki repeaterów): jest w interfejsie WWW.</li>
       <li>Pobierania i wysyłania plików w widoku WWW (np. kopii zapasowych): użyj przeglądarki.</li>
-      <li>Wersji na iPhone'a i komputery, połączenia z radiem przez Bluetooth/USB.</li>
+      <li>Wersji na iPhone'a i komputery.</li>
+      <li>Przy połączeniu wprost z radiem: części narzędzi, lista w <a href="#radio">punkcie 7</a>.</li>
     </ul>
     <p>Te rzeczy przyjdą w kolejnych wersjach. Do tego czasu: <span class="ui">menu serwera → Pełny interfejs WWW</span>.</p>
   </div>
 </div>
 
 <h2 id="kto">2. Kto może testować</h2>
-<p>Są dwie drogi:</p>
+<p>Są trzy drogi:</p>
 <ul>
   <li><strong>Bez własnego serwera: publiczne demo.</strong> W aplikacji dotykasz <span class="ui">Wypróbuj demo</span>
     i od razu jesteś na publicznym serwerze demo jako gość (szczegóły w <a href="#parowanie">kroku 3</a>).
     Pomijasz krok 1. Dobre na pierwsze spojrzenie, ale z ograniczeniami (patrz niżej).</li>
   <li><strong>Z własnym serwerem v3:</strong> pełne możliwości, Twoje radio i Twoje dane (kroki 1-4).</li>
+  <li><strong>Z samym radiem, bez serwera:</strong> telefon łączy się wprost z radiem MeshCore.
+    Pomijasz kroki 1 i 3; po instalacji przejdź do <a href="#radio">punktu 7</a>.</li>
 </ul>
 <p>Potrzebujesz (pierwszy punkt tylko przy własnym serwerze):</p>
 <ul>
@@ -275,17 +280,65 @@ git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker 
   Otwarta karta mc-webui w przeglądarce oznacza nowe wiadomości jako przeczytane, więc powiadomienie w telefonie może od razu zniknąć.
 </div>
 
-<h2 id="zglaszanie">7. Jak zgłaszać błędy</h2>
+<h2 id="radio">7. Radio bez serwera: Dodaj urządzenie</h2>
+<p>Telefon może połączyć się wprost z radiem MeshCore (firmware <em>companion</em>). Historia zostaje wtedy w telefonie.
+  Radia i serwery są obok siebie na ekranie startowym; naraz połączone jest jedno radio.</p>
+<div class="warn">
+  <strong>Zanim zaczniesz:</strong>
+  <ul>
+    <li>Radio rozmawia tylko z jedną aplikacją naraz. Rozłącz je w innych aplikacjach i <strong>nie łącz telefonu z radiem,
+      z którego korzysta Twój serwer</strong>: zabieraliby sobie nawzajem wiadomości.</li>
+    <li>Wiadomości przychodzą tylko wtedy, gdy telefon jest w zasięgu radia. Radio przechowuje krótką kolejkę na czas
+      rozłączenia; gdy się zapełni, część wiadomości przepada. Serwer odbiera przez całą dobę, telefon nie.</li>
+    <li>Po połączeniu aplikacja ustawia zegar radia, jeśli się spóźnia. Innych ustawień sama nie zmienia.</li>
+  </ul>
+</div>
+<ol class="steps">
+  <li>Na ekranie startowym dotknij <span class="ui">Dodaj urządzenie</span>.</li>
+  <li>Wybierz sposób połączenia:
+    <ul>
+      <li><strong>Bluetooth:</strong> <span class="ui">Szukaj radia</span>, zezwól na urządzenia w pobliżu (Android 11 i starsze
+        pytają o lokalizację i wymagają, żeby była włączona) i dotknij radia na liście. PIN jest na ekranie radia; radio bez ekranu ma zwykle 123456.</li>
+      <li><strong>USB:</strong> podłącz radio kablem i dotknij <span class="ui">Połącz kablem</span>. Radio musi mieć firmware w wersji USB, a telefon obsługiwać OTG.
+        Po podłączeniu radia albo innej płytki z takim samym układem USB Android może zaproponować otwarcie mc-app.</li>
+      <li><strong>Wi-Fi:</strong> wpisz adres i port radia z firmware Wi-Fi w tej samej sieci.</li>
+    </ul></li>
+  <li>Zezwól na powiadomienia i wyłącz optymalizację baterii dla mc-app (jak w <a href="#powiadomienia">kroku 4</a>).
+    Bez tego telefon może zrywać połączenie, gdy śpi.</li>
+  <li>Alerty o nowych wiadomościach włącza <span class="ui">Ustawienia → Powiadomienia</span>. Stałe powiadomienie widać
+    zawsze, gdy radio jest połączone.</li>
+</ol>
+<div class="note">
+  <strong>Xiaomi, Redmi, POCO:</strong> po każdej aktualizacji otwórz mc-app raz, inaczej połączenie w tle nie wróci samo.
+</div>
+<h3>Co działa</h3>
+<ul>
+  <li>Kanały i wiadomości prywatne ze stanem doręczenia, ponawianiem i zapisanymi ścieżkami; ponowne nadanie na kanale.</li>
+  <li>Kontakty, ich ścieżki i uprawnienia, blokowanie, mapa, udostępnianie kodem QR i linkiem.</li>
+  <li>Trasy i kopie wiadomości na mapie, regiony, wyszukiwanie, profile powiadomień, analizatory.</li>
+  <li>Zakładka <span class="ui">Radio</span>: nazwa, pozycja, parametry, moc, PIN Bluetooth, adverty, zegar, bateria, restart.</li>
+  <li>Gdy masz też sparowany serwer: <span class="ui">Radio → Ustawienia z serwera</span> kopiuje analizatory, profile i regiony,
+    a jednorazowo także kanały i kontakty do radia.</li>
+</ul>
+<h3>Czego jeszcze nie ma</h3>
+<ul>
+  <li>Pokoi (room serverów), repeaterów i ich narzędzi, trace, ping i wykrywania węzłów, telemetrii kontaktów.</li>
+  <li>Porządków w kontaktach, observera (MQTT) i pełnego interfejsu WWW (ten jest tylko na serwerze).</li>
+  <li>Dwóch radii połączonych jednocześnie.</li>
+</ul>
+
+<h2 id="zglaszanie">8. Jak zgłaszać błędy</h2>
 <ul>
   <li>Opisz: co robiłeś, czego się spodziewałeś, co się stało. Zrzut ekranu bardzo pomaga.</li>
   <li>Podaj wersję aplikacji (na dole <span class="ui">Ustawień</span>), model telefonu i wersję Androida.</li>
   <li>Zgłoszenia: <a href="https://github.com/MarekWo/mc-app/issues">github.com/MarekWo/mc-app/issues</a> albo bezpośrednio do Marka.</li>
   <li>Przy problemach z powiadomieniami włącz <span class="ui">Ustawienia → Dziennik diagnostyczny</span> i odtwórz problem.
+    To samo przy zrywaniu połączenia z radiem; podaj też model radia, wersję firmware i sposób połączenia.
     Dziennik nie zawiera treści wiadomości ani haseł. Leży w <code>Android/data/it.wojtaszek.mc.wrapper/files/logs</code>;
     Marek powie Ci, jak go przesłać.</li>
 </ul>
 
-<h2 id="pytania">8. Częste pytania</h2>
+<h2 id="pytania">9. Częste pytania</h2>
 <h3>Aplikacja pisze „Potrzebna aktualizacja serwera” albo pokazuje serwer jako „tylko interfejs WWW”.</h3>
 <p>Serwer ma wersję 2.x. Natywne ekrany wymagają v3 (<a href="#serwer">krok 1</a>). Tryb WWW działa jak dotychczasowa aplikacja.</p>
 <h3>Zgubiłem telefon albo chcę odłączyć aplikację.</h3>
@@ -293,7 +346,7 @@ git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker 
 <h3>Zapomniałem hasła właściciela.</h3>
 <pre><code>docker exec -it mc-webui python -m app.auth reset-password</code></pre>
 <h3>Czy aplikacja wysyła gdzieś moje dane?</h3>
-<p>Nie. Łączy się tylko z Twoim serwerem. Wyjątki: kafelki mapy pobierane z OpenStreetMap (bez danych o kontaktach) przy otwartej mapie
+<p>Nie. Łączy się tylko z Twoim serwerem i Twoim radiem. Wyjątki: obrazki z linków w wiadomościach (podgląd można wyłączyć w Ustawieniach), kafelki mapy pobierane z OpenStreetMap (bez danych o kontaktach) przy otwartej mapie
 oraz serwer demo: ekran <span class="ui">Dodaj serwer</span> pyta go, czy przyjmuje gości, a po dotknięciu
 <span class="ui">Wypróbuj demo</span> dostaje nazwę urządzenia z pola <span class="ui">Nazwa urządzenia</span>.</p>
 <h3>Czy mogę mieć jednocześnie demo i własny serwer?</h3>
@@ -301,7 +354,7 @@ oraz serwer demo: ekran <span class="ui">Dodaj serwer</span> pyta go, czy przyjm
 <h3>Kod źródłowy?</h3>
 <p>Otwarty, licencja MIT: <a href="https://github.com/MarekWo/mc-app">github.com/MarekWo/mc-app</a>.</p>
 
-<footer>mc-app: aplikacja dla serwera mc-webui (MeshCore). Instrukcja dla testerów wewnętrznych, wersja 1.0.0-beta.23.</footer>
+<footer>mc-app: aplikacja dla serwera mc-webui i radia MeshCore. Instrukcja dla testerów wewnętrznych, wersja 1.0.0-beta.23.</footer>
 </main>
 </body>
 </html>

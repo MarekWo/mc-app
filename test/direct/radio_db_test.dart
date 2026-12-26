@@ -287,15 +287,24 @@ void main() {
       const s = ServerConfig(id: 's1', name: 'Home', baseUrl: 'https://x.example');
       await store.save(AppConfig(servers: const [s], devices: [
         d.copyWith(addresses: const [BleAddress('AA:BB'), UsbAddress(vendorId: 1, productId: 2), TcpAddress('10.0.0.9', 5000)]),
-      ], directMode: true));
+      ]));
       final c = await store.load();
       expect(c.servers.single.id, 's1');
       expect(c.device(radio)!.addresses, const [BleAddress('AA:BB'), UsbAddress(vendorId: 1, productId: 2), TcpAddress('10.0.0.9', 5000)]);
-      expect((c.device(radio)!.active, c.directMode), (true, true));
+      expect(c.activeDevice?.id, radio);
     });
 
     test('a config without devices is written as before', () {
-      expect(const AppConfig().toJson().keys, isNot(anyOf(contains('devices'), contains('directMode'))));
+      expect(const AppConfig().toJson().keys, isNot(contains('devices')));
+    });
+
+    test('the hidden switch of older dev builds counts no more', () {
+      final j = AppConfig(devices: [d]).toJson();
+      for (final old in [j, {...j, 'directMode': false}, {...j, 'directMode': true}]) {
+        final c = AppConfig.fromJson(old);
+        expect(c.activeDevice?.id, radio);
+        expect(c.toJson().keys, isNot(contains('directMode')));
+      }
     });
 
     test('entries that cannot be read cost nothing else', () {

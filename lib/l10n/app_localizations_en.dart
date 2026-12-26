@@ -35,10 +35,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addServer => 'Add server';
 
   @override
-  String get noServersYet =>
-      'No server yet. Pair this phone with your mc-server: in its web UI open Devices and show a pairing code.';
-
-  @override
   String get serverAddress => 'Server address';
 
   @override
@@ -203,7 +199,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsSwitchSubtitle =>
-      'Keeps a connection to your servers in the background. Android shows a permanent notification while it runs.';
+      'Alerts for new messages from your servers and the connected radio. To receive them from servers, the app keeps a connection in the background; Android shows a permanent notification meanwhile. The connection to a radio, with its notification, stays on even when this is off.';
 
   @override
   String get notificationPermissionDenied =>
@@ -277,7 +273,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceNoNetwork => 'Waiting for network';
 
   @override
-  String get serviceNoServers => 'No paired server';
+  String get serviceNoServers => 'No connection to keep';
 
   @override
   String get channelMessages => 'Messages';
@@ -290,7 +286,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get channelConnectionDescription =>
-      'Permanent notice while mc-app keeps a connection to your servers';
+      'Permanent notice while mc-app keeps a connection to your servers or to a radio';
 
   @override
   String get scanTitle => 'Scan pairing code';
@@ -5076,7 +5072,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startEmpty =>
-      'Nothing here yet.\n\nServer: pair this phone with your mc-webui server.\nDevice: connect straight to a MeshCore radio near you, over Bluetooth, USB or Wi-Fi.';
+      'Nothing here yet.\n\nServer: pair this phone with your mc-webui server. In its web UI open Devices and show a pairing code.\nDevice: connect straight to a MeshCore radio near you, over Bluetooth, USB or Wi-Fi.';
 
   @override
   String get deviceAddIntro =>
@@ -5100,7 +5096,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceNoneFound =>
-      'No radio found. A radio that is connected to another app or phone does not show up here.';
+      'No radio found. A radio that is connected to another app or phone does not show up here. On Android 11 and older, Location must also be switched on.';
 
   @override
   String deviceSignal(int rssi) {

@@ -3,7 +3,6 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import '../../core/log.dart';
 import '../../core/storage/config_store.dart';
 import '../../l10n/app_localizations.dart';
-import '../direct/direct_mode.dart';
 import 'service_bridge.dart';
 import 'service_handler.dart';
 
@@ -21,9 +20,9 @@ class ServiceNeeds {
   String get types => [if (device) 'device', if (servers) 'servers'].join('+');
 }
 
-ServiceNeeds serviceNeedsOf(AppConfig cfg, {bool directBuilt = directModeBuilt}) => ServiceNeeds(
+ServiceNeeds serviceNeedsOf(AppConfig cfg) => ServiceNeeds(
       servers: cfg.notificationsEnabled && cfg.servers.any((s) => s.active),
-      device: directBuilt && cfg.activeDevice != null,
+      device: cfg.activeDevice != null,
     );
 
 /// UI-side control of the background service. The service runs exactly when

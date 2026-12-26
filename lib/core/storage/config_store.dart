@@ -13,7 +13,6 @@ class AppConfig {
   const AppConfig({
     this.servers = const [],
     this.devices = const [],
-    this.directMode = false,
     this.pausedDevice,
     this.notificationsEnabled = false,
     this.diagnosticLog = false,
@@ -32,9 +31,6 @@ class AppConfig {
   /// still reads its servers (it drops this list when it saves; the radios'
   /// histories stay in their files).
   final List<DeviceConfig> devices;
-
-  /// The hidden switch of direct mode (dev flavour only, until D2).
-  final bool directMode;
 
   /// The radio let go while another is being added: it is connected again
   /// afterwards, also when the app was killed in between.
@@ -77,7 +73,6 @@ class AppConfig {
   AppConfig copyWith({
     List<ServerConfig>? servers,
     List<DeviceConfig>? devices,
-    bool? directMode,
     String? Function()? pausedDevice,
     bool? notificationsEnabled,
     bool? diagnosticLog,
@@ -92,7 +87,6 @@ class AppConfig {
       AppConfig(
         servers: servers ?? this.servers,
         devices: devices ?? this.devices,
-        directMode: directMode ?? this.directMode,
         pausedDevice: pausedDevice == null ? this.pausedDevice : pausedDevice(),
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         diagnosticLog: diagnosticLog ?? this.diagnosticLog,
@@ -112,9 +106,8 @@ class AppConfig {
     return null;
   }
 
-  /// The radio the service holds a link to; none while direct mode is off.
+  /// The radio the service holds a link to.
   DeviceConfig? get activeDevice {
-    if (!directMode) return null;
     for (final d in devices) {
       if (d.active) return d;
     }
@@ -139,7 +132,6 @@ class AppConfig {
         'version': 1,
         'servers': [for (final s in servers) s.toJson()],
         if (devices.isNotEmpty) 'devices': [for (final d in devices) d.toJson()],
-        if (directMode) 'directMode': true,
         if (pausedDevice != null) 'pausedDevice': pausedDevice,
         'notificationsEnabled': notificationsEnabled,
         'diagnosticLog': diagnosticLog,
@@ -161,7 +153,6 @@ class AppConfig {
           if (j['devices'] case final List<Object?> l)
             for (final d in l) ?DeviceConfig.fromJson(d),
         ],
-        directMode: j['directMode'] == true,
         pausedDevice: j['pausedDevice'] is String ? j['pausedDevice'] as String : null,
         notificationsEnabled: (j['notificationsEnabled'] as bool?) ?? false,
         diagnosticLog: (j['diagnosticLog'] as bool?) ?? false,

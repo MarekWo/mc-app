@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
 import '../../l10n/app_localizations.dart';
-import '../direct/direct_mode.dart';
 import '../direct/radio_phone.dart' show serviceLinksProvider;
 import '../direct/ui/device_actions.dart';
 import '../direct/ui/device_section.dart';
@@ -34,13 +33,11 @@ class ServersPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final config = ref.watch(configProvider);
-    // Servers and radios side by side; without direct mode the servers alone.
-    final direct = directModeBuilt && (config.value?.directMode ?? false);
-    final links = direct ? ref.watch(serviceLinksProvider).value : null;
+    final links = ref.watch(serviceLinksProvider).value;
     final offers = ref.watch(wrapperOffersProvider).value ?? const <WrapperServer>[];
     return Scaffold(
       appBar: AppBar(
-        title: Text(direct ? l10n.appTitle : l10n.serversTitle),
+        title: Text(l10n.appTitle),
         actions: [
           IconButton(
             tooltip: l10n.settingsTitle,
@@ -51,31 +48,18 @@ class ServersPage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: direct
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => addServer(context),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addServer),
-            ),
-      bottomNavigationBar:
-          direct ? StartButtons(onServer: () => addServer(context), onDevice: () => addDevice(context, ref)) : null,
+      bottomNavigationBar: StartButtons(onServer: () => addServer(context), onDevice: () => addDevice(context, ref)),
       body: config.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
         data: (cfg) => ListView(children: [
           if (offers.isNotEmpty) _WrapperOffer(offers: offers),
-          if (direct && cfg.servers.isEmpty && cfg.devices.isEmpty && offers.isEmpty)
+          if (cfg.servers.isEmpty && cfg.devices.isEmpty && offers.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
               child: Text(l10n.startEmpty, textAlign: TextAlign.center),
             ),
-          if (direct && cfg.servers.isNotEmpty) StartSectionHeader(l10n.serversTitle),
-          if (!direct && cfg.servers.isEmpty && offers.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(l10n.noServersYet, textAlign: TextAlign.center),
-            ),
+          if (cfg.servers.isNotEmpty) StartSectionHeader(l10n.serversTitle),
           for (final s in cfg.servers)
             ListTile(
               leading: Icon(s.webOnly
@@ -89,8 +73,10 @@ class ServersPage extends ConsumerWidget {
                 if (s.webOnly) l10n.legacyServerSubtitle(s.legacyVersion ?? '2.x'),
                 if (s.demo) l10n.demoBadge,
                 if (s.role == 'viewer') l10n.roleViewer,
-                // Known only while the background service keeps the link.
-                if (links?[s.id] case final state? when cfg.notificationsEnabled && s.active)
+                // Known only while the background service keeps the link; one
+                // that ended for good (WsState) is not "connecting".
+                if (links?[s.id] case final state?
+                    when cfg.notificationsEnabled && s.active && !const {'replaced', 'stopped', 'authRevoked'}.contains(state))
                   state == 'live' ? l10n.statusLive : l10n.statusConnecting,
               ].join(' · ')),
               trailing: PopupMenuButton<String>(
@@ -121,7 +107,7 @@ class ServersPage extends ConsumerWidget {
                 }
               },
             ),
-          if (direct && cfg.devices.isNotEmpty) ...[
+          if (cfg.devices.isNotEmpty) ...[
             StartSectionHeader(l10n.devicesSection),
             for (final d in cfg.devices) DeviceTile(key: ValueKey(d.id), device: d),
           ],

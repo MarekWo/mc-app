@@ -244,7 +244,7 @@ class _Config extends ConfigNotifier {
   Future<AppConfig> build() async => cfg;
 }
 
-final radioConfig = AppConfig(directMode: true, devices: [
+final radioConfig = AppConfig(devices: [
   DeviceConfig(publicKey: radioId, name: 'Heltec', addresses: const [TcpAddress('h', 1)], connect: true),
 ]);
 const serverConfig = AppConfig(servers: [ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example')]);
@@ -493,7 +493,7 @@ void main() {
   });
 
   testWidgets('a list from a server is chosen, shown as such and only read', (t) async {
-    final both = AppConfig(directMode: true, devices: radioConfig.devices, servers: serverConfig.servers);
+    final both = AppConfig(devices: radioConfig.devices, servers: serverConfig.servers);
     final library = _MemoryLibrary()..data = const LibraryData(profiles: [NotifyProfile(id: 'x', name: 'Own', rules: [NotifyRule(NotifyRuleType.mention)])]);
     final server = _Server();
     final b = _Radio();
@@ -759,15 +759,14 @@ void main() {
   });
 
   test('where a link can be added', () {
-    final both = AppConfig(directMode: true, devices: radioConfig.devices, servers: const [
+    final both = AppConfig(devices: radioConfig.devices, servers: const [
       ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example'),
       ServerConfig(id: 'v', name: 'Demo', baseUrl: 'https://y.example', role: 'viewer'),
     ]);
     // An unpaired server is not active; see ServerConfig.active.
     final servers = [for (final s in both.servers) if (s.active && s.role != 'viewer') s.name];
-    expect(linkTargets(both, directBuilt: true).map((t) => t.name), [...servers, 'Heltec']);
-    expect(linkTargets(both, directBuilt: false).map((t) => t.name), servers);
+    expect(linkTargets(both).map((t) => t.name), [...servers, 'Heltec']);
     final off = both.copyWith(devices: [both.devices.single.copyWith(connect: false)]);
-    expect(linkTargets(off, directBuilt: true).map((t) => t.name), servers);
+    expect(linkTargets(off).map((t) => t.name), servers);
   });
 }

@@ -15,7 +15,6 @@ import 'features/contacts/contact_links.dart';
 import 'features/home/server_home_page.dart';
 import 'features/conversations/messages_page.dart';
 import 'features/direct/direct_backend.dart';
-import 'features/direct/direct_mode.dart';
 import 'features/notifications/battery_banner.dart';
 import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_bridge.dart';
@@ -109,7 +108,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
 
   /// Settings the phone's radios take from a server.
   Future<void> _refreshLibrary() async {
-    if (!(await ref.read(configProvider.future)).directMode || !mounted) return;
+    if (!(await ref.read(configProvider.future)).devices.isNotEmpty || !mounted) return;
     await (await ref.read(librarySyncProvider.future)).refresh();
   }
 
@@ -153,7 +152,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
     final targets = linkTargets(cfg);
     if (targets.isEmpty) {
       // Only radios, and none is switched on: adding needs the link.
-      if (directModeBuilt && cfg.directMode && cfg.devices.isNotEmpty) {
+      if (cfg.devices.isNotEmpty) {
         ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(l10n.errRadioOffline)));
       }
       return;

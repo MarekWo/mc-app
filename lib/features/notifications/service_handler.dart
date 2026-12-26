@@ -28,7 +28,6 @@ import '../direct/db/radio_db.dart';
 import '../direct/device_config.dart';
 import '../direct/device_link.dart';
 import '../direct/device_secrets.dart';
-import '../direct/direct_mode.dart';
 import '../direct/engine/engine_port.dart';
 import '../direct/platform_wake.dart';
 import '../direct/service_ports.dart';
@@ -192,7 +191,7 @@ class McTaskHandler extends TaskHandler {
         for (final s in cfg.servers)
           if (s.active) s.id: s,
     };
-    final device = directModeBuilt ? cfg.activeDevice : null;
+    final device = cfg.activeDevice;
     // A renamed server keeps its link: its alerts read the name from here.
     _names
       ..clear()

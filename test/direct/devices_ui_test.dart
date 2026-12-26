@@ -22,6 +22,7 @@ import 'package:mc_app/features/direct/ui/device_actions.dart';
 import 'package:mc_app/features/direct/ui/device_page.dart';
 import 'package:mc_app/features/direct/ui/device_section.dart';
 import 'package:mc_app/features/servers/server_config.dart';
+import 'package:mc_app/features/servers/servers_page.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
 import 'package:mc_protocol/mc_protocol.dart' show LinkTrouble;
 
@@ -214,7 +215,7 @@ void main() {
     final a = radio(keyA, 'A', connect: true), b = radio(keyB, 'B');
     final c = await show(
         t,
-        AppConfig(devices: [a, b], directMode: true),
+        AppConfig(devices: [a, b]),
         Scaffold(
             body: Consumer(
                 builder: (_, ref, _) => Column(children: [
@@ -228,9 +229,36 @@ void main() {
     expect(phone.asked, ['notifications']);
   });
 
+  for (final (what, cfg) in [
+    ('nothing there', const AppConfig()),
+    ('a server only', const AppConfig(servers: [ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example')])),
+  ]) {
+    testWidgets('the start page offers a server and a radio, with $what', (t) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await show(t, cfg, const ServersPage());
+      expect(find.byKey(const Key('add-server')), findsOneWidget);
+      expect(find.byKey(const Key('add-device')), findsOneWidget);
+      expect(find.text(l10n.startEmpty), cfg.servers.isEmpty ? findsOneWidget : findsNothing);
+      expect(find.text('Home'), cfg.servers.isEmpty ? findsNothing : findsOneWidget);
+      expect(find.text(l10n.devicesSection), findsNothing);
+    });
+  }
+
+  for (final (state, text) in [('live', 'Live'), ('waiting', 'Connecting'), ('replaced', null)]) {
+    testWidgets('the row of a server whose link is $state', (t) async {
+      const cfg = AppConfig(
+          servers: [ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example')], notificationsEnabled: true);
+      await show(t, cfg, const ServersPage(), links: {'s': state});
+      await t.pump();
+      expect(find.textContaining('x.example'), findsOneWidget);
+      for (final shown in ['Live', 'Connecting']) {
+        expect(find.textContaining(shown), shown == text ? findsOneWidget : findsNothing);
+      }
+    });
+  }
+
   testWidgets('connecting the radio of a paired server asks first', (t) async {
     final cfg = AppConfig(
-      directMode: true,
       devices: [radio(keyA, 'A')],
       servers: [ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example', lastRadio: keyA.toUpperCase())],
     );
@@ -253,7 +281,7 @@ void main() {
       ..allowed = false
       ..grants = false;
     final d = radio(keyA, 'A', at: const [BleAddress('AA:BB')]);
-    final c = await show(t, AppConfig(devices: [d], directMode: true), button((c, ref) => connectDevice(c, ref, d, true)));
+    final c = await show(t, AppConfig(devices: [d]), button((c, ref) => connectDevice(c, ref, d, true)));
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
     expect(find.text('Access to Bluetooth'), findsOneWidget);
@@ -267,7 +295,7 @@ void main() {
 
   group('adding', () {
     /// Opens the page the way the start screen does; [added] gets the result.
-    Future<ProviderContainer> open(WidgetTester t, {AppConfig cfg = const AppConfig(directMode: true), DeviceConfig? forDevice, List<Object?>? added}) async {
+    Future<ProviderContainer> open(WidgetTester t, {AppConfig cfg = const AppConfig(), DeviceConfig? forDevice, List<Object?>? added}) async {
       final c = await show(t, cfg, button((c, _) async {
         final r = await Navigator.of(c).push<DeviceConfig>(MaterialPageRoute(builder: (_) => AddDevicePage(forDevice: forDevice)));
         added?.add(r);
@@ -373,7 +401,7 @@ void main() {
 
     testWidgets('the connected radio is let go first and comes back when nothing was added', (t) async {
       final a = radio(keyA, 'A', connect: true);
-      final c = await show(t, AppConfig(devices: [a], directMode: true), button(addDevice));
+      final c = await show(t, AppConfig(devices: [a]), button(addDevice));
       await t.tap(find.text('go'));
       await t.pumpAndSettle();
       await t.tap(find.text('Disconnect'));
@@ -388,7 +416,7 @@ void main() {
     testWidgets('a tapped notification closes the page: the radio before comes back all the same', (t) async {
       phone.answer = (_) => Completer<DeviceConfig>().future;
       final a = radio(keyA, 'A', connect: true);
-      final c = await show(t, AppConfig(devices: [a], directMode: true), button(addDevice));
+      final c = await show(t, AppConfig(devices: [a]), button(addDevice));
       await t.tap(find.text('go'));
       await t.pumpAndSettle();
       await t.tap(find.text('Disconnect'));
@@ -404,7 +432,7 @@ void main() {
 
     testWidgets('a service that does not let go: nothing is probed, all stays as it was', (t) async {
       phone.letsGo = false;
-      final c = await show(t, AppConfig(devices: [radio(keyA, 'A', connect: true)], directMode: true), button(addDevice));
+      final c = await show(t, AppConfig(devices: [radio(keyA, 'A', connect: true)]), button(addDevice));
       await t.tap(find.text('go'));
       await t.pumpAndSettle();
       await t.tap(find.text('Disconnect'));
@@ -424,7 +452,7 @@ void main() {
 
   testWidgets('the page of a radio: switch the address, remove one, remove the radio', (t) async {
     const ble = BleAddress('AA'), tcp = TcpAddress('10.0.0.1', 5000);
-    final c = await show(t, AppConfig(devices: [radio(keyA, 'A', connect: true, at: const [ble, tcp])], directMode: true),
+    final c = await show(t, AppConfig(devices: [radio(keyA, 'A', connect: true, at: const [ble, tcp])]),
         DevicePage(deviceId: keyA));
     await t.tap(find.text('10.0.0.1:5000'));
     await t.pumpAndSettle();
@@ -445,7 +473,7 @@ void main() {
   testWidgets('a radio still held by the service is not removed', (t) async {
     phone.letsGo = false;
     final d = radio(keyA, 'A');
-    final c = await show(t, AppConfig(devices: [d], directMode: true),
+    final c = await show(t, AppConfig(devices: [d]),
         button((c, ref) async => expect(await removeDevice(c, ref, d), isFalse)));
     await t.tap(find.text('go'));
     await t.pumpAndSettle();

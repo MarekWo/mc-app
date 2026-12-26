@@ -145,9 +145,6 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
     await ref.read(sessionsProvider).setServiceMode(serviceNeedsOf(cfg));
   }
 
-  /// The hidden switch of direct mode (dev flavour).
-  Future<void> setDirectMode(bool on) => _update((c) => c.copyWith(directMode: on));
-
   /// Adds a radio, or an address to one already there.
   Future<void> putDevice(DeviceConfig device) async {
     final known = (state.value ?? await future).device(device.id) != null;

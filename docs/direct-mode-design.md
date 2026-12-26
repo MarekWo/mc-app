@@ -2,8 +2,8 @@
 
 The accepted plan is `docs/v3/direct-mode-plan.md` in mc-webui; the hardware
 facts come from the D0 trial (Galaxy S20 FE, Heltec V4, Xiao nRF52840, firmware
-1.19.0). This file says how D1 is built and why. Nothing here is visible to
-users until D2.
+1.19.0). This file says how it is built and why. Since D3, part 6, it is in both
+flavours and always on; before that a hidden switch in the dev flavour.
 
 ```
  UI isolate                              service isolate
@@ -89,7 +89,7 @@ keeps a `DeadlineQueue`. Whatever wakes the process runs what is due:
 - No permanent wake lock: it got the service killed on Samsung (stage 4.1).
 - (c) is acquired with a timeout in the platform call, so a crash cannot leave it
   held (`packages/mc_wake`; `WakePlan` works out until when). It needs
-  `WAKE_LOCK`, which `main` removes on purpose; only the dev flavour declares it.
+  `WAKE_LOCK`, which the app declares for this alone.
 - For (d) Android's documentation exempts apps on the battery allowlist from the
   exact-alarm permission; the app already asks for that exemption. We do not
   request `USE_EXACT_ALARM`, which Play keeps for clocks and calendars.
@@ -127,9 +127,9 @@ wanted = (notifications on and an active server) or (a device set to connected)
   both. Android fixes them when the service starts and the plugin cannot change
   them later, so a change of the set stops and starts the service. Server links
   then reconnect and catch up from their cursor.
-- `connectedDevice` is asked for only where the manifest has it (dev flavour).
-  On Android 14+ it also needs a Bluetooth grant or `CHANGE_NETWORK_STATE`
-  before the start; the dev manifest has the latter.
+- `connectedDevice` is asked for only with a radio, so a phone with servers alone
+  runs the service as before. On Android 14+ it also needs a Bluetooth grant or
+  `CHANGE_NETWORK_STATE` before the start; the manifest has the latter.
 - One permanent notification for everything, as now.
 
 ## 4. Sessions, capabilities, alerts

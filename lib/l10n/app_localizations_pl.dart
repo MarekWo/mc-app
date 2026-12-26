@@ -35,10 +35,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get addServer => 'Dodaj serwer';
 
   @override
-  String get noServersYet =>
-      'Nie ma jeszcze serwera. Sparuj ten telefon ze swoim mc-server: w jego interfejsie WWW otwórz Urządzenia i pokaż kod parowania.';
-
-  @override
   String get serverAddress => 'Adres serwera';
 
   @override
@@ -203,7 +199,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get notificationsSwitchSubtitle =>
-      'Utrzymuje połączenie z serwerami w tle. Android pokazuje wtedy stałe powiadomienie.';
+      'Powiadomienia o nowych wiadomościach z serwerów i z połączonego radia. Aby odbierać je z serwerów, aplikacja utrzymuje połączenie w tle, a Android pokazuje wtedy stałe powiadomienie. Połączenie z radiem i jego stałe powiadomienie działają także po wyłączeniu tego przełącznika.';
 
   @override
   String get notificationPermissionDenied =>
@@ -278,7 +274,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get serviceNoNetwork => 'Czekam na sieć';
 
   @override
-  String get serviceNoServers => 'Brak sparowanego serwera';
+  String get serviceNoServers => 'Brak połączenia do utrzymania';
 
   @override
   String get channelMessages => 'Wiadomości';
@@ -291,7 +287,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get channelConnectionDescription =>
-      'Stałe powiadomienie, gdy mc-app utrzymuje połączenie z serwerami';
+      'Stałe powiadomienie, gdy mc-app utrzymuje połączenie z serwerami lub z radiem';
 
   @override
   String get scanTitle => 'Skanuj kod parowania';
@@ -5097,7 +5093,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get startEmpty =>
-      'Nic tu jeszcze nie ma.\n\nSerwer: sparuj ten telefon ze swoim serwerem mc-webui.\nUrządzenie: połącz się wprost z radiem MeshCore w pobliżu, przez Bluetooth, USB lub Wi-Fi.';
+      'Nic tu jeszcze nie ma.\n\nSerwer: sparuj ten telefon ze swoim serwerem mc-webui. W jego interfejsie WWW otwórz Urządzenia i pokaż kod parowania.\nUrządzenie: połącz się wprost z radiem MeshCore w pobliżu, przez Bluetooth, USB lub Wi-Fi.';
 
   @override
   String get deviceAddIntro =>
@@ -5121,7 +5117,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get deviceNoneFound =>
-      'Nie znaleziono radia. Radio połączone z inną aplikacją lub telefonem nie jest tu widoczne.';
+      'Nie znaleziono radia. Radio połączone z inną aplikacją lub telefonem nie jest tu widoczne. Na Androidzie 11 i starszych musi być też włączona lokalizacja.';
 
   @override
   String deviceSignal(int rssi) {

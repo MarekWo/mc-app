@@ -12,10 +12,25 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
-    <!-- Stage 4.1: a wake lock does not keep the socket alive on Samsung and got
-         the process killed; the battery-optimisation exemption is what works.
-         flutter_foreground_task declares it; remove it from the merged manifest. -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <!-- Direct mode: a radio over Bluetooth, USB or Wi-Fi. Up to Android 11 the
+         Bluetooth plugin's own BLUETOOTH and BLUETOOTH_ADMIN (maxSdkVersion 30)
+         and the location above serve instead of SCAN and CONNECT. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- BLUETOOTH alone would make "bluetooth" required, and Play would hide
+         the app from devices without it. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- On Android 14+ a connectedDevice service may start without a Bluetooth
+         grant (USB, Wi-Fi) only when this is declared. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- Only for short locks with an end, around a direct message to a radio
+         (packages/mc_wake). The service itself holds none: a permanent lock got
+         the process killed on Samsung (stage 4.1). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Added by the camera plugin (video, gallery); the QR scanner needs neither. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
@@ -62,12 +77,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="meshcore" />
             </intent-filter>
+            <!-- Without it Android asks for the USB permission at every plug-in,
+                 and the link waits for the answer (D0). The price: the app
+                 comes to the front when a radio is plugged in. -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_devices" />
         </activity>
         <!-- The background connection (ADR-001: foreground service holding a
-             WebSocket to the user's own server). -->
+             WebSocket to the user's own server, or the link to a radio). It is
+             started with the types it needs at that time (ServiceControl). -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
-            android:foregroundServiceType="remoteMessaging"
+            android:foregroundServiceType="connectedDevice|remoteMessaging"
             android:exported="false" />
         <!-- Status bar icon of the connection notification (flutter_foreground_task). -->
         <meta-data

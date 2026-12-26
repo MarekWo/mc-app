@@ -146,12 +146,6 @@ abstract class AppLocalizations {
   /// **'Add server'**
   String get addServer;
 
-  /// No description provided for @noServersYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No server yet. Pair this phone with your mc-server: in its web UI open Devices and show a pairing code.'**
-  String get noServersYet;
-
   /// No description provided for @serverAddress.
   ///
   /// In en, this message translates to:
@@ -419,7 +413,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationsSwitchSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Keeps a connection to your servers in the background. Android shows a permanent notification while it runs.'**
+  /// **'Alerts for new messages from your servers and the connected radio. To receive them from servers, the app keeps a connection in the background; Android shows a permanent notification meanwhile. The connection to a radio, with its notification, stays on even when this is off.'**
   String get notificationsSwitchSubtitle;
 
   /// No description provided for @notificationPermissionDenied.
@@ -533,7 +527,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceNoServers.
   ///
   /// In en, this message translates to:
-  /// **'No paired server'**
+  /// **'No connection to keep'**
   String get serviceNoServers;
 
   /// No description provided for @channelMessages.
@@ -557,7 +551,7 @@ abstract class AppLocalizations {
   /// No description provided for @channelConnectionDescription.
   ///
   /// In en, this message translates to:
-  /// **'Permanent notice while mc-app keeps a connection to your servers'**
+  /// **'Permanent notice while mc-app keeps a connection to your servers or to a radio'**
   String get channelConnectionDescription;
 
   /// No description provided for @scanTitle.
@@ -8633,7 +8627,7 @@ abstract class AppLocalizations {
   /// No description provided for @startEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing here yet.\n\nServer: pair this phone with your mc-webui server.\nDevice: connect straight to a MeshCore radio near you, over Bluetooth, USB or Wi-Fi.'**
+  /// **'Nothing here yet.\n\nServer: pair this phone with your mc-webui server. In its web UI open Devices and show a pairing code.\nDevice: connect straight to a MeshCore radio near you, over Bluetooth, USB or Wi-Fi.'**
   String get startEmpty;
 
   /// No description provided for @deviceAddIntro.
@@ -8675,7 +8669,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceNoneFound.
   ///
   /// In en, this message translates to:
-  /// **'No radio found. A radio that is connected to another app or phone does not show up here.'**
+  /// **'No radio found. A radio that is connected to another app or phone does not show up here. On Android 11 and older, Location must also be switched on.'**
   String get deviceNoneFound;
 
   /// No description provided for @deviceSignal.
