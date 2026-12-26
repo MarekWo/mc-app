@@ -200,11 +200,15 @@ the engine keeps the last reason until the link is up, and both the start screen
 | Bluetooth off | adapter state | when it is switched on |
 | no permission | the connection fails and the permission is missing | yes, with pauses |
 | not found | no link for 60 s, at the start or after a loss; also when another phone has the radio, which then does not advertise | yes, inside Android |
+| not found, unpaired radio | a search of 30 s did not see it; then a link by the address alone is tried for 60 s, and so on in turns | with pauses, by timers: late while the phone sleeps |
 | in use, BLE | Android lists the radio as connected although we are not: another app would share our link, and each would take messages from the other | checks again; joins only when the user says so |
 | in use, Wi-Fi | the radio closed the link within 30 s, three times in a row: a second client keeps taking it over | yes, giving way more and more (up to 60 s) |
 | pairing | the bond failed or was removed | **no**: every try would ask for the PIN again |
 | USB missing, USB refused | device list, Android's answer | when the cable is plugged in; Android's question is never repeated without the user |
 
+- **A fresh pairing is waited for** (7 s at most) before its link is closed: Android 16
+  throws a pairing away that it has not finished. An unpaired radio is searched for
+  first: Android takes an unknown address for a public one, and an nRF52's is random.
 - The UI's own link while a radio is added is seen as "another app" for a moment,
   so "in use" is said only after three checks.
 - Adding a radio needs the phone free of other radios: the connected one is let

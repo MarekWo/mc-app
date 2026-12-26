@@ -116,16 +116,25 @@ class BleTransport extends RadioTransport {
       if (_stopped || _halted) return;
       if (!await _seen()) {
         // Bluetooth went off meanwhile: that is said, and [_onAdapter] goes on.
-        if (_stopped || _halted || _adapter == AvailabilityState.poweredOff) return;
-        _stuck(LinkTrouble.notFound);
-        return _schedule();
+        if (_stopped || _halted || _connected || _adapter == AvailabilityState.poweredOff) return;
+        _stuck(_allowed ? LinkTrouble.notFound : LinkTrouble.noPermission);
+        // Tried all the same: up to Android 11 a search finds nothing without
+        // the location, and many radios are reached by the address alone.
       }
-      if (_stopped || _halted) return;
+      if (_stopped || _halted || _connected) return;
       // After this timeout the attempt goes on inside Android.
       await UniversalBle.connect(deviceId, autoConnect: true, timeout: connectTimeout);
     } on TimeoutException {
       log?.call('ble_waiting');
-      if (!_connected) _stuck(LinkTrouble.notFound);
+      if (_connected || _stopped) return;
+      _stuck(LinkTrouble.notFound);
+      if (_pairing != null) {
+        // Unpaired: Android may be waiting for the wrong kind of address, see
+        // [_seen]. So this attempt ends, and the next one searches again.
+        await _disconnect();
+        _tryAfterClose = false;
+        _schedule();
+      }
     } catch (e) {
       if (_stopped || _connected) return;
       log?.call('ble_connect_failed', {'err': e.runtimeType});
@@ -221,7 +230,11 @@ class BleTransport extends RadioTransport {
     _afterClose();
   }
 
-  Future<void> _disconnect() async {
+  /// One at a time: a second one would end the link made after the first.
+  Future<void>? _disconnecting;
+  Future<void> _disconnect() => _disconnecting ??= _doDisconnect().whenComplete(() => _disconnecting = null);
+
+  Future<void> _doDisconnect() async {
     _closing = true;
     _away?.cancel();
     if (_pairing case final p? when _linked) {
@@ -284,6 +297,7 @@ class BleTransport extends RadioTransport {
     }
     if (_connected) return;
     _away?.cancel();
+    _endSearch();
     _connected = true;
     unawaited(_setUp(++_gen));
   }

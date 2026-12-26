@@ -65,7 +65,8 @@ class DeviceLink implements ServiceLink {
   Future<void> stop() async {
     host.remove(id);
     try {
-      await engine.stop().timeout(const Duration(seconds: 8));
+      // A fresh Bluetooth pairing may take 7 s to settle, the closing 5 s more.
+      await engine.stop().timeout(const Duration(seconds: 13));
     } catch (e) {
       Log('link').i('radio_stop_failed', {'err': e.runtimeType});
     }

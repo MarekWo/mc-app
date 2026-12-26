@@ -126,11 +126,51 @@ void main() {
     play((time) {
       expect((ble.scanning, ble.connects), (true, 0));
       time.elapse(const Duration(seconds: 29));
-      expect((events.last, ble.scanning, ble.connects), (LinkTrouble.notFound, false, 0));
-      ble.seen = true;
+      expect((events.last, ble.scanning, ble.connects), (LinkTrouble.notFound, false, 1));
+      ble.seen = ble.inRange = true;
+      time.elapse(const Duration(seconds: 70));
+      expect((events.last, ble.connects), ('up', 2));
+    }, before: () => ble..paired = false..seen = false..inRange = false);
+  });
+
+  test('a search that may not find anything does not keep a reachable radio away', () {
+    play((time) {
       time.elapse(const Duration(seconds: 30));
       expect((events.last, ble.connects), ('up', 1));
     }, before: () => ble..paired = false..seen = false);
+  });
+
+  test('an unpaired radio without the permission: that is the reason given', () {
+    play((time) {
+      time.elapse(const Duration(seconds: 30));
+      expect(events.toSet(), {LinkTrouble.noPermission});
+    }, before: () => ble..paired = false..seen = false..allowed = false);
+  });
+
+  test('closing twice while a pairing settles spares the next link', () {
+    play((time) {
+      link.reset('one');
+      time.elapse(const Duration(seconds: 4));
+      link.reset('two');
+      time.elapse(const Duration(seconds: 3));
+      expect(ble.disconnects, 1);
+      ble.paired = true;
+      time.elapse(const Duration(seconds: 20));
+      expect((events.last, ble.disconnects), ('up', 1));
+    }, before: () => ble.paired = false);
+  });
+
+  test('started again while a pairing settles: it connects', () {
+    play((time) {
+      link.stop();
+      time.elapse(const Duration(seconds: 2));
+      link.start();
+      ble
+        ..paired = true
+        ..updatePairingState(id, true);
+      time.elapse(const Duration(seconds: 5));
+      expect((events.last, ble.connects, link.isUp), ('up', 2, true));
+    }, before: () => ble.paired = false);
   });
 
   test('Bluetooth off ends the search; it goes on once Bluetooth is on', () {

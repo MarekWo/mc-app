@@ -129,8 +129,8 @@ class AndroidRadioPhone implements RadioPhone {
       if (r == id && !done.isCompleted) done.complete();
     });
     try {
-      // More than an engine may take to stop (8 s) and its database to close.
-      for (var i = 0; i < 15; i++) {
+      // More than an engine may take to stop (13 s) and its database to close.
+      for (var i = 0; i < 20; i++) {
         final running = await ServiceControl.isRunning;
         // No service, and none that was just closing it.
         if (!running && !bridge.heldRadios.contains(id)) return true;
