@@ -5525,4 +5525,143 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get notifyProfileUnknownRulesRadio =>
       'Ma reguły, których ta wersja aplikacji nie zna. Aby go zmienić, zaktualizuj aplikację.';
+
+  @override
+  String get libraryTitle => 'Ustawienia z serwera';
+
+  @override
+  String get librarySubtitle =>
+      'Analizatory, profile powiadomień i regiony ze sparowanego serwera; kopiowanie kanałów i kontaktów';
+
+  @override
+  String get libraryIntro =>
+      'Analizatory i profile powiadomień są wspólne dla wszystkich radii w tym telefonie. Mogą być własne albo skopiowane ze sparowanego serwera; kopia odświeża się, gdy serwer jest osiągalny. Na serwer nic nie jest wysyłane.';
+
+  @override
+  String get libraryRegions => 'Regiony';
+
+  @override
+  String get libraryOwn => 'Własne';
+
+  @override
+  String get libraryOwnHint => 'Zmieniane w tym telefonie';
+
+  @override
+  String libraryFrom(String server) {
+    return 'Z serwera $server';
+  }
+
+  @override
+  String get libraryFromHint => 'Zmieniane na serwerze, tutaj tylko do odczytu';
+
+  @override
+  String libraryAsOf(String when) {
+    return 'Stan z $when';
+  }
+
+  @override
+  String get libraryReadOnly =>
+      'Pochodzi z serwera: zmień to tam albo przełącz na własne.';
+
+  @override
+  String get libraryRefresh => 'Odśwież teraz';
+
+  @override
+  String get libraryReplaceTitle => 'Zastąpić własną listę?';
+
+  @override
+  String libraryReplaceAnalyzers(String server) {
+    return 'Analizatory w tym telefonie zostaną zastąpione tymi z serwera $server.';
+  }
+
+  @override
+  String libraryReplaceProfiles(String server) {
+    return 'Profile w tym telefonie zostaną zastąpione tymi z serwera $server. Kanały, które używają Twoich, będą powiadamiać o każdej wiadomości, dopóki nie wybierzesz innego profilu.';
+  }
+
+  @override
+  String get libraryReplaceOk => 'Zastąp';
+
+  @override
+  String get libraryNoServer =>
+      'Nie ma sparowanego serwera, z którego można teraz czytać.';
+
+  @override
+  String get copyTitle => 'Skopiuj do tego radia';
+
+  @override
+  String get copySubtitle => 'Kanały i kontakty z serwera, jednorazowo';
+
+  @override
+  String get copyServer => 'Serwer';
+
+  @override
+  String copyIntro(String server) {
+    return 'Kopiuje z serwera $server to, co wybierzesz. To jednorazowa kopia: późniejsze zmiany na serwerze już tu nie trafią. Na serwerze nic się nie zmienia, a z radia nic nie znika.';
+  }
+
+  @override
+  String get copyChannels => 'Kanały';
+
+  @override
+  String get copyOwnerOnly => 'Kanały może skopiować tylko właściciel serwera.';
+
+  @override
+  String get copyNoChannels => 'Radio ma już wszystkie kanały tego serwera.';
+
+  @override
+  String get copyContacts => 'Kontakty';
+
+  @override
+  String get copyContactsHint => 'Razem z zapisanymi ścieżkami.';
+
+  @override
+  String get copyPathsOnly =>
+      'Jest już w radiu: skopiują się tylko zapisane ścieżki';
+
+  @override
+  String copyStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kopiuj ($count)',
+      zero: 'Kopiuj',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String copyProgress(int done, int total) {
+    return 'Kopiowanie: $done z $total';
+  }
+
+  @override
+  String get copyStop => 'Zatrzymaj';
+
+  @override
+  String copyDone(int done, int total) {
+    return 'Skopiowano $done z $total';
+  }
+
+  @override
+  String get copyNotTried => 'Nie skopiowano';
+
+  @override
+  String get copyAgain => 'Kopiuj dalej';
+
+  @override
+  String get libraryRefreshed => 'Odświeżono';
+
+  @override
+  String get libraryStale =>
+      'Nie udało się odświeżyć wszystkiego: serwer nie odpowiedział albo odmówił. Zostaje ostatnia kopia.';
+
+  @override
+  String get libraryNotAsked =>
+      'Ten serwer trzeba sparować ponownie; kopia się nie odświeża.';
+
+  @override
+  String copyPartly(String reason) {
+    return 'Kontakt jest w radiu, ale nie wszystkie ścieżki się skopiowały: $reason';
+  }
 }

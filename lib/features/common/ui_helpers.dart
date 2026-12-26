@@ -70,6 +70,8 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'region_exists' => l10n.errRegionExists,
     'radio_starting' => l10n.errRadioStarting,
     'app_internal' => l10n.errAppInternal,
+    'library_stale' => l10n.libraryStale,
+    'from_server' => l10n.libraryReadOnly,
     'channel_key_missing' => l10n.channelKeyMissing,
     'RadioBusy' || 'radio_busy' => l10n.errRadioBusy,
     'unreachable' || 'timeout' || 'network' => l10n.errOffline,

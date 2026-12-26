@@ -1,5 +1,6 @@
 // Settings that belong to the phone and not to one radio: packet analyzers and
-// notification profiles, shared by every radio the app talks to directly. A
+// notification profiles, shared by every radio the app talks to directly. Each
+// part is the user's own or a copy of a paired server's (library_sync.dart). A
 // small file beside config.json. Only the UI writes it; the service reads it
 // again whenever a message needs a profile.
 import 'dart:async';
@@ -11,8 +12,32 @@ import 'package:path/path.dart' as p;
 
 import '../../core/backend/mesh_backend.dart';
 
+/// What can come from a server, each on its own.
+enum LibraryKind { analyzers, profiles, regions }
+
+/// Where a part of the library is copied from.
+class LibrarySource {
+  const LibrarySource({required this.serverId, required this.serverName, required this.at});
+
+  /// The app's id of the paired server.
+  final String serverId;
+  final String serverName;
+
+  /// Unix seconds of the last copy.
+  final int at;
+}
+
+/// What a server answered for one [LibraryKind]; the others are null.
+class LibraryCopy {
+  const LibraryCopy({this.analyzers, this.profiles, this.regions});
+  final List<AnalyzerInfo>? analyzers;
+  final List<NotifyProfile>? profiles;
+  final List<String>? regions;
+}
+
 class LibraryData {
-  const LibraryData({this.analyzers = const [], this.profiles = const [], this.nextAnalyzer = 1});
+  const LibraryData(
+      {this.analyzers = const [], this.profiles = const [], this.nextAnalyzer = 1, this.regions = const [], this.sources = const {}});
 
   /// What a phone starts with, as a new server does.
   static const initial = LibraryData(analyzers: [
@@ -23,13 +48,32 @@ class LibraryData {
   final List<AnalyzerInfo> analyzers;
   final List<NotifyProfile> profiles;
 
+  /// None, or those of [initial] as they were.
+  bool get hasFirstAnalyzersOnly => analyzers.every((a) =>
+      a.name == initial.analyzers.first.name && a.urlTemplate == initial.analyzers.first.urlTemplate && !a.isDefault && !a.isDisabled);
+
   /// Ids are never used twice.
   final int nextAnalyzer;
 
-  LibraryData copyWith({List<AnalyzerInfo>? analyzers, List<NotifyProfile>? profiles, int? nextAnalyzer}) => LibraryData(
-      analyzers: analyzers ?? this.analyzers,
-      profiles: profiles ?? this.profiles,
-      nextAnalyzer: nextAnalyzer ?? this.nextAnalyzer);
+  /// Names copied from a server. Every radio adds them to its own list, which
+  /// is the one that counts.
+  final List<String> regions;
+
+  /// The parts that come from a server. They are only read here.
+  final Map<LibraryKind, LibrarySource> sources;
+
+  LibraryData copyWith(
+          {List<AnalyzerInfo>? analyzers,
+          List<NotifyProfile>? profiles,
+          int? nextAnalyzer,
+          List<String>? regions,
+          Map<LibraryKind, LibrarySource>? sources}) =>
+      LibraryData(
+          analyzers: analyzers ?? this.analyzers,
+          profiles: profiles ?? this.profiles,
+          nextAnalyzer: nextAnalyzer ?? this.nextAnalyzer,
+          regions: regions ?? this.regions,
+          sources: sources ?? this.sources);
 
   Map<String, Object?> toJson() => {
         'version': 1,
@@ -50,6 +94,12 @@ class LibraryData {
               if (x.hasUnknownRules) 'unknownRules': true,
             },
         ],
+        if (regions.isNotEmpty) 'regions': regions,
+        if (sources.isNotEmpty)
+          'sources': {
+            for (final MapEntry(:key, :value) in sources.entries)
+              key.name: {'server': value.serverId, 'name': value.serverName, 'at': value.at},
+          },
       };
 
   /// Entries that make no sense are left out.
@@ -70,6 +120,17 @@ class LibraryData {
               _profile(id, name, rules, all: x['match'] == 'all', unknown: x['unknownRules'] == true),
       ],
       nextAnalyzer: analyzers.fold(next is int ? next : 1, (n, a) => max(n, a.id + 1)),
+      regions: [
+        if (j['regions'] case final List<Object?> l)
+          for (final r in l)
+            if (r is String) r,
+      ],
+      sources: {
+        if (j['sources'] case final Map<Object?, Object?> m)
+          for (final kind in LibraryKind.values)
+            if (m[kind.name] case {'server': final String id, 'name': final String name, 'at': final int at})
+              kind: LibrarySource(serverId: id, serverName: name, at: at),
+      },
     );
   }
 
@@ -118,7 +179,9 @@ class SettingsLibrary {
   Future<T> _edit<T>(FutureOr<(LibraryData, T)> Function(LibraryData now) change) {
     final done = _queue.then((_) async {
       final now = await _read();
-      final (data, out) = await change(now ?? LibraryData.initial);
+      final before = now ?? LibraryData.initial;
+      final (data, out) = await change(before);
+      if (identical(data, before)) return out; // nothing to change
       await dir.create(recursive: true);
       // Kept aside, as this write replaces it.
       if (now == null) await _file.copy('${_file.path}.damaged');
@@ -130,6 +193,38 @@ class SettingsLibrary {
     });
     _queue = done.then<void>((_) {}, onError: (_) {});
     return done;
+  }
+
+  // ---- from a server
+
+  /// Replaces [kind] with what its server has. Unless [linking], only while it
+  /// still comes from that server: the user may have changed it meanwhile.
+  Future<void> take(LibraryKind kind, LibrarySource source, LibraryCopy copy, {bool linking = false}) => _edit((now) {
+        if (!linking && now.sources[kind]?.serverId != source.serverId) return (now, null);
+        final all = copy.analyzers;
+        return (
+          now.copyWith(
+            analyzers: all,
+            nextAnalyzer: all?.fold<int>(now.nextAnalyzer, (n, a) => max(n, a.id + 1)),
+            profiles: copy.profiles,
+            regions: copy.regions,
+            sources: {...now.sources, kind: source},
+          ),
+          null,
+        );
+      });
+
+  /// The user's own again: the last copy stays, to be changed here.
+  Future<void> unlink(LibraryKind kind) =>
+      _edit((now) => (now.copyWith(sources: {...now.sources}..remove(kind)), null));
+
+  /// The server is not in the app any more.
+  Future<void> unlinkServer(String serverId) => _edit((now) => now.sources.values.any((s) => s.serverId == serverId)
+      ? (now.copyWith(sources: {...now.sources}..removeWhere((_, s) => s.serverId == serverId)), null)
+      : (now, null));
+
+  static void _mustBeOwn(LibraryData now, LibraryKind kind) {
+    if (now.sources.containsKey(kind)) throw const ActionFailed('from_server');
   }
 
   // ---- analyzers
@@ -152,11 +247,13 @@ class SettingsLibrary {
   }
 
   Future<AnalyzerInfo> addAnalyzer(String name, String urlTemplate, {bool disabled = false}) => _edit((now) {
+        _mustBeOwn(now, LibraryKind.analyzers);
         final a = _checked(now, AnalyzerInfo(id: now.nextAnalyzer, name: name, urlTemplate: urlTemplate, isDisabled: disabled));
         return (now.copyWith(analyzers: [...now.analyzers, a], nextAnalyzer: a.id + 1), a);
       });
 
   Future<AnalyzerInfo> updateAnalyzer(int id, {String? name, String? urlTemplate, bool? disabled}) => _edit((now) {
+        _mustBeOwn(now, LibraryKind.analyzers);
         final old = _analyzer(now, id);
         final a = _checked(
             now,
@@ -174,6 +271,7 @@ class SettingsLibrary {
 
   /// Returns those left.
   Future<List<AnalyzerInfo>> deleteAnalyzer(int id) => _edit((now) {
+        _mustBeOwn(now, LibraryKind.analyzers);
         _analyzer(now, id);
         final left = [for (final a in now.analyzers) if (a.id != id) a];
         return (now.copyWith(analyzers: left), _sorted(left));
@@ -181,6 +279,7 @@ class SettingsLibrary {
 
   /// Null: none.
   Future<List<AnalyzerInfo>> setDefaultAnalyzer(int? id) => _edit((now) {
+        _mustBeOwn(now, LibraryKind.analyzers);
         if (id != null) _analyzer(now, id);
         final all = [
           for (final a in now.analyzers)
@@ -198,6 +297,7 @@ class SettingsLibrary {
 
   /// [id] null: a new one.
   Future<NotifyProfile> saveProfile(NotifyProfile profile, {String? id}) => _edit((now) {
+        _mustBeOwn(now, LibraryKind.profiles);
         final name = profile.name.trim();
         final rules = [
           for (final r in profile.rules)
@@ -230,6 +330,7 @@ class SettingsLibrary {
   }
 
   Future<void> deleteProfile(String id) => _edit((now) {
+        _mustBeOwn(now, LibraryKind.profiles);
         if (!now.profiles.any((x) => x.id == id)) throw const ActionFailed('not_known');
         return (now.copyWith(profiles: [for (final x in now.profiles) if (x.id != id) x]), null);
       });

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../direct/ui/library_page.dart';
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
 import '../webui/web_tools_page.dart';
@@ -116,6 +117,14 @@ class RadioTab extends ConsumerWidget {
               onTap: () => nativeAnalyzers
                   ? push(AnalyzersPage(serverId: serverId))
                   : openWebLink(context, ref, serverId, WebLink.analyzerTemplates, title: l10n.analyzersTitle),
+            ),
+          // Nothing to take from without a paired server.
+          if (isRadioNow(ref, serverId) && (ref.watch(configProvider).value?.servers.isNotEmpty ?? false))
+            ListTile(
+              leading: const Icon(Icons.cloud_download_outlined),
+              title: Text(l10n.libraryTitle),
+              subtitle: Text(l10n.librarySubtitle),
+              onTap: () => push(LibraryPage(deviceId: serverId)),
             ),
           if (server != null) const Divider(),
           if (server != null)

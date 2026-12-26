@@ -35,7 +35,10 @@ class DirectBackend extends UnsupportedBackend {
   }) : _clock = clock ?? DateTime.now {
     _engine = EngineClient(port, publicKey, onLink: _onLink, onChanged: db.changedElsewhere);
     // The chats list shows what a profile lets through.
-    _librarySub = library.changes.listen((_) => db.changedElsewhere(const ['channels']));
+    _librarySub = library.changes.listen((_) {
+      db.changedElsewhere(const ['channels']);
+      _regionsNow();
+    });
   }
 
   final String publicKey;
@@ -113,6 +116,27 @@ class DirectBackend extends UnsupportedBackend {
       _stallLater(r.clientId, r.createdAt);
     }
     attach();
+    _regionsNow();
+  }
+
+  /// One after the other, and waited for before the database is closed.
+  Future<void> _regionWork = Future.value();
+  void _regionsNow() => _regionWork = _regionWork.then((_) => _takeRegions());
+
+  /// Regions copied from a server join the radio's list. None is taken away:
+  /// channels and messages may name it.
+  Future<void> _takeRegions() async {
+    if (_disposed) return;
+    try {
+      final names = (await library.load()).regions;
+      if (names.isEmpty) return;
+      final known = {for (final r in await db.regionRows()) r.name};
+      for (final n in names) {
+        if (!known.contains(n) && isValidRegionName(n)) await db.addRegion(n);
+      }
+    } catch (e) {
+      if (!_disposed) _log.i('regions_not_taken', {'err': e.runtimeType});
+    }
   }
 
   @override
@@ -1085,6 +1109,7 @@ class DirectBackend extends UnsupportedBackend {
       t.cancel();
     }
     await _librarySub.cancel();
+    await _regionWork;
     await _engine.dispose();
     // Not awaited: a paused listener (Riverpod) would keep it from ending.
     unawaited(_status.close());

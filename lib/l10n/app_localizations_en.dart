@@ -5502,4 +5502,143 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notifyProfileUnknownRulesRadio =>
       'Has rules this version of the app does not know. Update the app to edit it.';
+
+  @override
+  String get libraryTitle => 'Settings from a server';
+
+  @override
+  String get librarySubtitle =>
+      'Analyzers, notification profiles and regions of a paired server; copying channels and contacts';
+
+  @override
+  String get libraryIntro =>
+      'Analyzers and notification profiles are shared by all radios of this phone. They can be your own, or a copy of a paired server\'s, refreshed when that server can be reached. Nothing is sent to the server.';
+
+  @override
+  String get libraryRegions => 'Regions';
+
+  @override
+  String get libraryOwn => 'Own';
+
+  @override
+  String get libraryOwnHint => 'Changed on this phone';
+
+  @override
+  String libraryFrom(String server) {
+    return 'From $server';
+  }
+
+  @override
+  String get libraryFromHint => 'Changed on the server, only read here';
+
+  @override
+  String libraryAsOf(String when) {
+    return 'As of $when';
+  }
+
+  @override
+  String get libraryReadOnly =>
+      'Comes from a server: change it there, or switch to your own.';
+
+  @override
+  String get libraryRefresh => 'Refresh now';
+
+  @override
+  String get libraryReplaceTitle => 'Replace your own list?';
+
+  @override
+  String libraryReplaceAnalyzers(String server) {
+    return 'The analyzers on this phone are replaced with those of $server.';
+  }
+
+  @override
+  String libraryReplaceProfiles(String server) {
+    return 'The profiles on this phone are replaced with those of $server. Channels that use one of yours alert for every message again, until you pick another.';
+  }
+
+  @override
+  String get libraryReplaceOk => 'Replace';
+
+  @override
+  String get libraryNoServer => 'There is no paired server to read from now.';
+
+  @override
+  String get copyTitle => 'Copy to this radio';
+
+  @override
+  String get copySubtitle => 'Channels and contacts from a server, once';
+
+  @override
+  String get copyServer => 'Server';
+
+  @override
+  String copyIntro(String server) {
+    return 'Copies from $server what you choose. It is done once: later changes on the server do not come along. Nothing is changed on the server or removed from the radio.';
+  }
+
+  @override
+  String get copyChannels => 'Channels';
+
+  @override
+  String get copyOwnerOnly =>
+      'Only an owner of the server can copy its channels.';
+
+  @override
+  String get copyNoChannels => 'The radio has every channel of this server.';
+
+  @override
+  String get copyContacts => 'Contacts';
+
+  @override
+  String get copyContactsHint => 'With their saved paths.';
+
+  @override
+  String get copyPathsOnly =>
+      'On the radio already: only the saved paths are copied';
+
+  @override
+  String copyStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copy ($count)',
+      zero: 'Copy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String copyProgress(int done, int total) {
+    return 'Copying: $done of $total';
+  }
+
+  @override
+  String get copyStop => 'Stop';
+
+  @override
+  String copyDone(int done, int total) {
+    return 'Copied $done of $total';
+  }
+
+  @override
+  String get copyNotTried => 'Not copied';
+
+  @override
+  String get copyAgain => 'Copy more';
+
+  @override
+  String get libraryRefreshed => 'Refreshed';
+
+  @override
+  String get libraryStale =>
+      'Not everything could be refreshed: the server did not answer or refused. The last copy stays.';
+
+  @override
+  String get libraryNotAsked =>
+      'This server needs pairing again; the copy is not refreshed.';
+
+  @override
+  String copyPartly(String reason) {
+    return 'The contact is on the radio, but not every path was copied: $reason';
+  }
 }

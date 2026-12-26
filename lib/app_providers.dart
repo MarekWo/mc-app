@@ -19,6 +19,7 @@ import 'features/direct/device_secrets.dart';
 import 'features/direct/device_session.dart';
 import 'features/direct/direct_backend.dart';
 import 'features/direct/service_ports.dart';
+import 'features/direct/library_sync.dart';
 import 'features/direct/settings_library.dart';
 import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_control.dart';
@@ -38,6 +39,20 @@ final settingsLibraryProvider = FutureProvider<SettingsLibrary>((ref) async {
   ref.onDispose(l.close);
   return l;
 });
+
+/// Which parts of the library come from a server; emits after every change of
+/// the library.
+final librarySourcesProvider = StreamProvider<Map<LibraryKind, LibrarySource>>((ref) async* {
+  final l = await ref.watch(settingsLibraryProvider.future);
+  yield (await l.load()).sources;
+  yield* l.changes.asyncMap((_) async => (await l.load()).sources);
+});
+
+final librarySyncProvider = FutureProvider<LibrarySync>((ref) async => LibrarySync(
+      library: await ref.watch(settingsLibraryProvider.future),
+      servers: () async => (await ref.read(configProvider.future)).servers,
+      open: (s) => ref.read(sessionsProvider).forReading(s),
+    ));
 
 final secretStoreProvider = Provider<SecretStore>((ref) => SecureSecretStore());
 
@@ -111,6 +126,11 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
             if (s.id != id) s,
         ]));
     final dir = await ref.read(appDirProvider.future);
+    try {
+      await (await ref.read(settingsLibraryProvider.future)).unlinkServer(id);
+    } catch (e) {
+      Log('config').i('unlink_failed', {'err': e.runtimeType}); // the next refresh does it
+    }
     await for (final f in dir.list()) {
       if (f is File && f.uri.pathSegments.last.startsWith('data_${id}_')) {
         await f.delete();
@@ -243,6 +263,16 @@ final sessionsProvider = Provider<SessionRegistry>((ref) {
   return r;
 });
 
+/// A few reads change nothing of what the app knows of a server: a late refusal
+/// of an old token must not undo a new pairing. The session finds out itself.
+class _NoSink implements ServerStateSink {
+  const _NoSink();
+  @override
+  Future<void> radioChanged(String serverId, String? radio) async {}
+  @override
+  Future<void> authRevoked(String serverId) async {}
+}
+
 class SessionRegistry {
   SessionRegistry(this._ref);
   final Ref _ref;
@@ -273,7 +303,20 @@ class SessionRegistry {
       await session.start(serviceMode: cfg.activeDevice?.id == serverId);
       return session;
     }
-    final server = cfg.server(serverId)!;
+    final (backend, endpoint) = await _remote(cfg.server(serverId)!);
+    final session = ServerSession(serverId: serverId, backend: backend, endpoint: endpoint);
+    final serviceMode = cfg.notificationsEnabled && await ServiceControl.isRunning;
+    await session.start(serviceMode: serviceMode);
+    session.setForeground(_foreground);
+    return session;
+  }
+
+  /// A backend that is not started: no socket, no sync, no database. For a few
+  /// reads; the caller disposes of it.
+  Future<MeshBackend> forReading(ServerConfig server) async => (await _remote(server, sink: const _NoSink())).$1;
+
+  Future<(RemoteBackend, Endpoint)> _remote(ServerConfig server, {ServerStateSink? sink}) async {
+    final serverId = server.id;
     final secrets = await _ref.read(secretStoreProvider).read(serverId);
     final dir = await _ref.read(appDirProvider.future);
     final endpoint = Endpoint(
@@ -289,15 +332,11 @@ class SessionRegistry {
       source: RemoteSyncSource(api),
       writes: RemoteWriteSource(api),
       manage: RemoteManageSource(api),
-      sink: _ref.read(configProvider.notifier),
+      sink: sink ?? _ref.read(configProvider.notifier),
       lastRadio: server.lastRadio,
       openDb: DataDb.open,
     );
-    final session = ServerSession(serverId: serverId, backend: backend, endpoint: endpoint);
-    final serviceMode = cfg.notificationsEnabled && await ServiceControl.isRunning;
-    await session.start(serviceMode: serviceMode);
-    session.setForeground(_foreground);
-    return session;
+    return (backend, endpoint);
   }
 
   Future<void> setServiceMode(ServiceNeeds needs) async {

@@ -373,9 +373,28 @@ the engine keeps the last reason until the link is up, and both the start screen
   not open may still name a deleted one.
 - A phone starts with the analyzer a new server starts with. It is opened only when the
   user taps it.
-- Part 5 fills the library from a server.
 
-## 14. What was weak in the first draft
+## 14. Settings from a server (D3)
+
+- **Each kind is chosen on its own**: analyzers, notification profiles and regions are
+  the user's own or a copy of a paired server's. One way, and the server wins: a linked
+  list is only read on the phone, and the library itself refuses a change.
+- **The copy is refreshed** (`library_sync.dart`) by the UI when the app starts or comes
+  back, at most every ten minutes, and when the user asks. It uses a `RemoteBackend` that
+  is never started: a few reads, no socket, no sync, no database.
+- The last copy stays when the server cannot be reached, when the user takes the list
+  back, and when the server is removed from the app. An answer that comes after the user
+  has switched is dropped.
+- **Regions are only added** to each radio's own list, which stays the one that counts:
+  channels and stored messages name regions, and a radio's default is its own. So this
+  kind is not read-only, and a region gone from the server stays.
+- **"Copy to this radio"** (`copy_to_radio.dart`) is done once: channels with keys and
+  regions (the server gives keys to owners only), contacts with saved paths. It adds and
+  never removes; a contact that is there gets only the paths, and the user's own primary
+  path stays. One thing at a time, each with its own result; it ends when the radio or
+  the server is gone.
+
+## 15. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

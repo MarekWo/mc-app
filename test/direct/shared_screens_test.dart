@@ -1,5 +1,8 @@
 // The screens shared with server mode, opened for a radio of the phone's own:
 // nothing speaks of a server, and what a radio cannot do is not offered.
+import 'dart:async';
+import 'dart:io' show Directory;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +24,10 @@ import 'package:mc_app/features/conversations/message_actions.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/direct/device_config.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
+import 'package:mc_app/features/direct/library_sync.dart';
+import 'package:mc_app/features/direct/settings_library.dart';
+import 'package:mc_app/features/direct/ui/copy_page.dart';
+import 'package:mc_app/features/direct/ui/library_page.dart';
 import 'package:mc_app/features/map/route_map_page.dart';
 import 'package:mc_app/features/notifications/notify_profiles_page.dart';
 import 'package:mc_app/features/radio/analyzers_page.dart';
@@ -59,6 +66,8 @@ class _Radio extends FakeBackend {
   @override
   Future<ChannelResendSettings> channelResend() async => ChannelResendSettings.defaults;
   final joined = <String?>[];
+  @override
+  Future<Contact> addContact(ContactInvite invite, {bool toCache = false}) async => throw const ActionFailed('contacts_full');
   final settings = <Map<DmRetryField, int>>[];
 
   final profiles = <NotifyProfile>[const NotifyProfile(id: 'p', name: 'Me', rules: [NotifyRule(NotifyRuleType.mention)])];
@@ -170,6 +179,55 @@ class _Radio extends FakeBackend {
   }
 }
 
+/// Not a file: those do not work in a widget test's time.
+class _MemoryLibrary extends SettingsLibrary {
+  _MemoryLibrary() : super(Directory(''));
+  LibraryData data = LibraryData.initial;
+  final _changed = StreamController<void>.broadcast();
+  @override
+  Stream<void> get changes => _changed.stream;
+  @override
+  Future<LibraryData> load() async => data;
+  @override
+  Future<void> take(LibraryKind kind, LibrarySource source, LibraryCopy copy, {bool linking = false}) async {
+    data = data.copyWith(analyzers: copy.analyzers, profiles: copy.profiles, regions: copy.regions, sources: {...data.sources, kind: source});
+    _changed.add(null);
+  }
+}
+
+class _Server extends FakeBackend {
+  static final eve = 'e0' * 32;
+  DeviceRole myRoleNow = DeviceRole.owner;
+  @override
+  Future<DeviceRole> role() async => myRoleNow;
+  @override
+  Future<void> dispose() async {}
+  @override
+  Future<void> refresh() async {}
+  @override
+  Future<List<NotifyProfile>> notifyProfiles() async =>
+      const [NotifyProfile(id: 'p', name: 'Of the server', rules: [NotifyRule(NotifyRuleType.mention)])];
+  @override
+  Future<List<AnalyzerInfo>> analyzerList() async =>
+      const [AnalyzerInfo(id: 9, name: 'Of the server', urlTemplate: 'https://a.example/{packetHash}')];
+  @override
+  Stream<List<ConversationSummary>> watchConversations() => Stream.value([
+        for (final (id, name) in [(chan, '#test'), ('c:kbbbbbbbbbbbbbbbb', '#new')])
+          ConversationSummary(id: id, kind: ConversationKind.channel, name: name, unreadCount: 0, attentionCount: 0, muted: false, favorite: false),
+      ]);
+  @override
+  Stream<List<Contact>> watchContacts() => Stream.value([
+        Contact(publicKey: bob, name: 'Bob', type: NodeType.chat),
+        Contact(publicKey: eve, name: 'Eve', type: NodeType.chat),
+        Contact(publicKey: 'f0' * 32, name: 'Blocked', type: NodeType.chat, blocked: true),
+      ]);
+  @override
+  Future<ChannelShareInfo> channelShare(String conversationId) async =>
+      ChannelShareInfo(name: '#new', key: hashtagKeyHex('#new'), uri: '', region: 'pl');
+  @override
+  Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
+}
+
 class _Config extends ConfigNotifier {
   _Config(this.cfg);
   final AppConfig cfg;
@@ -188,14 +246,19 @@ void main() {
     Contact(publicKey: carol, name: 'Carol', type: NodeType.repeater, onDevice: false, conversationId: 'd:$carol'),
   ];
 
-  Future<ProviderContainer> show(WidgetTester t, Widget home, _Radio b, {Locale locale = const Locale('en'), AppConfig? config}) async {
+  Future<ProviderContainer> show(WidgetTester t, Widget home, _Radio b,
+      {Locale locale = const Locale('en'), AppConfig? config, SettingsLibrary? library, MeshBackend? server}) async {
     t.view.physicalSize = const Size(400 * 3, 2400 * 3); // whole pages
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     await t.pumpWidget(ProviderScope(
       key: UniqueKey(),
       overrides: [
-        backendProvider.overrideWith((ref, id) async => b),
+        backendProvider.overrideWith((ref, id) async => id == 's' && server != null ? server : b),
+        if (library != null) settingsLibraryProvider.overrideWith((ref) async => library),
+        if (server != null)
+          librarySyncProvider.overrideWith((ref) async =>
+              LibrarySync(library: library!, servers: () async => serverConfig.servers, open: (_) async => server)),
         configProvider.overrideWith(() => _Config(config ?? radioConfig)),
       ],
       child: MaterialApp(
@@ -417,6 +480,73 @@ void main() {
     await t.tap(find.text('Me'));
     await t.pumpAndSettle();
     expect(b.notify, [const ChannelNotify.profile('p')]);
+  });
+
+  testWidgets('a list from a server is chosen, shown as such and only read', (t) async {
+    final both = AppConfig(directMode: true, devices: radioConfig.devices, servers: serverConfig.servers);
+    final library = _MemoryLibrary()..data = const LibraryData(profiles: [NotifyProfile(id: 'x', name: 'Own', rules: [NotifyRule(NotifyRuleType.mention)])]);
+    final server = _Server();
+    final b = _Radio();
+    await show(t, LibraryPage(deviceId: radioId), b, config: both, library: library, server: server);
+    await t.tap(find.text(en.notifyProfilesTitle));
+    await t.pumpAndSettle();
+    await t.tap(find.text(en.libraryFrom('Home')));
+    await t.pumpAndSettle();
+    expect(find.text(en.libraryReplaceProfiles('Home')), findsOneWidget);
+    await t.tap(find.text(en.libraryReplaceOk));
+    await t.pumpAndSettle();
+    expect(library.data.profiles.single.name, 'Of the server');
+    expect(find.textContaining(en.libraryFrom('Home')), findsOneWidget);
+    // The analyzer a phone starts with is replaced without a question.
+    await t.tap(find.text(en.analyzersTitle));
+    await t.pumpAndSettle();
+    await t.tap(find.text(en.libraryFrom('Home')).last);
+    await t.pumpAndSettle();
+    expect(library.data.analyzers.single.name, 'Of the server');
+
+    await show(t, NotifyProfilesPage(serverId: radioId), b, config: both, library: library, server: server);
+    expect(find.text(en.libraryFrom('Home')), findsOneWidget);
+    expect(find.byTooltip(en.notifyProfileAdd), findsNothing);
+    expect(find.byTooltip(en.delete), findsNothing);
+    expect(find.text(en.notifyProfilesViewerHint), findsNothing);
+    await show(t, AnalyzersPage(serverId: radioId), b, config: both, library: library, server: server);
+    expect(find.text(en.libraryFrom('Home')), findsOneWidget);
+    expect(find.byTooltip(en.analyzerAdd), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+    expect(find.text(en.analyzersViewerHint), findsNothing);
+  });
+
+  testWidgets('copying: what is offered, chosen and what came of it', (t) async {
+    final server = _Server();
+    final b = _Radio(contactsList: people);
+    await show(t, CopyPage(deviceId: radioId, servers: serverConfig.servers), b, library: _MemoryLibrary(), server: server);
+    expect(find.text('#new'), findsOneWidget);
+    expect(find.text('#test'), findsNothing); // the radio has it
+    expect(find.text(en.copyPathsOnly), findsOneWidget); // Bob
+    expect(find.text('Blocked'), findsNothing);
+    final button = find.widgetWithText(FilledButton, en.copyStart(0));
+    expect(t.widget<FilledButton>(button).onPressed, isNull);
+    await t.tap(find.text('#new'));
+    await t.tap(find.text('Eve'));
+    await t.pumpAndSettle();
+    await t.tap(find.text(en.copyStart(2)));
+    await t.pumpAndSettle();
+    expect(b.joined, ['pl']);
+    expect(find.text(en.copyDone(1, 2)), findsOneWidget);
+    expect(find.text(en.errContactsFull), findsOneWidget);
+  });
+
+  testWidgets('copying: with one server away another can be picked; a viewer gets no channels', (t) async {
+    final server = _Server()..myRoleNow = DeviceRole.unknown;
+    final two = [...serverConfig.servers, const ServerConfig(id: 'v', name: 'Second', baseUrl: 'https://y.example')];
+    await show(t, CopyPage(deviceId: radioId, servers: two), _Radio(), library: _MemoryLibrary(), server: server);
+    expect(find.text(en.errOffline), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+    server.myRoleNow = DeviceRole.viewer;
+    await t.tap(find.byTooltip(en.retry));
+    await t.pumpAndSettle();
+    expect(find.text(en.copyOwnerOnly), findsOneWidget);
+    expect((find.text('#new').evaluate().length, find.text('Eve').evaluate().length), (0, 1));
   });
 
   testWidgets('the PIN: six digits, or the radio\'s own', (t) async {

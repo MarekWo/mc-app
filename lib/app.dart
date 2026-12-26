@@ -89,6 +89,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
         ref.invalidate(batteryExemptProvider);
         // Changed in the system's per-app language settings meanwhile?
         ref.read(configProvider.notifier).syncSystemLanguage();
+        _refreshLibrary();
       },
       onPause: () => ref.read(sessionsProvider).setForeground(false),
     );
@@ -98,11 +99,18 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
     _links = ContactLinks.instance.links.listen(_openLink);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       unawaited(ref.read(configProvider.notifier).syncSystemLanguage());
+      unawaited(_refreshLibrary());
       final t = NotificationUi.instance.takeLaunchTap();
       if (t != null) _open(t);
       final link = await ContactLinks.instance.initial();
       if (link != null) await _openLink(link);
     });
+  }
+
+  /// Settings the phone's radios take from a server.
+  Future<void> _refreshLibrary() async {
+    if (!(await ref.read(configProvider.future)).directMode || !mounted) return;
+    await (await ref.read(librarySyncProvider.future)).refresh();
   }
 
   /// A tapped notification: its conversation, over the server's list.

@@ -9349,6 +9349,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Has rules this version of the app does not know. Update the app to edit it.'**
   String get notifyProfileUnknownRulesRadio;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings from a server'**
+  String get libraryTitle;
+
+  /// No description provided for @librarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzers, notification profiles and regions of a paired server; copying channels and contacts'**
+  String get librarySubtitle;
+
+  /// No description provided for @libraryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzers and notification profiles are shared by all radios of this phone. They can be your own, or a copy of a paired server\'s, refreshed when that server can be reached. Nothing is sent to the server.'**
+  String get libraryIntro;
+
+  /// No description provided for @libraryRegions.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions'**
+  String get libraryRegions;
+
+  /// No description provided for @libraryOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own'**
+  String get libraryOwn;
+
+  /// No description provided for @libraryOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed on this phone'**
+  String get libraryOwnHint;
+
+  /// No description provided for @libraryFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {server}'**
+  String libraryFrom(String server);
+
+  /// No description provided for @libraryFromHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed on the server, only read here'**
+  String get libraryFromHint;
+
+  /// No description provided for @libraryAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of {when}'**
+  String libraryAsOf(String when);
+
+  /// No description provided for @libraryReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Comes from a server: change it there, or switch to your own.'**
+  String get libraryReadOnly;
+
+  /// No description provided for @libraryRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh now'**
+  String get libraryRefresh;
+
+  /// No description provided for @libraryReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace your own list?'**
+  String get libraryReplaceTitle;
+
+  /// No description provided for @libraryReplaceAnalyzers.
+  ///
+  /// In en, this message translates to:
+  /// **'The analyzers on this phone are replaced with those of {server}.'**
+  String libraryReplaceAnalyzers(String server);
+
+  /// No description provided for @libraryReplaceProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'The profiles on this phone are replaced with those of {server}. Channels that use one of yours alert for every message again, until you pick another.'**
+  String libraryReplaceProfiles(String server);
+
+  /// No description provided for @libraryReplaceOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get libraryReplaceOk;
+
+  /// No description provided for @libraryNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no paired server to read from now.'**
+  String get libraryNoServer;
+
+  /// No description provided for @copyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to this radio'**
+  String get copyTitle;
+
+  /// No description provided for @copySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels and contacts from a server, once'**
+  String get copySubtitle;
+
+  /// No description provided for @copyServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get copyServer;
+
+  /// No description provided for @copyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies from {server} what you choose. It is done once: later changes on the server do not come along. Nothing is changed on the server or removed from the radio.'**
+  String copyIntro(String server);
+
+  /// No description provided for @copyChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get copyChannels;
+
+  /// No description provided for @copyOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an owner of the server can copy its channels.'**
+  String get copyOwnerOnly;
+
+  /// No description provided for @copyNoChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio has every channel of this server.'**
+  String get copyNoChannels;
+
+  /// No description provided for @copyContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get copyContacts;
+
+  /// No description provided for @copyContactsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With their saved paths.'**
+  String get copyContactsHint;
+
+  /// No description provided for @copyPathsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'On the radio already: only the saved paths are copied'**
+  String get copyPathsOnly;
+
+  /// No description provided for @copyStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Copy} other{Copy ({count})}}'**
+  String copyStart(int count);
+
+  /// No description provided for @copyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying: {done} of {total}'**
+  String copyProgress(int done, int total);
+
+  /// No description provided for @copyStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get copyStop;
+
+  /// No description provided for @copyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {done} of {total}'**
+  String copyDone(int done, int total);
+
+  /// No description provided for @copyNotTried.
+  ///
+  /// In en, this message translates to:
+  /// **'Not copied'**
+  String get copyNotTried;
+
+  /// No description provided for @copyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy more'**
+  String get copyAgain;
+
+  /// No description provided for @libraryRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshed'**
+  String get libraryRefreshed;
+
+  /// No description provided for @libraryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything could be refreshed: the server did not answer or refused. The last copy stays.'**
+  String get libraryStale;
+
+  /// No description provided for @libraryNotAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'This server needs pairing again; the copy is not refreshed.'**
+  String get libraryNotAsked;
+
+  /// No description provided for @copyPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact is on the radio, but not every path was copied: {reason}'**
+  String copyPartly(String reason);
 }
 
 class _AppLocalizationsDelegate

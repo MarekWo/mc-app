@@ -12,8 +12,12 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import '../direct/settings_library.dart';
+import '../direct/ui/library_page.dart';
 
 final notifyProfilesProvider = FutureProvider.autoDispose.family<List<NotifyProfile>, String>((ref, serverId) async {
+  // Also when a copy from a server is refreshed.
+  if (ref.watch(deviceProvider(serverId)) != null) ref.watch(librarySourcesProvider);
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.notifyProfiles();
 });
@@ -160,9 +164,11 @@ class NotifyProfilesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profiles = ref.watch(notifyProfilesProvider(serverId));
-    final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
-    final convs = ref.watch(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
     final radio = isRadioNow(ref, serverId);
+    final source = radio ? (ref.watch(librarySourcesProvider).value ?? const {})[LibraryKind.profiles] : null;
+    // A copy of a server's profiles is only read here.
+    final owner = source == null && ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    final convs = ref.watch(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notifyProfilesTitle)),
       floatingActionButton: owner && (profiles.value?.length ?? notifyProfilesMax) < notifyProfilesMax
@@ -175,6 +181,7 @@ class NotifyProfilesPage extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(notifyProfilesProvider(serverId).future),
         child: profiles.when(
+          skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(children: [
             ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e))),
@@ -184,6 +191,7 @@ class NotifyProfilesPage extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Text(radio ? l10n.notifyProfilesIntroRadio : l10n.notifyProfilesIntro, style: Theme.of(context).textTheme.bodySmall),
             ),
+            if (source != null) LibrarySourceNote(deviceId: serverId, source: source),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text(l10n.notifyProfilesEmpty, textAlign: TextAlign.center)),
             for (final p in list)
@@ -206,7 +214,7 @@ class NotifyProfilesPage extends ConsumerWidget {
                 // Rules of a kind this app does not know would be lost on save.
                 onTap: owner && !p.hasUnknownRules ? () => _edit(context, ref, p) : null,
               ),
-            if (!owner)
+            if (!owner && source == null)
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(l10n.notifyProfilesViewerHint, style: Theme.of(context).textTheme.bodySmall),

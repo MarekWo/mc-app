@@ -9,8 +9,12 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import '../direct/settings_library.dart';
+import '../direct/ui/library_page.dart';
 
 final analyzerListProvider = FutureProvider.autoDispose.family<List<AnalyzerInfo>, String>((ref, serverId) async {
+  // Also when a copy from a server is refreshed.
+  if (ref.watch(deviceProvider(serverId)) != null) ref.watch(librarySourcesProvider);
   final backend = await ref.watch(backendProvider(serverId).future);
   return backend.analyzerList();
 });
@@ -48,7 +52,10 @@ class AnalyzersPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final list = ref.watch(analyzerListProvider(serverId));
-    final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
+    final radio = isRadioNow(ref, serverId);
+    final source = radio ? (ref.watch(librarySourcesProvider).value ?? const {})[LibraryKind.analyzers] : null;
+    // A copy of a server's list is only read here.
+    final owner = source == null && ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.analyzersTitle)),
       floatingActionButton: owner
@@ -61,6 +68,7 @@ class AnalyzersPage extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(analyzerListProvider(serverId).future),
         child: list.when(
+          skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(children: [
             ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e))),
@@ -70,6 +78,7 @@ class AnalyzersPage extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Text(l10n.analyzersIntro(analyzerPlaceholder), style: theme.textTheme.bodySmall),
             ),
+            if (source != null) LibrarySourceNote(deviceId: serverId, source: source),
             if (items.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text(l10n.analyzersEmpty, textAlign: TextAlign.center)),
             for (final a in items)
@@ -100,10 +109,11 @@ class AnalyzersPage extends ConsumerWidget {
                     : null,
                 onTap: owner ? () => _edit(context, a) : null,
               ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(owner ? l10n.analyzersTip : l10n.analyzersViewerHint, style: theme.textTheme.bodySmall),
-            ),
+            if (source == null)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(owner ? l10n.analyzersTip : l10n.analyzersViewerHint, style: theme.textTheme.bodySmall),
+              ),
           ]),
         ),
       ),
