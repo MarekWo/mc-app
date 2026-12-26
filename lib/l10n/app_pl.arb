@@ -1535,5 +1535,11 @@
   "contactMute": "Wycisz",
   "contactUnmute": "Wyłącz wyciszenie",
   "contactMuted": "Wyciszono: bez powiadomień, nieprzeczytane są nadal liczone.",
-  "contactUnmuted": "Powiadomienia znów włączone."
+  "contactUnmuted": "Powiadomienia znów włączone.",
+  "notifyProfilesIntroRadio": "Profil sprawia, że ruchliwy kanał powiadamia tylko o niektórych wiadomościach: z nazwą tego radia, z danym słowem albo od danego nadawcy. Profile są zapisane w tym telefonie i wspólne dla wszystkich jego radii; wybierasz je na stronie kanału. Zależy od nich także kolor licznika nieprzeczytanych.",
+  "notifyProfilesTooManyRadio": "Aplikacja przechowuje najwyżej {max} profili.",
+  "notifyProfileDeleteBodyRadio": "Profil zostanie usunięty dla wszystkich radii w tym telefonie. Kanały, które go używają, znów będą powiadamiać o każdej wiadomości.",
+  "analyzerDeleteBodyRadio": "Analizator zniknie dla wszystkich radii w tym telefonie.",
+  "searchInvalidRadio": "Wpisz co najmniej jedną literę lub cyfrę.",
+  "notifyProfileUnknownRulesRadio": "Ma reguły, których ta wersja aplikacji nie zna. Aby go zmienić, zaktualizuj aplikację."
 }

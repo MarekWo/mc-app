@@ -6,9 +6,10 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:mc_protocol/mc_protocol.dart';
 
-import '../../../core/backend/mesh_backend.dart' show ActionFailed, ChannelResendSettings, DmRetryField;
+import '../../../core/backend/mesh_backend.dart' show ActionFailed, ChannelResendSettings, DmRetryField, NotifyProfile;
 import '../../../core/log.dart';
 import '../../notifications/message_alert.dart';
+import '../../notifications/notify_rules.dart';
 import '../db/radio_db.dart';
 import '../device_secrets.dart';
 import 'deadlines.dart';
@@ -34,6 +35,9 @@ enum EngineLink {
 
 typedef AlertFn = Future<void> Function(MessageAlert alert, {required bool live});
 
+/// The phone's notification profile with this id; null: there is none.
+typedef ProfileFn = Future<NotifyProfile?> Function(String id);
+
 /// An own message waits this long for the radio, then for the user.
 const outboxStaleAfter = Duration(minutes: 2);
 
@@ -58,6 +62,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     this.onLink,
     this.onChanged,
     this.onAlert,
+    this.profile,
     this.notifyDelay = const Duration(milliseconds: 50),
     this.commandTimeout = const Duration(seconds: 5),
     this.answerMargin = const Duration(seconds: 3),
@@ -87,6 +92,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
 
   /// [live]: it came just now, not out of the queue at a connection.
   final AlertFn? onAlert;
+  final ProfileFn? profile;
   final Duration notifyDelay;
   final Duration commandTimeout;
 
@@ -341,6 +347,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
       'multiAcks': self.multiAcks,
       'ownPin': device.hasOwnPin,
     }));
+    _changed({'meta'});
   }
 
   /// While the link is being encrypted commands get lost: repeated soon.
@@ -551,6 +558,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     final channel = q is ChannelMessage ? _slots[q.slot] ?? await _unknownSlot(q.slot) : null;
     var hash = heard?.packet.hash;
     late String conversation, title;
+    String? profileId;
     var quiet = false;
     // One transaction: a contact stored between the look-up and the message
     // would leave the message under its key prefix.
@@ -566,7 +574,9 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
           if (!q.cut && c.secret.isNotEmpty) {
             hash = packetHash(PayloadType.grpTxt, channelTextPayload(c.secret, q.senderTs, q.text, txtType: q.txtType));
           }
-          quiet = ((await db.channel(c.id))?.muted ?? false) || (sender != null && await db.isNameBlocked(sender));
+          final set = await db.channel(c.id);
+          profileId = set?.notifyProfile;
+          quiet = (set?.muted ?? false) || (sender != null && await db.isNameBlocked(sender));
         case DirectMessage(:final senderPrefix):
           final from = await db.contactByPrefix(senderPrefix);
           conversation = 'd:${from?.publicKey ?? senderPrefix}';
@@ -597,6 +607,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _changed({'messages'});
     _log.i('message', {'kind': conversation.substring(0, 1), 'live': live, 'new': row != null, 'cut': q.cut});
     if (row == null || quiet) return;
+    if (profileId != null && !await _asksAttention(row, profileId!)) return;
     // Messages are read before the contacts: an alert from a key not known yet
     // waits for them, so it can say who wrote.
     if (conversation.length == 2 + 12 && !_contactsRead) {
@@ -604,6 +615,18 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
       return;
     }
     await _post(row, title, live: live);
+  }
+
+  /// Whether it passes the channel's profile. One that is gone or cannot be
+  /// read holds nothing back, nor does a message whose lost end may have passed.
+  Future<bool> _asksAttention(RadioMessageRow row, String profileId) async {
+    try {
+      final p = await profile?.call(profileId);
+      return p == null || row.cut || profileMatches(p, sender: row.sender ?? '', text: row.body, ownName: _selfName);
+    } catch (e) {
+      _log.i('profile_unread', {'err': e.runtimeType});
+      return true;
+    }
   }
 
   final _held = <(int, bool)>[];

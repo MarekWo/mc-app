@@ -192,6 +192,40 @@ const radioSchema = <List<String>>[
     'ALTER TABLE contacts ADD COLUMN path_tried INTEGER NOT NULL DEFAULT 0 CHECK (path_tried IN (0, 1))',
     'CREATE UNIQUE INDEX saved_paths_route ON saved_paths (public_key, path, hash_size)',
   ],
+  // 6: stage D3, search. Kept by triggers, so no write can forget it; drift
+  // does not know these. The index folds accents by itself, but not ł.
+  [
+    '''
+    CREATE VIEW messages_text AS
+      SELECT n, replace(replace(body, 'ł', 'l'), 'Ł', 'L') AS body FROM messages
+    ''',
+    '''
+    CREATE VIRTUAL TABLE messages_fts USING fts5(
+      body, content='messages_text', content_rowid='n', tokenize='unicode61 remove_diacritics 2'
+    )
+    ''',
+    '''
+    CREATE TRIGGER messages_fts_insert AFTER INSERT ON messages BEGIN
+      INSERT INTO messages_fts (rowid, body)
+        VALUES (new.n, replace(replace(new.body, 'ł', 'l'), 'Ł', 'L'));
+    END
+    ''',
+    '''
+    CREATE TRIGGER messages_fts_delete AFTER DELETE ON messages BEGIN
+      INSERT INTO messages_fts (messages_fts, rowid, body)
+        VALUES ('delete', old.n, replace(replace(old.body, 'ł', 'l'), 'Ł', 'L'));
+    END
+    ''',
+    '''
+    CREATE TRIGGER messages_fts_update AFTER UPDATE OF body ON messages BEGIN
+      INSERT INTO messages_fts (messages_fts, rowid, body)
+        VALUES ('delete', old.n, replace(replace(old.body, 'ł', 'l'), 'Ł', 'L'));
+      INSERT INTO messages_fts (rowid, body)
+        VALUES (new.n, replace(replace(new.body, 'ł', 'l'), 'Ł', 'L'));
+    END
+    ''',
+    "INSERT INTO messages_fts (messages_fts) VALUES ('rebuild')",
+  ],
 ];
 
 /// Brings [db] to the newest version. Runs before drift looks at the file.

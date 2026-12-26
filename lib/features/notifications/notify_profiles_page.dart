@@ -1,9 +1,10 @@
 // Notification profiles and per-channel notification mode (stage 4.8).
 //
-// The server decides which message alerts (app/domain/notify_rules.py: the
-// unread badges, the web UI and the notify frames this app shows all come
-// from there). This file only edits the settings; it never matches a message
-// itself, so there is no third copy of the rules to disagree.
+// With a server, the server decides which message alerts
+// (app/domain/notify_rules.py: the unread badges, the web UI and the notify
+// frames this app shows all come from there). For a radio the app decides
+// (notify_rules.dart) and the profiles are the phone's. This file only edits
+// the settings.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,7 +64,6 @@ class ChannelNotifyTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final conv = ref.watch(conversationProvider((serverId, conversationId)));
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
-    // A radio has none: every message, or muted.
     final profiles = capabilitiesNow(ref, serverId).lacks(Cap.notifyProfiles)
         ? null
         : ref.watch(notifyProfilesProvider(serverId)).value;
@@ -162,6 +162,7 @@ class NotifyProfilesPage extends ConsumerWidget {
     final profiles = ref.watch(notifyProfilesProvider(serverId));
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     final convs = ref.watch(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
+    final radio = isRadioNow(ref, serverId);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notifyProfilesTitle)),
       floatingActionButton: owner && (profiles.value?.length ?? notifyProfilesMax) < notifyProfilesMax
@@ -181,7 +182,7 @@ class NotifyProfilesPage extends ConsumerWidget {
           data: (list) => ListView(padding: const EdgeInsets.only(bottom: 88), children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(l10n.notifyProfilesIntro, style: Theme.of(context).textTheme.bodySmall),
+              child: Text(radio ? l10n.notifyProfilesIntroRadio : l10n.notifyProfilesIntro, style: Theme.of(context).textTheme.bodySmall),
             ),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text(l10n.notifyProfilesEmpty, textAlign: TextAlign.center)),
@@ -191,7 +192,7 @@ class NotifyProfilesPage extends ConsumerWidget {
                 title: Text(p.name),
                 subtitle: Text([
                   notifyProfileSummary(l10n, p),
-                  if (p.hasUnknownRules) l10n.notifyProfileUnknownRules,
+                  if (p.hasUnknownRules) radio ? l10n.notifyProfileUnknownRulesRadio : l10n.notifyProfileUnknownRules,
                   if (_usedBy(convs, p.id) case final n when n > 0) l10n.notifyProfileUsedBy(n),
                 ].join('\n')),
                 isThreeLine: _usedBy(convs, p.id) > 0,
@@ -199,7 +200,7 @@ class NotifyProfilesPage extends ConsumerWidget {
                     ? IconButton(
                         tooltip: l10n.delete,
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _delete(context, ref, p, _usedBy(convs, p.id)),
+                        onPressed: () => _delete(context, ref, p, _usedBy(convs, p.id), radio: radio),
                       )
                     : null,
                 // Rules of a kind this app does not know would be lost on save.
@@ -227,9 +228,10 @@ class NotifyProfilesPage extends ConsumerWidget {
     if (saved != null) container.invalidate(notifyProfilesProvider(serverId));
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, NotifyProfile p, int used) async {
+  Future<void> _delete(BuildContext context, WidgetRef ref, NotifyProfile p, int used, {required bool radio}) async {
     final l10n = AppLocalizations.of(context);
-    final body = used > 0 ? l10n.notifyProfileDeleteUsed(used) : l10n.notifyProfileDeleteBody;
+    // Channels of the phone's other radios may use it too.
+    final body = radio ? l10n.notifyProfileDeleteBodyRadio : used > 0 ? l10n.notifyProfileDeleteUsed(used) : l10n.notifyProfileDeleteBody;
     if (!await confirm(context, l10n.notifyProfileDeleteTitle(p.name), body, l10n.delete)) return;
     if (!context.mounted) return;
     final container = ProviderScope.containerOf(context);
@@ -320,7 +322,9 @@ class _NotifyProfileEditPageState extends ConsumerState<NotifyProfileEditPage> {
         _saving = false;
         _error = switch (e) {
           ActionFailed(code: 'profile_exists') => l10n.notifyProfileExists,
-          ActionFailed(code: 'too_many_profiles') => l10n.notifyProfilesTooMany(notifyProfilesMax),
+          ActionFailed(code: 'too_many_profiles') => ref.read(deviceProvider(widget.serverId)) != null
+              ? l10n.notifyProfilesTooManyRadio(notifyProfilesMax)
+              : l10n.notifyProfilesTooMany(notifyProfilesMax),
           ActionFailed(code: 'invalid_request', :final message?) => l10n.errInvalidRequest(message),
           _ => actionErrorText(l10n, e),
         };

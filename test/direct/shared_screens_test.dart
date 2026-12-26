@@ -22,11 +22,14 @@ import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/direct/device_config.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/map/route_map_page.dart';
+import 'package:mc_app/features/notifications/notify_profiles_page.dart';
+import 'package:mc_app/features/radio/analyzers_page.dart';
 import 'package:mc_app/features/radio/hop_picker.dart';
 import 'package:mc_app/features/radio/message_settings_page.dart';
 import 'package:mc_app/features/radio/radio_page.dart';
 import 'package:mc_app/features/radio/radio_params_page.dart';
 import 'package:mc_app/features/radio/radio_tab.dart';
+import 'package:mc_app/features/search/search_page.dart';
 import 'package:mc_app/features/servers/server_config.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
 
@@ -57,6 +60,29 @@ class _Radio extends FakeBackend {
   Future<ChannelResendSettings> channelResend() async => ChannelResendSettings.defaults;
   final joined = <String?>[];
   final settings = <Map<DmRetryField, int>>[];
+
+  final profiles = <NotifyProfile>[const NotifyProfile(id: 'p', name: 'Me', rules: [NotifyRule(NotifyRuleType.mention)])];
+  final deleted = <Object>[];
+  @override
+  Future<List<NotifyProfile>> notifyProfiles() async => [...profiles];
+  @override
+  Future<List<String>> deleteNotifyProfile(String id) async {
+    deleted.add(id);
+    return const [];
+  }
+
+  @override
+  Future<List<AnalyzerInfo>> analyzerList() async =>
+      const [AnalyzerInfo(id: 1, name: 'Mesh', urlTemplate: 'https://a.example/{packetHash}')];
+  @override
+  Future<List<AnalyzerInfo>> deleteAnalyzer(int id) async {
+    deleted.add(id);
+    return const [];
+  }
+
+  @override
+  Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50}) async =>
+      throw const ActionFailed('no_words');
 
   MessageDetails? details;
   @override
@@ -222,6 +248,9 @@ void main() {
         'chat': () => MessagesPage(serverId: radioId, conversationId: chan),
         'message settings': () => MessageSettingsPage(serverId: radioId),
         'radio tab': () => RadioTab(serverId: radioId),
+        'analyzers': () => AnalyzersPage(serverId: radioId),
+        'profiles': () => NotifyProfilesPage(serverId: radioId),
+        'a new profile': () => NotifyProfileEditPage(serverId: radioId),
         'my radio': () => RadioPage(serverId: radioId),
         'radio parameters': () => RadioParamsPage(
             serverId: radioId,
@@ -318,6 +347,33 @@ void main() {
         }
       });
 
+      testWidgets('a search without a word', (t) async {
+        await show(t, MessageSearchPage(serverId: radioId, initialQuery: '?!'), _Radio(), locale: locale);
+        expect(find.text(l10n.searchInvalidRadio), findsOneWidget);
+        noServer(t);
+      });
+
+      testWidgets('deleting a profile and an analyzer', (t) async {
+        final b = _Radio();
+        await show(t, NotifyProfilesPage(serverId: radioId), b, locale: locale);
+        await t.tap(find.byTooltip(l10n.delete));
+        await t.pumpAndSettle();
+        expect(find.text(l10n.notifyProfileDeleteBodyRadio), findsOneWidget);
+        noServer(t);
+        await t.tap(find.widgetWithText(FilledButton, l10n.delete));
+        await t.pumpAndSettle();
+        await show(t, AnalyzersPage(serverId: radioId), b, locale: locale);
+        await t.tap(find.text('Mesh'));
+        await t.pumpAndSettle();
+        noServer(t);
+        await t.tap(find.byTooltip(l10n.delete));
+        await t.pumpAndSettle();
+        expect(find.text(l10n.analyzerDeleteBodyRadio), findsOneWidget);
+        await t.tap(find.widgetWithText(FilledButton, l10n.delete));
+        await t.pumpAndSettle();
+        expect(b.deleted, ['p', 1]);
+      });
+
       testWidgets('deleting a contact and a channel', (t) async {
         await show(t, ContactDetailsPage(serverId: radioId, publicKey: bob), _Radio(contactsList: people), locale: locale);
         await t.tap(find.byType(PopupMenuButton<String>));
@@ -350,17 +406,17 @@ void main() {
 
   final en = lookupAppLocalizations(const Locale('en'));
 
-  testWidgets('a channel alerts always or never: no profiles', (t) async {
+  testWidgets('a channel alerts always, by a profile of the phone, or never', (t) async {
     final b = _Radio();
     await show(t, ChannelInfoPage(serverId: radioId, conversationId: chan), b);
     expect(find.text(en.channelRegion), findsOneWidget);
     await t.tap(find.text(en.notifyChannelTitle));
     await t.pumpAndSettle();
-    expect(find.text(en.notifyProfilesManage), findsNothing);
-    expect(find.byType(RadioListTile<ChannelNotify>), findsNWidgets(2));
-    await t.tap(find.text(en.notifyModeMuted));
+    expect(find.text(en.notifyProfilesManage), findsOneWidget);
+    expect(find.byType(RadioListTile<ChannelNotify>), findsNWidgets(3));
+    await t.tap(find.text('Me'));
     await t.pumpAndSettle();
-    expect(b.notify, [const ChannelNotify.muted()]);
+    expect(b.notify, [const ChannelNotify.profile('p')]);
   });
 
   testWidgets('the PIN: six digits, or the radio\'s own', (t) async {

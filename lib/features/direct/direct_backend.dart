@@ -12,12 +12,15 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
+import '../notifications/notify_rules.dart';
 import 'db/radio_db.dart';
 import 'device_secrets.dart';
 import 'engine/dm_retry.dart';
 import 'engine/engine_port.dart';
 import 'engine/radio_engine.dart';
 import 'link_trouble.dart';
+import 'radio_search.dart';
+import 'settings_library.dart';
 import 'unsupported_backend.dart';
 
 class DirectBackend extends UnsupportedBackend {
@@ -26,15 +29,22 @@ class DirectBackend extends UnsupportedBackend {
     required this.db,
     required EnginePort port,
     required this.secrets,
+    required this.library,
     this.onQuiet,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     _engine = EngineClient(port, publicKey, onLink: _onLink, onChanged: db.changedElsewhere);
+    // The chats list shows what a profile lets through.
+    _librarySub = library.changes.listen((_) => db.changedElsewhere(const ['channels']));
   }
 
   final String publicKey;
   final RadioDb db;
   final DeviceSecretStore secrets;
+
+  /// Analyzers and notification profiles of the phone.
+  final SettingsLibrary library;
+  late final StreamSubscription<void> _librarySub;
 
   /// A conversation has nothing to tell any more (read, muted, gone): its
   /// notification goes.
@@ -139,6 +149,10 @@ class DirectBackend extends UnsupportedBackend {
     Cap.resend,
     Cap.echoState,
     Cap.channelResend,
+    Cap.search,
+    Cap.notifyProfiles,
+    Cap.analyzers,
+    Cap.analyzersWrite,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -161,27 +175,51 @@ class DirectBackend extends UnsupportedBackend {
   // ------------------------------------------------------------ reading
 
   @override
-  Stream<List<ConversationSummary>> watchConversations() => db.watchConversationInfos().map((rows) => [
-        for (final r in rows)
-          ConversationSummary(
-            id: r.id,
-            kind: r.id.startsWith('c:')
-                ? ConversationKind.channel
-                : r.contactType == NodeType.room.code
-                    ? ConversationKind.room
-                    : ConversationKind.direct,
-            name: r.name,
-            unreadCount: r.unread,
-            attentionCount: r.muted ? 0 : r.unread,
-            muted: r.muted,
-            favorite: r.favourite,
-            lastText: r.lastText,
-            lastSender: r.lastSender,
-            lastTs: r.lastTs,
-            readTs: r.readTs,
-            notifyProfile: r.notifyProfile,
-          ),
-      ]);
+  // The mapping of drift, not Stream.asyncMap: that one does not pass a pause on.
+  Stream<List<ConversationSummary>> watchConversations() => db.conversationInfos().asyncMap((r) async {
+        final profile = await _profileOf(r);
+        return ConversationSummary(
+          id: r.id,
+          kind: r.id.startsWith('c:')
+              ? ConversationKind.channel
+              : r.contactType == NodeType.room.code
+                  ? ConversationKind.room
+                  : ConversationKind.direct,
+          name: r.name,
+          unreadCount: r.unread,
+          attentionCount: await _attention(r, profile),
+          muted: r.muted,
+          favorite: r.favourite,
+          lastText: r.lastText,
+          lastSender: r.lastSender,
+          lastTs: r.lastTs,
+          readTs: r.readTs,
+          // One deleted while another radio was open: every message.
+          notifyProfile: profile?.id,
+        );
+      }).watch();
+
+  /// Null: none, gone or unreadable, so every message counts.
+  Future<NotifyProfile?> _profileOf(ConversationInfo r) async {
+    final id = r.notifyProfile;
+    if (id == null) return null;
+    try {
+      return await library.profile(id);
+    } catch (e) {
+      _log.i('library_unread', {'err': e.runtimeType});
+      return null;
+    }
+  }
+
+  /// Unread messages that ask for attention.
+  Future<int> _attention(ConversationInfo r, NotifyProfile? p) async {
+    if (r.muted) return 0;
+    if (p == null || r.unread == 0 || _disposed) return r.unread;
+    final own = (await _self())?['name'] as String? ?? '';
+    return (await db.unreadTexts(r.id))
+        .where((m) => profileMatches(p, sender: m.sender ?? '', text: m.body, ownName: own))
+        .length;
+  }
 
   @override
   Stream<List<ChatMessage>> watchMessages(String conversationId) =>
@@ -797,14 +835,74 @@ class DirectBackend extends UnsupportedBackend {
 
   @override
   Future<void> setChannelFavourite(String conversationId, bool on) =>
-      db.setChannelMarks(conversationId.substring(2), favourite: on);
+      db.setChannelFavourite(conversationId.substring(2), on);
 
-  /// Profiles come later (D3): every message, or none.
   @override
   Future<void> setChannelNotify(String conversationId, ChannelNotify notify) async {
     final muted = notify.mode == ChannelNotifyMode.muted;
-    await db.setChannelMarks(conversationId.substring(2), muted: muted);
+    final profile = notify.profileId;
+    if (profile != null && await library.profile(profile) == null) throw const ActionFailed('not_known');
+    await db.setChannelNotify(conversationId.substring(2), muted: muted, profile: profile);
     if (muted) onQuiet?.call(conversationId);
+  }
+
+  // ------------------------------------------------------------ profiles, analyzers: the phone's
+
+  @override
+  Future<List<NotifyProfile>> notifyProfiles() => library.profiles();
+  @override
+  Future<NotifyProfile> saveNotifyProfile(NotifyProfile profile, {String? id}) => library.saveProfile(profile, id: id);
+
+  /// Channels of other radios keep the id, which then means every message.
+  @override
+  Future<List<String>> deleteNotifyProfile(String id) async {
+    await library.deleteProfile(id);
+    return [for (final c in await db.dropNotifyProfile(id)) 'c:$c'];
+  }
+
+  @override
+  Future<List<AnalyzerLink>> analyzers() async => [
+        for (final a in await library.analyzers())
+          if (!a.isDisabled) AnalyzerLink(name: a.name, urlTemplate: a.urlTemplate, isDefault: a.isDefault),
+      ];
+  @override
+  Future<List<AnalyzerInfo>> analyzerList() => library.analyzers();
+  @override
+  Future<AnalyzerInfo> createAnalyzer({required String name, required String urlTemplate, bool disabled = false}) =>
+      library.addAnalyzer(name, urlTemplate, disabled: disabled);
+  @override
+  Future<AnalyzerInfo> updateAnalyzer(int id, {String? name, String? urlTemplate, bool? disabled}) =>
+      library.updateAnalyzer(id, name: name, urlTemplate: urlTemplate, disabled: disabled);
+  @override
+  Future<List<AnalyzerInfo>> deleteAnalyzer(int id) => library.deleteAnalyzer(id);
+  @override
+  Future<List<AnalyzerInfo>> setDefaultAnalyzer(int? id) => library.setDefaultAnalyzer(id);
+
+  // ------------------------------------------------------------ search
+
+  /// What this phone has stored. Pages go by the order of storing; within a
+  /// page the newest is first.
+  @override
+  Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50}) async {
+    final nonce = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final open = '\u0002$nonce', close = '\u0003$nonce';
+    final found = await db.searchMessages(searchExpression(query),
+        conversation: conversationId, before: before == null ? null : int.parse(before), limit: limit + 1, open: open, close: close);
+    final page = found.take(limit).toList();
+    final next = found.length > limit ? '${page.last.$1.n}' : null;
+    page.sort((a, b) => a.$1.ts != b.$1.ts ? b.$1.ts.compareTo(a.$1.ts) : b.$1.n.compareTo(a.$1.n));
+    return SearchResults(next: next, hits: [
+      for (final (r, marked) in page)
+        if (searchSnippet(r.body, marked, open, close) case (:final text, :final ranges))
+          SearchHit(
+              messageId: '${r.conversation.startsWith('c:') ? 'cm' : 'dm'}:${r.n}',
+              conversationId: r.conversation,
+              ts: r.ts,
+              own: r.own,
+              sender: r.sender,
+              snippet: text,
+              ranges: ranges),
+    ]);
   }
 
   /// A notification may still name a sender the radio did not know then; the
@@ -986,6 +1084,7 @@ class DirectBackend extends UnsupportedBackend {
     for (final t in _timers) {
       t.cancel();
     }
+    await _librarySub.cancel();
     await _engine.dispose();
     // Not awaited: a paused listener (Riverpod) would keep it from ending.
     unawaited(_status.close());

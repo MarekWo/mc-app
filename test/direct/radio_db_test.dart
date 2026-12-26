@@ -20,10 +20,11 @@ RadioMessagesCompanion incoming(String conv, String text, int ts, {String? sende
     RadioMessagesCompanion.insert(
         conversation: conv, dedup: dedupKey(conv, ts, 0, text), body: text, ts: ts, senderTs: ts, sender: Value(sender), cut: Value(cut));
 
-/// Tables with their columns, and indexes with theirs.
+/// Tables with their columns, and indexes with theirs. Without the search index,
+/// which drift does not know.
 Future<Map<String, Object?>> shape(RadioDb db) async {
   final out = <String, Object?>{};
-  final names = await db.customSelect("SELECT name, type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").get();
+  final names = await db.customSelect("SELECT name, type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE 'messages_fts%' AND name <> 'messages_text'").get();
   for (final r in names) {
     final n = r.read<String>('name');
     final info = r.read<String>('type') == 'table' ? 'table_info' : 'index_info';
@@ -130,6 +131,17 @@ void main() {
       await db.close();
     });
 
+    test('messages stored before there was a search are found', () async {
+      final d = sqlite3.open(RadioDb.fileOf(dir, radio).path);
+      migrateRadioDb(d, radioSchema.sublist(0, 5));
+      d
+        ..execute("INSERT INTO messages (conversation, dedup, body, ts, sender_ts) VALUES ('c:k', 'x', 'Zażółć gęślą jaźń', 1, 1)")
+        ..close();
+      final db = RadioDb.openHere(dir, radio);
+      expect(await db.searchMessages('"zazolc"', limit: 5, open: '[', close: ']'), hasLength(1));
+      await db.close();
+    });
+
     test('a file of a newer build is refused, not touched', () {
       final d = sqlite3.open('${dir.path}/x.sqlite')..userVersion = 99;
       expect(() => prepareRadioDb(d), throwsStateError);
@@ -201,7 +213,7 @@ void main() {
       await db.setDraft(prefix, 'szkic');
       await db.storeMessage(incoming(prefix, 'later', 6));
       await db.putContact(RadioContactsCompanion.insert(publicKey: alice, name: 'Alice', type: 1));
-      final list = await db.watchConversationInfos().first;
+      final list = await db.conversationInfos().get();
       expect(list.map((c) => (c.id, c.name, c.unread)), [('d:$alice', 'Alice', 1)]);
       expect(await db.draft('d:$alice'), 'szkic');
       // A repeat now comes under the full key and is still known.
@@ -213,16 +225,16 @@ void main() {
       await db.storeMessage(incoming('c:k2', 'one', 100, sender: 'Ala'));
       final two = await db.storeMessage(incoming('c:k2', 'two', 90, sender: 'Ola')); // an older time
       await db.markRead('c:k2', two!.n - 1, 100);
-      var l = await db.watchConversationInfos().first;
+      var l = await db.conversationInfos().get();
       expect(l.map((c) => (c.id, c.unread, c.lastText)), [('c:k2', 1, 'one'), ('c:k1', 0, null)]);
       await db.markRead('c:k2', two.n, 100);
       await db.markRead('c:k2', 1, 1); // never back
-      l = await db.watchConversationInfos().first;
+      l = await db.conversationInfos().get();
       expect((l.first.unread, l.first.readTs), (0, 100));
       expect((await db.channelRows()).firstWhere((c) => c.channelId == 'k1').slot, 0);
       // Off the radio: kept while it has messages.
       await db.replaceChannelSlots({});
-      expect((await db.watchConversationInfos().first).map((c) => c.id), ['c:k2']);
+      expect((await db.conversationInfos().get()).map((c) => c.id), ['c:k2']);
     });
 
     test('a contact update keeps the marks of the app', () async {

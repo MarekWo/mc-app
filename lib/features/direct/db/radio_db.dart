@@ -133,7 +133,7 @@ class RadioMessages extends Table {
   String get tableName => 'messages';
 
   /// Given by this phone, never used twice. The id is `cm:<n>` or `dm:<n>`;
-  /// one sequence serves both. Also the row id a search index can use (D3).
+  /// one sequence serves both. Also the row id of the search index.
   IntColumn get n => integer().autoIncrement()();
 
   /// `c:<channel id>`, `d:<public key>`, or `d:<12 hex>` while the sender's
@@ -454,10 +454,20 @@ class RadioDb extends _$RadioDb {
   Future<ChannelRow?> channel(String channelId) =>
       (select(channels)..where((t) => t.channelId.equals(channelId))).getSingleOrNull();
 
-  Future<void> setChannelMarks(String channelId, {bool? muted, bool? favourite}) =>
-      (update(channels)..where((t) => t.channelId.equals(channelId))).write(ChannelsCompanion(
-          muted: muted == null ? const Value.absent() : Value(muted),
-          favourite: favourite == null ? const Value.absent() : Value(favourite)));
+  Future<void> setChannelFavourite(String channelId, bool on) =>
+      (update(channels)..where((t) => t.channelId.equals(channelId))).write(ChannelsCompanion(favourite: Value(on)));
+
+  /// Muted, by a profile, or (neither) every message.
+  Future<void> setChannelNotify(String channelId, {required bool muted, String? profile}) =>
+      (update(channels)..where((t) => t.channelId.equals(channelId)))
+          .write(ChannelsCompanion(muted: Value(muted), notifyProfile: Value(profile)));
+
+  /// Channels with [profile] go back to every message. Returns their ids.
+  Future<List<String>> dropNotifyProfile(String profile) async => [
+        for (final c in await (update(channels)..where((t) => t.notifyProfile.equals(profile)))
+            .writeReturning(const ChannelsCompanion(notifyProfile: Value(null))))
+          c.channelId,
+      ];
 
   /// Its sends go into region [name]; null: the radio's default.
   Future<void> setChannelRegion(String channelId, String? name) =>
@@ -766,6 +776,56 @@ class RadioDb extends _$RadioDb {
         readsFrom: {radioMessages, radioContacts, blockedNames, copies},
       ).watch().map((rows) => [for (final r in rows) (radioMessages.map(r.data), r.read<int>('heard'))]);
 
+  /// A conversation the chats list does not show either.
+  static const _hiddenChat =
+      "EXISTS (SELECT 1 FROM contacts h WHERE h.blocked = 1 AND m.conversation = 'd:' || h.public_key)";
+
+  /// Messages that match [expression], the last stored first, from below number
+  /// [before]. With the text as the index has it, matches between [open] and
+  /// [close]. Walks the index backwards, so a common word costs no more than a
+  /// rare one.
+  Future<List<(RadioMessageRow, String)>> searchMessages(String expression,
+          {String? conversation, int? before, required int limit, required String open, required String close}) async =>
+      [
+        for (final r in await customSelect(
+          '''
+          SELECT m.*, highlight(messages_fts, 0, ?, ?) AS marked
+            FROM messages_fts CROSS JOIN messages m ON m.n = messages_fts.rowid
+           WHERE messages_fts MATCH ?
+             ${before == null ? '' : 'AND messages_fts.rowid < ?'}
+             ${conversation == null ? '' : 'AND m.conversation = ?'}
+             AND NOT ($_hidden) AND NOT $_hiddenChat
+           ORDER BY messages_fts.rowid DESC LIMIT ?
+          ''',
+          variables: [
+            Variable.withString(open),
+            Variable.withString(close),
+            Variable.withString(expression),
+            if (before != null) Variable.withInt(before),
+            if (conversation != null) Variable.withString(conversation),
+            Variable.withInt(limit),
+          ],
+          readsFrom: {radioMessages, radioContacts, blockedNames},
+        ).get())
+          (radioMessages.map(r.data), r.read<String>('marked')),
+      ];
+
+  /// The newest unread messages of a conversation, no more than a server looks
+  /// at when it counts those that ask for attention.
+  Future<List<({String? sender, String body})>> unreadTexts(String conversation) async => [
+        for (final r in await customSelect(
+          '''
+          SELECT sender, body FROM messages m
+           WHERE conversation = ? AND own = 0 AND NOT ($_hidden)
+             AND n > COALESCE((SELECT r.n FROM read_markers r WHERE r.conversation = m.conversation), 0)
+           ORDER BY n DESC LIMIT 500
+          ''',
+          variables: [Variable.withString(conversation)],
+          readsFrom: {radioMessages, radioContacts, blockedNames, readMarkers},
+        ).get())
+          (sender: r.read<String?>('sender'), body: r.read<String>('body')),
+      ];
+
   // ---- copies heard
 
   /// In the order heard.
@@ -836,7 +896,8 @@ class RadioDb extends _$RadioDb {
   }
 
   /// Channels of the radio and every conversation with messages.
-  Stream<List<ConversationInfo>> watchConversationInfos() => customSelect(
+  /// [Meta] too: the radio's name decides which messages mention it.
+  Selectable<ConversationInfo> conversationInfos() => customSelect(
         '''
         WITH conv AS (
           SELECT 'c:' || channel_id AS id, name, NULL AS type, muted, favourite, notify_profile
@@ -857,23 +918,20 @@ class RadioDb extends _$RadioDb {
                (SELECT n FROM messages m WHERE m.conversation = conv.id AND NOT ($_hidden) ORDER BY m.ts DESC, m.n DESC LIMIT 1)
          ORDER BY l.ts IS NULL, l.ts DESC, conv.name COLLATE NOCASE
         ''',
-        readsFrom: {channels, radioMessages, radioContacts, readMarkers, blockedNames},
-      ).watch().map((rows) => [
-            for (final r in rows)
-              (
-                id: r.read<String>('id'),
-                name: r.read<String>('name'),
-                contactType: r.read<int?>('type'),
-                muted: r.read<bool>('muted'),
-                favourite: r.read<bool>('favourite'),
-                notifyProfile: r.read<String?>('notify_profile'),
-                unread: r.read<int>('unread'),
-                readTs: r.read<int>('read_ts'),
-                lastText: r.read<String?>('body'),
-                lastSender: r.read<String?>('sender'),
-                lastTs: r.read<int?>('last_ts'),
-              ),
-          ]);
+        readsFrom: {meta, channels, radioMessages, radioContacts, readMarkers, blockedNames},
+      ).map((r) => (
+            id: r.read<String>('id'),
+            name: r.read<String>('name'),
+            contactType: r.read<int?>('type'),
+            muted: r.read<bool>('muted'),
+            favourite: r.read<bool>('favourite'),
+            notifyProfile: r.read<String?>('notify_profile'),
+            unread: r.read<int>('unread'),
+            readTs: r.read<int>('read_ts'),
+            lastText: r.read<String?>('body'),
+            lastSender: r.read<String?>('sender'),
+            lastTs: r.read<int?>('last_ts'),
+          ));
 
   /// Markers only move forward.
   Future<void> markRead(String conversation, int n, int ts) => into(readMarkers).insert(

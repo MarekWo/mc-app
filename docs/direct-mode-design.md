@@ -28,7 +28,7 @@ users until D2.
   | Writer | Rows |
   |---|---|
   | Engine | messages, copies, contacts, channels, delivery and retry state, `meta` |
-  | UI | drafts, read markers, new rows in the outbox, the user's marks and settings, saved paths, the list of regions (naming it on stored messages) |
+  | UI | drafts, read markers, new rows in the outbox, the user's marks and settings (how a channel notifies too), saved paths, the list of regions (naming it on stored messages) |
   | Both | state of an outbox row, only by a conditional update (`WHERE state = ...`) |
 - **Sending** is an outbox row plus a `kick`. If the kick is lost (service
   starting, app killed) the row is still there and the engine takes it at its
@@ -194,7 +194,7 @@ A message is stored, in a transaction, before the next is asked for.
 - An alert for a direct message from a key not known yet waits until the
   contacts are read, so it can name the sender.
 - Channel keys go to secure storage, never into the database or a log.
-- Search (D3) can add an FTS5 table over `messages.n`; retention has an index on
+- Search has its own index over `messages.n` (section 13); retention has an index on
   time.
 
 ## 7. Why there is no link (D2)
@@ -352,7 +352,30 @@ the engine keeps the last reason until the link is up, and both the start screen
   written whole; putting back runs in line with the tries, never between the path of
   a try and its send.
 
-## 13. What was weak in the first draft
+## 13. Search, notification profiles, analyzers (D3)
+
+- **The search index** is an FTS5 table kept by triggers in the database, so no write
+  can forget it and drift need not know it. It reads the text through a view that turns
+  ł into l: the index folds other accents by itself, but not this one (nor does the
+  server's). The rules are the server's: every word must be there, the last one may be
+  the start of a word, nothing is an operator.
+- Results go by the order of storing, walked backwards, so a common word costs no more
+  than a rare one. Only what this phone has stored is searched.
+- **Profiles and analyzers belong to the phone**, not to a radio: `library.json` beside
+  `config.json`, written by the UI only. The service reads it again for each message of a
+  channel with a profile, so no notice of a change can be lost. A channel keeps only the
+  id of its profile, in the radio's database.
+- **The rules** (`notify_rules.dart`) are a port of mc-webui's `notify_rules.py`; with a
+  server the server still decides. The engine holds back the alert, the chats list counts
+  the unread messages that pass. Direct messages have no profile, as on the server.
+- **When in doubt it alerts**: a profile that was deleted, a file that cannot be read, or
+  a message that came cut holds nothing back. Ids of profiles are random and never come back, as a radio that is
+  not open may still name a deleted one.
+- A phone starts with the analyzer a new server starts with. It is opened only when the
+  user taps it.
+- Part 5 fills the library from a server.
+
+## 14. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

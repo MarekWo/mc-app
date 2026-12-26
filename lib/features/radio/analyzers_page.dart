@@ -1,6 +1,6 @@
 // Packet analyzer services (API revision 10, feature analyzers.write): the
 // links under channel messages. Owners add, change, switch off, star and
-// delete them; viewers see the enabled ones.
+// delete them; viewers see the enabled ones. For a radio the list is the phone's.
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -220,7 +220,8 @@ class _AnalyzerEditPageState extends ConsumerState<AnalyzerEditPage> {
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
     final a = widget.analyzer!;
-    if (!await confirm(context, l10n.analyzerDeleteTitle(a.name), l10n.analyzerDeleteBody, l10n.delete)) return;
+    final body = ref.read(deviceProvider(widget.serverId)) != null ? l10n.analyzerDeleteBodyRadio : l10n.analyzerDeleteBody;
+    if (!await confirm(context, l10n.analyzerDeleteTitle(a.name), body, l10n.delete)) return;
     if (!mounted) return;
     final b = await ref.read(backendProvider(widget.serverId).future);
     if (!mounted) return;

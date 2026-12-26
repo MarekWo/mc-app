@@ -5501,4 +5501,28 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get contactUnmuted => 'Powiadomienia znów włączone.';
+
+  @override
+  String get notifyProfilesIntroRadio =>
+      'Profil sprawia, że ruchliwy kanał powiadamia tylko o niektórych wiadomościach: z nazwą tego radia, z danym słowem albo od danego nadawcy. Profile są zapisane w tym telefonie i wspólne dla wszystkich jego radii; wybierasz je na stronie kanału. Zależy od nich także kolor licznika nieprzeczytanych.';
+
+  @override
+  String notifyProfilesTooManyRadio(int max) {
+    return 'Aplikacja przechowuje najwyżej $max profili.';
+  }
+
+  @override
+  String get notifyProfileDeleteBodyRadio =>
+      'Profil zostanie usunięty dla wszystkich radii w tym telefonie. Kanały, które go używają, znów będą powiadamiać o każdej wiadomości.';
+
+  @override
+  String get analyzerDeleteBodyRadio =>
+      'Analizator zniknie dla wszystkich radii w tym telefonie.';
+
+  @override
+  String get searchInvalidRadio => 'Wpisz co najmniej jedną literę lub cyfrę.';
+
+  @override
+  String get notifyProfileUnknownRulesRadio =>
+      'Ma reguły, których ta wersja aplikacji nie zna. Aby go zmienić, zaktualizuj aplikację.';
 }

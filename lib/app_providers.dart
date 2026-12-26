@@ -19,6 +19,7 @@ import 'features/direct/device_secrets.dart';
 import 'features/direct/device_session.dart';
 import 'features/direct/direct_backend.dart';
 import 'features/direct/service_ports.dart';
+import 'features/direct/settings_library.dart';
 import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_control.dart';
 import 'features/servers/server_config.dart';
@@ -30,6 +31,13 @@ import 'features/sync/server_session.dart';
 import 'features/sync/sync_source.dart';
 
 final appDirProvider = FutureProvider<Directory>((ref) => getApplicationSupportDirectory());
+
+/// One object for all radios: a change made at one is seen at the others.
+final settingsLibraryProvider = FutureProvider<SettingsLibrary>((ref) async {
+  final l = SettingsLibrary(await ref.watch(appDirProvider.future));
+  ref.onDispose(l.close);
+  return l;
+});
 
 final secretStoreProvider = Provider<SecretStore>((ref) => SecureSecretStore());
 
@@ -259,6 +267,7 @@ class SessionRegistry {
           db: RadioDb.open(dir, serverId),
           port: UiEnginePort.instance,
           secrets: _ref.read(deviceSecretsProvider),
+          library: await _ref.read(settingsLibraryProvider.future),
           onQuiet: (conv) => NotificationUi.instance.conversationQuiet(serverId, conv)));
       // One that is switched off has no engine to answer.
       await session.start(serviceMode: cfg.activeDevice?.id == serverId);

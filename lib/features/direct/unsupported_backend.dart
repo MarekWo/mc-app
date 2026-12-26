@@ -8,9 +8,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   static Future<T> _no<T>() => Future.error(const ActionFailed.notSupported());
 
   @override
-  Future<List<AnalyzerLink>> analyzers() => _no();
-
-  @override
   Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) => _no();
 
   @override
@@ -35,18 +32,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<RoomInfo> updateRoom( String publicKey, { bool? autoLogin, bool? muted, RoomViewers? viewers, String? password, }) => _no();
 
   @override
-  Future<List<NotifyProfile>> notifyProfiles() => _no();
-
-  @override
-  Future<NotifyProfile> saveNotifyProfile(NotifyProfile profile, {String? id}) => _no();
-
-  @override
-  Future<List<String>> deleteNotifyProfile(String id) => _no();
-
-  @override
-  Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50}) => _no();
-
-  @override
   Future<List<PairedDevice>> pairedDevices() => _no();
 
   @override
@@ -60,21 +45,6 @@ abstract class UnsupportedBackend implements MeshBackend {
 
   @override
   Future<void> cancelPairingCode() => _no();
-
-  @override
-  Future<List<AnalyzerInfo>> analyzerList() => _no();
-
-  @override
-  Future<AnalyzerInfo> createAnalyzer({required String name, required String urlTemplate, bool disabled = false}) => _no();
-
-  @override
-  Future<AnalyzerInfo> updateAnalyzer(int id, {String? name, String? urlTemplate, bool? disabled}) => _no();
-
-  @override
-  Future<List<AnalyzerInfo>> deleteAnalyzer(int id) => _no();
-
-  @override
-  Future<List<AnalyzerInfo>> setDefaultAnalyzer(int? id) => _no();
 
   @override
   Future<ObserverState> observer() => _no();

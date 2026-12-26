@@ -32,6 +32,7 @@ import '../direct/direct_mode.dart';
 import '../direct/engine/engine_port.dart';
 import '../direct/platform_wake.dart';
 import '../direct/service_ports.dart';
+import '../direct/settings_library.dart';
 import '../realtime/ws_client.dart';
 import 'alert_poster.dart';
 import 'notify_db.dart';
@@ -301,6 +302,7 @@ class McTaskHandler extends TaskHandler {
       secrets: SecureDeviceSecretStore(),
       wake: PlatformWake(),
       onStateChanged: _updateNotice,
+      profile: SettingsLibrary(_dir).profile,
       onAlert: (alert, {required live}) async {
         if (!_notify) return;
         if (_visible.isNotEmpty && _visible == notificationPayload(d.id, alert.conversation)) return;

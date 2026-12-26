@@ -9313,6 +9313,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alerts are on again.'**
   String get contactUnmuted;
+
+  /// No description provided for @notifyProfilesIntroRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile lets a busy channel alert only for some messages: ones that mention this radio, contain a word, or come from a sender. Profiles are kept on this phone and shared by all its radios; pick one for a channel on its page. The colour of the unread count follows it too.'**
+  String get notifyProfilesIntroRadio;
+
+  /// No description provided for @notifyProfilesTooManyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The app keeps at most {max} profiles.'**
+  String notifyProfilesTooManyRadio(int max);
+
+  /// No description provided for @notifyProfileDeleteBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile is deleted for all radios of this phone. Channels that use it alert for every message again.'**
+  String get notifyProfileDeleteBodyRadio;
+
+  /// No description provided for @analyzerDeleteBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The analyzer is removed for all radios of this phone.'**
+  String get analyzerDeleteBodyRadio;
+
+  /// No description provided for @searchInvalidRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least one letter or digit.'**
+  String get searchInvalidRadio;
+
+  /// No description provided for @notifyProfileUnknownRulesRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Has rules this version of the app does not know. Update the app to edit it.'**
+  String get notifyProfileUnknownRulesRadio;
 }
 
 class _AppLocalizationsDelegate

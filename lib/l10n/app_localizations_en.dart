@@ -5478,4 +5478,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactUnmuted => 'Alerts are on again.';
+
+  @override
+  String get notifyProfilesIntroRadio =>
+      'A profile lets a busy channel alert only for some messages: ones that mention this radio, contain a word, or come from a sender. Profiles are kept on this phone and shared by all its radios; pick one for a channel on its page. The colour of the unread count follows it too.';
+
+  @override
+  String notifyProfilesTooManyRadio(int max) {
+    return 'The app keeps at most $max profiles.';
+  }
+
+  @override
+  String get notifyProfileDeleteBodyRadio =>
+      'The profile is deleted for all radios of this phone. Channels that use it alert for every message again.';
+
+  @override
+  String get analyzerDeleteBodyRadio =>
+      'The analyzer is removed for all radios of this phone.';
+
+  @override
+  String get searchInvalidRadio => 'Type at least one letter or digit.';
+
+  @override
+  String get notifyProfileUnknownRulesRadio =>
+      'Has rules this version of the app does not know. Update the app to edit it.';
 }

@@ -14,6 +14,7 @@ import 'package:mc_app/features/direct/device_session.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/direct/engine/engine_port.dart';
 import 'package:mc_app/features/direct/engine/engine_wake.dart';
+import 'package:mc_app/features/direct/settings_library.dart';
 import 'package:mc_app/features/notifications/message_alert.dart';
 import 'package:mc_protocol/mc_protocol.dart' show PathLen, RadioContact, channelIdOf, hashtagChannelKey, toHex;
 import 'package:mc_protocol/testing.dart';
@@ -68,6 +69,9 @@ class Phone {
   final SimRadio radio;
   final dir = Directory.systemTemp.createTempSync('mcapp_direct');
   final secrets = MemoryDeviceSecretStore();
+
+  /// The app's; the service reads the same file by its own.
+  late SettingsLibrary library;
   final alerts = <(MessageAlert, bool)>[];
 
   /// Conversations whose notification was taken away.
@@ -100,6 +104,7 @@ class Phone {
       secrets: secrets,
       onStateChanged: () {},
       onAlert: (a, {required live}) async => alerts.add((a, live)),
+      profile: SettingsLibrary(dir).profile,
       transport: (_, _) => transport?.call() ?? SimTransport(radio),
       commandTimeout: commandTimeout ?? const Duration(seconds: 5),
       clock: () => DateTime.now().add(serviceAhead),
@@ -122,7 +127,7 @@ class Phone {
   }
 
   Future<void> openApp() async {
-    _ui = DeviceSession(DirectBackend(publicKey: radioKey, db: RadioDb.openHere(dir, radioKey), port: _uiPort, secrets: secrets, clock: now, onQuiet: quiet.add));
+    _ui = DeviceSession(DirectBackend(publicKey: radioKey, db: RadioDb.openHere(dir, radioKey), port: _uiPort, secrets: secrets, library: library = SettingsLibrary(dir), clock: now, onQuiet: quiet.add));
     await _ui!.start(serviceMode: service != null);
   }
 

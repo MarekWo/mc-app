@@ -324,7 +324,7 @@ void main() {
 
   test('not supported and not reachable are told apart', () async {
     await phone.openApp();
-    expect(phone.app.capabilities.of(Cap.search), CapState.no);
+    expect(phone.app.capabilities.of(Cap.repeaters), CapState.no);
     await expectLater(phone.app.repeaters(), throwsA(isA<ActionFailed>().having((e) => e.isNotSupported, 'notSupported', isTrue)));
     // A service without this radio answers at once.
     final host = EngineHost(phone.servicePort);
@@ -411,8 +411,7 @@ void main() {
     final other = SimRadio(publicKey: 'cd' * 32, name: 'Other');
     var at = other;
     phone.startService(transport: () => _Swap(() => at));
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(phone.service!.engine.link, EngineLink.wrongRadio);
+    await until(() => phone.service!.engine.link == EngineLink.wrongRadio);
     at = radio;
     await phone.openApp();
     phone.service!.reconnectNow();

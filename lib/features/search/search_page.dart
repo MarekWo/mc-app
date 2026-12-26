@@ -1,5 +1,6 @@
 // Search in messages (stage 4.8): every conversation this device may read,
-// or one conversation. The server searches (GET /search); a result opens
+// or one conversation. The server searches (GET /search), for a radio the
+// phone in what it has stored; a result opens
 // its conversation scrolled to the message.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -150,6 +151,7 @@ List<Widget> searchResultTiles(
 String _errorText(AppLocalizations l10n, Object e) => switch (e) {
       ActionFailed(code: 'busy') => l10n.searchBusy,
       ActionFailed(code: 'invalid_request') => l10n.searchInvalid,
+      ActionFailed(code: 'no_words') => l10n.searchInvalidRadio,
       _ => actionErrorText(l10n, e),
     };
 

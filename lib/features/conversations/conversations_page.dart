@@ -161,11 +161,15 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               PopupMenuButton<String>(
                 onSelected: (v) {
                   if (v == 'device') _push(DevicePage(deviceId: serverId));
+                  if (v == 'search') _push(MessageSearchPage(serverId: serverId));
+                  if (v == 'profiles') _push(NotifyProfilesPage(serverId: serverId));
                   if (v == 'readAll') _markAllRead(sort);
                 },
                 itemBuilder: (_) => [
                   for (final (v, icon, text) in [
                     ('readAll', Icons.mark_chat_read_outlined, l10n.chatsMarkAllRead),
+                    ('search', Icons.manage_search, l10n.searchMessages),
+                    ('profiles', Icons.filter_alt_outlined, l10n.notifyProfilesTitle),
                     ('device', Icons.settings_ethernet, l10n.deviceSettings),
                   ])
                     PopupMenuItem(
