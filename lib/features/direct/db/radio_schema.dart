@@ -190,13 +190,13 @@ const radioSchema = <List<String>>[
 /// A file of a newer build is refused, not touched.
 void prepareRadioDb(Database db) => migrateRadioDb(db, radioSchema);
 
-/// The switch of a new file to WAL does not wait for the busy timeout: with
-/// two connections opening at once one of them gets "locked" right away.
-void _useWal(Database db) {
+/// While another connection switches a file to WAL, or opens or closes it as
+/// the only one, SQLite does not always apply the busy timeout: this one gets
+/// "locked" right away.
+T _patiently<T>(T Function() work) {
   for (var tries = 0;; tries++) {
     try {
-      db.execute('PRAGMA journal_mode = WAL');
-      return;
+      return work();
     } on SqliteException catch (e) {
       if (e.resultCode != SqlError.SQLITE_BUSY || tries >= 500) rethrow;
       sleep(const Duration(milliseconds: 20));
@@ -208,10 +208,10 @@ void _useWal(Database db) {
 void migrateRadioDb(Database db, List<List<String>> steps) {
   // Readers do not wait for the writer; writers wait for each other.
   db.execute('PRAGMA busy_timeout = 10000');
-  _useWal(db);
+  _patiently(() => db.execute('PRAGMA journal_mode = WAL'));
   db.execute('PRAGMA foreign_keys = ON');
-  if (db.userVersion == steps.length) return;
-  db.execute('BEGIN IMMEDIATE');
+  if (_patiently(() => db.userVersion) == steps.length) return;
+  _patiently(() => db.execute('BEGIN IMMEDIATE'));
   try {
     final from = db.userVersion; // again: the other isolate may have done it
     if (from > steps.length) throw StateError('radio database of a newer app version ($from)');

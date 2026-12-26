@@ -64,8 +64,9 @@ Rejected:
 as the UI, and both would migrate. File locks do not help, as they belong to the
 process and both isolates are in one. So the migration runs in drift's `setup`
 callback as plain SQL inside `BEGIN IMMEDIATE`: the second connection waits, then
-finds the new version. drift itself never migrates this file. The switch to WAL needs its
-own retry, because SQLite does not apply the busy timeout to it. A test compares
+finds the new version. drift itself never migrates this file. The switch to WAL and
+the start of that transaction need their own retry, because SQLite does not always
+apply the busy timeout to them. A test compares
 the schema built by the SQL steps with the one drift expects.
 
 ## 2. Time-critical work while the phone sleeps
