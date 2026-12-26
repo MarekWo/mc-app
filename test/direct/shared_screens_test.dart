@@ -86,7 +86,8 @@ class _Radio extends FakeBackend {
   @override
   Future<BlockedList> blocklist() async => const BlockedList(names: [BlockedName(name: 'Ola')], contacts: []);
   @override
-  Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
+  Future<List<SavedPath>> savedPaths(String publicKey) async =>
+      const [SavedPath(id: 1, path: 'a1b2', hashSize: 1, label: 'Hill', primary: true, order: 0)];
   @override
   Future<ChannelInfo> channelInfo(String conversationId) async =>
       ChannelInfo(id: conversationId.substring(2), conversationId: conversationId, name: '#test', slot: 1);
@@ -480,6 +481,12 @@ void main() {
     await t.tap(find.text(en.approveN(1)));
     await t.pumpAndSettle();
     expect(find.textContaining(en.errContactsFull), findsOneWidget);
+  });
+
+  testWidgets('saved paths are offered for a radio too', (t) async {
+    await show(t, PathsPage(serverId: radioId, publicKey: bob), _Radio(contactsList: people));
+    expect(find.text('Hill'), findsOneWidget);
+    expect(find.byTooltip(en.addSavedPath), findsOneWidget);
   });
 
   testWidgets('a server keeps its screens as they were', (t) async {

@@ -84,7 +84,7 @@ mixin _EchoChecks {
         // Not left open: looked at again soon.
         if (_listening[message]?.due == due) _checkIn(message, payload, const Duration(seconds: 30), check);
       });
-    });
+    }, wakes: true);
     _wake.sent(message, due);
   }
 

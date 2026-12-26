@@ -184,6 +184,14 @@ const radioSchema = <List<String>>[
     'ALTER TABLE messages ADD COLUMN echo_state TEXT NULL',
     'ALTER TABLE messages ADD COLUMN auto_resent INTEGER NOT NULL DEFAULT 0 CHECK (auto_resent IN (0, 1))',
   ],
+  // 5: stage D3, several paths and the full retry
+  [
+    // Never used: which path goes back is decided when it goes back.
+    'ALTER TABLE deliveries DROP COLUMN restore_path',
+    'ALTER TABLE deliveries ADD COLUMN legs TEXT NULL',
+    'ALTER TABLE contacts ADD COLUMN path_tried INTEGER NOT NULL DEFAULT 0 CHECK (path_tried IN (0, 1))',
+    'CREATE UNIQUE INDEX saved_paths_route ON saved_paths (public_key, path, hash_size)',
+  ],
 ];
 
 /// Brings [db] to the newest version. Runs before drift looks at the file.

@@ -64,7 +64,6 @@ class _PathsPageState extends ConsumerState<PathsPage> {
     final c = ref.watch(contactProvider((widget.serverId, widget.publicKey))).value;
     final owner = ref.watch(roleProvider(widget.serverId)).value == DeviceRole.owner;
     final saved = !capabilitiesNow(ref, widget.serverId).lacks(Cap.savedPaths);
-    final radio = isRadioNow(ref, widget.serverId);
     // Kept loaded: its path hash size is the editor's default for a flood contact.
     if (owner) ref.watch(radioDetailsProvider(widget.serverId));
     return Scaffold(
@@ -100,7 +99,7 @@ class _PathsPageState extends ConsumerState<PathsPage> {
                 onPressed: c.path != null && c.path!.isEmpty
                     ? null
                     : () async {
-                        if (!await confirm(context, l10n.setDirectTitle, radio ? l10n.setDirectBodyRadio : l10n.setDirectBody, l10n.setDirect)) return;
+                        if (!await confirm(context, l10n.setDirectTitle, l10n.setDirectBody, l10n.setDirect)) return;
                         await _act((b) => b.setPath(widget.publicKey, '', c.hashSize ?? 1), done: l10n.directSet);
                       },
                 child: Text(l10n.setDirect),
@@ -117,7 +116,7 @@ class _PathsPageState extends ConsumerState<PathsPage> {
         if (owner && c != null)
           SwitchListTile(
             key: const Key('keep-path'),
-            title: Row(children: [Flexible(child: Text(l10n.keepPath)), InfoHint(radio ? l10n.keepPathInfoRadio : l10n.keepPathInfo)]),
+            title: Row(children: [Flexible(child: Text(l10n.keepPath)), InfoHint(l10n.keepPathInfo)]),
             value: c.noAutoFlood,
             onChanged: (v) => _act((b) => b.setKeepPath(widget.publicKey, v)),
           ),

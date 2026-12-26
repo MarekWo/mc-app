@@ -70,6 +70,7 @@ void main() {
       expect(digest, step1Digest);
       expect(radioSchema[1].join('\n').hashCodeStable, step2Digest);
       expect(radioSchema[2].join('\n').hashCodeStable, step3Digest);
+      expect(radioSchema[3].join('\n').hashCodeStable, step4Digest);
     });
 
     test('several isolates open a new file at once', () async {
@@ -108,6 +109,23 @@ void main() {
       expect((await db.openDeliveries()).single.floodFrom, isNull);
       expect(await db.getMeta('contacts_since'), isNull);
       expect(await db.blockedNameRows(), isEmpty);
+      await db.close();
+    });
+
+    test('a message under way when the paths come goes on', () async {
+      final d = sqlite3.open(RadioDb.fileOf(dir, radio).path);
+      migrateRadioDb(d, radioSchema.sublist(0, 4));
+      d
+        ..execute("INSERT INTO contacts (public_key, name, type) VALUES ('$alice', 'Alice', 1)")
+        ..execute("INSERT INTO messages (conversation, dedup, body, ts, sender_ts, own, delivery_status) VALUES ('d:$alice', 'x', 'hej', 1, 1, 1, 'pending')")
+        ..execute('INSERT INTO deliveries (message, attempt, due_at, restore_path, flood_from) VALUES (1, 2, 5, NULL, 4)')
+        ..close();
+      final db = RadioDb.openHere(dir, radio);
+      final o = (await db.openDeliveries()).single;
+      expect((o.message, o.attempt, o.dueAt, o.floodFrom, o.legs), (1, 2, 5, 4, null));
+      expect((await db.contact(alice))!.pathTried, isFalse);
+      await db.setPathTried(alice, true);
+      expect(await db.pathsToPutBack(), [alice]);
       await db.close();
     });
 
@@ -302,6 +320,7 @@ void main() {
 const step1Digest = 2020810842;
 const step2Digest = 1639672889;
 const step3Digest = 1483426325;
+const step4Digest = 3900586485;
 
 extension on String {
   /// FNV-1a: the same in every run.

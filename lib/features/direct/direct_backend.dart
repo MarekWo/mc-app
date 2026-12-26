@@ -125,6 +125,7 @@ class DirectBackend extends UnsupportedBackend {
     Cap.blocking,
     Cap.contactActions,
     Cap.paths,
+    Cap.savedPaths,
     Cap.pendingContacts,
     Cap.autoAdd,
     Cap.channelActions,
@@ -577,9 +578,50 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<void> resetPath(String publicKey) => _write(EngineCall.resetPath, {'key': publicKey});
 
-  /// Saved paths come with the full retry (D3).
+  /// Saved paths are the app's own and need no radio, but for putting one on it.
   @override
-  Future<List<SavedPath>> savedPaths(String publicKey) async => const [];
+  Future<List<SavedPath>> savedPaths(String publicKey) async => [
+        for (final p in await db.savedPathRows(publicKey))
+          SavedPath(id: p.id, path: p.path, hashSize: p.hashSize, label: p.label, primary: p.isPrimary, order: p.sort),
+      ];
+
+  /// As many as mc-webui takes.
+  static const maxSavedPaths = 50, maxPathLabel = 50;
+
+  @override
+  Future<void> addSavedPath(String publicKey, String path, int hashSize, {String? label, bool primary = false}) async {
+    final hex = path.trim().toLowerCase(), name = label?.trim() ?? '';
+    final most = const {1: 63, 2: 32, 3: 21}[hashSize];
+    if (most == null ||
+        !RegExp(r'^[0-9a-f]+$').hasMatch(hex) ||
+        hex.length % (2 * hashSize) != 0 ||
+        hex.length ~/ (2 * hashSize) > most ||
+        name.length > maxPathLabel) {
+      throw const ActionFailed('invalid_input');
+    }
+    if (await db.contact(publicKey) == null) throw const ActionFailed('not_known');
+    if ((await db.savedPathRows(publicKey)).length >= maxSavedPaths) throw const ActionFailed('too_many_paths');
+    if (!await db.addSavedPath(publicKey, hex, hashSize, label: name, primary: primary)) {
+      throw const ActionFailed('duplicate_path');
+    }
+  }
+
+  @override
+  Future<void> setPrimaryPath(String publicKey, int pathId) async {
+    if (!await db.setPrimaryPath(publicKey, pathId)) throw const ActionFailed('not_known');
+  }
+
+  @override
+  Future<void> deleteSavedPath(String publicKey, int pathId) async {
+    if (!await db.deleteSavedPath(publicKey, pathId)) throw const ActionFailed('not_known');
+  }
+
+  @override
+  Future<void> applySavedPath(String publicKey, int pathId) async {
+    final p = (await db.savedPathRows(publicKey)).where((p) => p.id == pathId).firstOrNull;
+    if (p == null) throw const ActionFailed('not_known');
+    await setPath(publicKey, p.path, p.hashSize);
+  }
 
   @override
   Future<List<PendingContact>> pendingContacts() async => [

@@ -943,6 +943,21 @@ class $RadioContactsTable extends RadioContacts
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pathTriedMeta = const VerificationMeta(
+    'pathTried',
+  );
+  @override
+  late final GeneratedColumn<bool> pathTried = GeneratedColumn<bool>(
+    'path_tried',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("path_tried" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     publicKey,
@@ -966,6 +981,7 @@ class $RadioContactsTable extends RadioContacts
     editedMod,
     pending,
     muted,
+    pathTried,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1114,6 +1130,12 @@ class $RadioContactsTable extends RadioContacts
         muted.isAcceptableOrUnknown(data['muted']!, _mutedMeta),
       );
     }
+    if (data.containsKey('path_tried')) {
+      context.handle(
+        _pathTriedMeta,
+        pathTried.isAcceptableOrUnknown(data['path_tried']!, _pathTriedMeta),
+      );
+    }
     return context;
   }
 
@@ -1207,6 +1229,10 @@ class $RadioContactsTable extends RadioContacts
         DriftSqlType.bool,
         data['${effectivePrefix}muted'],
       )!,
+      pathTried: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}path_tried'],
+      )!,
     );
   }
 
@@ -1252,6 +1278,10 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
   /// Heard, not on the radio, waiting for the user's word.
   final bool pending;
   final bool muted;
+
+  /// The retries of a message changed its path on the radio: the primary saved
+  /// one is to be put back. Set before the change, so that nothing is forgotten.
+  final bool pathTried;
   const RadioContactRow({
     required this.publicKey,
     required this.name,
@@ -1274,6 +1304,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     this.editedMod,
     required this.pending,
     required this.muted,
+    required this.pathTried,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1319,6 +1350,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     }
     map['pending'] = Variable<bool>(pending);
     map['muted'] = Variable<bool>(muted);
+    map['path_tried'] = Variable<bool>(pathTried);
     return map;
   }
 
@@ -1357,6 +1389,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
           : Value(editedMod),
       pending: Value(pending),
       muted: Value(muted),
+      pathTried: Value(pathTried),
     );
   }
 
@@ -1387,6 +1420,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
       editedMod: serializer.fromJson<int?>(json['editedMod']),
       pending: serializer.fromJson<bool>(json['pending']),
       muted: serializer.fromJson<bool>(json['muted']),
+      pathTried: serializer.fromJson<bool>(json['pathTried']),
     );
   }
   @override
@@ -1414,6 +1448,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
       'editedMod': serializer.toJson<int?>(editedMod),
       'pending': serializer.toJson<bool>(pending),
       'muted': serializer.toJson<bool>(muted),
+      'pathTried': serializer.toJson<bool>(pathTried),
     };
   }
 
@@ -1439,6 +1474,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     Value<int?> editedMod = const Value.absent(),
     bool? pending,
     bool? muted,
+    bool? pathTried,
   }) => RadioContactRow(
     publicKey: publicKey ?? this.publicKey,
     name: name ?? this.name,
@@ -1461,6 +1497,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     editedMod: editedMod.present ? editedMod.value : this.editedMod,
     pending: pending ?? this.pending,
     muted: muted ?? this.muted,
+    pathTried: pathTried ?? this.pathTried,
   );
   RadioContactRow copyWithCompanion(RadioContactsCompanion data) {
     return RadioContactRow(
@@ -1491,6 +1528,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
       editedMod: data.editedMod.present ? data.editedMod.value : this.editedMod,
       pending: data.pending.present ? data.pending.value : this.pending,
       muted: data.muted.present ? data.muted.value : this.muted,
+      pathTried: data.pathTried.present ? data.pathTried.value : this.pathTried,
     );
   }
 
@@ -1517,7 +1555,8 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
           ..write('lastMod: $lastMod, ')
           ..write('editedMod: $editedMod, ')
           ..write('pending: $pending, ')
-          ..write('muted: $muted')
+          ..write('muted: $muted, ')
+          ..write('pathTried: $pathTried')
           ..write(')'))
         .toString();
   }
@@ -1545,6 +1584,7 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
     editedMod,
     pending,
     muted,
+    pathTried,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1570,7 +1610,8 @@ class RadioContactRow extends DataClass implements Insertable<RadioContactRow> {
           other.lastMod == this.lastMod &&
           other.editedMod == this.editedMod &&
           other.pending == this.pending &&
-          other.muted == this.muted);
+          other.muted == this.muted &&
+          other.pathTried == this.pathTried);
 }
 
 class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
@@ -1595,6 +1636,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
   final Value<int?> editedMod;
   final Value<bool> pending;
   final Value<bool> muted;
+  final Value<bool> pathTried;
   final Value<int> rowid;
   const RadioContactsCompanion({
     this.publicKey = const Value.absent(),
@@ -1618,6 +1660,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     this.editedMod = const Value.absent(),
     this.pending = const Value.absent(),
     this.muted = const Value.absent(),
+    this.pathTried = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RadioContactsCompanion.insert({
@@ -1642,6 +1685,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     this.editedMod = const Value.absent(),
     this.pending = const Value.absent(),
     this.muted = const Value.absent(),
+    this.pathTried = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : publicKey = Value(publicKey),
        name = Value(name),
@@ -1668,6 +1712,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     Expression<int>? editedMod,
     Expression<bool>? pending,
     Expression<bool>? muted,
+    Expression<bool>? pathTried,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1692,6 +1737,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
       if (editedMod != null) 'edited_mod': editedMod,
       if (pending != null) 'pending': pending,
       if (muted != null) 'muted': muted,
+      if (pathTried != null) 'path_tried': pathTried,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1718,6 +1764,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     Value<int?>? editedMod,
     Value<bool>? pending,
     Value<bool>? muted,
+    Value<bool>? pathTried,
     Value<int>? rowid,
   }) {
     return RadioContactsCompanion(
@@ -1742,6 +1789,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
       editedMod: editedMod ?? this.editedMod,
       pending: pending ?? this.pending,
       muted: muted ?? this.muted,
+      pathTried: pathTried ?? this.pathTried,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1812,6 +1860,9 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
     if (muted.present) {
       map['muted'] = Variable<bool>(muted.value);
     }
+    if (pathTried.present) {
+      map['path_tried'] = Variable<bool>(pathTried.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1842,6 +1893,7 @@ class RadioContactsCompanion extends UpdateCompanion<RadioContactRow> {
           ..write('editedMod: $editedMod, ')
           ..write('pending: $pending, ')
           ..write('muted: $muted, ')
+          ..write('pathTried: $pathTried, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4347,17 +4399,6 @@ class $DeliveriesTable extends Deliveries
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _restorePathMeta = const VerificationMeta(
-    'restorePath',
-  );
-  @override
-  late final GeneratedColumn<String> restorePath = GeneratedColumn<String>(
-    'restore_path',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _floodFromMeta = const VerificationMeta(
     'floodFrom',
   );
@@ -4370,12 +4411,27 @@ class $DeliveriesTable extends Deliveries
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<
+    List<({int from, int hashSize, String path})>?,
+    String
+  >
+  legs =
+      GeneratedColumn<String>(
+        'legs',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<List<({int from, int hashSize, String path})>?>(
+        $DeliveriesTable.$converterlegsn,
+      );
+  @override
   List<GeneratedColumn> get $columns => [
     message,
     attempt,
     dueAt,
-    restorePath,
     floodFrom,
+    legs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4409,15 +4465,6 @@ class $DeliveriesTable extends Deliveries
     } else if (isInserting) {
       context.missing(_dueAtMeta);
     }
-    if (data.containsKey('restore_path')) {
-      context.handle(
-        _restorePathMeta,
-        restorePath.isAcceptableOrUnknown(
-          data['restore_path']!,
-          _restorePathMeta,
-        ),
-      );
-    }
     if (data.containsKey('flood_from')) {
       context.handle(
         _floodFromMeta,
@@ -4445,13 +4492,15 @@ class $DeliveriesTable extends Deliveries
         DriftSqlType.int,
         data['${effectivePrefix}due_at'],
       )!,
-      restorePath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}restore_path'],
-      ),
       floodFrom: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}flood_from'],
+      ),
+      legs: $DeliveriesTable.$converterlegsn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}legs'],
+        ),
       ),
     );
   }
@@ -4460,6 +4509,11 @@ class $DeliveriesTable extends Deliveries
   $DeliveriesTable createAlias(String alias) {
     return $DeliveriesTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<List<({int from, int hashSize, String path})>, String>
+  $converterlegs = const PathLegs();
+  static TypeConverter<List<({int from, int hashSize, String path})>?, String?>
+  $converterlegsn = NullAwareTypeConverter.wrap($converterlegs);
 }
 
 class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
@@ -4471,19 +4525,19 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
   /// Unix milliseconds: when the next step is due if nothing came.
   final int dueAt;
 
-  /// The contact's path before the retries changed it on the radio, to be put
-  /// back (D3); null when it was not changed.
-  final String? restorePath;
-
   /// From this attempt on (from 0) the message floods: the contact's path is
   /// dropped before it. Null: never.
   final int? floodFrom;
+
+  /// The saved paths to try and from which attempt on, as they were at the first
+  /// send: [PathLeg]s as JSON. Null: none.
+  final List<({int from, int hashSize, String path})>? legs;
   const DeliveryRow({
     required this.message,
     required this.attempt,
     required this.dueAt,
-    this.restorePath,
     this.floodFrom,
+    this.legs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4491,11 +4545,13 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
     map['message'] = Variable<int>(message);
     map['attempt'] = Variable<int>(attempt);
     map['due_at'] = Variable<int>(dueAt);
-    if (!nullToAbsent || restorePath != null) {
-      map['restore_path'] = Variable<String>(restorePath);
-    }
     if (!nullToAbsent || floodFrom != null) {
       map['flood_from'] = Variable<int>(floodFrom);
+    }
+    if (!nullToAbsent || legs != null) {
+      map['legs'] = Variable<String>(
+        $DeliveriesTable.$converterlegsn.toSql(legs),
+      );
     }
     return map;
   }
@@ -4505,12 +4561,10 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
       message: Value(message),
       attempt: Value(attempt),
       dueAt: Value(dueAt),
-      restorePath: restorePath == null && nullToAbsent
-          ? const Value.absent()
-          : Value(restorePath),
       floodFrom: floodFrom == null && nullToAbsent
           ? const Value.absent()
           : Value(floodFrom),
+      legs: legs == null && nullToAbsent ? const Value.absent() : Value(legs),
     );
   }
 
@@ -4523,8 +4577,10 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
       message: serializer.fromJson<int>(json['message']),
       attempt: serializer.fromJson<int>(json['attempt']),
       dueAt: serializer.fromJson<int>(json['dueAt']),
-      restorePath: serializer.fromJson<String?>(json['restorePath']),
       floodFrom: serializer.fromJson<int?>(json['floodFrom']),
+      legs: serializer.fromJson<List<({int from, int hashSize, String path})>?>(
+        json['legs'],
+      ),
     );
   }
   @override
@@ -4534,8 +4590,10 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
       'message': serializer.toJson<int>(message),
       'attempt': serializer.toJson<int>(attempt),
       'dueAt': serializer.toJson<int>(dueAt),
-      'restorePath': serializer.toJson<String?>(restorePath),
       'floodFrom': serializer.toJson<int?>(floodFrom),
+      'legs': serializer.toJson<List<({int from, int hashSize, String path})>?>(
+        legs,
+      ),
     };
   }
 
@@ -4543,24 +4601,23 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
     int? message,
     int? attempt,
     int? dueAt,
-    Value<String?> restorePath = const Value.absent(),
     Value<int?> floodFrom = const Value.absent(),
+    Value<List<({int from, int hashSize, String path})>?> legs =
+        const Value.absent(),
   }) => DeliveryRow(
     message: message ?? this.message,
     attempt: attempt ?? this.attempt,
     dueAt: dueAt ?? this.dueAt,
-    restorePath: restorePath.present ? restorePath.value : this.restorePath,
     floodFrom: floodFrom.present ? floodFrom.value : this.floodFrom,
+    legs: legs.present ? legs.value : this.legs,
   );
   DeliveryRow copyWithCompanion(DeliveriesCompanion data) {
     return DeliveryRow(
       message: data.message.present ? data.message.value : this.message,
       attempt: data.attempt.present ? data.attempt.value : this.attempt,
       dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
-      restorePath: data.restorePath.present
-          ? data.restorePath.value
-          : this.restorePath,
       floodFrom: data.floodFrom.present ? data.floodFrom.value : this.floodFrom,
+      legs: data.legs.present ? data.legs.value : this.legs,
     );
   }
 
@@ -4570,15 +4627,14 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
           ..write('message: $message, ')
           ..write('attempt: $attempt, ')
           ..write('dueAt: $dueAt, ')
-          ..write('restorePath: $restorePath, ')
-          ..write('floodFrom: $floodFrom')
+          ..write('floodFrom: $floodFrom, ')
+          ..write('legs: $legs')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(message, attempt, dueAt, restorePath, floodFrom);
+  int get hashCode => Object.hash(message, attempt, dueAt, floodFrom, legs);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4586,43 +4642,43 @@ class DeliveryRow extends DataClass implements Insertable<DeliveryRow> {
           other.message == this.message &&
           other.attempt == this.attempt &&
           other.dueAt == this.dueAt &&
-          other.restorePath == this.restorePath &&
-          other.floodFrom == this.floodFrom);
+          other.floodFrom == this.floodFrom &&
+          other.legs == this.legs);
 }
 
 class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
   final Value<int> message;
   final Value<int> attempt;
   final Value<int> dueAt;
-  final Value<String?> restorePath;
   final Value<int?> floodFrom;
+  final Value<List<({int from, int hashSize, String path})>?> legs;
   const DeliveriesCompanion({
     this.message = const Value.absent(),
     this.attempt = const Value.absent(),
     this.dueAt = const Value.absent(),
-    this.restorePath = const Value.absent(),
     this.floodFrom = const Value.absent(),
+    this.legs = const Value.absent(),
   });
   DeliveriesCompanion.insert({
     this.message = const Value.absent(),
     this.attempt = const Value.absent(),
     required int dueAt,
-    this.restorePath = const Value.absent(),
     this.floodFrom = const Value.absent(),
+    this.legs = const Value.absent(),
   }) : dueAt = Value(dueAt);
   static Insertable<DeliveryRow> custom({
     Expression<int>? message,
     Expression<int>? attempt,
     Expression<int>? dueAt,
-    Expression<String>? restorePath,
     Expression<int>? floodFrom,
+    Expression<String>? legs,
   }) {
     return RawValuesInsertable({
       if (message != null) 'message': message,
       if (attempt != null) 'attempt': attempt,
       if (dueAt != null) 'due_at': dueAt,
-      if (restorePath != null) 'restore_path': restorePath,
       if (floodFrom != null) 'flood_from': floodFrom,
+      if (legs != null) 'legs': legs,
     });
   }
 
@@ -4630,15 +4686,15 @@ class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
     Value<int>? message,
     Value<int>? attempt,
     Value<int>? dueAt,
-    Value<String?>? restorePath,
     Value<int?>? floodFrom,
+    Value<List<({int from, int hashSize, String path})>?>? legs,
   }) {
     return DeliveriesCompanion(
       message: message ?? this.message,
       attempt: attempt ?? this.attempt,
       dueAt: dueAt ?? this.dueAt,
-      restorePath: restorePath ?? this.restorePath,
       floodFrom: floodFrom ?? this.floodFrom,
+      legs: legs ?? this.legs,
     );
   }
 
@@ -4654,11 +4710,13 @@ class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
     if (dueAt.present) {
       map['due_at'] = Variable<int>(dueAt.value);
     }
-    if (restorePath.present) {
-      map['restore_path'] = Variable<String>(restorePath.value);
-    }
     if (floodFrom.present) {
       map['flood_from'] = Variable<int>(floodFrom.value);
+    }
+    if (legs.present) {
+      map['legs'] = Variable<String>(
+        $DeliveriesTable.$converterlegsn.toSql(legs.value),
+      );
     }
     return map;
   }
@@ -4669,8 +4727,8 @@ class DeliveriesCompanion extends UpdateCompanion<DeliveryRow> {
           ..write('message: $message, ')
           ..write('attempt: $attempt, ')
           ..write('dueAt: $dueAt, ')
-          ..write('restorePath: $restorePath, ')
-          ..write('floodFrom: $floodFrom')
+          ..write('floodFrom: $floodFrom, ')
+          ..write('legs: $legs')
           ..write(')'))
         .toString();
   }
@@ -6153,6 +6211,10 @@ abstract class _$RadioDb extends GeneratedDatabase {
   late final $ReadMarkersTable readMarkers = $ReadMarkersTable(this);
   late final $RadioDraftsTable radioDrafts = $RadioDraftsTable(this);
   late final $BlockedNamesTable blockedNames = $BlockedNamesTable(this);
+  late final Index savedPathsRoute = Index(
+    'saved_paths_route',
+    'CREATE UNIQUE INDEX saved_paths_route ON saved_paths (public_key, path, hash_size)',
+  );
   late final Index messagesByTime = Index(
     'messages_by_time',
     'CREATE INDEX messages_by_time ON messages (conversation, ts, n)',
@@ -6191,6 +6253,7 @@ abstract class _$RadioDb extends GeneratedDatabase {
     readMarkers,
     radioDrafts,
     blockedNames,
+    savedPathsRoute,
     messagesByTime,
     messagesByN,
     messagesTs,
@@ -6614,6 +6677,7 @@ typedef $$RadioContactsTableCreateCompanionBuilder =
       Value<int?> editedMod,
       Value<bool> pending,
       Value<bool> muted,
+      Value<bool> pathTried,
       Value<int> rowid,
     });
 typedef $$RadioContactsTableUpdateCompanionBuilder =
@@ -6639,6 +6703,7 @@ typedef $$RadioContactsTableUpdateCompanionBuilder =
       Value<int?> editedMod,
       Value<bool> pending,
       Value<bool> muted,
+      Value<bool> pathTried,
       Value<int> rowid,
     });
 
@@ -6753,6 +6818,11 @@ class $$RadioContactsTableFilterComposer
 
   ColumnFilters<bool> get muted => $composableBuilder(
     column: $table.muted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pathTried => $composableBuilder(
+    column: $table.pathTried,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6870,6 +6940,11 @@ class $$RadioContactsTableOrderingComposer
     column: $table.muted,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get pathTried => $composableBuilder(
+    column: $table.pathTried,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RadioContactsTableAnnotationComposer
@@ -6949,6 +7024,9 @@ class $$RadioContactsTableAnnotationComposer
 
   GeneratedColumn<bool> get muted =>
       $composableBuilder(column: $table.muted, builder: (column) => column);
+
+  GeneratedColumn<bool> get pathTried =>
+      $composableBuilder(column: $table.pathTried, builder: (column) => column);
 }
 
 class $$RadioContactsTableTableManager
@@ -7003,6 +7081,7 @@ class $$RadioContactsTableTableManager
                 Value<int?> editedMod = const Value.absent(),
                 Value<bool> pending = const Value.absent(),
                 Value<bool> muted = const Value.absent(),
+                Value<bool> pathTried = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RadioContactsCompanion(
                 publicKey: publicKey,
@@ -7026,6 +7105,7 @@ class $$RadioContactsTableTableManager
                 editedMod: editedMod,
                 pending: pending,
                 muted: muted,
+                pathTried: pathTried,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7051,6 +7131,7 @@ class $$RadioContactsTableTableManager
                 Value<int?> editedMod = const Value.absent(),
                 Value<bool> pending = const Value.absent(),
                 Value<bool> muted = const Value.absent(),
+                Value<bool> pathTried = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RadioContactsCompanion.insert(
                 publicKey: publicKey,
@@ -7074,6 +7155,7 @@ class $$RadioContactsTableTableManager
                 editedMod: editedMod,
                 pending: pending,
                 muted: muted,
+                pathTried: pathTried,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8713,15 +8795,15 @@ typedef $$DeliveriesTableCreateCompanionBuilder = DeliveriesCompanion Function({
   Value<int> message,
   Value<int> attempt,
   required int dueAt,
-  Value<String?> restorePath,
   Value<int?> floodFrom,
+  Value<List<({int from, int hashSize, String path})>?> legs,
 });
 typedef $$DeliveriesTableUpdateCompanionBuilder = DeliveriesCompanion Function({
   Value<int> message,
   Value<int> attempt,
   Value<int> dueAt,
-  Value<String?> restorePath,
   Value<int?> floodFrom,
+  Value<List<({int from, int hashSize, String path})>?> legs,
 });
 
 final class $$DeliveriesTableReferences
@@ -8765,14 +8847,19 @@ class $$DeliveriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get restorePath => $composableBuilder(
-    column: $table.restorePath,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<int> get floodFrom => $composableBuilder(
     column: $table.floodFrom,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    List<({int from, int hashSize, String path})>?,
+    List<({int from, int hashSize, String path})>,
+    String
+  >
+  get legs => $composableBuilder(
+    column: $table.legs,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   $$RadioMessagesTableFilterComposer get message {
@@ -8818,13 +8905,13 @@ class $$DeliveriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get restorePath => $composableBuilder(
-    column: $table.restorePath,
+  ColumnOrderings<int> get floodFrom => $composableBuilder(
+    column: $table.floodFrom,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get floodFrom => $composableBuilder(
-    column: $table.floodFrom,
+  ColumnOrderings<String> get legs => $composableBuilder(
+    column: $table.legs,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8867,13 +8954,15 @@ class $$DeliveriesTableAnnotationComposer
   GeneratedColumn<int> get dueAt =>
       $composableBuilder(column: $table.dueAt, builder: (column) => column);
 
-  GeneratedColumn<String> get restorePath => $composableBuilder(
-    column: $table.restorePath,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<int> get floodFrom =>
       $composableBuilder(column: $table.floodFrom, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<
+    List<({int from, int hashSize, String path})>?,
+    String
+  >
+  get legs =>
+      $composableBuilder(column: $table.legs, builder: (column) => column);
 
   $$RadioMessagesTableAnnotationComposer get message {
     final $$RadioMessagesTableAnnotationComposer composer = $composerBuilder(
@@ -8930,28 +9019,30 @@ class $$DeliveriesTableTableManager
                 Value<int> message = const Value.absent(),
                 Value<int> attempt = const Value.absent(),
                 Value<int> dueAt = const Value.absent(),
-                Value<String?> restorePath = const Value.absent(),
                 Value<int?> floodFrom = const Value.absent(),
+                Value<List<({int from, int hashSize, String path})>?> legs =
+                    const Value.absent(),
               }) => DeliveriesCompanion(
                 message: message,
                 attempt: attempt,
                 dueAt: dueAt,
-                restorePath: restorePath,
                 floodFrom: floodFrom,
+                legs: legs,
               ),
           createCompanionCallback:
               ({
                 Value<int> message = const Value.absent(),
                 Value<int> attempt = const Value.absent(),
                 required int dueAt,
-                Value<String?> restorePath = const Value.absent(),
                 Value<int?> floodFrom = const Value.absent(),
+                Value<List<({int from, int hashSize, String path})>?> legs =
+                    const Value.absent(),
               }) => DeliveriesCompanion.insert(
                 message: message,
                 attempt: attempt,
                 dueAt: dueAt,
-                restorePath: restorePath,
                 floodFrom: floodFrom,
+                legs: legs,
               ),
           withReferenceMapper: (p0) => p0
               .map(

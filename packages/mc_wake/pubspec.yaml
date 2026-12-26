@@ -1,5 +1,5 @@
 name: mc_wake
-description: A processor wake lock that always ends by itself (Android).
+description: A processor wake lock that always ends by itself, and an alarm for a sleeping phone (Android).
 version: 1.0.0
 publish_to: none
 

@@ -5342,25 +5342,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageSettingsSavedRadio => 'Saved on the phone';
 
   @override
-  String get dmRetryFloodAfterDirectHintRadio =>
-      'Flood attempts after the direct retries are used up';
-
-  @override
-  String get dmRetryFloodRetriesHintRadio =>
-      'Flood attempts after the first one';
-
-  @override
   String permissionRemoteCliConfirmRadio(String name) {
     return '$name will be able to run commands on your radio over the mesh, also ones that change its settings. Allow?';
   }
-
-  @override
-  String get keepPathInfoRadio =>
-      'When a direct message gets no confirmation, the retries use the path on the radio, but never reset it and never switch to flood. When the radio has no path for this contact, messages go by flood anyway.';
-
-  @override
-  String get setDirectBodyRadio =>
-      'Messages will go straight to the node, with no repeater in between.';
 
   @override
   String get pushUnblockBodyRadio =>
@@ -5404,6 +5388,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errNotKnown => 'It is not in the app any more.';
+
+  @override
+  String get errDuplicatePath => 'This path is saved for the contact already.';
+
+  @override
+  String get errTooManyPaths =>
+      'The contact has as many saved paths as it may.';
 
   @override
   String get errAppInternal => 'Something went wrong in the app. Try again.';

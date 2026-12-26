@@ -65,7 +65,10 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     EngineWake? wake,
   }) : _clock = clock ?? DateTime.now {
     _wake = WakePlan(wake, _clock);
-    deadlines = DeadlineQueue(clock: _clock);
+    deadlines = DeadlineQueue(
+        clock: _clock,
+        // Also for work that ends after [stop]: no alarm is left behind.
+        onNext: (at) => wake?.alarm(_stopped ? null : at?.add(alarmAfter), _onAlarm));
     client = RadioClient(transport,
         onFrame: _onFrame, onUp: _onUp, onDown: _onDown, onStuck: _onStuck, log: _log.i, commandTimeout: commandTimeout);
   }
@@ -195,6 +198,14 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     }
   }
 
+  /// The phone was woken for a deadline.
+  void _onAlarm() {
+    if (_stopped) return;
+    final due = deadlines.next;
+    _log.i('alarm', {'late': due == null ? null : _clock().difference(due).inSeconds});
+    deadlines.woken();
+  }
+
   /// Try to connect now (network back, the user asks).
   void kick(String why, {bool byUser = false}) {
     if (_wrongAt != null && !_stopped) {
@@ -285,6 +296,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
       if (gen != _gen) return;
       kickOutbox();
       _resumeRetries();
+      _putPathsBack();
       await _readContacts(gen);
       if (gen == _gen) {
         _contactsRead = true;
@@ -856,7 +868,11 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
         final key = r.conversation.substring(2);
         if (key.length != 64) return await end(OutboxState.failed, 'recipient_unknown');
         final to = await db.contact(key);
-        final plan = RetryPlan.of(await readDmRetry(db), hasPath: to?.path != null, keepPath: to?.noAutoFlood ?? false);
+        final plan = RetryPlan.of(await readDmRetry(db),
+            path: to?.path,
+            hashSize: to?.hashSize,
+            keepPath: to?.noAutoFlood ?? false,
+            saved: await db.savedPathRows(key));
         final sent = await _transmit(() => Commands.sendDirect(key, ts, r.body));
         final now = _clock().millisecondsSinceEpoch;
         final due = now + _wait(sent.timeoutMs, plan.interval).inMilliseconds;
@@ -873,6 +889,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
             ack: sent.ack,
             dueAt: due,
             floodFrom: plan.floodFrom,
+            legs: plan.legs,
             now: now));
         if (m == null) return; // stopped: "unknown" at the next start
         _awaitDelivery(m.n, due);
@@ -1011,7 +1028,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   }
 
   void _awaitDelivery(int message, int dueAt) =>
-      deadlines.set('dm:$message', DateTime.fromMillisecondsSinceEpoch(dueAt), () => _retry(message));
+      deadlines.set('dm:$message', DateTime.fromMillisecondsSinceEpoch(dueAt), () => _retry(message), wakes: true);
 
   Future<void> _retries = Future.value();
 
@@ -1055,6 +1072,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     } finally {
       _stepping = null;
     }
+    // Delivered or cancelled while the step was changing the path.
+    if (_stepOver) _putPathsBack();
   }
 
   /// No answer came in time: sends once more, or gives up.
@@ -1076,27 +1095,35 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
       _waited[message] = d.attempt;
       final at = now.add(answerMargin);
       _wake.sent(message, at);
-      deadlines.set('dm:$message', at, () => _retry(message));
+      deadlines.set('dm:$message', at, () => _retry(message), wakes: true);
       return;
     }
+    // The lock of the last send ends about now, and a step asks the radio a few
+    // things before it sends.
+    _wake.busy(message);
     final key = m.conversation.substring(2);
     final settings = await readDmRetry(db);
-    if (next == d.floodFrom) {
+    final byFlood = d.floodFrom != null && next >= d.floodFrom!;
+    final leg = byFlood ? null : d.legs?.where((l) => l.from <= next).lastOrNull;
+    if (byFlood || leg != null) {
       if (_stepOver) return;
       try {
-        await client.run(Commands.resetPath(key));
+        await _edit(() => leg == null ? _tryFlood(message, key, first: next == d.floodFrom) : _trySaved(message, key, leg));
       } on LinkDown {
         return _awaitLater(message);
       } on CommandTimeout {
         // Nothing of the message is on air: this attempt is still to come.
-        deadlines.set('dm:$message', _clock().add(answerMargin), () => _retry(message));
+        deadlines.set('dm:$message', _clock().add(answerMargin), () => _retry(message), wakes: true);
         return;
+      } on ActionFailed catch (e) {
+        // Linked again, but not ready yet: [_resumeRetries] goes on.
+        if (e.code != 'not_on_device') return _awaitLater(message);
+        return _giveUp(message);
       } on RadioRefused catch (e) {
         if (e.code != ErrCode.notFound) rethrow;
         await _offDevice(key);
         return _giveUp(message);
       }
-      await _pathGone(key);
     }
     if (_stepOver) return;
     var ack = expectedAck(fromHex(publicKey), m.senderTs, next, m.body);
@@ -1130,7 +1157,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     final open = await _persist(() => db.nextAttempt(message,
         attempt: next, ack: ack, dueAt: at.millisecondsSinceEpoch, now: _clock().millisecondsSinceEpoch,
         path: to?.path, hashSize: to?.hashSize));
-    _log.i('retried', {'attempt': next, 'flood': flood});
+    _log.i('retried', {'attempt': next, 'flood': flood, 'saved': leg != null});
     _changed({'messages', 'acks', 'deliveries'});
     _inOrder(() async {
       if (_earlyAcks.remove(ack) != null) await _acknowledged(ack);
@@ -1138,6 +1165,91 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     if (open != true || _stepOver) return;
     _awaitDelivery(message, at.millisecondsSinceEpoch);
     _wake.sent(message, at);
+  }
+
+  /// The message that put a contact on a saved path last.
+  final _pathBy = <String, int>{};
+
+  /// Puts the contact on the saved path of [leg]. Other messages to it may have
+  /// changed the path since the last try, so it is looked at each time.
+  Future<void> _trySaved(int message, String key, PathLeg leg) async {
+    // The user may have chosen a path while this waited for its turn.
+    if (_stepOver || (await db.delivery(message))?.legs == null) return;
+    final c = await _needed(key);
+    if (!_RadioEdits._isOn(c, leg.path, leg.hashSize)) {
+      await db.setPathTried(key, true);
+      await _putOn(c, leg.path, leg.hashSize);
+    }
+    _pathBy[key] = message;
+  }
+
+  /// Drops the path, so the message floods. After the [first] time only when
+  /// another message has changed it: what the radio learned since is better.
+  Future<void> _tryFlood(int message, String key, {required bool first}) async {
+    if (_stepOver || (!first && (_pathBy[key] ?? message) == message)) return;
+    if ((await db.delivery(message))?.floodFrom == null) return; // as above
+    if (await db.primaryPath(key) != null) await db.setPathTried(key, true);
+    await client.run(Commands.resetPath(key));
+    await _pathGone(key);
+    _pathBy.remove(key);
+  }
+
+  /// For [WakePlan], in place of a message.
+  static const _puttingBack = -1;
+
+  /// Contacts left on a path of the retries get their primary one again, when no
+  /// message needs the other any more. In line with the tries, never between
+  /// the path of one and its send.
+  void _putPathsBack() {
+    _retries = _retries.then((_) async {
+      if (_stopped) return;
+      try {
+        for (final key in await db.pathsToPutBack()) {
+          if (!_ready) return; // at the next session
+          _wake.busy(_puttingBack);
+          await _edit(() => _putPathBack(key));
+        }
+      } finally {
+        _wake.done(_puttingBack);
+      }
+    }).catchError((Object e) {
+      _log.i('path_not_put_back', {'err': e.runtimeType});
+      if (!_stopped) deadlines.set('paths', _clock().add(const Duration(seconds: 30)), _putPathsBack);
+    });
+  }
+
+  Future<void> _putPathBack(String key) async {
+    if (!((await db.contact(key))?.pathTried ?? false)) return; // the user chose another
+    final p = await db.primaryPath(key);
+    try {
+      final c = await _needed(key);
+      if (p == null) {
+        // All were deleted meanwhile, also the one it is on: a new one is found.
+        await client.run(Commands.resetPath(key));
+        await _pathGone(key);
+      } else if (!_RadioEdits._isOn(c, p.path, p.hashSize)) {
+        await _putOn(c, p.path, p.hashSize);
+      }
+    } on ActionFailed {
+      // not on the radio any more
+    } on RadioRefused catch (e) {
+      _log.i('path_refused', {'code': e.code}); // asking again would not help
+    }
+    await _pathChosen(key);
+    _log.i('path_put_back');
+  }
+
+  /// The user's word: messages under way go on by this path only.
+  @override
+  Future<void> _pathByUser(String key) async {
+    await db.dropPathPlans(key);
+    await _pathChosen(key);
+  }
+
+  /// The path of the contact is what it should be: nothing is to be put back.
+  Future<void> _pathChosen(String key) async {
+    _pathBy.remove(key);
+    await db.setPathTried(key, false);
   }
 
   @override
@@ -1155,6 +1267,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _over(message);
     await db.failDelivery(message);
     _changed({'messages', 'deliveries'});
+    _putPathsBack();
   }
 
   /// The user wants no more tries. False: none was open. An answer that still
@@ -1163,6 +1276,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _over(message);
     final open = await db.failDelivery(message);
     _changed({'messages', 'deliveries'});
+    _putPathsBack();
     return open;
   }
 
@@ -1175,6 +1289,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     }
     _over(message);
     _changed({'messages', 'deliveries'});
+    _putPathsBack();
   }
 
   /// Pull to refresh: what waits on the radio, then changed contacts. Throws

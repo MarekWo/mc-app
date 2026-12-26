@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show max, min;
 
 import '../../../core/backend/message_settings.dart';
 import '../db/radio_db.dart';
@@ -24,21 +25,39 @@ Future<void> writeDmRetry(RadioDb db, DmRetrySettings s) =>
 
 const _key = 'dm_retry';
 
-/// How one direct message is tried, decided when it is first sent: with a path
-/// N times directly, then M times by flood; without one by flood only. The
-/// same rules as mc-webui's for a contact without saved paths (services/
-/// direct.py, scenarios 1 and 2).
+/// How one direct message is tried, decided when it is first sent. The same rules
+/// as mc-webui's (services/direct.py, scenarios 1 to 4):
+///
+/// - no path, none saved: by flood;
+/// - no path, some saved: by flood, then by each saved one;
+/// - a path, none saved: by the path, then by flood;
+/// - a path, some saved: by the path, by each other saved one, then by flood.
+///
+/// The primary saved path goes first. "Keep path" leaves out the flood at the end.
 class RetryPlan {
-  const RetryPlan._(this.attempts, this.floodFrom, this.interval);
+  const RetryPlan._(this.attempts, this.floodFrom, this.interval, [this.legs = const []]);
 
-  factory RetryPlan.of(DmRetrySettings s, {required bool hasPath, required bool keepPath}) {
-    if (!hasPath) return RetryPlan._(1 + s[DmRetryField.floodMaxRetries], null, _seconds(s, DmRetryField.floodInterval));
-    final direct = 1 + s[DmRetryField.directMaxRetries];
-    final flood = keepPath ? 0 : s[DmRetryField.directFloodRetries];
-    return RetryPlan._(direct + flood, flood == 0 ? null : direct, _seconds(s, DmRetryField.directInterval));
+  /// [path], [hashSize]: what the radio has for the contact now.
+  factory RetryPlan.of(DmRetrySettings s,
+      {required String? path, int? hashSize, required bool keepPath, List<SavedPathRow> saved = const []}) {
+    final first = 1 + s[path == null ? DmRetryField.floodMaxRetries : DmRetryField.directMaxRetries];
+    final each = max(1, s[DmRetryField.directMaxRetries]);
+    final legs = <PathLeg>[];
+    for (final p in [...saved.where((p) => p.isPrimary), ...saved.where((p) => !p.isPrimary)]) {
+      if (p.path == path && p.hashSize == hashSize) continue; // tried first
+      legs.add((from: first + legs.length * each, path: p.path, hashSize: p.hashSize));
+    }
+    var attempts = first + legs.length * each;
+    int? floodFrom;
+    if (path != null && !keepPath) {
+      final flood = s[saved.isEmpty ? DmRetryField.directFloodRetries : DmRetryField.floodMaxRetries];
+      if (flood > 0) floodFrom = attempts;
+      attempts += flood;
+    }
+    final interval = s[path == null ? DmRetryField.floodInterval : DmRetryField.directInterval];
+    // The attempt is one byte of the packet: more of them would repeat packets.
+    return RetryPlan._(min(attempts, 256), floodFrom, Duration(seconds: interval), legs);
   }
-
-  static Duration _seconds(DmRetrySettings s, DmRetryField f) => Duration(seconds: s[f]);
 
   /// Attempts in all, the first send included.
   final int attempts;
@@ -48,4 +67,7 @@ class RetryPlan {
 
   /// The shortest wait after the first send.
   final Duration interval;
+
+  /// The saved paths to go through, in order.
+  final List<PathLeg> legs;
 }

@@ -9080,35 +9080,11 @@ abstract class AppLocalizations {
   /// **'Saved on the phone'**
   String get messageSettingsSavedRadio;
 
-  /// No description provided for @dmRetryFloodAfterDirectHintRadio.
-  ///
-  /// In en, this message translates to:
-  /// **'Flood attempts after the direct retries are used up'**
-  String get dmRetryFloodAfterDirectHintRadio;
-
-  /// No description provided for @dmRetryFloodRetriesHintRadio.
-  ///
-  /// In en, this message translates to:
-  /// **'Flood attempts after the first one'**
-  String get dmRetryFloodRetriesHintRadio;
-
   /// No description provided for @permissionRemoteCliConfirmRadio.
   ///
   /// In en, this message translates to:
   /// **'{name} will be able to run commands on your radio over the mesh, also ones that change its settings. Allow?'**
   String permissionRemoteCliConfirmRadio(String name);
-
-  /// No description provided for @keepPathInfoRadio.
-  ///
-  /// In en, this message translates to:
-  /// **'When a direct message gets no confirmation, the retries use the path on the radio, but never reset it and never switch to flood. When the radio has no path for this contact, messages go by flood anyway.'**
-  String get keepPathInfoRadio;
-
-  /// No description provided for @setDirectBodyRadio.
-  ///
-  /// In en, this message translates to:
-  /// **'Messages will go straight to the node, with no repeater in between.'**
-  String get setDirectBodyRadio;
 
   /// No description provided for @pushUnblockBodyRadio.
   ///
@@ -9181,6 +9157,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is not in the app any more.'**
   String get errNotKnown;
+
+  /// No description provided for @errDuplicatePath.
+  ///
+  /// In en, this message translates to:
+  /// **'This path is saved for the contact already.'**
+  String get errDuplicatePath;
+
+  /// No description provided for @errTooManyPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact has as many saved paths as it may.'**
+  String get errTooManyPaths;
 
   /// No description provided for @errAppInternal.
   ///

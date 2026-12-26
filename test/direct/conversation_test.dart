@@ -529,4 +529,27 @@ void main() {
     expect(q.next, now.add(const Duration(minutes: 1)));
     q.clear();
   });
+
+  test('the earliest deadline worth it asks for an alarm, once', () {
+    var now = DateTime(2026);
+    DateTime at(int minutes) => DateTime(2026).add(Duration(minutes: minutes));
+    final asked = <DateTime?>[];
+    final q = DeadlineQueue(clock: () => now, onNext: asked.add)..set('a', at(1), () {});
+    expect(asked, isEmpty);
+    q
+      ..set('b', at(5), () {}, wakes: true)
+      ..set('c', at(9), () {}, wakes: true)
+      ..tick();
+    expect(asked, [at(5)]);
+    q.set('d', at(3), () {}, wakes: true);
+    expect(asked, [at(5), at(3)]);
+    // The clock was set back: nothing is due, but the alarm is used up.
+    q.woken();
+    expect(asked, [at(5), at(3), at(3)]);
+    now = at(5);
+    q.tick();
+    expect(asked.last, at(9));
+    q.clear();
+    expect(asked.last, isNull);
+  });
 }

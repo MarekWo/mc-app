@@ -299,7 +299,7 @@ class McTaskHandler extends TaskHandler {
       db: RadioDb.open(_dir, d.id),
       host: _engines,
       secrets: SecureDeviceSecretStore(),
-      wake: const PlatformWake(),
+      wake: PlatformWake(),
       onStateChanged: _updateNotice,
       onAlert: (alert, {required live}) async {
         if (!_notify) return;

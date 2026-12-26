@@ -5364,25 +5364,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get messageSettingsSavedRadio => 'Zapisano w telefonie';
 
   @override
-  String get dmRetryFloodAfterDirectHintRadio =>
-      'Próby flood po wyczerpaniu prób direct';
-
-  @override
-  String get dmRetryFloodRetriesHintRadio =>
-      'Próby flood po pierwszym wysłaniu';
-
-  @override
   String permissionRemoteCliConfirmRadio(String name) {
     return 'Kontakt $name uzyska możliwość uruchamiania poleceń w Twoim radiu przez sieć, także takich, które zmieniają jego ustawienia. Zezwolić?';
   }
-
-  @override
-  String get keepPathInfoRadio =>
-      'Gdy wiadomość prywatna nie dostaje potwierdzenia, ponowienia idą ścieżką z radia, ale nie kasują jej i nie przechodzą na flood. Gdy radio nie ma ścieżki do tego kontaktu, wiadomości i tak idą floodem.';
-
-  @override
-  String get setDirectBodyRadio =>
-      'Wiadomości pójdą wprost do węzła, bez repeatera po drodze.';
 
   @override
   String get pushUnblockBodyRadio =>
@@ -5425,6 +5409,13 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get errNotKnown => 'Nie ma już tego w aplikacji.';
+
+  @override
+  String get errDuplicatePath => 'Ta ścieżka jest już zapisana dla kontaktu.';
+
+  @override
+  String get errTooManyPaths =>
+      'Kontakt ma już największą dozwoloną liczbę zapisanych ścieżek.';
 
   @override
   String get errAppInternal =>

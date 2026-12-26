@@ -91,12 +91,17 @@ class RadioContacts extends Table {
   BoolColumn get pending => boolean().withDefault(const Constant(false))();
   BoolColumn get muted => boolean().withDefault(const Constant(false))();
 
+  /// The retries of a message changed its path on the radio: the primary saved
+  /// one is to be put back. Set before the change, so that nothing is forgotten.
+  BoolColumn get pathTried => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {publicKey};
 }
 
-/// Paths the user saved for a contact, tried in order by the retries (D3).
+/// Paths the user saved for a contact, tried in order by the retries.
 @DataClassName('SavedPathRow')
+@TableIndex(name: 'saved_paths_route', columns: {#publicKey, #path, #hashSize}, unique: true)
 class SavedPaths extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get publicKey => text()();
@@ -202,13 +207,13 @@ class Deliveries extends Table {
   /// Unix milliseconds: when the next step is due if nothing came.
   IntColumn get dueAt => integer()();
 
-  /// The contact's path before the retries changed it on the radio, to be put
-  /// back (D3); null when it was not changed.
-  TextColumn get restorePath => text().nullable()();
-
   /// From this attempt on (from 0) the message floods: the contact's path is
   /// dropped before it. Null: never.
   IntColumn get floodFrom => integer().nullable()();
+
+  /// The saved paths to try and from which attempt on, as they were at the first
+  /// send: [PathLeg]s as JSON. Null: none.
+  TextColumn get legs => text().map(const PathLegs()).nullable()();
 
   @override
   Set<Column> get primaryKey => {message};
@@ -285,6 +290,23 @@ class BlockedNames extends Table {
 
   @override
   Set<Column> get primaryKey => {name};
+}
+
+/// From attempt [from] on (from 0) a message goes by the saved path [path].
+typedef PathLeg = ({int from, String path, int hashSize});
+
+class PathLegs extends TypeConverter<List<PathLeg>, String> {
+  const PathLegs();
+
+  @override
+  List<PathLeg> fromSql(String fromDb) => [
+        for (final l in jsonDecode(fromDb) as List)
+          (from: (l as Map)['from']! as int, path: l['path']! as String, hashSize: l['hashSize']! as int),
+      ];
+
+  @override
+  String toSql(List<PathLeg> value) =>
+      jsonEncode([for (final l in value) {'from': l.from, 'path': l.path, 'hashSize': l.hashSize}]);
 }
 
 abstract final class OutboxState {
@@ -557,8 +579,11 @@ class RadioDb extends _$RadioDb {
         }
       });
 
-  Future<void> deleteContactRow(String publicKey) =>
-      (delete(radioContacts)..where((t) => t.publicKey.equals(publicKey) & t.onDevice.equals(false))).go();
+  Future<void> deleteContactRow(String publicKey) => transaction(() async {
+        final gone =
+            await (delete(radioContacts)..where((t) => t.publicKey.equals(publicKey) & t.onDevice.equals(false))).go();
+        if (gone > 0) await (delete(savedPaths)..where((t) => t.publicKey.equals(publicKey))).go();
+      });
 
   /// A node heard that the radio did not take. [autoIgnore]: a new one is
   /// ignored instead of waiting. Keeps the marks of a known one.
@@ -635,6 +660,74 @@ class RadioDb extends _$RadioDb {
   /// The radio has no path to it any more.
   Future<void> clearPath(String publicKey) => (update(radioContacts)..where((t) => t.publicKey.equals(publicKey)))
       .write(const RadioContactsCompanion(path: Value(null), hops: Value(null), hashSize: Value(null)));
+
+  // ---- saved paths
+
+  /// In the order they are tried, but for the primary one, which goes first.
+  Future<List<SavedPathRow>> savedPathRows(String publicKey) => (select(savedPaths)
+        ..where((t) => t.publicKey.equals(publicKey))
+        ..orderBy([(t) => OrderingTerm(expression: t.sort), (t) => OrderingTerm(expression: t.id)]))
+      .get();
+
+  /// The one put back after the retries; the first one when none is marked.
+  Future<SavedPathRow?> primaryPath(String publicKey) async {
+    final all = await savedPathRows(publicKey);
+    return all.where((p) => p.isPrimary).firstOrNull ?? all.firstOrNull;
+  }
+
+  /// False: the contact has it already.
+  Future<bool> addSavedPath(String publicKey, String path, int hashSize, {String label = '', bool primary = false}) =>
+      transaction(() async {
+        final all = await savedPathRows(publicKey);
+        if (all.any((p) => p.path == path && p.hashSize == hashSize)) return false;
+        if (primary) await _noPrimary(publicKey);
+        await into(savedPaths).insert(SavedPathsCompanion.insert(
+            publicKey: publicKey,
+            path: path,
+            hashSize: hashSize,
+            label: Value(label),
+            isPrimary: Value(primary),
+            sort: Value(all.isEmpty ? 0 : all.last.sort + 1)));
+        return true;
+      });
+
+  Future<void> _noPrimary(String publicKey) => (update(savedPaths)..where((t) => t.publicKey.equals(publicKey)))
+      .write(const SavedPathsCompanion(isPrimary: Value(false)));
+
+  /// False: the contact has no such path.
+  Future<bool> setPrimaryPath(String publicKey, int id) => transaction(() async {
+        if (!(await savedPathRows(publicKey)).any((p) => p.id == id)) return false;
+        await _noPrimary(publicKey);
+        await (update(savedPaths)..where((t) => t.id.equals(id))).write(const SavedPathsCompanion(isPrimary: Value(true)));
+        return true;
+      });
+
+  Future<bool> deleteSavedPath(String publicKey, int id) async =>
+      await (delete(savedPaths)..where((t) => t.id.equals(id) & t.publicKey.equals(publicKey))).go() > 0;
+
+  Future<void> setPathTried(String publicKey, bool on) =>
+      (update(radioContacts)..where((t) => t.publicKey.equals(publicKey))).write(RadioContactsCompanion(pathTried: Value(on)));
+
+  /// Messages under way to the contact change its path no more.
+  Future<void> dropPathPlans(String publicKey) => (update(deliveries)
+        ..where((t) => t.message.isInQuery(selectOnly(radioMessages)
+          ..addColumns([radioMessages.n])
+          ..where(radioMessages.conversation.equals('d:$publicKey')))))
+      .write(const DeliveriesCompanion(legs: Value(null), floodFrom: Value(null)));
+
+  /// Contacts whose path the retries changed, and no message needs it so any more.
+  Future<List<String>> pathsToPutBack() async => [
+        for (final r in await customSelect(
+          '''
+          SELECT public_key FROM contacts c WHERE path_tried = 1 AND NOT EXISTS (
+            SELECT 1 FROM deliveries d JOIN messages m ON m.n = d.message
+             WHERE m.conversation = 'd:' || c.public_key
+               AND (d.attempt >= d.flood_from OR d.attempt >= json_extract(d.legs, '\$[0].from')))
+          ''',
+          readsFrom: {radioContacts, deliveries, radioMessages},
+        ).get())
+          r.read<String>('public_key'),
+      ];
 
   Future<Set<String>> keysOnDevice() async {
     final q = selectOnly(radioContacts)
@@ -830,16 +923,16 @@ class RadioDb extends _$RadioDb {
 
   /// The radio took it: the message replaces the outbox row. For a direct
   /// message [ack] and [dueAt] start its delivery.
-  /// [floodFrom]: see [Deliveries.floodFrom].
+  /// [floodFrom], [legs]: see [Deliveries].
   Future<RadioMessageRow> confirmSent(String clientId, RadioMessagesCompanion m,
-          {int? ack, int? dueAt, int? floodFrom, required int now}) =>
+          {int? ack, int? dueAt, int? floodFrom, List<PathLeg> legs = const [], required int now}) =>
       transaction(() async {
         await (delete(radioOutbox)..where((t) => t.clientId.equals(clientId))).go();
         final row = await into(radioMessages).insertReturning(m);
         if (ack != null && dueAt != null) {
           await into(acks).insertOnConflictUpdate(AckRow(code: ack, message: row.n, attempt: 0, sentAt: now));
           await into(deliveries).insertOnConflictUpdate(DeliveriesCompanion.insert(
-              message: Value(row.n), dueAt: dueAt, floodFrom: Value(floodFrom)));
+              message: Value(row.n), dueAt: dueAt, floodFrom: Value(floodFrom), legs: Value(legs.isEmpty ? null : legs)));
         }
         return row;
       });

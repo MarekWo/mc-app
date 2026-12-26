@@ -43,6 +43,22 @@ class FakeWake implements EngineWake {
   DateTime? get until => asked.lastOrNull;
   @override
   void hold(DateTime? until) => asked.add(until);
+
+  /// The alarm that is set, and what it calls.
+  DateTime? alarmAt;
+  void Function()? _ring;
+
+  /// The alarm goes off, and is used up.
+  void ring() {
+    alarmAt = null;
+    _ring!();
+  }
+
+  @override
+  void alarm(DateTime? at, void Function() ring) {
+    alarmAt = at;
+    _ring = ring;
+  }
 }
 
 /// A phone with the app: its files, and the two isolates as objects.

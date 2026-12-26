@@ -20,6 +20,7 @@ mixin _RadioEdits {
   Future<void> _drain();
   Future<void> _offDevice(String key);
   Future<void> _pathGone(String key);
+  Future<void> _pathByUser(String key);
   bool get _listing;
   Log get _log;
 
@@ -184,14 +185,21 @@ mixin _RadioEdits {
         if (hashSize < 1 || hashSize > 3 || path.length % (2 * hashSize) != 0 || path.length > 128) {
           throw const ActionFailed('invalid_input');
         }
-        final c = await _needed(key);
-        await _put(c.copyWith(path: path, outPathLen: PathLen(path.length ~/ (2 * hashSize), hashSize)));
+        await _putOn(await _needed(key), path, hashSize);
+        await _pathByUser(key);
       });
+
+  Future<void> _putOn(RadioContact c, String path, int hashSize) =>
+      _put(c.copyWith(path: path, outPathLen: PathLen(path.length ~/ (2 * hashSize), hashSize)));
+
+  static bool _isOn(RadioContact c, String path, int hashSize) =>
+      c.outPathLen != null && c.path == path && c.outPathLen!.hashSize == hashSize;
 
   Future<void> resetPath(String key) => _edit(() async {
         await _needed(key);
         await client.run(Commands.resetPath(key));
         await _pathGone(key);
+        await _pathByUser(key);
       });
 
   Future<void> shareAdvert(String key) => _edit(() async {

@@ -28,7 +28,7 @@ users until D2.
   | Writer | Rows |
   |---|---|
   | Engine | messages, copies, contacts, channels, delivery and retry state, `meta` |
-  | UI | drafts, read markers, new rows in the outbox, the user's marks and settings, the list of regions (naming it on stored messages) |
+  | UI | drafts, read markers, new rows in the outbox, the user's marks and settings, saved paths, the list of regions (naming it on stored messages) |
   | Both | state of an outbox row, only by a conditional update (`WHERE state = ...`) |
 - **Sending** is an outbox row plus a `kick`. If the kick is lost (service
   starting, app killed) the row is still there and the engine takes it at its
@@ -83,7 +83,7 @@ keeps a `DeadlineQueue`. Whatever wakes the process runs what is due:
 | a. Every received frame | mesh traffic (about 8 packets a minute in D0) | everything, for free | a quiet mesh, a link that is down |
 | b. Dart timer | CPU awake | screen on, charging | stops in suspend |
 | c. Timed partial wake lock | held from the start of a send until its answer, at most 75 s per attempt and 5 min per message (a flood waits 60 s) | the usual case: send, then lock the phone | ignored in Doze without the battery exemption |
-| d. Exact alarm while idle | one alarm at the earliest deadline still open after (c) | long waits, a quiet mesh | in Doze at most one per about 9 min for the app; needs the exemption or the alarm permission |
+| d. Exact alarm while idle | one alarm, 3 s after the earliest deadline worth it | long waits, a quiet mesh, a lock that was refused | needs the battery exemption; without it the alarm is inexact and may be many minutes late |
 | e. The service's 60 s event | CPU awake | last resort | late in Doze like (b) |
 
 - No permanent wake lock: it got the service killed on Samsung (stage 4.1).
@@ -102,8 +102,15 @@ keeps a `DeadlineQueue`. Whatever wakes the process runs what is due:
 - What stays impossible: exact retries in deep Doze on a silent mesh without the
   exemption. The app must not promise it.
 
-D1 builds the queue with (a), (b) and (e). D2 writes (c) with its simple retry,
-D3 adds (d) with the full retry and measures all of it.
+- The alarm (`McWake.alarm`) is set for every such deadline and taken back when the
+  work is done in time, so it rings only when (a) to (c) have failed. The steps of a
+  direct message and the echo checks ask for it; what only marks a message as failed,
+  or waits for a radio that is away, does not wake the phone.
+- Its receiver lives in the process, not in the manifest: without the engine there is
+  nothing to wake. It holds a lock of its own for 15 s, until the step asks for (c).
+
+D1 built the queue with (a), (b) and (e), D2 added (c) with its simple retry, D3 (d)
+with the full retry. The alarm is not measured on a sleeping phone yet.
 
 ## 3. When the service runs
 
@@ -240,9 +247,8 @@ the engine keeps the last reason until the link is up, and both the start screen
   queued message names its channel by slot) and after the slot was read again
   (another app may have used it). Slot 0 is left to the Public channel, which is
   recognised by its key.
-- **Retries** follow mc-webui for a contact without saved paths: N tries by the
-  path, then M by flood with the path dropped; without a path, flood only. Every
-  try has its own code and any of them counts, also after "failed" or a cancel.
+- **Retries** follow mc-webui: section 12. Every try has its own code and any of
+  them counts, also after "failed" or a cancel.
 
 ## 9. The radio's own settings and its clock (D2)
 
@@ -319,7 +325,34 @@ the engine keeps the last reason until the link is up, and both the start screen
 - **No automatic resend 4 minutes after the send** (the phone slept): repeaters forget a
   packet, and it would arrive as a new message. By hand the app asks first.
 
-## 12. What was weak in the first draft
+## 12. Several paths and the full retry (D3)
+
+- **The plan is made at the first send** and stored with the delivery (`legs`,
+  `flood_from`), so a restart or a change of the settings does not mix it up:
+  | Path on the radio | Saved paths | Tries |
+  |---|---|---|
+  | no | none | flood |
+  | no | some | flood, then each saved one |
+  | yes | none | the path, then flood |
+  | yes | some | the path, each other saved one, then flood |
+
+  The primary saved path goes first; "keep path" leaves out the flood at the end.
+- **The path belongs to the contact, not to the message**, so several messages to one
+  contact can take it from each other. Each try by a saved path therefore looks at the
+  radio first. Tries "by the path" take what is there.
+- **The primary path goes back** after the last try, a delivery or a cancel, as on the
+  server: also after a flood that found a new path. A mark on the contact
+  (`path_tried`), set before the path is changed, keeps this over a lost link and a
+  restart. It waits while another message is still on a path of its own.
+- **A path the user sets meanwhile stays**: it takes the mark away, and messages under
+  way go on by this path only. mc-webui puts the primary one back all the same.
+- With every saved path deleted meanwhile the contact is left without a path, not on one
+  of the deleted.
+- Changes of a path run in line with the user's own changes (`_edit`), as a contact is
+  written whole; putting back runs in line with the tries, never between the path of
+  a try and its send.
+
+## 13. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

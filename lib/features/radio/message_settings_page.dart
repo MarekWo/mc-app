@@ -150,12 +150,11 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
         DmRetryField.gracePeriod => l10n.dmRetryGrace,
       };
 
-  String _hint(AppLocalizations l10n, DmRetryField f, bool radio) => switch (f) {
+  String _hint(AppLocalizations l10n, DmRetryField f) => switch (f) {
         DmRetryField.directMaxRetries => l10n.dmRetryDirectRetriesHint,
-        DmRetryField.directFloodRetries =>
-          radio ? l10n.dmRetryFloodAfterDirectHintRadio : l10n.dmRetryFloodAfterDirectHint,
+        DmRetryField.directFloodRetries => l10n.dmRetryFloodAfterDirectHint,
         DmRetryField.directInterval => l10n.dmRetryDirectIntervalHint,
-        DmRetryField.floodMaxRetries => radio ? l10n.dmRetryFloodRetriesHintRadio : l10n.dmRetryFloodRetriesHint,
+        DmRetryField.floodMaxRetries => l10n.dmRetryFloodRetriesHint,
         DmRetryField.floodInterval => l10n.dmRetryFloodIntervalHint,
         DmRetryField.gracePeriod => l10n.dmRetryGraceHint,
       };
@@ -166,7 +165,7 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
       key: Key('dm-retry-${f.name}'),
       title: Row(children: [
         Flexible(child: Text(_label(l10n, f))),
-        InfoHint(_hint(l10n, f, isRadioNow(ref, widget.serverId))),
+        InfoHint(_hint(l10n, f)),
       ]),
       subtitle: bad ? Text(l10n.valueRange(f.min, f.max), style: TextStyle(color: Theme.of(context).colorScheme.error)) : null,
       trailing: SizedBox(

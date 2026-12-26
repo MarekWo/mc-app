@@ -11,18 +11,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<List<AnalyzerLink>> analyzers() => _no();
 
   @override
-  Future<void> addSavedPath(String publicKey, String path, int hashSize, {String? label, bool primary = false}) => _no();
-
-  @override
-  Future<void> setPrimaryPath(String publicKey, int pathId) => _no();
-
-  @override
-  Future<void> deleteSavedPath(String publicKey, int pathId) => _no();
-
-  @override
-  Future<void> applySavedPath(String publicKey, int pathId) => _no();
-
-  @override
   Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) => _no();
 
   @override

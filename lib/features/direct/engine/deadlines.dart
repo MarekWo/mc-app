@@ -7,15 +7,21 @@ import 'dart:async';
 ///
 /// See docs/direct-mode-design.md, section 2.
 class DeadlineQueue {
-  DeadlineQueue({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  DeadlineQueue({DateTime Function()? clock, this.onNext}) : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
-  final _due = <String, (DateTime, void Function())>{};
-  Timer? _timer;
 
-  /// Replaces the deadline of the same [key].
-  void set(String key, DateTime at, void Function() run) {
-    _due[key] = (at, run);
+  /// Told the earliest deadline worth waking the phone for (null: none),
+  /// whenever it changes.
+  final void Function(DateTime? at)? onNext;
+  final _due = <String, ({DateTime at, void Function() run, bool wakes})>{};
+  Timer? _timer;
+  DateTime? _told;
+
+  /// Replaces the deadline of the same [key]. [wakes]: a sleeping phone is
+  /// woken for it; without, it waits for whatever wakes the phone next.
+  void set(String key, DateTime at, void Function() run, {bool wakes = false}) {
+    _due[key] = (at: at, run: run, wakes: wakes);
     _arm();
   }
 
@@ -25,17 +31,25 @@ class DeadlineQueue {
 
   void clear() {
     _due.clear();
-    _timer?.cancel();
+    _arm();
   }
 
-  /// The earliest one, for an alarm that wakes the phone (D3).
-  DateTime? get next => _due.isEmpty ? null : _due.values.map((e) => e.$1).reduce((a, b) => a.isBefore(b) ? a : b);
+  static DateTime? _first(Iterable<DateTime> l) => l.isEmpty ? null : l.reduce((a, b) => a.isBefore(b) ? a : b);
+
+  DateTime? get next => _first(_due.values.map((e) => e.at));
+
+  /// The alarm asked for by [onNext] rang. It is used up, so a deadline still
+  /// open (the clock was set back) needs a new one.
+  void woken() {
+    _told = null;
+    tick();
+  }
 
   void tick() {
     final now = _clock();
-    final ready = [for (final e in _due.entries) if (!e.value.$1.isAfter(now)) e.key];
+    final ready = [for (final e in _due.entries) if (!e.value.at.isAfter(now)) e.key];
     for (final k in ready) {
-      _due.remove(k)?.$2();
+      _due.remove(k)?.run();
     }
     // Also when nothing was due: a timer can fire a moment too early.
     _arm();
@@ -43,6 +57,8 @@ class DeadlineQueue {
 
   void _arm() {
     _timer?.cancel();
+    final wake = _first([for (final e in _due.values) if (e.wakes) e.at]);
+    if (wake != _told) onNext?.call(_told = wake);
     final at = next;
     if (at == null) return;
     final wait = at.difference(_clock());
