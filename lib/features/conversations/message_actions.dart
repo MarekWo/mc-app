@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../map/map_page.dart';
 import '../map/route_map_page.dart';
+import '../direct/engine/radio_engine.dart' show resendTooLate;
 import 'chat_colors.dart';
 import 'chat_format.dart';
 import 'message_text.dart';
@@ -260,13 +261,19 @@ Future<void> _resend(BuildContext context, WidgetRef ref, String serverId, ChatM
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final age = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(m.ts * 1000));
-  if (age > resendStaleAfter) {
+  final radio = ref.read(deviceProvider(serverId)) != null;
+  if (age > (radio ? resendTooLate : resendStaleAfter)) {
     final ok = await confirm(context, l10n.resendStaleTitle, l10n.resendStaleBody(agoText(l10n, m.ts)), l10n.resend);
     if (!ok) return;
   }
   final backend = await ref.read(backendProvider(serverId).future);
   final err = await backend.resend(m.id);
-  messenger.showSnackBar(SnackBar(content: Text(err == null ? l10n.resendDone : l10n.resendFailed(err))));
+  messenger.showSnackBar(SnackBar(content: Text(switch (err) {
+    null => l10n.resendDone,
+    // A radio's codes have words of their own; a server's are shown as they are.
+    _ when radio => actionErrorText(l10n, ActionFailed(err, maybeDone: err == 'radio_timeout')),
+    _ => l10n.resendFailed(err),
+  })));
 }
 
 /// The default analyzer, the only one, or a choice (openMessageAnalyzer).

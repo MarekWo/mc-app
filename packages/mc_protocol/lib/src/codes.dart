@@ -6,6 +6,10 @@ const maxFrameSize = 176;
 /// The longest packet the RX log reports: the frame has 3 bytes before it.
 const maxLoggedPacket = maxFrameSize - 3;
 
+/// The longest packet the radio takes to send as it is: the command has 2
+/// bytes before it.
+const maxRawPacket = maxFrameSize - 2;
+
 /// Text the firmware can put into one packet (MAX_TEXT_LEN), in bytes.
 /// In a channel the sender's name and ": " count too.
 const maxTextBytes = 160;
@@ -46,6 +50,9 @@ abstract final class Cmd {
   static const setAutoAdd = 58;
   static const getAutoAdd = 59;
   static const setPathHashMode = 61;
+  static const setDefaultFloodScope = 63;
+  static const getDefaultFloodScope = 64;
+  static const sendRawPacket = 65;
 }
 
 abstract final class Resp {
@@ -68,6 +75,7 @@ abstract final class Resp {
   static const stats = 24;
   static const autoAddConfig = 25;
   static const channelData = 27;
+  static const defaultFloodScope = 28;
 }
 
 abstract final class Push {

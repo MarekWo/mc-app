@@ -179,6 +179,11 @@ const radioSchema = <List<String>>[
   [
     'CREATE INDEX messages_by_hash ON messages (packet_hash)',
   ],
+  // 4: stage D3, regions and the resend in channels
+  [
+    'ALTER TABLE messages ADD COLUMN echo_state TEXT NULL',
+    'ALTER TABLE messages ADD COLUMN auto_resent INTEGER NOT NULL DEFAULT 0 CHECK (auto_resent IN (0, 1))',
+  ],
 ];
 
 /// Brings [db] to the newest version. Runs before drift looks at the file.

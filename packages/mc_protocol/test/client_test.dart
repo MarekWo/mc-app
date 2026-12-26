@@ -483,6 +483,25 @@ void main() {
       expect(r.radio.reboots, 1);
     });
 
+    test('regions, and a packet sent as it is', () async {
+      final key = regionKey('pl');
+      await r.client.run(Commands.setFloodScope(key));
+      expect(r.radio.scope, key);
+      await r.client.run(Commands.clearFloodScope());
+      expect(r.radio.scope, isNull);
+      expect((await r.client.run(Commands.getDefaultScope())).name, isNull);
+      await r.client.run(Commands.setDefaultScope('a' * 30, key));
+      final d = await r.client.run(Commands.getDefaultScope());
+      expect(d.name, 'a' * 30);
+      expect(d.key, key);
+      expect('$d', isNot(contains('aaa')));
+      await r.client.run(Commands.setDefaultScope(null));
+      expect(r.radio.defaultScope, isNull);
+      final p = MeshPacket.channelText(channelTextPayload(hashtagChannelKey('#test'), 1, 'x'), scopeKey: key).toBytes();
+      await r.client.run(Commands.sendRaw(p));
+      expect(r.radio.rawSent.single, p);
+    });
+
     test('the rules for new nodes, and a signed advert taken in', () async {
       await r.client.run(Commands.setManualAdd(1));
       await r.client.run(Commands.setAutoAdd(AutoAddBit.repeater, 2));

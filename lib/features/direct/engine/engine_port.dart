@@ -62,6 +62,8 @@ abstract final class EngineCall {
   static const addChannel = 'add_channel';
   static const deleteChannel = 'delete_channel';
   static const cancelRetry = 'cancel_retry';
+  static const resend = 'resend';
+  static const setDefaultRegion = 'set_default_region';
   static const configure = 'configure';
   static const setPin = 'set_pin';
   static const sendAdvert = 'send_advert';
@@ -157,6 +159,10 @@ class EngineHost {
         return e.deleteChannel(a['id']! as String);
       case EngineCall.cancelRetry:
         return e.cancelRetry(a['message']! as int);
+      case EngineCall.resend:
+        await e.resend(a['message']! as int);
+      case EngineCall.setDefaultRegion:
+        await e.setDefaultRegion(a['name'] as String?);
       case EngineCall.configure:
         return e.configure(a);
       case EngineCall.setPin:

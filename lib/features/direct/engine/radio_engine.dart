@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:mc_protocol/mc_protocol.dart';
 
-import '../../../core/backend/mesh_backend.dart' show ActionFailed, DmRetryField;
+import '../../../core/backend/mesh_backend.dart' show ActionFailed, ChannelResendSettings, DmRetryField;
 import '../../../core/log.dart';
 import '../../notifications/message_alert.dart';
 import '../db/radio_db.dart';
@@ -16,6 +16,7 @@ import 'dm_retry.dart';
 import 'engine_wake.dart';
 import 'heard_packets.dart';
 
+part 'echo_checks.dart';
 part 'radio_edits.dart';
 part 'radio_settings.dart';
 
@@ -42,7 +43,13 @@ const copiesDelay = Duration(milliseconds: 500);
 /// A try this late is of no use any more (the phone slept, the radio was away).
 const retryTooLate = Duration(minutes: 10);
 
-class RadioEngine with _RadioEdits, _RadioSettings {
+/// The region could not be set, so the message was not sent.
+class _ScopeNotSet implements Exception {}
+
+/// The message was delivered or given up while it waited for its turn.
+class _NotNeeded implements Exception {}
+
+class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   RadioEngine({
     required this.publicKey,
     required this.db,
@@ -82,13 +89,16 @@ class RadioEngine with _RadioEdits, _RadioSettings {
 
   /// Added to the radio's estimate of how long an answer takes.
   final Duration answerMargin;
+  @override
   final DateTime Function() _clock;
   @override
   final _log = Log('radio');
 
+  @override
   late final WakePlan _wake;
   @override
   late final RadioClient client;
+  @override
   late final DeadlineQueue deadlines;
 
   EngineLink _link = EngineLink.connecting;
@@ -99,7 +109,9 @@ class RadioEngine with _RadioEdits, _RadioSettings {
   LinkTrouble? _trouble;
 
   /// Grows with every link change: work of an older session stops.
+  @override
   int _gen = 0;
+  @override
   bool _stopped = false;
 
   /// Commands may go out: the radio is the right one and knows our version.
@@ -121,6 +133,9 @@ class RadioEngine with _RadioEdits, _RadioSettings {
   int _maxChannels = 8;
   @override
   final _slots = <int, ({String id, String name, List<int> secret})>{};
+
+  /// Bytes per hop in the packets the radio sends.
+  int _hashSize = 1;
   final _earlyAcks = <int, DateTime>{};
   late final _air = HeardPackets(publicKey);
 
@@ -135,7 +150,9 @@ class RadioEngine with _RadioEdits, _RadioSettings {
     for (final d in await db.openDeliveries()) {
       _awaitDelivery(d.message, d.dueAt);
     }
-    _changed({'outbox'});
+    // Nobody listened since the last run.
+    await db.loseEchoChecks();
+    _changed({'outbox', 'messages'});
     await client.start();
   }
 
@@ -152,6 +169,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
     await _readingContacts;
     await _editing;
     await _retries;
+    await _echoing;
     // What runs there may add to it.
     for (Future<void>? done; !identical(done, _chain);) {
       await (done = _chain);
@@ -191,6 +209,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
 
   /// Repeats a database write until it works: what it holds exists nowhere
   /// else. Logs the type only, as the error's text holds the values.
+  @override
   Future<T?> _persist<T>(Future<T> Function() write) async {
     for (var n = 1;; n++) {
       try {
@@ -230,6 +249,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
     _gen++;
     _ready = _identified = false;
     _air.linkLost();
+    _loseChecks();
     _inOrder(_postHeld); // without the names, better than never
     _log.i('link_down', {'why': reason});
     if (_link != EngineLink.wrongRadio) _setLink(EngineLink.connecting);
@@ -253,11 +273,9 @@ class RadioEngine with _RadioEdits, _RadioSettings {
       await _adopt(self, device);
       _maxChannels = device.maxChannels ?? 8;
       // A region of an earlier client may still be set.
-      try {
-        await client.run(Commands.clearFloodScope());
-      } on RadioRefused {
-        // firmware before regions
-      }
+      _scopeLeft = true;
+      await _dropScope();
+      await _readDefaultScope();
       await _readChannels(device.maxChannels ?? 8, gen);
       if (gen != _gen) return;
       _ready = true;
@@ -287,6 +305,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
   @override
   Future<void> _adopt(SelfInfo self, DeviceInfo device) async {
     _selfName = self.name;
+    _hashSize = device.pathHashSize;
     _manualAdd = self.manualAdd;
     _manualUnsure = false;
     await db.setMeta('self', jsonEncode({
@@ -371,9 +390,11 @@ class RadioEngine with _RadioEdits, _RadioSettings {
 
   // ------------------------------------------------------------- receiving
 
+  @override
   Future<void> _chain = Future.value();
 
   /// Frames that came on their own, one after another.
+  @override
   void _inOrder(Future<void> Function() work) {
     _chain = _chain.then((_) => work()).catchError((Object e) {
       _log.i('frame_failed', {'err': e.runtimeType});
@@ -414,9 +435,10 @@ class RadioEngine with _RadioEdits, _RadioSettings {
 
   void _heardPacket(RxLog f) {
     // A cut one has a wrong hash; another radio's are not ours.
-    if (f.cut || !_identified) return;
+    if (!_identified) return;
     final p = MeshPacket.parse(f.raw);
     if (p == null) return;
+    if (f.cut) return _heardCut(p);
     if (_ready && p.payloadType == PayloadType.grpTxt && !_ourChannel(p.payload.first)) return;
     if (_air.add(HeardPacket(p, at: _now, snr: f.snr, rssi: f.rssi))) _fileCopies(p.hash);
   }
@@ -447,7 +469,8 @@ class RadioEngine with _RadioEdits, _RadioSettings {
           for (final h in heard)
             (path: toHex(h.packet.path), hashSize: h.packet.pathLen.hashSize, snr: h.snr, rssi: h.rssi, at: h.at),
         ]));
-        if (stored != true) return;
+        if (stored == null) return;
+        _checksOver(stored.n);
         _air.remove(heard);
         _copiesNotify ??= Timer(copiesDelay, _tellCopies);
       });
@@ -803,23 +826,38 @@ class RadioEngine with _RadioEdits, _RadioSettings {
         final slot = _slots.entries.where((e) => 'c:${e.value.id}' == r.conversation).firstOrNull;
         if (slot == null) return await end(OutboxState.failed, 'not_found');
         final onAir = '$_selfName: ${r.body}';
-        final hash = packetHash(PayloadType.grpTxt, channelTextPayload(slot.value.secret, ts, onAir));
-        await client.run(Commands.sendChannel(slot.key, ts, r.body));
-        await _persist(() => db.confirmSent(
+        final region = (await db.channel(slot.value.id))?.region;
+        final scope = region == null ? null : regionKey(region);
+        late final MeshPacket packet;
+        late final int gen;
+        await _transmit(() {
+          // Now, as the radio's default may change while others are sent.
+          packet = MeshPacket.channelText(channelTextPayload(slot.value.secret, ts, onAir),
+              scopeKey: scope ?? _defaultScope, hashSize: _hashSize);
+          gen = _gen;
+          return Commands.sendChannel(slot.key, ts, r.body);
+        }, scope: scope, needsDefault: scope == null);
+        final raw = packet.toBytes(), told = _EchoChecks._reportable(packet);
+        final m = await _persist(() async => db.confirmSent(
             r.clientId,
             base.copyWith(
               dedup: Value(dedupKey(r.conversation, ts, TxtType.plain, onAir)),
               sender: Value(_selfName),
-              packetHash: Value(hash),
+              packetHash: Value(packet.hash),
+              rawPacket: Value(raw),
+              region: Value(await db.regionOf(raw)),
+              echoState: Value(told ? EchoState.waiting : EchoState.unknown),
             ),
             now: _clock().millisecondsSinceEpoch));
-        _fileCopies(hash); // a repeater can be faster than the database
+        if (m == null) return; // stopped
+        if (told) _listenFor(m.n, packet, gen);
+        _fileCopies(packet.hash); // a repeater can be faster than the database
       } else {
         final key = r.conversation.substring(2);
         if (key.length != 64) return await end(OutboxState.failed, 'recipient_unknown');
         final to = await db.contact(key);
         final plan = RetryPlan.of(await readDmRetry(db), hasPath: to?.path != null, keepPath: to?.noAutoFlood ?? false);
-        final sent = await client.run(Commands.sendDirect(key, ts, r.body));
+        final sent = await _transmit(() => Commands.sendDirect(key, ts, r.body));
         final now = _clock().millisecondsSinceEpoch;
         final due = now + _wait(sent.timeoutMs, plan.interval).inMilliseconds;
         final m = await _persist(() => db.confirmSent(
@@ -847,11 +885,121 @@ class RadioEngine with _RadioEdits, _RadioSettings {
       }
       _changed({'messages', 'acks', 'deliveries'});
       _log.i('sent', {'kind': r.conversation.substring(0, 1)});
+    } on _ScopeNotSet {
+      // Without a region of its own it is the one before that stayed.
+      final own = r.conversation.startsWith('c:') && (await db.channel(r.conversation.substring(2)))?.region != null;
+      await end(OutboxState.failed, own ? 'scope_timeout' : 'radio_rejected');
     } on RadioRefused catch (e) {
       await end(OutboxState.failed, e.code == ErrCode.notFound ? 'not_found' : 'radio_rejected');
     } on CommandFailed catch (e) {
       // Not written to the link: surely not sent, so it waits again.
       await (e.maybeDone ? end(OutboxState.unknown, 'radio_timeout') : end(OutboxState.waiting, 'radio_offline'));
+    }
+  }
+
+  Future<void> _transmitting = Future.value();
+
+  /// A region may still be set for the next sends.
+  bool _scopeLeft = false;
+
+  /// The key of the radio's default region; null: none.
+  List<int>? _defaultScope;
+
+  /// False: it may have changed since it was read.
+  bool _defaultKnown = false;
+
+  /// Sends a message into the region with key [scope], or the radio's default.
+  /// One after another: a region set on the radio counts for everything it
+  /// sends, also direct messages and its own answers, so it is taken back at
+  /// once.
+  ///
+  /// [message] is made when its turn comes. [needsDefault]: it has to know the
+  /// radio's default region.
+  Future<T> _transmit<T extends RadioFrame>(RadioCommand<T> Function() message,
+      {List<int>? scope, bool needsDefault = false}) {
+    final sent = _transmitting.then((_) async {
+      if (scope == null) {
+        await _beforeSend(_dropScope);
+        if (needsDefault && !_defaultKnown) await _beforeSend(_readDefaultScope);
+      } else {
+        _scopeLeft = true;
+        await _beforeSend(() => client.run(Commands.setFloodScope(scope)));
+      }
+      return client.run(message());
+    });
+    _transmitting = sent.then<void>((_) {}, onError: (_) {}).then((_) async {
+      if (scope == null) return;
+      try {
+        await _dropScope();
+      } catch (e) {
+        _log.i('scope_left', {'err': e.runtimeType}); // the next send does it
+      }
+    });
+    return sent;
+  }
+
+  /// The region comes before the message: when it fails, nothing was sent.
+  Future<void> _beforeSend(Future<void> Function() set) async {
+    for (var tries = 0;; tries++) {
+      try {
+        return await set();
+      } on CommandTimeout {
+        if (tries > 0) throw _ScopeNotSet();
+      } on RadioRefused {
+        throw _ScopeNotSet();
+      } on LinkDown {
+        throw const LinkDown('set_scope', maybeDone: false);
+      }
+    }
+  }
+
+  Future<void> _dropScope() async {
+    if (!_scopeLeft) return;
+    try {
+      await client.run(Commands.clearFloodScope());
+    } on RadioRefused {
+      // firmware before regions
+    }
+    _scopeLeft = false;
+  }
+
+  Future<void> _readDefaultScope() async {
+    _defaultKnown = false;
+    DefaultScope d;
+    try {
+      d = await client.run(Commands.getDefaultScope());
+    } on RadioRefused {
+      d = const DefaultScope(null, []); // firmware before 1.15
+    }
+    final name = d.name;
+    _defaultScope = name == null ? null : d.key;
+    _defaultKnown = true;
+    // One set by another app joins the list. Not one whose key is not made of
+    // its name: the list could not say what it means.
+    final known = name != null && isValidRegionName(name) && bytesEqual(regionKey(name), d.key);
+    await db.setDefaultRegion(known ? name : null);
+    await db.setMeta('unlisted_scope', known ? null : name);
+    _changed({'regions', 'messages'});
+  }
+
+  /// Makes region [name] the radio's default; null: none. No message is sent
+  /// meanwhile: its packet is remembered with the region it went into.
+  Future<void> setDefaultRegion(String? name) => _edit(() {
+        final set = _transmitting.then((_) => _setDefault(name));
+        _transmitting = set.then<void>((_) {}, onError: (_) {});
+        return set;
+      });
+
+  Future<void> _setDefault(String? name) async {
+    _defaultKnown = false;
+    try {
+      await client.run(Commands.setDefaultScope(name, name == null ? const [] : regionKey(name)));
+    } on CommandTimeout {
+      // The answer may be lost: the radio says what it has.
+    }
+    await _readDefaultScope();
+    if (!bytesEqual(_defaultScope ?? const [], name == null ? const [] : regionKey(name))) {
+      throw const ActionFailed('refused_by_radio');
     }
   }
 
@@ -955,9 +1103,14 @@ class RadioEngine with _RadioEdits, _RadioSettings {
     var estimate = 0;
     try {
       // The same time as at first: the receiver knows it for a repeat.
-      final sent = await client.run(Commands.sendDirect(key, m.senderTs, m.body, attempt: next));
+      final sent = await _transmit(() {
+        if (_stepOver) throw _NotNeeded();
+        return Commands.sendDirect(key, m.senderTs, m.body, attempt: next);
+      });
       ack = sent.ack;
       estimate = sent.timeoutMs;
+    } on _NotNeeded {
+      return;
     } on LinkDown catch (e) {
       if (!e.maybeDone) return _awaitLater(message);
       // It may be on air: counted, and its answer is expected.

@@ -85,6 +85,9 @@ sealed class RadioFrame {
         );
       case Resp.channelInfo:
         return ChannelInfo(f[1], _cstr(f, 2, 32), Uint8List.fromList(f.sublist(34, 50)));
+      case Resp.defaultFloodScope:
+        if (f.length < 48) return const DefaultScope(null, []);
+        return DefaultScope(_cstr(f, 1, 31), f.sublist(32, 48));
       case Resp.autoAddConfig:
         return AutoAddConfig(f[1], f.length > 2 ? f[2] : 0);
       case Resp.stats when f[1] == 0:
@@ -330,6 +333,18 @@ class ChannelInfo extends RadioFrame {
 
   @override
   String toString() => 'ChannelInfo($slot, <redacted>)';
+}
+
+/// The region of what has none of its own.
+class DefaultScope extends RadioFrame {
+  const DefaultScope(this.name, this.key);
+
+  /// Null: none.
+  final String? name;
+  final List<int> key;
+
+  @override
+  String toString() => 'DefaultScope(<redacted>)';
 }
 
 class AutoAddConfig extends RadioFrame {

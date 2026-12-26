@@ -79,6 +79,13 @@ class HeardPackets {
   /// The copies of one packet, in the order heard.
   List<HeardPacket> copiesOf(String hash) => [for (final h in _heard) if (h.packet.hash == hash) h];
 
+  /// Whether [f], whose end was lost between the radio and the phone, is a copy
+  /// of the packet with [payload].
+  static bool isCutCopy(MeshPacket f, List<int> payload) =>
+      f.payload.length >= 19 && // the channel, the check bytes and one block
+      f.payload.length <= payload.length &&
+      bytesEqual(f.payload, payload.sublist(0, f.payload.length));
+
   /// Stored with their message.
   void remove(Iterable<HeardPacket> stored) => stored.forEach(_heard.remove);
 }

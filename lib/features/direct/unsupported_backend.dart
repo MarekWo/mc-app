@@ -8,16 +8,7 @@ abstract class UnsupportedBackend implements MeshBackend {
   static Future<T> _no<T>() => Future.error(const ActionFailed.notSupported());
 
   @override
-  Future<String?> resend(String messageId) => _no();
-
-  @override
   Future<List<AnalyzerLink>> analyzers() => _no();
-
-  @override
-  Future<void> setChannelRegion(String conversationId, String? region) => _no();
-
-  @override
-  Future<RegionInfo> addRegion(String name) => _no();
 
   @override
   Future<void> addSavedPath(String publicKey, String path, int hashSize, {String? label, bool primary = false}) => _no();
@@ -30,12 +21,6 @@ abstract class UnsupportedBackend implements MeshBackend {
 
   @override
   Future<void> applySavedPath(String publicKey, int pathId) => _no();
-
-  @override
-  Future<ChannelResendSettings> channelResend() => _no();
-
-  @override
-  Future<ChannelResendSettings> setChannelResend({bool? enabled, int? delay}) => _no();
 
   @override
   Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) => _no();
@@ -117,12 +102,6 @@ abstract class UnsupportedBackend implements MeshBackend {
 
   @override
   Future<WebSignOnCode> webSignOnCode() => _no();
-
-  @override
-  Future<List<RegionInfo>> regions() => _no();
-
-  @override
-  Future<String?> setDefaultRegion(int? id) => _no();
 
   @override
   Future<MeshOp<TraceResult>> trace(String path) => _no();

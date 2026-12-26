@@ -11,11 +11,12 @@ import 'cut_frames.dart';
 import 'frames.dart';
 import 'hex.dart';
 import 'packet.dart';
+import 'regions.dart';
 import 'transport.dart';
 
 /// Something the radio put on air.
 class SimSent {
-  const SimSent({this.slot, this.recipient, required this.timestamp, this.attempt = 0, required this.text, this.ack = 0});
+  const SimSent({this.slot, this.recipient, required this.timestamp, this.attempt = 0, required this.text, this.ack = 0, this.scope});
 
   /// Set for a channel message.
   final int? slot;
@@ -25,6 +26,9 @@ class SimSent {
   final int timestamp, attempt;
   final String text;
   final int ack;
+
+  /// The key of the region it went into; null: none.
+  final Uint8List? scope;
 }
 
 class SimRadio {
@@ -56,6 +60,16 @@ class SimRadio {
   final queue = <Uint8List>[];
   final sent = <SimSent>[];
   final commands = <int>[];
+
+  /// Packets sent as they were given (SEND_RAW_PACKET).
+  final rawSent = <Uint8List>[];
+
+  /// The region set for the next sends, and the radio's default.
+  Uint8List? scope;
+  (String, Uint8List)? defaultScope;
+
+  /// Commands an older firmware does not know.
+  final unsupported = <int>{};
 
   /// Queued messages given up for newer ones.
   int droppedFromQueue = 0;
@@ -194,8 +208,13 @@ class SimRadio {
   /// The last channel message of the app comes back from a repeater.
   void echoOwn({required List<int> path, int hashSize = 1, double snr = 5}) {
     final m = sent.lastWhere((s) => s.slot != null);
-    hearPacket(PayloadType.grpTxt, channelTextPayload(channels[m.slot]!.$2, m.timestamp, '$name: ${m.text}'),
-        path: path, hashSize: hashSize, snr: snr);
+    final payload = channelTextPayload(channels[m.slot]!.$2, m.timestamp, '$name: ${m.text}');
+    final scope = m.scope;
+    hearPacket(PayloadType.grpTxt, payload,
+        path: path,
+        hashSize: hashSize,
+        snr: snr,
+        scope: scope == null ? null : [...transportCode(scope, PayloadType.grpTxt, payload), 0, 0]);
   }
 
   void _enqueue(List<int> frame) {
@@ -227,6 +246,7 @@ class SimRadio {
   void _handle(Uint8List f) {
     commands.add(f[0]);
     if (ignore?.call(f) ?? false) return;
+    if (unsupported.contains(f[0])) return _err(ErrCode.unsupportedCmd);
     final b = ByteData.sublistView(f);
     switch (f[0]) {
       case Cmd.appStart when f.length >= 8:
@@ -368,7 +388,26 @@ class SimRadio {
         _listing = true;
         _write([Resp.contactsStart, ..._u32(contacts.length)]);
         unawaited(_list(f.length >= 5 ? b.getUint32(1, Endian.little) : 0, _client));
-      case Cmd.setFloodScope:
+      case Cmd.setFloodScope when f.length >= 2 && f[1] == 0:
+        final key = f.length >= 18 ? f.sublist(2, 18) : null;
+        scope = key == null || key.every((b) => b == 0) ? null : key;
+        _write([Resp.ok]);
+      case Cmd.setDefaultFloodScope:
+        if (f.length >= 48) {
+          final name = utf8.decode(f.sublist(1, 32).takeWhile((b) => b != 0).toList());
+          if (name.isEmpty) return _err(ErrCode.illegalArg);
+          defaultScope = (name, f.sublist(32, 48));
+        } else {
+          defaultScope = null;
+        }
+        _write([Resp.ok]);
+      case Cmd.getDefaultFloodScope:
+        final d = defaultScope;
+        _write([Resp.defaultFloodScope, if (d != null) ...[..._pad(d.$1, 31), ...d.$2]]);
+      case Cmd.sendRawPacket when f.length >= 4:
+        final raw = f.sublist(2);
+        if (f.length > maxFrameSize || MeshPacket.parse(raw) == null) return _err(ErrCode.illegalArg);
+        rawSent.add(raw);
         _write([Resp.ok]);
       case Cmd.sendTxtMsg when f.length >= 14:
         final prefix = toHex(f.sublist(7, 13));
@@ -378,13 +417,13 @@ class SimRadio {
         if (f.length - 13 > maxTextBytes) return _err(ErrCode.tableFull);
         final ts = b.getUint32(3, Endian.little);
         final ack = expectedAck(fromHex(publicKey), ts, f[2], text);
-        sent.add(SimSent(recipient: to, timestamp: ts, attempt: f[2], text: text, ack: ack));
+        sent.add(SimSent(recipient: to, timestamp: ts, attempt: f[2], text: text, ack: ack, scope: scope ?? defaultScope?.$2));
         _write([Resp.sent, contacts[to]!.outPathLen == null ? 1 : 0, ..._u32(ack), ..._u32(sentTimeoutMs)]);
         if (answers) Timer(answerAfter, () => confirm(ack));
       case Cmd.sendChannelTxtMsg when f.length >= 7:
         // An empty slot is no error: it goes out with a key of zeros.
         if (f[2] >= maxChannels) return _err(ErrCode.notFound);
-        sent.add(SimSent(slot: f[2], timestamp: b.getUint32(3, Endian.little), text: utf8.decode(f.sublist(7), allowMalformed: true)));
+        sent.add(SimSent(slot: f[2], timestamp: b.getUint32(3, Endian.little), text: utf8.decode(f.sublist(7), allowMalformed: true), scope: scope ?? defaultScope?.$2));
         _write([Resp.ok]);
       default:
         _err(ErrCode.unsupportedCmd);

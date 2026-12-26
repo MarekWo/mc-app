@@ -28,7 +28,7 @@ users until D2.
   | Writer | Rows |
   |---|---|
   | Engine | messages, copies, contacts, channels, delivery and retry state, `meta` |
-  | UI | drafts, read markers, new rows in the outbox |
+  | UI | drafts, read markers, new rows in the outbox, the user's marks and settings, the list of regions (naming it on stored messages) |
   | Both | state of an outbox row, only by a conditional update (`WHERE state = ...`) |
 - **Sending** is an outbox row plus a `kick`. If the kick is lost (service
   starting, app killed) the row is still there and the engine takes it at its
@@ -290,11 +290,35 @@ the engine keeps the last reason until the link is up, and both the start screen
   still be named when the region is added later.
 - **"Nobody heard it" is said only when it can be known.** Packets over 173 bytes
   are never reported, and those that came while the phone was away have no report:
-  the details and the map say which (`NoCopies`). Not covered yet: an own message
-  whose link was lost right after the send still says "No copy heard". The echo
-  check that comes with the resend will know.
+  the details and the map say which (`NoCopies`). For an own message its echo
+  state knows (section 11).
 
-## 11. What was weak in the first draft
+## 11. Regions and the resend in channels (D3)
+
+- **A region set on the radio is sticky** and counts for every flood it sends, also
+  direct messages and its own answers. So it is set, the message sent and the region
+  taken back under one lock (`_transmit`), which every message goes through. When it
+  could not be set, the message is not sent; when it could not be taken back, the
+  next send does that first.
+- **The radio's default region belongs to the radio.** It is read at every session
+  (mc-webui cannot read it and trusts its own list). One set by another app joins the
+  list, unless its key does not follow from its name: such a one is only shown as the default.
+- **The list of regions** is the app's own and needs no radio. A packet carries a code
+  of two bytes, never a name, so a message is named after a region of the list, also
+  when that is added later: the first copy heard is kept whole.
+- **An own channel message is kept as the packet that went out**, so the very same one
+  can be sent again. Who has it already ignores it.
+- **Echo checks** (`echo_checks.dart`) follow mc-webui: 15 s, a delay (10 s, a
+  setting), one resend, 15 s more, then "not heard". They are deadlines, and the
+  processor is kept awake for them.
+- **"Not heard" is a claim**, so before each step the radio is asked for its time: the
+  answer comes after everything it heard, and proves that the link lives. A link lost
+  meanwhile, a restart of the service or a packet too long for the RX log give
+  "unknown", and nothing is sent by itself. A copy heard later still makes it "heard".
+- **No automatic resend 4 minutes after the send** (the phone slept): repeaters forget a
+  packet, and it would arrive as a new message. By hand the app asks first.
+
+## 12. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

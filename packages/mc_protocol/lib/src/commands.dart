@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'codes.dart';
 import 'frames.dart';
 import 'hex.dart';
+import 'regions.dart';
 
 /// One command and the replies that end it. An error reply always ends it.
 class RadioCommand<T extends RadioFrame> {
@@ -207,6 +208,29 @@ abstract final class Commands {
   /// so sends use the radio's own default.
   static RadioCommand<OkReply> clearFloodScope() =>
       RadioCommand('clear_scope', Uint8List.fromList([Cmd.setFloodScope, 0]));
+
+  /// Everything flooded from now on goes into the region of [key] (16 bytes),
+  /// also what the radio sends by itself, until it is changed.
+  static RadioCommand<OkReply> setFloodScope(List<int> key) =>
+      RadioCommand('set_scope', Uint8List.fromList([Cmd.setFloodScope, 0, ...key]));
+
+  static RadioCommand<DefaultScope> getDefaultScope() =>
+      RadioCommand('get_default_scope', Uint8List.fromList([Cmd.getDefaultFloodScope]));
+
+  /// The region of what has none of its own, kept by the radio. [name] null:
+  /// none.
+  static RadioCommand<OkReply> setDefaultScope(String? name, [List<int> key = const []]) => RadioCommand(
+      'set_default_scope',
+      name == null
+          ? Uint8List.fromList([Cmd.setDefaultFloodScope])
+          : _frame(48, (b) => b.buffer.asUint8List()
+            ..[0] = Cmd.setDefaultFloodScope
+            ..setAll(1, cutUtf8(name, maxRegionNameBytes))
+            ..setAll(32, key)));
+
+  /// Puts a packet on air as it is ([maxRawPacket] bytes at most).
+  static RadioCommand<OkReply> sendRaw(List<int> packet) =>
+      RadioCommand('send_raw', Uint8List.fromList([Cmd.sendRawPacket, 0, ...packet]));
 
   /// [recipient]: the contact's public key; the radio must know it.
   static RadioCommand<SentReply> sendDirect(String recipient, int timestamp, String text, {int attempt = 0}) =>

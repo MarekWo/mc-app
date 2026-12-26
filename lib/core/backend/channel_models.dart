@@ -75,8 +75,9 @@ class ChannelInvite {
   }
 
   /// The link [parseLink] reads. [key]: 32 hex.
-  static String linkFor(String name, String key) =>
-      'meshcore://channel/add?name=${Uri.encodeQueryComponent(name).replaceAll('+', '%20')}&secret=${key.toLowerCase()}';
+  static String linkFor(String name, String key, {String? region}) =>
+      'meshcore://channel/add?name=${Uri.encodeQueryComponent(name).replaceAll('+', '%20')}&secret=${key.toLowerCase()}'
+      '${region == null ? '' : '&region_scope=${Uri.encodeQueryComponent(region)}'}';
 
   /// `meshcore://channel/add?name=..&secret=..[&region_scope=..]` (the
   /// official format; the server reads the same). Null when [text] is not

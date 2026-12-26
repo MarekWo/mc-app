@@ -43,6 +43,18 @@ class _Radio extends FakeBackend {
                 id: chan, kind: ConversationKind.channel, name: '#test', unreadCount: 0, attentionCount: 0, muted: false, favorite: false));
   final List<Contact> contactsList;
   final notify = <ChannelNotify>[];
+  final regionList = <RegionInfo>[];
+  @override
+  Future<List<RegionInfo>> regions() async => [...regionList];
+  @override
+  Future<RegionInfo> addRegion(String name) async {
+    final r = RegionInfo(id: regionList.length + 1, name: name);
+    regionList.add(r);
+    return r;
+  }
+
+  @override
+  Future<ChannelResendSettings> channelResend() async => ChannelResendSettings.defaults;
   final joined = <String?>[];
   final settings = <Map<DmRetryField, int>>[];
 
@@ -252,9 +264,16 @@ void main() {
         final b = _Radio()..connected = false;
         await show(t, RadioPage(serverId: radioId), b, locale: locale);
         expect(find.text(l10n.radioNotConnectedRadio), findsOneWidget);
-        expect(find.text(l10n.radioDefaultScope), findsNothing);
         noServer(t);
         await show(t, RadioPage(serverId: radioId), b..connected = true, locale: locale);
+        await t.ensureVisible(find.text(l10n.radioDefaultScope));
+        await t.tap(find.text(l10n.radioDefaultScope));
+        await t.pumpAndSettle();
+        noServer(t);
+        await t.tap(find.text(l10n.radioNoScope).last);
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.text(l10n.clockRead));
+        await t.pumpAndSettle();
         await t.tap(find.text(l10n.clockRead));
         await t.pumpAndSettle();
         expect(find.text(l10n.clockPhone), findsOneWidget);
@@ -333,7 +352,7 @@ void main() {
   testWidgets('a channel alerts always or never: no profiles', (t) async {
     final b = _Radio();
     await show(t, ChannelInfoPage(serverId: radioId, conversationId: chan), b);
-    expect(find.text(en.channelRegion), findsNothing);
+    expect(find.text(en.channelRegion), findsOneWidget);
     await t.tap(find.text(en.notifyChannelTitle));
     await t.pumpAndSettle();
     expect(find.text(en.notifyProfilesManage), findsNothing);
@@ -402,16 +421,25 @@ void main() {
     expect(find.text(en.contactMute), findsNothing);
   });
 
-  testWidgets('a shared channel with a region: said, and joined without it', (t) async {
+  testWidgets('a shared channel with a region: added to the list, or joined without it', (t) async {
     final b = _Radio();
     await show(t, runner((c, ref) => confirmJoinChannel(c, ref, radioId, ChannelInvite(name: 'Ekipa', key: '1a' * 16, regionScope: '#pl'))), b);
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
-    expect(find.text(en.channelRegionNotOverRadio('pl')), findsOneWidget);
-    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.text(en.channelRegionUnknownRadio('pl')), findsOneWidget);
     await t.tap(find.text(en.channelJoin));
     await t.pumpAndSettle();
-    expect(b.joined, [null]);
+    expect(b.regionList.single.name, 'pl');
+    expect(b.joined, ['pl']);
+
+    await show(t, runner((c, ref) => confirmJoinChannel(c, ref, radioId, ChannelInvite(name: 'Ekipa', key: '1a' * 16, regionScope: '#pl'))), b);
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    await t.tap(find.text(en.channelUseRegion('pl')));
+    await t.pumpAndSettle();
+    await t.tap(find.text(en.channelJoin));
+    await t.pumpAndSettle();
+    expect(b.joined, ['pl', null]);
   });
 
   testWidgets('retries are saved, without the grace period', (t) async {

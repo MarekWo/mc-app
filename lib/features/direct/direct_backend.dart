@@ -6,7 +6,8 @@ import 'dart:convert';
 import 'dart:math' show Random;
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:mc_protocol/mc_protocol.dart' show AutoAddBit, LinkTrouble, channelPacketLength, maxLoggedPacket, maxTextBytes;
+import 'package:mc_protocol/mc_protocol.dart'
+    show AutoAddBit, LinkTrouble, channelPacketLength, isValidRegionName, maxLoggedPacket, maxTextBytes;
 import 'package:uuid/uuid.dart';
 
 import '../../core/backend/mesh_backend.dart';
@@ -133,6 +134,10 @@ class DirectBackend extends UnsupportedBackend {
     Cap.contactMute,
     Cap.radioSettings,
     Cap.bluetoothPin,
+    Cap.regions,
+    Cap.resend,
+    Cap.echoState,
+    Cap.channelResend,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -203,6 +208,9 @@ class DirectBackend extends UnsupportedBackend {
         deliveryPath: r.deliveryPath,
         deliveryHashSize: r.deliveryHashSize,
         rssi: r.rssi,
+        canResend: canSendAgain(r),
+        echoState: r.echoState,
+        autoResent: r.autoResent,
       );
 
   @override
@@ -231,13 +239,16 @@ class DirectBackend extends UnsupportedBackend {
       ];
 
   /// A message from someone else was heard at least once, so without a copy
-  /// the report is missing. An own one may really have been heard by nobody,
-  /// unless its packet is too long to be reported.
+  /// the report is missing. An own one may really have been heard by nobody:
+  /// its echo state says whether that is known.
   Future<NoCopies?> _whyNoCopies(RadioMessageRow r) async {
     final text = utf8.encode('${r.sender ?? ''}: ${r.body}').length;
     final path = r.own ? ((await _self())?['hashSize'] as int? ?? 1) : (r.hops ?? 0) * (r.hashSize ?? 1);
-    if (channelPacketLength(text, pathBytes: path) > maxLoggedPacket) return NoCopies.tooLong;
-    return r.own ? null : NoCopies.missed;
+    final raw = r.own ? r.rawPacket : null;
+    final length = raw == null ? channelPacketLength(text, pathBytes: path) : raw.length + path;
+    if (length > maxLoggedPacket) return NoCopies.tooLong;
+    final known = r.echoState != null && r.echoState != EchoState.unknown;
+    return r.own && known ? null : NoCopies.missed;
   }
 
   /// Everything is on the phone already.
@@ -329,6 +340,29 @@ class DirectBackend extends UnsupportedBackend {
   Future<void> discardOutgoing(String clientId) =>
       (db.delete(db.radioOutbox)..where((t) => t.clientId.equals(clientId) & t.state.equals(OutboxState.taken).not()))
           .go();
+
+  /// The same packet once more, for repeaters that missed it.
+  @override
+  Future<String?> resend(String messageId) async {
+    final r = await _rowOf(messageId);
+    if (r == null) return 'not_known';
+    try {
+      await _write(EngineCall.resend, {'message': r.n});
+      return null;
+    } on ActionFailed catch (e) {
+      return e.maybeDone ? 'radio_timeout' : e.code;
+    }
+  }
+
+  @override
+  Future<ChannelResendSettings> channelResend() => readChannelResend(db);
+
+  @override
+  Future<ChannelResendSettings> setChannelResend({bool? enabled, int? delay}) async {
+    final now = await readChannelResend(db);
+    await writeChannelResend(db, ChannelResendSettings(enabled: enabled ?? now.enabled, delay: delay ?? now.delay));
+    return readChannelResend(db);
+  }
 
   @override
   Future<String?> draft(String conversationId) => db.draft(conversationId);
@@ -637,7 +671,8 @@ class DirectBackend extends UnsupportedBackend {
   Future<ChannelInfo> channelInfo(String conversationId) async {
     final r = await _channelRow(conversationId);
     return ChannelInfo(
-        id: r.channelId, conversationId: conversationId, name: r.name, slot: r.slot, isPublic: r.channelId == _publicChannel);
+        id: r.channelId, conversationId: conversationId, name: r.name, slot: r.slot, region: r.region,
+        isPublic: r.channelId == _publicChannel);
   }
 
   @override
@@ -645,15 +680,46 @@ class DirectBackend extends UnsupportedBackend {
     final r = await _channelRow(conversationId);
     final key = await secrets.channelKey(publicKey, r.channelId);
     if (key == null) throw const ActionFailed('channel_key_missing');
-    return ChannelShareInfo(name: r.name, key: key, uri: ChannelInvite.linkFor(r.name, key));
+    return ChannelShareInfo(
+        name: r.name, key: key, region: r.region, uri: ChannelInvite.linkFor(r.name, key, region: r.region));
   }
 
   @override
   Future<String> channelShareUri(String conversationId) async => (await channelShare(conversationId)).uri;
 
-  /// Regions come later (D3): sends use the radio's own default.
+  /// Null: sends use the radio's own default.
   @override
-  Future<String?> channelRegion(String conversationId) async => null;
+  Future<String?> channelRegion(String conversationId) async => (await db.channel(conversationId.substring(2)))?.region;
+
+  @override
+  Future<void> setChannelRegion(String conversationId, String? region) async {
+    if (region != null && !(await db.regionRows()).any((r) => r.name == region)) throw const ActionFailed('not_known');
+    await db.setChannelRegion(conversationId.substring(2), region);
+  }
+
+  static RegionInfo _region(RegionRow r) => RegionInfo(id: r.id, name: r.name, isDefault: r.isDefault);
+
+  @override
+  Future<List<RegionInfo>> regions() async => [for (final r in await db.regionRows()) _region(r)];
+
+  /// The list is the app's own: no radio is needed.
+  @override
+  Future<RegionInfo> addRegion(String name) async {
+    final n = name.trim();
+    if (!isValidRegionName(n)) throw const ActionFailed('invalid_input');
+    final r = await db.addRegion(n);
+    if (r == null) throw const ActionFailed('region_exists');
+    return _region(r);
+  }
+
+  /// Kept by the radio, so it is there or it is not: never a warning.
+  @override
+  Future<String?> setDefaultRegion(int? id) async {
+    final r = id == null ? null : (await db.regionRows()).where((r) => r.id == id).firstOrNull;
+    if (id != null && r == null) throw const ActionFailed('not_known');
+    await _write(EngineCall.setDefaultRegion, {'name': r?.name});
+    return null;
+  }
 
   @override
   Future<String> addChannel(ChannelInvite invite, {String? region}) async {
@@ -673,6 +739,9 @@ class DirectBackend extends UnsupportedBackend {
       final random = Random.secure();
       key = [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
     }
+    // Before the radio has the channel: were the answer lost, the region would
+    // be too, and messages would go out without it.
+    await db.regionForNewChannel(channelIdForKey(key), name, region);
     final id = await _write(EngineCall.addChannel, {'name': name, 'secret': key, 'unlessNamed': made}) as String;
     return 'c:$id';
   }
@@ -758,6 +827,7 @@ class DirectBackend extends UnsupportedBackend {
       manualAdd: s['manualAdd'] == null ? null : (s['manualAdd']! as int) & 1 != 0,
       multiAcks: s['multiAcks'] == null ? null : s['multiAcks'] != 0,
       ownPin: s['ownPin'] as bool?,
+      unlistedScope: await db.getMeta('unlisted_scope'),
       contactsUsed: (await db.keysOnDevice()).length,
       contactsMax: s['maxContacts'] as int?,
       channelsUsed: channels.where((c) => c.slot != null).length,

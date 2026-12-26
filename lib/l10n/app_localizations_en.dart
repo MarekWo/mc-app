@@ -5367,9 +5367,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'This contact is blocked. Putting it on the radio unblocks it; its messages come back.';
 
   @override
-  String channelRegionNotOverRadio(String region) {
-    return 'The person who shared it uses region $region. Over a direct connection your messages go out without it for now.';
+  String channelRegionUnknownRadio(String region) {
+    return 'Region $region is not on the app\'s list yet. Without it your messages in this channel go out in the radio\'s default region, if it has one.';
   }
+
+  @override
+  String get regionListEmptyRadio => 'There are no regions yet.';
+
+  @override
+  String get errRegionExists => 'This region is on the list already.';
+
+  @override
+  String get radioDefaultScopeHintRadio =>
+      'Used for what is sent without a region of its own (channels without one). The radio remembers it. A region is added to the list in the details of a channel.';
+
+  @override
+  String get channelResendHintRadio =>
+      'After a channel send the app listens for a repeater repeating the message. When none is heard, it sends the same packet once more (as \"Repeat on air\" does), listens again, and marks the message as not heard if still nothing. Only once, and only while the radio stays connected.';
 
   @override
   String get pickTarget => 'Where to add it?';

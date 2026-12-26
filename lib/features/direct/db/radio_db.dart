@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:mc_protocol/mc_protocol.dart' show MeshPacket, regionKey;
 import 'package:path/path.dart' as p;
 
 import 'radio_schema.dart';
@@ -18,7 +19,8 @@ part 'radio_db.g.dart';
 
 /// Key/value: `public_key`, `self` (name, position, limits as JSON),
 /// `drained_at`, `contacts_since`, `contacts_full_at`, `dm_retry` (JSON),
-/// `auto_ignore`.
+/// `auto_ignore`, `channel_resend` (JSON),
+/// `unlisted_scope` (the radio's default region when it is not in [Regions]).
 class Meta extends Table {
   TextColumn get key => text()();
   TextColumn get value => text().nullable()();
@@ -109,9 +111,10 @@ class SavedPaths extends Table {
 class Regions extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  /// The key follows from the name; a private one ($name) goes to secure
-  /// storage.
+  /// The key follows from the name, as in mc-webui.
   TextColumn get name => text().unique()();
+
+  /// The radio's own default, as it last said.
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
 }
 
@@ -167,6 +170,12 @@ class RadioMessages extends Table {
   IntColumn get deliveryMaxAttempts => integer().nullable()();
   TextColumn get deliveryPath => text().nullable()();
   IntColumn get deliveryHashSize => integer().nullable()();
+
+  /// Own channel messages: see [EchoState]. Null: sent before it was watched.
+  TextColumn get echoState => text().nullable()();
+
+  /// The app sent it once more by itself.
+  BoolColumn get autoResent => boolean().withDefault(const Constant(false))();
 }
 
 /// Every copy of a message the radio heard, with the way it came.
@@ -295,6 +304,23 @@ abstract final class OutboxState {
   static const failed = 'failed';
 }
 
+/// Whether a repeater was heard repeating an own channel message.
+abstract final class EchoState {
+  /// Nothing yet, and the radio is listened to.
+  static const waiting = 'waiting';
+
+  /// Sent once more, and listened for again.
+  static const resent = 'resent';
+  static const heard = 'heard';
+
+  /// Listened to the end: nobody.
+  static const failed = 'failed';
+
+  /// Cannot be told: the link was lost meanwhile, or the radio does not report
+  /// packets this long.
+  static const unknown = 'unknown';
+}
+
 /// What makes two frames the same message: a direct message is repeated with
 /// the sender's first timestamp, and one packet can come twice. Only the start
 /// of the text counts, because a copy may arrive cut.
@@ -410,6 +436,57 @@ class RadioDb extends _$RadioDb {
       (update(channels)..where((t) => t.channelId.equals(channelId))).write(ChannelsCompanion(
           muted: muted == null ? const Value.absent() : Value(muted),
           favourite: favourite == null ? const Value.absent() : Value(favourite)));
+
+  /// Its sends go into region [name]; null: the radio's default.
+  Future<void> setChannelRegion(String channelId, String? name) =>
+      (update(channels)..where((t) => t.channelId.equals(channelId))).write(ChannelsCompanion(region: Value(name)));
+
+  /// The region of a channel about to be put on the radio. One that is there
+  /// already keeps its own.
+  Future<void> regionForNewChannel(String channelId, String name, String? region) => into(channels).insert(
+        ChannelsCompanion.insert(channelId: channelId, name: name, region: Value(region)),
+        onConflict: DoUpdate((_) => ChannelsCompanion(region: Value(region)), where: (t) => t.slot.isNull()),
+      );
+
+  // ---- regions
+
+  Future<List<RegionRow>> regionRows() => (select(regions)..orderBy([(t) => OrderingTerm(expression: t.id)])).get();
+
+  /// Adds a region and names it on the messages that came from it before.
+  /// Null: it is there already.
+  Future<RegionRow?> addRegion(String name) => transaction(() async {
+        final row = await into(regions).insertReturningOrNull(RegionsCompanion.insert(name: name), mode: InsertMode.insertOrIgnore);
+        if (row == null) return null;
+        final key = regionKey(name);
+        // Only packets with a code; the header byte says which have one.
+        final rows = await customSelect(
+          "SELECT n, raw_packet FROM messages WHERE region IS NULL AND substr(raw_packet, 1, 1) IN (X'14', X'08', X'17', X'0B')",
+          readsFrom: {radioMessages},
+        ).get();
+        for (final r in rows) {
+          if (!(MeshPacket.parse(r.read<Uint8List>('raw_packet'))?.isScopedTo(key) ?? false)) continue;
+          await (update(radioMessages)..where((t) => t.n.equals(r.read<int>('n')))).write(RadioMessagesCompanion(region: Value(name)));
+        }
+        return row;
+      });
+
+  /// The radio's default is region [name] now; null: none, or one not known.
+  Future<void> setDefaultRegion(String? name) => transaction(() async {
+        await update(regions).write(const RegionsCompanion(isDefault: Value(false)));
+        if (name == null) return;
+        await addRegion(name);
+        await (update(regions)..where((t) => t.name.equals(name))).write(const RegionsCompanion(isDefault: Value(true)));
+      });
+
+  /// The known region packet [raw] was sent into.
+  Future<String?> regionOf(Uint8List raw) async {
+    final p = MeshPacket.parse(raw);
+    if (p?.transportCodes == null) return null;
+    for (final r in await regionRows()) {
+      if (p!.isScopedTo(regionKey(r.name))) return r.name;
+    }
+    return null;
+  }
 
   /// The channel and everything said in it.
   Future<void> deleteChannel(String channelId) => transaction(() async {
@@ -605,24 +682,49 @@ class RadioDb extends _$RadioDb {
       .get();
 
   /// Stores copies with the message of packet [hash]; [raw] is the first of
-  /// them, whole. False: no such message (yet).
-  Future<bool> storeCopies(String hash, Uint8List raw,
+  /// them, whole. Null: no such message (yet).
+  Future<RadioMessageRow?> storeCopies(String hash, Uint8List raw,
           List<({String path, int hashSize, double snr, int rssi, int at})> heard) =>
       transaction(() async {
         final m = await (select(radioMessages)
               ..where((t) => t.packetHash.equals(hash))
               ..limit(1))
             .getSingleOrNull();
-        if (m == null) return false;
+        if (m == null) return null;
         for (final c in heard) {
           await into(copies).insert(CopiesCompanion.insert(
               message: m.n, path: c.path, hashSize: c.hashSize, snr: Value(c.snr), rssi: Value(c.rssi), heardAt: c.at));
         }
         if (!m.own && m.rawPacket == null) {
-          await (update(radioMessages)..where((t) => t.n.equals(m.n))).write(RadioMessagesCompanion(rawPacket: Value(raw)));
+          await (update(radioMessages)..where((t) => t.n.equals(m.n)))
+              .write(RadioMessagesCompanion(rawPacket: Value(raw), region: Value(await regionOf(raw))));
         }
-        return true;
+        if (m.own && m.echoState != null) await setEchoState(m.n, EchoState.heard);
+        return m;
       });
+
+  // ---- was an own channel message repeated
+
+  /// False: it was not in one of [from] (any but "heard" when null).
+  Future<bool> setEchoState(int message, String state, {Set<String>? from, bool auto = false}) async =>
+      await (update(radioMessages)
+                ..where((t) =>
+                    t.n.equals(message) &
+                    (from == null
+                        ? t.echoState.isNull() | t.echoState.equals(EchoState.heard).not()
+                        : t.echoState.isIn(from))))
+              .write(RadioMessagesCompanion(
+                  echoState: Value(state), autoResent: auto ? const Value(true) : const Value.absent())) >
+          0;
+
+  static const _listening = [EchoState.waiting, EchoState.resent];
+
+  /// Nobody listened for a while: what was still open cannot be told any more.
+  /// [messages] null: all of them.
+  Future<void> loseEchoChecks([Iterable<int>? messages]) => (update(radioMessages)
+        ..where((t) =>
+            (messages == null ? t.own.equals(true) : t.n.isIn(messages)) & t.echoState.isIn(_listening)))
+      .write(const RadioMessagesCompanion(echoState: Value(EchoState.unknown)));
 
   /// Message m comes from someone blocked.
   static const _hidden = '''

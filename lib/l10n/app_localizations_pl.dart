@@ -5389,9 +5389,23 @@ class AppLocalizationsPl extends AppLocalizations {
       'Ten kontakt jest zablokowany. Wgranie go do radia odblokuje go; jego wiadomości wrócą.';
 
   @override
-  String channelRegionNotOverRadio(String region) {
-    return 'Osoba, która go udostępniła, używa regionu $region. Przy bezpośrednim połączeniu Twoje wiadomości na razie wychodzą bez niego.';
+  String channelRegionUnknownRadio(String region) {
+    return 'Regionu $region nie ma jeszcze na liście w aplikacji. Bez niego Twoje wiadomości na tym kanale wyjdą w domyślnym regionie radia, jeśli jest ustawiony.';
   }
+
+  @override
+  String get regionListEmptyRadio => 'Nie ma jeszcze regionów.';
+
+  @override
+  String get errRegionExists => 'Ten region już jest na liście.';
+
+  @override
+  String get radioDefaultScopeHintRadio =>
+      'Używany dla tego, co jest wysyłane bez własnego regionu (kanały bez regionu). Radio go pamięta. Region dodaje się do listy w szczegółach kanału.';
+
+  @override
+  String get channelResendHintRadio =>
+      'Po wysłaniu na kanał aplikacja nasłuchuje, czy jakiś repeater powtórzy wiadomość. Gdy żadnego nie usłyszy, wysyła ten sam pakiet jeszcze raz (jak „Powtórz w eterze”), nasłuchuje ponownie i oznacza wiadomość jako nieusłyszaną, jeśli dalej nic. Tylko raz i tylko wtedy, gdy radio pozostaje połączone.';
 
   @override
   String get pickTarget => 'Gdzie dodać?';

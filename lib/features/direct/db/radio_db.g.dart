@@ -2393,9 +2393,10 @@ class $RegionsTable extends Regions with TableInfo<$RegionsTable, RegionRow> {
 class RegionRow extends DataClass implements Insertable<RegionRow> {
   final int id;
 
-  /// The key follows from the name; a private one ($name) goes to secure
-  /// storage.
+  /// The key follows from the name, as in mc-webui.
   final String name;
+
+  /// The radio's own default, as it last said.
   final bool isDefault;
   const RegionRow({
     required this.id,
@@ -2777,6 +2778,32 @@ class $RadioMessagesTable extends RadioMessages
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _echoStateMeta = const VerificationMeta(
+    'echoState',
+  );
+  @override
+  late final GeneratedColumn<String> echoState = GeneratedColumn<String>(
+    'echo_state',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _autoResentMeta = const VerificationMeta(
+    'autoResent',
+  );
+  @override
+  late final GeneratedColumn<bool> autoResent = GeneratedColumn<bool>(
+    'auto_resent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_resent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     n,
@@ -2801,6 +2828,8 @@ class $RadioMessagesTable extends RadioMessages
     deliveryMaxAttempts,
     deliveryPath,
     deliveryHashSize,
+    echoState,
+    autoResent,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2968,6 +2997,18 @@ class $RadioMessagesTable extends RadioMessages
         ),
       );
     }
+    if (data.containsKey('echo_state')) {
+      context.handle(
+        _echoStateMeta,
+        echoState.isAcceptableOrUnknown(data['echo_state']!, _echoStateMeta),
+      );
+    }
+    if (data.containsKey('auto_resent')) {
+      context.handle(
+        _autoResentMeta,
+        autoResent.isAcceptableOrUnknown(data['auto_resent']!, _autoResentMeta),
+      );
+    }
     return context;
   }
 
@@ -3065,6 +3106,14 @@ class $RadioMessagesTable extends RadioMessages
         DriftSqlType.int,
         data['${effectivePrefix}delivery_hash_size'],
       ),
+      echoState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}echo_state'],
+      ),
+      autoResent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_resent'],
+      )!,
     );
   }
 
@@ -3118,6 +3167,12 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
   final int? deliveryMaxAttempts;
   final String? deliveryPath;
   final int? deliveryHashSize;
+
+  /// Own channel messages: see [EchoState]. Null: sent before it was watched.
+  final String? echoState;
+
+  /// The app sent it once more by itself.
+  final bool autoResent;
   const RadioMessageRow({
     required this.n,
     required this.conversation,
@@ -3141,6 +3196,8 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
     this.deliveryMaxAttempts,
     this.deliveryPath,
     this.deliveryHashSize,
+    this.echoState,
+    required this.autoResent,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3193,6 +3250,10 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
     if (!nullToAbsent || deliveryHashSize != null) {
       map['delivery_hash_size'] = Variable<int>(deliveryHashSize);
     }
+    if (!nullToAbsent || echoState != null) {
+      map['echo_state'] = Variable<String>(echoState);
+    }
+    map['auto_resent'] = Variable<bool>(autoResent);
     return map;
   }
 
@@ -3240,6 +3301,10 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
       deliveryHashSize: deliveryHashSize == null && nullToAbsent
           ? const Value.absent()
           : Value(deliveryHashSize),
+      echoState: echoState == null && nullToAbsent
+          ? const Value.absent()
+          : Value(echoState),
+      autoResent: Value(autoResent),
     );
   }
 
@@ -3273,6 +3338,8 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
       ),
       deliveryPath: serializer.fromJson<String?>(json['deliveryPath']),
       deliveryHashSize: serializer.fromJson<int?>(json['deliveryHashSize']),
+      echoState: serializer.fromJson<String?>(json['echoState']),
+      autoResent: serializer.fromJson<bool>(json['autoResent']),
     );
   }
   @override
@@ -3301,6 +3368,8 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
       'deliveryMaxAttempts': serializer.toJson<int?>(deliveryMaxAttempts),
       'deliveryPath': serializer.toJson<String?>(deliveryPath),
       'deliveryHashSize': serializer.toJson<int?>(deliveryHashSize),
+      'echoState': serializer.toJson<String?>(echoState),
+      'autoResent': serializer.toJson<bool>(autoResent),
     };
   }
 
@@ -3327,6 +3396,8 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
     Value<int?> deliveryMaxAttempts = const Value.absent(),
     Value<String?> deliveryPath = const Value.absent(),
     Value<int?> deliveryHashSize = const Value.absent(),
+    Value<String?> echoState = const Value.absent(),
+    bool? autoResent,
   }) => RadioMessageRow(
     n: n ?? this.n,
     conversation: conversation ?? this.conversation,
@@ -3358,6 +3429,8 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
     deliveryHashSize: deliveryHashSize.present
         ? deliveryHashSize.value
         : this.deliveryHashSize,
+    echoState: echoState.present ? echoState.value : this.echoState,
+    autoResent: autoResent ?? this.autoResent,
   );
   RadioMessageRow copyWithCompanion(RadioMessagesCompanion data) {
     return RadioMessageRow(
@@ -3397,6 +3470,10 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
       deliveryHashSize: data.deliveryHashSize.present
           ? data.deliveryHashSize.value
           : this.deliveryHashSize,
+      echoState: data.echoState.present ? data.echoState.value : this.echoState,
+      autoResent: data.autoResent.present
+          ? data.autoResent.value
+          : this.autoResent,
     );
   }
 
@@ -3424,7 +3501,9 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
           ..write('deliveryAttempt: $deliveryAttempt, ')
           ..write('deliveryMaxAttempts: $deliveryMaxAttempts, ')
           ..write('deliveryPath: $deliveryPath, ')
-          ..write('deliveryHashSize: $deliveryHashSize')
+          ..write('deliveryHashSize: $deliveryHashSize, ')
+          ..write('echoState: $echoState, ')
+          ..write('autoResent: $autoResent')
           ..write(')'))
         .toString();
   }
@@ -3453,6 +3532,8 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
     deliveryMaxAttempts,
     deliveryPath,
     deliveryHashSize,
+    echoState,
+    autoResent,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -3479,7 +3560,9 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
           other.deliveryAttempt == this.deliveryAttempt &&
           other.deliveryMaxAttempts == this.deliveryMaxAttempts &&
           other.deliveryPath == this.deliveryPath &&
-          other.deliveryHashSize == this.deliveryHashSize);
+          other.deliveryHashSize == this.deliveryHashSize &&
+          other.echoState == this.echoState &&
+          other.autoResent == this.autoResent);
 }
 
 class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
@@ -3505,6 +3588,8 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
   final Value<int?> deliveryMaxAttempts;
   final Value<String?> deliveryPath;
   final Value<int?> deliveryHashSize;
+  final Value<String?> echoState;
+  final Value<bool> autoResent;
   const RadioMessagesCompanion({
     this.n = const Value.absent(),
     this.conversation = const Value.absent(),
@@ -3528,6 +3613,8 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
     this.deliveryMaxAttempts = const Value.absent(),
     this.deliveryPath = const Value.absent(),
     this.deliveryHashSize = const Value.absent(),
+    this.echoState = const Value.absent(),
+    this.autoResent = const Value.absent(),
   });
   RadioMessagesCompanion.insert({
     this.n = const Value.absent(),
@@ -3552,6 +3639,8 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
     this.deliveryMaxAttempts = const Value.absent(),
     this.deliveryPath = const Value.absent(),
     this.deliveryHashSize = const Value.absent(),
+    this.echoState = const Value.absent(),
+    this.autoResent = const Value.absent(),
   }) : conversation = Value(conversation),
        dedup = Value(dedup),
        body = Value(body),
@@ -3580,6 +3669,8 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
     Expression<int>? deliveryMaxAttempts,
     Expression<String>? deliveryPath,
     Expression<int>? deliveryHashSize,
+    Expression<String>? echoState,
+    Expression<bool>? autoResent,
   }) {
     return RawValuesInsertable({
       if (n != null) 'n': n,
@@ -3605,6 +3696,8 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
         'delivery_max_attempts': deliveryMaxAttempts,
       if (deliveryPath != null) 'delivery_path': deliveryPath,
       if (deliveryHashSize != null) 'delivery_hash_size': deliveryHashSize,
+      if (echoState != null) 'echo_state': echoState,
+      if (autoResent != null) 'auto_resent': autoResent,
     });
   }
 
@@ -3631,6 +3724,8 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
     Value<int?>? deliveryMaxAttempts,
     Value<String?>? deliveryPath,
     Value<int?>? deliveryHashSize,
+    Value<String?>? echoState,
+    Value<bool>? autoResent,
   }) {
     return RadioMessagesCompanion(
       n: n ?? this.n,
@@ -3655,6 +3750,8 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
       deliveryMaxAttempts: deliveryMaxAttempts ?? this.deliveryMaxAttempts,
       deliveryPath: deliveryPath ?? this.deliveryPath,
       deliveryHashSize: deliveryHashSize ?? this.deliveryHashSize,
+      echoState: echoState ?? this.echoState,
+      autoResent: autoResent ?? this.autoResent,
     );
   }
 
@@ -3727,6 +3824,12 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
     if (deliveryHashSize.present) {
       map['delivery_hash_size'] = Variable<int>(deliveryHashSize.value);
     }
+    if (echoState.present) {
+      map['echo_state'] = Variable<String>(echoState.value);
+    }
+    if (autoResent.present) {
+      map['auto_resent'] = Variable<bool>(autoResent.value);
+    }
     return map;
   }
 
@@ -3754,7 +3857,9 @@ class RadioMessagesCompanion extends UpdateCompanion<RadioMessageRow> {
           ..write('deliveryAttempt: $deliveryAttempt, ')
           ..write('deliveryMaxAttempts: $deliveryMaxAttempts, ')
           ..write('deliveryPath: $deliveryPath, ')
-          ..write('deliveryHashSize: $deliveryHashSize')
+          ..write('deliveryHashSize: $deliveryHashSize, ')
+          ..write('echoState: $echoState, ')
+          ..write('autoResent: $autoResent')
           ..write(')'))
         .toString();
   }
@@ -7416,6 +7521,8 @@ typedef $$RadioMessagesTableCreateCompanionBuilder =
       Value<int?> deliveryMaxAttempts,
       Value<String?> deliveryPath,
       Value<int?> deliveryHashSize,
+      Value<String?> echoState,
+      Value<bool> autoResent,
     });
 typedef $$RadioMessagesTableUpdateCompanionBuilder =
     RadioMessagesCompanion Function({
@@ -7441,6 +7548,8 @@ typedef $$RadioMessagesTableUpdateCompanionBuilder =
       Value<int?> deliveryMaxAttempts,
       Value<String?> deliveryPath,
       Value<int?> deliveryHashSize,
+      Value<String?> echoState,
+      Value<bool> autoResent,
     });
 
 final class $$RadioMessagesTableReferences
@@ -7624,6 +7733,16 @@ class $$RadioMessagesTableFilterComposer
 
   ColumnFilters<int> get deliveryHashSize => $composableBuilder(
     column: $table.deliveryHashSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get echoState => $composableBuilder(
+    column: $table.echoState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoResent => $composableBuilder(
+    column: $table.autoResent,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7821,6 +7940,16 @@ class $$RadioMessagesTableOrderingComposer
     column: $table.deliveryHashSize,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get echoState => $composableBuilder(
+    column: $table.echoState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoResent => $composableBuilder(
+    column: $table.autoResent,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RadioMessagesTableAnnotationComposer
@@ -7909,6 +8038,14 @@ class $$RadioMessagesTableAnnotationComposer
 
   GeneratedColumn<int> get deliveryHashSize => $composableBuilder(
     column: $table.deliveryHashSize,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get echoState =>
+      $composableBuilder(column: $table.echoState, builder: (column) => column);
+
+  GeneratedColumn<bool> get autoResent => $composableBuilder(
+    column: $table.autoResent,
     builder: (column) => column,
   );
 
@@ -8042,6 +8179,8 @@ class $$RadioMessagesTableTableManager
                 Value<int?> deliveryMaxAttempts = const Value.absent(),
                 Value<String?> deliveryPath = const Value.absent(),
                 Value<int?> deliveryHashSize = const Value.absent(),
+                Value<String?> echoState = const Value.absent(),
+                Value<bool> autoResent = const Value.absent(),
               }) => RadioMessagesCompanion(
                 n: n,
                 conversation: conversation,
@@ -8065,6 +8204,8 @@ class $$RadioMessagesTableTableManager
                 deliveryMaxAttempts: deliveryMaxAttempts,
                 deliveryPath: deliveryPath,
                 deliveryHashSize: deliveryHashSize,
+                echoState: echoState,
+                autoResent: autoResent,
               ),
           createCompanionCallback:
               ({
@@ -8090,6 +8231,8 @@ class $$RadioMessagesTableTableManager
                 Value<int?> deliveryMaxAttempts = const Value.absent(),
                 Value<String?> deliveryPath = const Value.absent(),
                 Value<int?> deliveryHashSize = const Value.absent(),
+                Value<String?> echoState = const Value.absent(),
+                Value<bool> autoResent = const Value.absent(),
               }) => RadioMessagesCompanion.insert(
                 n: n,
                 conversation: conversation,
@@ -8113,6 +8256,8 @@ class $$RadioMessagesTableTableManager
                 deliveryMaxAttempts: deliveryMaxAttempts,
                 deliveryPath: deliveryPath,
                 deliveryHashSize: deliveryHashSize,
+                echoState: echoState,
+                autoResent: autoResent,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -10,6 +10,7 @@ import 'package:mc_app/features/direct/db/radio_schema.dart';
 import 'package:mc_app/features/direct/device_config.dart';
 import 'package:mc_app/features/direct/device_secrets.dart';
 import 'package:mc_app/features/servers/server_config.dart';
+import 'package:mc_protocol/mc_protocol.dart' show MeshPacket, channelTextPayload, hashtagChannelKey, regionKey;
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 final radio = 'ab' * 32;
@@ -68,6 +69,7 @@ void main() {
       final digest = radioSchema.first.join('\n').hashCodeStable;
       expect(digest, step1Digest);
       expect(radioSchema[1].join('\n').hashCodeStable, step2Digest);
+      expect(radioSchema[2].join('\n').hashCodeStable, step3Digest);
     });
 
     test('several isolates open a new file at once', () async {
@@ -114,6 +116,37 @@ void main() {
       expect(() => prepareRadioDb(d), throwsStateError);
       expect(d.userVersion, 99);
       d.close();
+    });
+  });
+
+  group('regions', () {
+    late RadioDb db;
+    setUp(() => db = RadioDb.openHere(dir, radio));
+    tearDown(() => db.close());
+
+    test('one added later is named on what came from it before', () async {
+      final key = regionKey('pl');
+      Future<int> message(int ts, {List<int>? scope}) async {
+        final m = (await db.storeMessage(incoming('c:k1', 'Ala: hej', ts)))!;
+        final p = MeshPacket.channelText(channelTextPayload(hashtagChannelKey('#x'), ts, 'Ala: hej'), scopeKey: scope);
+        await (db.update(db.radioMessages)..where((t) => t.n.equals(m.n))).write(RadioMessagesCompanion(packetHash: Value(p.hash)));
+        expect((await db.storeCopies(p.hash, p.toBytes(), const []))?.n, m.n);
+        return m.n;
+      }
+
+      final a = await message(1, scope: key), b = await message(2), c = await message(3, scope: regionKey('de'));
+      Future<List<String?>> named() async => [for (final n in [a, b, c]) (await db.message(n))!.region];
+      expect(await named(), [null, null, null]);
+      expect(await db.addRegion('pl'), isNotNull);
+      expect(await db.addRegion('pl'), isNull);
+      expect(await named(), ['pl', null, null]);
+      // From now on at once.
+      expect((await db.message(await message(4, scope: key)))!.region, 'pl');
+      await db.setDefaultRegion('de');
+      expect(await named(), ['pl', null, 'de']);
+      expect([for (final r in await db.regionRows()) (r.name, r.isDefault)], [('pl', false), ('de', true)]);
+      await db.setDefaultRegion(null);
+      expect((await db.regionRows()).any((r) => r.isDefault), isFalse);
     });
   });
 
@@ -268,6 +301,7 @@ void main() {
 
 const step1Digest = 2020810842;
 const step2Digest = 1639672889;
+const step3Digest = 1483426325;
 
 extension on String {
   /// FNV-1a: the same in every run.

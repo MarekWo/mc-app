@@ -9116,11 +9116,35 @@ abstract class AppLocalizations {
   /// **'This contact is blocked. Putting it on the radio unblocks it; its messages come back.'**
   String get pushUnblockBodyRadio;
 
-  /// No description provided for @channelRegionNotOverRadio.
+  /// No description provided for @channelRegionUnknownRadio.
   ///
   /// In en, this message translates to:
-  /// **'The person who shared it uses region {region}. Over a direct connection your messages go out without it for now.'**
-  String channelRegionNotOverRadio(String region);
+  /// **'Region {region} is not on the app\'s list yet. Without it your messages in this channel go out in the radio\'s default region, if it has one.'**
+  String channelRegionUnknownRadio(String region);
+
+  /// No description provided for @regionListEmptyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no regions yet.'**
+  String get regionListEmptyRadio;
+
+  /// No description provided for @errRegionExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This region is on the list already.'**
+  String get errRegionExists;
+
+  /// No description provided for @radioDefaultScopeHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for what is sent without a region of its own (channels without one). The radio remembers it. A region is added to the list in the details of a channel.'**
+  String get radioDefaultScopeHintRadio;
+
+  /// No description provided for @channelResendHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'After a channel send the app listens for a repeater repeating the message. When none is heard, it sends the same packet once more (as \"Repeat on air\" does), listens again, and marks the message as not heard if still nothing. Only once, and only while the radio stays connected.'**
+  String get channelResendHintRadio;
 
   /// No description provided for @pickTarget.
   ///

@@ -177,16 +177,17 @@ class _RadioPageState extends ConsumerState<RadioPage> {
     await _configure((b) => b.configureRadio(hashSize: v));
   }
 
-  Future<void> _editRegion(List<RegionInfo> regions) async {
+  Future<void> _editRegion(List<RegionInfo> regions, String? unlisted) async {
     final l10n = AppLocalizations.of(context);
-    final current = regions.where((r) => r.isDefault).firstOrNull;
+    // -2: one that is not in the list, so "none" is a change.
+    final current = regions.where((r) => r.isDefault).firstOrNull?.id ?? (unlisted == null ? -1 : -2);
     final v = await _choose<int>(
       l10n.radioDefaultScope,
       [(-1, l10n.radioNoScope), for (final r in regions) (r.id, r.name)],
-      current?.id ?? -1,
-      note: l10n.radioDefaultScopeHint,
+      current,
+      note: isRadioNow(ref, _id) ? l10n.radioDefaultScopeHintRadio : l10n.radioDefaultScopeHint,
     );
-    if (v == null || v == (current?.id ?? -1) || !mounted) return;
+    if (v == null || v == current || !mounted) return;
     final b = await _backend();
     if (!mounted) return;
     String? warning;
@@ -198,6 +199,7 @@ class _RadioPageState extends ConsumerState<RadioPage> {
       ));
     }
     ref.invalidate(regionsProvider(_id));
+    if (unlisted != null) ref.invalidate(radioDetailsProvider(_id));
   }
 
   Future<void> _editTelemetry(RadioDetails r, String field) async {
@@ -458,8 +460,8 @@ class _RadioPageState extends ConsumerState<RadioPage> {
       row(l10n.radioHashSize, r.hashSize == null ? '—' : l10n.hashSizeBytes(r.hashSize!),
           onTap: edit ? () => _editHashSize(r) : null),
       if (regions != null)
-        row(l10n.radioDefaultScope, regions.isLoading ? '…' : (scope?.name ?? l10n.radioNoScope),
-          onTap: owner && regions.hasValue ? () => _editRegion(regions.value!) : null),
+        row(l10n.radioDefaultScope, regions.isLoading ? '…' : (scope?.name ?? r.unlistedScope ?? l10n.radioNoScope),
+          onTap: (direct ? edit : owner) && regions.hasValue ? () => _editRegion(regions.value!, r.unlistedScope) : null),
       header(l10n.telemetryPolicy),
       for (final f in const ['base', 'location', 'environment'])
         row(

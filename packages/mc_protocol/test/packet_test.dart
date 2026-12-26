@@ -113,6 +113,16 @@ void main() {
     });
   });
 
+  test('a packet and the region it was sent into', () {
+    final payload = channelTextPayload(hashtagChannelKey('#test'), 1, 'Ola: hello');
+    final p = MeshPacket.parse(MeshPacket.channelText(payload, scopeKey: regionKey('pl'), hashSize: 2).toBytes())!;
+    expect((p.isScopedTo(regionKey('pl')), p.isScopedTo(regionKey('de'))), (true, false));
+    expect((p.pathLen.hops, p.pathLen.hashSize), (0, 2));
+    expect(p.transportCodes!.sublist(2), [0, 0]);
+    final plain = MeshPacket.channelText(payload);
+    expect((plain.isScopedTo(regionKey('pl')), plain.hash), (false, p.hash));
+  });
+
   test('channel ids', () {
     expect(channelIdOf(secret: hashtagChannelKey('#test')), matches(r'^k[0-9a-f]{16}$'));
     expect(channelIdOf(name: ' Public '), channelIdOf(name: 'public'));

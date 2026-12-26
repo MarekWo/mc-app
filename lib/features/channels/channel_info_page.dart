@@ -155,7 +155,8 @@ class ChannelInfoPage extends ConsumerWidget {
     // '' = none; null = cancelled.
     final picked = await showDialog<String>(
       context: context,
-      builder: (_) => _RegionDialog(backend: backend, current: c.region, channel: c.name),
+      builder: (_) => _RegionDialog(
+          backend: backend, current: c.region, channel: c.name, radio: ref.read(deviceProvider(serverId)) != null),
     );
     if (picked == null || !context.mounted) return;
     final region = picked.isEmpty ? null : picked;
@@ -297,10 +298,13 @@ Future<void> showChannelShare(BuildContext context, ChannelShareInfo s) => showM
 /// Picks a region of the server's registry (or none); a new one can be
 /// added here. Answers the name, '' for none.
 class _RegionDialog extends StatefulWidget {
-  const _RegionDialog({required this.backend, required this.current, required this.channel});
+  const _RegionDialog({required this.backend, required this.current, required this.channel, required this.radio});
   final MeshBackend backend;
   final String? current;
   final String channel;
+
+  /// Over a radio of the phone's own, no server.
+  final bool radio;
 
   @override
   State<_RegionDialog> createState() => _RegionDialogState();
@@ -392,7 +396,8 @@ class _RegionDialogState extends State<_RegionDialog> {
                       if (regions.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(l10n.regionListEmpty, style: Theme.of(context).textTheme.bodySmall),
+                          child: Text(widget.radio ? l10n.regionListEmptyRadio : l10n.regionListEmpty,
+                              style: Theme.of(context).textTheme.bodySmall),
                         ),
                       Align(
                         alignment: Alignment.centerLeft,

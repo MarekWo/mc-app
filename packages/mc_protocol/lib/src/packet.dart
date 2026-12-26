@@ -89,6 +89,13 @@ class MeshPacket {
   int get payloadType => (header >> 2) & 0x0F;
   bool get isFlood => routeType == RouteType.flood || routeType == RouteType.transportFlood;
 
+  /// Whether it was sent into the region of [key]. The packet carries a code of
+  /// two bytes, never the name.
+  bool isScopedTo(List<int> key) {
+    final codes = transportCodes;
+    return codes != null && bytesEqual(codes.sublist(0, 2), transportCode(key, payloadType, payload));
+  }
+
   /// The same for every copy of a packet, whatever its path.
   late final String hash = packetHash(payloadType, payload,
       tracePathLen: payloadType == PayloadType.trace ? pathLen.raw : null);

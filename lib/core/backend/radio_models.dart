@@ -132,6 +132,7 @@ class RadioDetails {
     this.channelsUsed,
     this.channelsMax,
     this.ownPin,
+    this.unlistedScope,
   });
 
   final String? publicKey;
@@ -161,6 +162,10 @@ class RadioDetails {
   /// A Bluetooth PIN of the user's own is set (never the PIN itself); null:
   /// not told.
   final bool? ownPin;
+
+  /// The radio's default region, set by another app, when it cannot be in the
+  /// list of regions (only over a direct connection).
+  final String? unlistedScope;
 }
 
 /// Counters of the radio (device.stats / GET /device/stats).

@@ -65,6 +65,7 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'refused_by_radio' => l10n.errRadioRefused,
     'not_known' => l10n.errNotKnown,
     'phone_clock' => l10n.errPhoneClock,
+    'region_exists' => l10n.errRegionExists,
     'radio_starting' => l10n.errRadioStarting,
     'app_internal' => l10n.errAppInternal,
     'channel_key_missing' => l10n.channelKeyMissing,

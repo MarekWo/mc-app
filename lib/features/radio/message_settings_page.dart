@@ -193,7 +193,7 @@ class _MessageSettingsPageState extends ConsumerState<MessageSettingsPage> {
         key: const Key('channel-resend-on'),
         title: Row(children: [
           Flexible(child: Text(l10n.channelResendOn)),
-          InfoHint(l10n.channelResendHint),
+          InfoHint(isRadioNow(ref, widget.serverId) ? l10n.channelResendHintRadio : l10n.channelResendHint),
         ]),
         value: _resendOn,
         onChanged: owner && !_busy ? (v) => setState(() => _resendOn = v) : null,
