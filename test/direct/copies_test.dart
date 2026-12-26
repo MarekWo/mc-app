@@ -128,6 +128,14 @@ void main() {
       expect((l.last.echoes, l.last.rssi, l.last.packetHash), (null, null, null));
     });
 
+    test('a direct message by a direct route: the size of a hash is not known, and not claimed', () async {
+      await connect();
+      radio.receiveDirect(alice, 'near'); // 0xFF
+      radio.receiveDirect(alice, 'far', pathLen: 0x81); // one hop of 3 bytes
+      final l = await phone.messages('d:$alice', (m) => m.length == 2);
+      expect([for (final m in l) (m.text, m.hops, m.hashSize)], [('near', 0, null), ('far', 1, 3)]);
+    });
+
     test('a write that fails once: the direct message keeps its own packet', () async {
       await connect();
       final db = phone.backend.db;

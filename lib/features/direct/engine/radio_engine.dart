@@ -596,7 +596,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
         sender: Value(sender),
         txtType: Value(q.txtType),
         hops: Value(q.pathLen.hops),
-        hashSize: Value(q.pathLen.hashSize),
+        // By a direct route the radio does not tell it.
+        hashSize: Value(q.pathLen.direct ? null : q.pathLen.hashSize),
         snr: Value(q.snr),
         cut: Value(q.cut),
         packetHash: Value(hash),
