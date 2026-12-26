@@ -23,6 +23,9 @@ Uint8List _aes(List<int> secret, Uint8List data, {required bool encrypt}) {
 Uint8List hashtagChannelKey(String name) =>
     Uint8List.fromList(sha256.convert(utf8.encode(name)).bytes.sublist(0, 16));
 
+/// The first byte of every packet of a channel.
+int channelHash(List<int> secret) => sha256.convert(secret).bytes.first;
+
 /// The payload of a channel text packet:
 /// channel hash (1), MAC (2), AES-128-ECB(timestamp, flags, text).
 ///

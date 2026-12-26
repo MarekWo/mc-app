@@ -268,7 +268,33 @@ the engine keeps the last reason until the link is up, and both the start screen
 - **Notifications** of a chat go when it is read from the list, muted, blocked or
   deleted (`onQuiet`), not only when it is opened.
 
-## 10. What was weak in the first draft
+## 10. Copies and routes (D3)
+
+- **Every packet heard comes in the RX log**, before the message it carries is
+  read from the queue, and again for each repeat. Reports wait in memory
+  (`heard_packets.dart`, 10 minutes, 400 packets) until their message is stored;
+  after that a copy finds it in the database, also after a restart.
+- **Filing runs in the engine's one chain**, once for every copy heard and once
+  for every message stored. Whichever comes last finds the other, so there is no
+  order in which a copy is lost or stored twice.
+- **Channel messages** are found by the packet hash, which follows from the
+  channel key and the text. The echo of an own message is found the same way.
+- **Direct messages** are encrypted for the two sides and only the radio has the
+  secret. The first copy is told by sender, way and SNR within 30 s, as mc-webui
+  does it; its hash then finds the others. Nothing is guessed after a lost link,
+  nor for messages that waited in the radio. Of two that fit the older one is
+  taken, as the queue keeps the order.
+- **Left out early:** cut reports, those that come before the radio is known to be
+  the right one, and channels this radio does not have.
+- **The first copy is kept whole** (`raw_packet`), so the region of a message can
+  still be named when the region is added later.
+- **"Nobody heard it" is said only when it can be known.** Packets over 173 bytes
+  are never reported, and those that came while the phone was away have no report:
+  the details and the map say which (`NoCopies`). Not covered yet: an own message
+  whose link was lost right after the send still says "No copy heard". The echo
+  check that comes with the resend will know.
+
+## 11. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.

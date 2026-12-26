@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'dart:math' show Random;
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:mc_protocol/mc_protocol.dart' show AutoAddBit, LinkTrouble, maxTextBytes;
+import 'package:mc_protocol/mc_protocol.dart' show AutoAddBit, LinkTrouble, channelPacketLength, maxLoggedPacket, maxTextBytes;
 import 'package:uuid/uuid.dart';
 
 import '../../core/backend/mesh_backend.dart';
@@ -119,6 +119,8 @@ class DirectBackend extends UnsupportedBackend {
   // ------------------------------------------------------------ what it can do
 
   static const _capabilities = Capabilities({
+    Cap.messageDetails,
+    Cap.dmEchoes,
     Cap.blocking,
     Cap.contactActions,
     Cap.paths,
@@ -177,9 +179,11 @@ class DirectBackend extends UnsupportedBackend {
 
   @override
   Stream<List<ChatMessage>> watchMessages(String conversationId) =>
-      db.watchMessageRows(conversationId).map((rows) => rows.map(_message).toList());
+      db.watchMessageRows(conversationId).map((rows) => [for (final (r, heard) in rows) _message(r, heard)]);
 
-  static ChatMessage _message(RadioMessageRow r) => ChatMessage(
+  /// [heard]: copies of it. A direct message says so only when there are any,
+  /// as most come with none (it is not known then, not zero).
+  static ChatMessage _message(RadioMessageRow r, int heard) => ChatMessage(
         id: '${r.conversation.startsWith('c:') ? 'cm' : 'dm'}:${r.n}',
         conversationId: r.conversation,
         text: r.body,
@@ -192,6 +196,7 @@ class DirectBackend extends UnsupportedBackend {
         hashSize: r.hashSize,
         region: r.region,
         packetHash: r.packetHash,
+        echoes: r.conversation.startsWith('c:') || heard > 0 ? heard : null,
         txtType: r.txtType,
         deliveryAttempt: r.deliveryAttempt,
         deliveryMaxAttempts: r.deliveryMaxAttempts,
@@ -200,12 +205,39 @@ class DirectBackend extends UnsupportedBackend {
         rssi: r.rssi,
       );
 
-  /// What is stored; the copies heard come with [Cap.messageDetails] (D3).
   @override
   Future<MessageDetails> messageDetails(String messageId) async {
     final r = await _rowOf(messageId);
     if (r == null) throw const ActionFailed('not_known');
-    return MessageDetails(message: _message(r), echoes: const [], senderTs: r.senderTs);
+    final heard = await _copies(r.n);
+    return MessageDetails(
+      message: _message(r, heard.length),
+      echoes: heard,
+      senderTs: r.senderTs,
+      noCopies: heard.isEmpty && r.conversation.startsWith('c:') ? await _whyNoCopies(r) : null,
+    );
+  }
+
+  @override
+  Future<List<EchoInfo>> echoes(String messageId) async {
+    final r = await _rowOf(messageId);
+    return r == null ? const [] : _copies(r.n);
+  }
+
+  Future<List<EchoInfo>> _copies(int message) async => [
+        for (final c in await db.copyRows(message))
+          EchoInfo(
+              path: c.path, hashSize: c.hashSize, hops: c.path.length ~/ 2 ~/ c.hashSize, snr: c.snr, rssi: c.rssi, ts: c.heardAt),
+      ];
+
+  /// A message from someone else was heard at least once, so without a copy
+  /// the report is missing. An own one may really have been heard by nobody,
+  /// unless its packet is too long to be reported.
+  Future<NoCopies?> _whyNoCopies(RadioMessageRow r) async {
+    final text = utf8.encode('${r.sender ?? ''}: ${r.body}').length;
+    final path = r.own ? ((await _self())?['hashSize'] as int? ?? 1) : (r.hops ?? 0) * (r.hashSize ?? 1);
+    if (channelPacketLength(text, pathBytes: path) > maxLoggedPacket) return NoCopies.tooLong;
+    return r.own ? null : NoCopies.missed;
   }
 
   /// Everything is on the phone already.

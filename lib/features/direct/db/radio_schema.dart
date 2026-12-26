@@ -175,6 +175,10 @@ const radioSchema = <List<String>>[
     )
     ''',
   ],
+  // 3: stage D3
+  [
+    'CREATE INDEX messages_by_hash ON messages (packet_hash)',
+  ],
 ];
 
 /// Brings [db] to the newest version. Runs before drift looks at the file.

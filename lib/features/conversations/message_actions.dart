@@ -485,7 +485,7 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
         out.add(ListTile(dense: true, title: Text('${l10n.detailsRepeatedBy}: ${reps.join(', ')}')));
       }
     }
-    if (views.isEmpty) out.add(ListTile(title: Text(l10n.detailsEchoesNone)));
+    if (views.isEmpty) out.add(ListTile(title: Text(noCopiesText(l10n, d.noCopies) ?? l10n.detailsEchoesNone)));
     for (var i = 0; i < views.length; i++) {
       final v = views[i];
       final e = d.echoes[i];
@@ -539,6 +539,13 @@ class _MessageDetailsPageState extends ConsumerState<MessageDetailsPage> {
 /// An incoming DM whose copies the server correlated (revision 13, T23:
 /// echoes stays null otherwise, and on older servers).
 bool _dmCopies(ChatMessage m) => !m.isChannel && !m.own && m.echoes != null;
+
+/// Why the copies of a message are not known; null: they are.
+String? noCopiesText(AppLocalizations l10n, NoCopies? why) => switch (why) {
+      NoCopies.missed => l10n.copiesMissed,
+      NoCopies.tooLong => l10n.copiesTooLong,
+      null => null,
+    };
 
 /// HH:mm:ss of a copy heard.
 String chatTimeShort(BuildContext context, int ts) =>

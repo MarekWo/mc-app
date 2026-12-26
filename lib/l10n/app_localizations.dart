@@ -2270,6 +2270,18 @@ abstract class AppLocalizations {
   /// **'No copy heard.'**
   String get detailsEchoesNone;
 
+  /// No description provided for @copiesMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'The route is not known: the phone has no report of this packet, for example because it was not connected to the radio then.'**
+  String get copiesMissed;
+
+  /// No description provided for @copiesTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The routes are not known: the radio does not report packets this long.'**
+  String get copiesTooLong;
+
   /// No description provided for @detailsRepeatedBy.
   ///
   /// In en, this message translates to:

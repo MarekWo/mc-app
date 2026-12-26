@@ -167,9 +167,23 @@ class EchoInfo {
   final bool sent;
 }
 
+/// Why no copy of a message is known, although there were some or may have
+/// been (over a direct connection to a radio).
+enum NoCopies {
+  /// No report of the packet is stored: the phone was not connected when it
+  /// came, the report got lost, or an older version of the app received it.
+  missed,
+
+  /// The radio does not report packets this long.
+  tooLong,
+}
+
 /// A message as the server has it now, with the copies heard.
 class MessageDetails {
-  const MessageDetails({required this.message, required this.echoes, this.senderTs, this.hasMore = false});
+  const MessageDetails({required this.message, required this.echoes, this.senderTs, this.hasMore = false, this.noCopies});
+
+  /// Null: the copies are known, or there were none.
+  final NoCopies? noCopies;
   final ChatMessage message;
   final List<EchoInfo> echoes;
 

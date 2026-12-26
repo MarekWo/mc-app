@@ -11,9 +11,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<String?> resend(String messageId) => _no();
 
   @override
-  Future<List<EchoInfo>> echoes(String messageId) => _no();
-
-  @override
   Future<List<AnalyzerLink>> analyzers() => _no();
 
   @override

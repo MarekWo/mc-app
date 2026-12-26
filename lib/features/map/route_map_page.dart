@@ -17,7 +17,7 @@ import '../common/ui_helpers.dart';
 import '../contacts/contact_details_page.dart';
 import '../conversations/chat_colors.dart';
 import '../conversations/chat_format.dart';
-import '../conversations/message_actions.dart' show chatTimeShort;
+import '../conversations/message_actions.dart' show chatTimeShort, noCopiesText;
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
 import 'route_map.dart';
@@ -270,7 +270,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       }
       body = routed.isEmpty
           ? Column(children: [
-              ListTile(leading: const Icon(Icons.info_outline), title: Text(l10n.routeMapNoRouted)),
+              ListTile(leading: const Icon(Icons.info_outline), title: Text(noCopiesText(l10n, _details!.noCopies) ?? l10n.routeMapNoRouted)),
               Expanded(child: _copyList(context, l10n, routed)),
             ])
           : _mapAndList(context, l10n, contacts, own, ownRadio, routed);

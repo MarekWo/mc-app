@@ -3,6 +3,9 @@
 /// MAX_FRAME_SIZE of the firmware's serial interfaces.
 const maxFrameSize = 176;
 
+/// The longest packet the RX log reports: the frame has 3 bytes before it.
+const maxLoggedPacket = maxFrameSize - 3;
+
 /// Text the firmware can put into one packet (MAX_TEXT_LEN), in bytes.
 /// In a channel the sender's name and ": " count too.
 const maxTextBytes = 160;

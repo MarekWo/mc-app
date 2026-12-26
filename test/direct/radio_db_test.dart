@@ -67,6 +67,7 @@ void main() {
       // A new step may be added; what a phone has already run may not change.
       final digest = radioSchema.first.join('\n').hashCodeStable;
       expect(digest, step1Digest);
+      expect(radioSchema[1].join('\n').hashCodeStable, step2Digest);
     });
 
     test('several isolates open a new file at once', () async {
@@ -266,6 +267,7 @@ void main() {
 }
 
 const step1Digest = 2020810842;
+const step2Digest = 1639672889;
 
 extension on String {
   /// FNV-1a: the same in every run.

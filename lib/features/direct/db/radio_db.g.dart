@@ -3107,7 +3107,9 @@ class RadioMessageRow extends DataClass implements Insertable<RadioMessageRow> {
   final String? region;
   final String? packetHash;
 
-  /// The packet as sent, to send the very same one again (D3).
+  /// The packet of an own message as sent, to send the very same one again;
+  /// of another's as first heard (its region is in there). Null: not heard,
+  /// as the phone was away or the packet too long for the RX log.
   final Uint8List? rawPacket;
 
   /// Own direct messages: pending, delivered, failed.
@@ -6058,6 +6060,10 @@ abstract class _$RadioDb extends GeneratedDatabase {
     'messages_ts',
     'CREATE INDEX messages_ts ON messages (ts)',
   );
+  late final Index messagesByHash = Index(
+    'messages_by_hash',
+    'CREATE INDEX messages_by_hash ON messages (packet_hash)',
+  );
   late final Index copiesByMessage = Index(
     'copies_by_message',
     'CREATE INDEX copies_by_message ON copies (message)',
@@ -6083,6 +6089,7 @@ abstract class _$RadioDb extends GeneratedDatabase {
     messagesByTime,
     messagesByN,
     messagesTs,
+    messagesByHash,
     copiesByMessage,
   ];
   @override

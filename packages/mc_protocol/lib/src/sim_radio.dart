@@ -136,14 +136,10 @@ class SimRadio {
   /// [text] is "sender: message". Also reports the packet as heard.
   void receiveChannel(int slot, String text, {int? senderTs, int pathLen = 0x02, double snr = 5}) {
     final ts = senderTs ?? clock();
-    final payload = channelTextPayload(channels[slot]!.$2, ts, text);
     if (pathLen != 0xFF) {
-      _heard(Uint8List.fromList([
-        (PayloadType.grpTxt << 2) | RouteType.flood,
-        pathLen,
+      hearPacket(PayloadType.grpTxt, channelTextPayload(channels[slot]!.$2, ts, text), snr: snr, path: [
         for (var i = 0; i < PathLen.of(pathLen).byteLength; i++) 0xA0 + i,
-        ...payload,
-      ]), snr);
+      ], hashSize: PathLen.of(pathLen).hashSize);
     }
     _enqueue([
       if (_appVersion >= 3) ...[Resp.channelMsgV3, (snr * 4).round() & 0xFF, 0, 0] else Resp.channelMsg,
@@ -155,8 +151,15 @@ class SimRadio {
     ]);
   }
 
+  /// [packet]: its payload on air, reported as heard first (the real one is
+  /// encrypted for the two sides). Null: not reported.
   void receiveDirect(String senderKey, String text,
-      {int? senderTs, int pathLen = 0xFF, double snr = 5, String? author}) {
+      {int? senderTs, int pathLen = 0xFF, double snr = 5, String? author, List<int>? packet}) {
+    if (packet != null) {
+      final len = PathLen.of(pathLen);
+      hearPacket(PayloadType.txtMsg, packet,
+          snr: snr, path: [for (var i = 0; i < len.byteLength; i++) 0xA0 + i], hashSize: len.hashSize, direct: len.direct);
+    }
     _enqueue([
       if (_appVersion >= 3) ...[Resp.contactMsgV3, (snr * 4).round() & 0xFF, 0, 0] else Resp.contactMsg,
       ...fromHex(senderKey).take(6),
@@ -168,9 +171,31 @@ class SimRadio {
     ]);
   }
 
-  void _heard(Uint8List raw, double snr) {
-    if (raw.length + 3 > maxFrameSize) return;
-    _write([Push.logRx, (snr * 4).round() & 0xFF, -90 & 0xFF, ...raw]);
+  /// A packet heard, reported in the RX log; also one the radio drops as a
+  /// repeat or cannot read. [scope]: the four bytes of a region.
+  void hearPacket(int type, List<int> payload,
+      {List<int> path = const [], int hashSize = 1, double snr = 5, int rssi = -90, bool direct = false, List<int>? scope}) {
+    final raw = [
+      (type << 2) |
+          (direct
+              ? RouteType.direct
+              : scope == null
+                  ? RouteType.flood
+                  : RouteType.transportFlood),
+      ...?scope,
+      PathLen(path.length ~/ hashSize, hashSize).raw,
+      ...path,
+      ...payload,
+    ];
+    if (raw.length > maxLoggedPacket) return;
+    _write([Push.logRx, (snr * 4).round() & 0xFF, rssi & 0xFF, ...raw]);
+  }
+
+  /// The last channel message of the app comes back from a repeater.
+  void echoOwn({required List<int> path, int hashSize = 1, double snr = 5}) {
+    final m = sent.lastWhere((s) => s.slot != null);
+    hearPacket(PayloadType.grpTxt, channelTextPayload(channels[m.slot]!.$2, m.timestamp, '$name: ${m.text}'),
+        path: path, hashSize: hashSize, snr: snr);
   }
 
   void _enqueue(List<int> frame) {

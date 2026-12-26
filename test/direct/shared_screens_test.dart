@@ -17,9 +17,11 @@ import 'package:mc_app/features/contacts/contact_links.dart';
 import 'package:mc_app/features/contacts/contacts_page.dart';
 import 'package:mc_app/features/contacts/paths_page.dart';
 import 'package:mc_app/features/contacts/pending_page.dart';
+import 'package:mc_app/features/conversations/message_actions.dart';
 import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/direct/device_config.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
+import 'package:mc_app/features/map/route_map_page.dart';
 import 'package:mc_app/features/radio/hop_picker.dart';
 import 'package:mc_app/features/radio/message_settings_page.dart';
 import 'package:mc_app/features/radio/radio_page.dart';
@@ -43,6 +45,10 @@ class _Radio extends FakeBackend {
   final notify = <ChannelNotify>[];
   final joined = <String?>[];
   final settings = <Map<DmRetryField, int>>[];
+
+  MessageDetails? details;
+  @override
+  Future<MessageDetails> messageDetails(String messageId) async => details!;
 
   Capabilities can = DirectBackend.capabilitiesOfRadio;
   @override
@@ -269,6 +275,27 @@ void main() {
         await t.tap(find.widgetWithText(FilledButton, l10n.rebootTitle));
         await t.pumpAndSettle();
         expect(b.reboots, 1);
+      });
+
+      testWidgets('the copies of a message, and why there are none', (t) async {
+        const m = ChatMessage(id: 'cm:1', conversationId: chan, text: 'hi', ts: 100, own: false, sender: 'Bob', hops: 1, hashSize: 1, snr: 5, echoes: 1);
+        final b = _Radio(contactsList: people)
+          ..details = const MessageDetails(message: m, echoes: [EchoInfo(path: 'c0', hashSize: 1, hops: 1, snr: 5, rssi: -90, ts: 100)]);
+        const page = MessageDetailsPage(serverId: '', initial: m, kind: ConversationKind.channel);
+        Widget details() => MessageDetailsPage(serverId: radioId, initial: page.initial, kind: page.kind);
+        await show(t, details(), b, locale: locale);
+        noServer(t);
+        expect(find.text('C0'), findsOneWidget);
+        expect(find.textContaining('RSSI: -90 dBm'), findsOneWidget);
+        for (final (why, text) in [(NoCopies.missed, l10n.copiesMissed), (NoCopies.tooLong, l10n.copiesTooLong)]) {
+          b.details = MessageDetails(message: m, echoes: const [], noCopies: why);
+          await show(t, details(), b, locale: locale);
+          noServer(t);
+          expect((find.text(text).evaluate().length, find.text(l10n.detailsEchoesNone).evaluate().length), (1, 0));
+          await show(t, RouteMapPage(serverId: radioId, message: m), b, locale: locale);
+          noServer(t);
+          expect(find.text(text), findsWidgets);
+        }
       });
 
       testWidgets('deleting a contact and a channel', (t) async {

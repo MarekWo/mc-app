@@ -119,6 +119,7 @@ class Regions extends Table {
 @TableIndex(name: 'messages_by_time', columns: {#conversation, #ts, #n})
 @TableIndex(name: 'messages_by_n', columns: {#conversation, #n})
 @TableIndex(name: 'messages_ts', columns: {#ts})
+@TableIndex(name: 'messages_by_hash', columns: {#packetHash})
 class RadioMessages extends Table {
   @override
   String get tableName => 'messages';
@@ -155,7 +156,9 @@ class RadioMessages extends Table {
   TextColumn get region => text().nullable()();
   TextColumn get packetHash => text().nullable()();
 
-  /// The packet as sent, to send the very same one again (D3).
+  /// The packet of an own message as sent, to send the very same one again;
+  /// of another's as first heard (its region is in there). Null: not heard,
+  /// as the phone was away or the packet too long for the RX log.
   BlobColumn get rawPacket => blob().nullable()();
 
   /// Own direct messages: pending, delivered, failed.
@@ -166,7 +169,7 @@ class RadioMessages extends Table {
   IntColumn get deliveryHashSize => integer().nullable()();
 }
 
-/// Every copy of a message the radio heard, with the way it came (D3).
+/// Every copy of a message the radio heard, with the way it came.
 @DataClassName('CopyRow')
 @TableIndex(name: 'copies_by_message', columns: {#message})
 class Copies extends Table {
@@ -585,11 +588,41 @@ class RadioDb extends _$RadioDb {
 
   /// Oldest first.
   /// Without those of blocked senders; they come back when unblocked.
-  Stream<List<RadioMessageRow>> watchMessageRows(String conversation) => customSelect(
-        'SELECT * FROM messages m WHERE conversation = ? AND NOT ($_hidden) ORDER BY ts, n',
+  /// With the number of copies heard of each.
+  Stream<List<(RadioMessageRow, int)>> watchMessageRows(String conversation) => customSelect(
+        'SELECT m.*, (SELECT COUNT(*) FROM copies c WHERE c.message = m.n) AS heard '
+        'FROM messages m WHERE conversation = ? AND NOT ($_hidden) ORDER BY ts, n',
         variables: [Variable.withString(conversation)],
-        readsFrom: {radioMessages, radioContacts, blockedNames},
-      ).watch().map((rows) => [for (final r in rows) radioMessages.map(r.data)]);
+        readsFrom: {radioMessages, radioContacts, blockedNames, copies},
+      ).watch().map((rows) => [for (final r in rows) (radioMessages.map(r.data), r.read<int>('heard'))]);
+
+  // ---- copies heard
+
+  /// In the order heard.
+  Future<List<CopyRow>> copyRows(int message) => (select(copies)
+        ..where((t) => t.message.equals(message))
+        ..orderBy([(t) => OrderingTerm(expression: t.id)]))
+      .get();
+
+  /// Stores copies with the message of packet [hash]; [raw] is the first of
+  /// them, whole. False: no such message (yet).
+  Future<bool> storeCopies(String hash, Uint8List raw,
+          List<({String path, int hashSize, double snr, int rssi, int at})> heard) =>
+      transaction(() async {
+        final m = await (select(radioMessages)
+              ..where((t) => t.packetHash.equals(hash))
+              ..limit(1))
+            .getSingleOrNull();
+        if (m == null) return false;
+        for (final c in heard) {
+          await into(copies).insert(CopiesCompanion.insert(
+              message: m.n, path: c.path, hashSize: c.hashSize, snr: Value(c.snr), rssi: Value(c.rssi), heardAt: c.at));
+        }
+        if (!m.own && m.rawPacket == null) {
+          await (update(radioMessages)..where((t) => t.n.equals(m.n))).write(RadioMessagesCompanion(rawPacket: Value(raw)));
+        }
+        return true;
+      });
 
   /// Message m comes from someone blocked.
   static const _hidden = '''

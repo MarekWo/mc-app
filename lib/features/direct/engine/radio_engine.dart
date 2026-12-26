@@ -14,6 +14,7 @@ import '../device_secrets.dart';
 import 'deadlines.dart';
 import 'dm_retry.dart';
 import 'engine_wake.dart';
+import 'heard_packets.dart';
 
 part 'radio_edits.dart';
 part 'radio_settings.dart';
@@ -34,6 +35,9 @@ typedef AlertFn = Future<void> Function(MessageAlert alert, {required bool live}
 
 /// An own message waits this long for the radio, then for the user.
 const outboxStaleAfter = Duration(minutes: 2);
+
+/// Copies stored within this time are told to the screens together.
+const copiesDelay = Duration(milliseconds: 500);
 
 /// A try this late is of no use any more (the phone slept, the radio was away).
 const retryTooLate = Duration(minutes: 10);
@@ -102,6 +106,9 @@ class RadioEngine with _RadioEdits, _RadioSettings {
   @override
   bool _ready = false;
 
+  /// It is the right radio.
+  bool _identified = false;
+
   /// The queue was empty once in this session: what comes now is live.
   bool _drained = false;
 
@@ -115,6 +122,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
   @override
   final _slots = <int, ({String id, String name, List<int> secret})>{};
   final _earlyAcks = <int, DateTime>{};
+  late final _air = HeardPackets(publicKey);
 
   @override
   int get _now => _clock().millisecondsSinceEpoch ~/ 1000;
@@ -144,7 +152,11 @@ class RadioEngine with _RadioEdits, _RadioSettings {
     await _readingContacts;
     await _editing;
     await _retries;
-    await _chain;
+    // What runs there may add to it.
+    for (Future<void>? done; !identical(done, _chain);) {
+      await (done = _chain);
+    }
+    if (_copiesNotify != null) _tellCopies();
     _notify?.cancel();
     _flushChanged();
   }
@@ -207,7 +219,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
 
   void _onUp() {
     final gen = ++_gen;
-    _drained = _ready = _contactsRead = false;
+    _drained = _ready = _contactsRead = _identified = false;
     _clockCheckedAt = null;
     _heardAt = _clock();
     _setLink(EngineLink.syncing);
@@ -216,7 +228,8 @@ class RadioEngine with _RadioEdits, _RadioSettings {
 
   void _onDown(String reason) {
     _gen++;
-    _ready = false;
+    _ready = _identified = false;
+    _air.linkLost();
     _inOrder(_postHeld); // without the names, better than never
     _log.i('link_down', {'why': reason});
     if (_link != EngineLink.wrongRadio) _setLink(EngineLink.connecting);
@@ -234,6 +247,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
         await client.stop();
         return;
       }
+      _identified = true;
       final device = await client.run(Commands.deviceQuery());
       await db.setMeta('public_key', publicKey);
       await _adopt(self, device);
@@ -375,7 +389,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
         if (_ready) unawaited(_drain());
       case QueuedMessage():
         _log.i('late_message'); // its command had given up
-        _inOrder(() => _persist(() => _store(f)));
+        _inOrder(() => _keep(f));
       case SendConfirmed(:final ack):
         _inOrder(() async {
           await _acknowledged(ack);
@@ -391,10 +405,52 @@ class RadioEngine with _RadioEdits, _RadioSettings {
         _readAgain(publicKey);
       case ContactDeletedPush(:final publicKey):
         _inOrder(() => _offDevice(publicKey));
+      case RxLog():
+        _heardPacket(f);
       default:
-        break; // the RX log is D3's
+        break;
     }
   }
+
+  void _heardPacket(RxLog f) {
+    // A cut one has a wrong hash; another radio's are not ours.
+    if (f.cut || !_identified) return;
+    final p = MeshPacket.parse(f.raw);
+    if (p == null) return;
+    if (_ready && p.payloadType == PayloadType.grpTxt && !_ourChannel(p.payload.first)) return;
+    if (_air.add(HeardPacket(p, at: _now, snr: f.snr, rssi: f.rssi))) _fileCopies(p.hash);
+  }
+
+  final _channelHashes = <String, int>{};
+
+  /// Most packets of a busy mesh belong to channels this radio does not have.
+  bool _ourChannel(int hash) => _slots.values
+      .any((c) => c.secret.isNotEmpty && _channelHashes.putIfAbsent(c.id, () => channelHash(c.secret)) == hash);
+
+  Timer? _copiesNotify;
+
+  /// Copies come one after another for seconds, and each notice makes an open
+  /// chat read all its messages again.
+  void _tellCopies() {
+    _copiesNotify?.cancel();
+    _copiesNotify = null;
+    _changed({'copies'});
+  }
+
+  /// Stores what was heard of a packet with its message, if that is there.
+  /// Called for every copy heard and for every message stored, and always in
+  /// [_chain]: whichever comes last finds the other.
+  void _fileCopies(String hash) => _inOrder(() async {
+        final heard = _air.copiesOf(hash);
+        if (heard.isEmpty) return;
+        final stored = await _persist(() => db.storeCopies(hash, heard.first.packet.toBytes(), [
+          for (final h in heard)
+            (path: toHex(h.packet.path), hashSize: h.packet.pathLen.hashSize, snr: h.snr, rssi: h.rssi, at: h.at),
+        ]));
+        if (stored != true) return;
+        _air.remove(heard);
+        _copiesNotify ??= Timer(copiesDelay, _tellCopies);
+      });
 
   /// Nodes the radio did not add when it heard them, in this session.
   @override
@@ -433,7 +489,7 @@ class RadioEngine with _RadioEdits, _RadioSettings {
           }
           if (r is! QueuedMessage) break;
           final QueuedMessage m = r;
-          await _persist(() => _store(m));
+          await _keep(m);
         }
         if (gen != _gen) return;
         _drained = true;
@@ -447,17 +503,25 @@ class RadioEngine with _RadioEdits, _RadioSettings {
     }
   }
 
-  Future<void> _store(QueuedMessage q) async {
+  /// Its packet is looked for once, before the write that may be repeated. Not
+  /// for what waited in the radio: a newer packet could be taken for its own.
+  Future<void> _keep(QueuedMessage q) {
+    final heard = q is DirectMessage && _drained ? _air.takeDirect(q, _now) : null;
+    return _persist(() => _store(q, heard));
+  }
+
+  Future<void> _store(QueuedMessage q, HeardPacket? heard) async {
     if (q is! TextMessage) return; // binary channel data has no use here yet
     final live = _drained;
     final channel = q is ChannelMessage ? _slots[q.slot] ?? await _unknownSlot(q.slot) : null;
+    var hash = heard?.packet.hash;
     late String conversation, title;
     var quiet = false;
     // One transaction: a contact stored between the look-up and the message
     // would leave the message under its key prefix.
     final row = await db.transaction(() async {
       var body = q.text;
-      String? sender, hash, author;
+      String? sender, author;
       switch (q) {
         case ChannelMessage():
           final c = channel!;
@@ -491,8 +555,10 @@ class RadioEngine with _RadioEdits, _RadioSettings {
         snr: Value(q.snr),
         cut: Value(q.cut),
         packetHash: Value(hash),
+        rssi: Value(heard?.rssi),
       ));
     });
+    if (hash != null) _fileCopies(hash!);
     _changed({'messages'});
     _log.i('message', {'kind': conversation.substring(0, 1), 'live': live, 'new': row != null, 'cut': q.cut});
     if (row == null || quiet) return;
@@ -737,15 +803,17 @@ class RadioEngine with _RadioEdits, _RadioSettings {
         final slot = _slots.entries.where((e) => 'c:${e.value.id}' == r.conversation).firstOrNull;
         if (slot == null) return await end(OutboxState.failed, 'not_found');
         final onAir = '$_selfName: ${r.body}';
+        final hash = packetHash(PayloadType.grpTxt, channelTextPayload(slot.value.secret, ts, onAir));
         await client.run(Commands.sendChannel(slot.key, ts, r.body));
         await _persist(() => db.confirmSent(
             r.clientId,
             base.copyWith(
               dedup: Value(dedupKey(r.conversation, ts, TxtType.plain, onAir)),
               sender: Value(_selfName),
-              packetHash: Value(packetHash(PayloadType.grpTxt, channelTextPayload(slot.value.secret, ts, onAir))),
+              packetHash: Value(hash),
             ),
             now: _clock().millisecondsSinceEpoch));
+        _fileCopies(hash); // a repeater can be faster than the database
       } else {
         final key = r.conversation.substring(2);
         if (key.length != 64) return await end(OutboxState.failed, 'recipient_unknown');

@@ -362,6 +362,8 @@
   "detailsPacketHash": "Hash pakietu",
   "detailsPaths": "Ścieżki, którymi dotarła",
   "detailsEchoesNone": "Nie usłyszano żadnej kopii.",
+  "copiesMissed": "Trasa nie jest znana: telefon nie ma zapisu tego pakietu, na przykład dlatego, że nie był wtedy połączony z radiem.",
+  "copiesTooLong": "Trasy nie są znane: radio nie zgłasza tak długich pakietów.",
   "detailsRepeatedBy": "Powtórzyły",
   "detailsMore": "Serwer podaje tylko pierwsze 200 kopii.",
   "detailsDelivery": "Doręczenie",

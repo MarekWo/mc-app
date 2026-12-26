@@ -1260,6 +1260,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get detailsEchoesNone => 'Nie usłyszano żadnej kopii.';
 
   @override
+  String get copiesMissed =>
+      'Trasa nie jest znana: telefon nie ma zapisu tego pakietu, na przykład dlatego, że nie był wtedy połączony z radiem.';
+
+  @override
+  String get copiesTooLong =>
+      'Trasy nie są znane: radio nie zgłasza tak długich pakietów.';
+
+  @override
   String get detailsRepeatedBy => 'Powtórzyły';
 
   @override

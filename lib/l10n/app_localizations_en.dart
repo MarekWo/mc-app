@@ -1256,6 +1256,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsEchoesNone => 'No copy heard.';
 
   @override
+  String get copiesMissed =>
+      'The route is not known: the phone has no report of this packet, for example because it was not connected to the radio then.';
+
+  @override
+  String get copiesTooLong =>
+      'The routes are not known: the radio does not report packets this long.';
+
+  @override
   String get detailsRepeatedBy => 'Repeated by';
 
   @override

@@ -90,7 +90,7 @@ class MeshPacket {
   bool get isFlood => routeType == RouteType.flood || routeType == RouteType.transportFlood;
 
   /// The same for every copy of a packet, whatever its path.
-  String get hash => packetHash(payloadType, payload,
+  late final String hash = packetHash(payloadType, payload,
       tracePathLen: payloadType == PayloadType.trace ? pathLen.raw : null);
 
   Uint8List toBytes() =>
@@ -144,3 +144,8 @@ String packetHash(int payloadType, List<int> payload, {int? tracePathLen}) => to
       if (tracePathLen != null) ...[tracePathLen & 0xFF, tracePathLen >> 8],
       ...payload,
     ]).bytes.sublist(0, 8)).toUpperCase();
+
+/// Bytes on air of a channel text ("sender: message") of [textBytes], with
+/// [pathBytes] of path and no region.
+int channelPacketLength(int textBytes, {int pathBytes = 0}) =>
+    2 + pathBytes + 3 + (5 + textBytes + 15) ~/ 16 * 16;

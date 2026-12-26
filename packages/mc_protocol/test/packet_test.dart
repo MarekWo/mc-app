@@ -125,4 +125,14 @@ void main() {
       expect(() => fromHex(h), throwsFormatException);
     }
   });
+
+  test('the length of a channel packet, against one that was built', () {
+    for (final n in [1, 11, 12, 27, 28, 139, 140, 155, 156, 160]) {
+      final p = MeshPacket.channelText(channelTextPayload(hashtagChannelKey('#test'), 1, 'x' * n));
+      expect(channelPacketLength(n), p.toBytes().length, reason: '$n');
+      expect(channelPacketLength(n, pathBytes: 6), p.toBytes().length + 6);
+    }
+    expect(channelPacketLength(155), lessThanOrEqualTo(maxLoggedPacket));
+    expect(channelPacketLength(156), greaterThan(maxLoggedPacket));
+  });
 }

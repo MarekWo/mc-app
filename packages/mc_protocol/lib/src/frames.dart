@@ -123,7 +123,7 @@ sealed class RadioFrame {
         return const MessageWaiting();
       case Push.logRx:
         if (f.length < 4) return null;
-        return RxLog(b.getInt8(1) / 4, b.getInt8(2), Uint8List.fromList(f.sublist(3)));
+        return RxLog(b.getInt8(1) / 4, b.getInt8(2), Uint8List.fromList(f.sublist(3)), cut: cut);
       case Push.contactDeleted:
         return ContactDeletedPush(key(1));
       case Push.contactsFull:
@@ -556,10 +556,13 @@ class ContactsFullPush extends RadioFrame {
 }
 
 /// A packet as it was heard, before the radio did anything with it. Packets
-/// over 173 bytes are never reported.
+/// over [maxLoggedPacket] bytes are never reported.
 class RxLog extends RadioFrame {
-  const RxLog(this.snr, this.rssi, this.raw);
+  const RxLog(this.snr, this.rssi, this.raw, {this.cut = false});
   final double snr;
   final int rssi;
   final Uint8List raw;
+
+  /// The end was lost on the way to the app: its hash is wrong.
+  final bool cut;
 }
