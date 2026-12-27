@@ -5725,7 +5725,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get observerInfoRadio =>
-      'Co staje się publiczne: każdy pakiet usłyszany przez radio, jego nazwa i klucz, model, firmware i parametry, wersja tej aplikacji oraz kod lokalizacji. Repeatery na trasie pakietów zdradzają w przybliżeniu, gdzie i kiedy było radio.\n\nBrakuje pakietów dłuższych niż 173 bajty, bo radio nie przekazuje ich do telefonu.\n\nPrzez dane komórkowe to bardzo orientacyjnie 8 MB dziennie na każdego brokera, a w ruchliwej sieci więcej.';
+      'Co staje się publiczne: każdy pakiet usłyszany przez radio, jego nazwa i klucz, model, firmware i parametry, wersja tej aplikacji oraz kod lokalizacji. Repeatery na trasie pakietów zdradzają w przybliżeniu, gdzie i kiedy było radio.\n\nBrakuje pakietów dłuższych niż 173 bajty, bo radio nie przekazuje ich do telefonu.\n\nPrzez dane komórkowe to około 10 MB dziennie na każdego brokera, a w ruchliwej sieci więcej.';
 
   @override
   String get observerPresetTokenRadio =>

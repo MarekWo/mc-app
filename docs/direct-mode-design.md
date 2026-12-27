@@ -469,7 +469,8 @@ flood advert sent by hand counts too. A deadline that wakes nobody: late is harm
 **What the user must know,** behind the (i) of the switch: the packets and the radio's name
 and key become public, and the repeaters heard on the way tell roughly where the phone was.
 Mobile data: about 12,000 packets a day at the 8 a minute seen in D0, some 700 bytes each,
-so an estimated 8 MB a day for each broker; to be measured. A switch, off by default, keeps
+so an estimated 8 MB a day for each broker. Measured on a walk of 64 minutes (2026-12-27,
+8 packets a minute, one broker): 0.42 MB, or 9.4 MB a day. A switch, off by default, keeps
 it to Wi-Fi: on another network the connections are closed.
 
 **Parts**
