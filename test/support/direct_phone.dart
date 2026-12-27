@@ -14,6 +14,7 @@ import 'package:mc_app/features/direct/device_session.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/direct/engine/engine_port.dart';
 import 'package:mc_app/features/direct/engine/engine_wake.dart';
+import 'package:mc_app/features/direct/observer/mqtt.dart';
 import 'package:mc_app/features/direct/settings_library.dart';
 import 'package:mc_app/features/notifications/message_alert.dart';
 import 'package:mc_protocol/mc_protocol.dart' show PathLen, RadioContact, channelIdOf, hashtagChannelKey, toHex;
@@ -95,6 +96,9 @@ class Phone {
   /// Added to the service's clock.
   Duration serviceAhead = Duration.zero;
 
+  /// Plays the MQTT brokers.
+  MqttDial dial = (_) => throw StateError('no broker in this test');
+
   void startService({DeviceConfig? device, Duration? commandTimeout, SimTransport Function()? transport}) {
     final host = _host = EngineHost(servicePort, epoch: '${_epoch++}');
     service = DeviceLink(
@@ -110,6 +114,7 @@ class Phone {
       clock: () => DateTime.now().add(serviceAhead),
       answerMargin: const Duration(milliseconds: 300),
       wake: wake,
+      dial: dial,
     )..start();
   }
 

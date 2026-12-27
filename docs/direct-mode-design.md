@@ -404,8 +404,9 @@ the engine keeps the last reason until the link is up, and both the start screen
 
 The phone publishes every packet its radio hears to MQTT brokers, as the observer of
 mc-webui does (`app/observer.py`, `app/observer_auth.py`): same topics, same JSON, same
-presets, same token. An analyzer must not see a difference. **Part 1 is written**
-(`observer.dart` and `RadioClient.sign` in `mc_protocol`); the rest of this section is the
+presets, same token. An analyzer must not see a difference. **Parts 1 and 2 are
+written** (`observer.dart` and `RadioClient.sign` in `mc_protocol`; `lib/features/direct/
+observer/`, owned by the engine). Nothing configures it yet, so it is off; the rest is the
 plan.
 
 **What goes out.** `meshcore/<IATA>/<KEY>/packets` for each packet, not retained, and
@@ -430,12 +431,14 @@ either. The server checks the signature itself, the app does not: no library we 
 does Ed25519, and a wrong signature ends as a refused login, which is shown and tried again.
 
 **MQTT.** Only connect with a last will, publish at QoS 0, ping and disconnect are needed,
-over TLS and over a WebSocket. Proposal: a small client of our own instead of the package
-named in the plan, because its keep-alive and reconnect would run on bare timers, which
-stop while the phone sleeps (section 2). Ours use the `DeadlineQueue`. Keep-alive is
-15 minutes; a published packet counts as one. No alarm wakes the phone for a broker. After
-a lost connection: 1 s, doubled up to 2 minutes, and at once when the network comes back.
-What is heard meanwhile is not kept for later, as on the server.
+over TLS and over a WebSocket. The client is a small one of our own (`mqtt.dart`), because
+the keep-alive and reconnect of a package would run on bare timers, which stop while the
+phone sleeps (section 2). Ours use the `DeadlineQueue`. A ping goes out every 15 minutes,
+also when packets do: at QoS 0 its answer is the only sign that the broker is still there.
+No alarm wakes the phone for a broker. After a lost connection: 1 s, doubled up to 2
+minutes, and at once when the network comes back; only a connection that lasted a minute
+starts the count again. What is heard meanwhile is not kept for later, as on the server. A
+slow broker has 64 KB waiting at most; what comes on top is dropped and counted.
 
 **When it is on.** Off by default, per radio, with a location code (IATA) per radio: a
 phone travels, a server does not. It connects when the radio is ready. When the radio stays

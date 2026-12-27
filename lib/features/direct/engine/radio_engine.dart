@@ -12,6 +12,8 @@ import '../../notifications/message_alert.dart';
 import '../../notifications/notify_rules.dart';
 import '../db/radio_db.dart';
 import '../device_secrets.dart';
+import '../observer/mqtt.dart';
+import '../observer/radio_observer.dart';
 import 'deadlines.dart';
 import 'dm_retry.dart';
 import 'engine_wake.dart';
@@ -68,6 +70,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     this.answerMargin = const Duration(seconds: 3),
     DateTime Function()? clock,
     EngineWake? wake,
+    MqttDial dial = openMqttPipe,
   }) : _clock = clock ?? DateTime.now {
     _wake = WakePlan(wake, _clock);
     deadlines = DeadlineQueue(
@@ -76,6 +79,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
         onNext: (at) => wake?.alarm(_stopped ? null : at?.add(alarmAfter), _onAlarm));
     client = RadioClient(transport,
         onFrame: _onFrame, onUp: _onUp, onDown: _onDown, onStuck: _onStuck, log: _log.i, commandTimeout: commandTimeout);
+    observer = RadioObserver(publicKey: publicKey, sign: client.sign, deadlines: deadlines, clock: _clock, dial: dial);
   }
 
   @override
@@ -109,6 +113,9 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   late final RadioClient client;
   @override
   late final DeadlineQueue deadlines;
+
+  /// Off until it is configured.
+  late final RadioObserver observer;
 
   EngineLink _link = EngineLink.connecting;
   EngineLink get link => _link;
@@ -169,6 +176,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _stopped = true;
     _gen++;
     _ready = false;
+    final observed = observer.stop();
     deadlines.clear();
     _wake.clear();
     await client.stop();
@@ -183,6 +191,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     for (Future<void>? done; !identical(done, _chain);) {
       await (done = _chain);
     }
+    await observed;
     if (_copiesNotify != null) _tellCopies();
     _notify?.cancel();
     _flushChanged();
@@ -257,6 +266,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     final gen = ++_gen;
     _drained = _ready = _contactsRead = _identified = false;
     _clockCheckedAt = null;
+    observer.radioDown(); // also when the link was only replaced
     _heardAt = _clock();
     _setLink(EngineLink.syncing);
     unawaited(_session(gen));
@@ -266,6 +276,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _gen++;
     _ready = _identified = false;
     _air.linkLost();
+    observer.radioDown();
     _loseChecks();
     _inOrder(_postHeld); // without the names, better than never
     _log.i('link_down', {'why': reason});
@@ -301,6 +312,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
       await _drain();
       if (gen != _gen) return;
       kickOutbox();
+      observer.radioUp(); // after the messages, which come first
       _resumeRetries();
       _putPathsBack();
       await _readContacts(gen);
@@ -326,6 +338,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _hashSize = device.pathHashSize;
     _manualAdd = self.manualAdd;
     _manualUnsure = false;
+    observer.radioIs(self, device);
     await db.setMeta('self', jsonEncode({
       'name': self.name,
       'lat': self.lat,
@@ -455,6 +468,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   void _heardPacket(RxLog f) {
     // A cut one has a wrong hash; another radio's are not ours.
     if (!_identified) return;
+    observer.heard(f);
     final p = MeshPacket.parse(f.raw);
     if (p == null) return;
     if (f.cut) return _heardCut(p);

@@ -8,6 +8,7 @@ import 'device_secrets.dart';
 import 'engine/engine_port.dart';
 import 'engine/engine_wake.dart';
 import 'engine/radio_engine.dart';
+import 'observer/mqtt.dart';
 import 'transports/transport_factory.dart';
 
 /// The service's link to one radio: its engine and its database.
@@ -25,6 +26,7 @@ class DeviceLink implements ServiceLink {
     Duration commandTimeout = const Duration(seconds: 5),
     DateTime Function()? clock,
     EngineWake? wake,
+    MqttDial dial = openMqttPipe,
   }) : id = device.id {
     engine = RadioEngine(
       publicKey: device.publicKey,
@@ -34,6 +36,7 @@ class DeviceLink implements ServiceLink {
       commandTimeout: commandTimeout,
       clock: clock,
       wake: wake,
+      dial: dial,
       transport: transport(device.addresses.first, Log('link').i),
       onLink: (l) {
         host.linkChanged(id, l, engine.trouble);
@@ -77,7 +80,9 @@ class DeviceLink implements ServiceLink {
 
   @override
   void setNetworkAvailable(bool up) {
-    if (up) engine.kick('network');
+    if (!up) return;
+    engine.kick('network');
+    engine.observer.networkUp();
   }
 
   @override
