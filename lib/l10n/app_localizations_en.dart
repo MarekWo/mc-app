@@ -5504,11 +5504,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get librarySubtitle =>
-      'Analyzers, notification profiles and regions of a paired server; copying channels and contacts';
+      'Analyzers, notification profiles, regions and MQTT brokers of a paired server; copying channels and contacts';
 
   @override
   String get libraryIntro =>
-      'Analyzers and notification profiles are shared by all radios of this phone. They can be your own, or a copy of a paired server\'s, refreshed when that server can be reached. Nothing is sent to the server.';
+      'Analyzers, notification profiles and MQTT brokers are shared by all radios of this phone. They can be your own, or a copy of a paired server\'s, refreshed when that server can be reached. Nothing is sent to the server.';
 
   @override
   String get libraryRegions => 'Regions';
@@ -5694,4 +5694,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryNowOwn => 'The list is your own now.';
+
+  @override
+  String get observerIntroRadio =>
+      'Publishes every packet the radio hears to public packet analyzers, or to an MQTT broker of your own, as long as the phone is connected to the radio. Off by default.';
+
+  @override
+  String get observerInfoRadio =>
+      'What becomes public: every packet your radio hears, and its name and key. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.';
+
+  @override
+  String get observerPresetTokenRadio =>
+      'No login or password: the broker accepts a token the radio signs with its own key.';
+
+  @override
+  String get observerBrokerDeleteRadio =>
+      'All radios of this phone stop publishing to it.';
+
+  @override
+  String get observerRadioAway => 'the radio is not connected';
+
+  @override
+  String get observerNoBrokers => 'no broker is switched on';
+
+  @override
+  String get observerNeedsIata => 'A location code (IATA) is needed.';
+
+  @override
+  String get observerCannotSign =>
+      'The firmware of the radio cannot sign the login.';
+
+  @override
+  String get observerSignFailed =>
+      'The radio did not sign the login. Tried again in a few minutes.';
+
+  @override
+  String get observerRefused =>
+      'The broker refused the login. Tried again every 10 minutes.';
+
+  @override
+  String get observerUnreachable => 'The broker cannot be reached.';
+
+  @override
+  String get observerLost => 'The connection was lost.';
+
+  @override
+  String get observerNeedsPassword =>
+      'The password is missing: it is never copied. Open the broker and type it.';
+
+  @override
+  String get observerUnknownPreset =>
+      'This version of the app does not know this kind of broker.';
+
+  @override
+  String libraryReplaceBrokers(String server) {
+    return 'The MQTT brokers on this phone, and their passwords, are replaced with the list of $server. It comes without passwords.';
+  }
+
+  @override
+  String get libraryBrokersNote =>
+      'The list is only read here. The switch counts for this radio alone, and passwords are typed on the phone.';
 }

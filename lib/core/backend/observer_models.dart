@@ -1,6 +1,6 @@
-// Analyzer services and the MQTT observer of the server (API revision 10,
-// features `analyzers.write` and `observer`). Owner settings: the server
-// keeps them; this app only edits them.
+// Analyzer services and the MQTT observer. Of a server (API revision 10,
+// features `analyzers.write` and `observer`): owner settings the server keeps,
+// this app only edits them. Of a radio of the phone's own: the phone's.
 
 /// The placeholder an analyzer URL template must contain.
 const analyzerPlaceholder = '{packetHash}';
@@ -36,14 +36,14 @@ String? analyzerUrlProblem(String url) {
 }
 
 class ObserverConfig {
-  const ObserverConfig({required this.enabled, required this.iata, required this.advertIntervalHours});
+  const ObserverConfig({required this.enabled, required this.iata, this.advertIntervalHours});
   final bool enabled;
 
   /// Lower-case as the server stores it; empty: flat topics.
   final String iata;
 
-  /// Scheduled flood adverts; 0: never.
-  final int advertIntervalHours;
+  /// Scheduled flood adverts; 0: never; null: not offered.
+  final int? advertIntervalHours;
 }
 
 /// The observer's state now (not stored).
@@ -59,7 +59,7 @@ class ObserverRunState {
   final bool enabled;
   final bool running;
 
-  /// Why it waits (server text), when not running.
+  /// Why it waits, when not running: a server's text, or a code of a radio.
   final String? reason;
 
   /// The radio's public key the brokers see; null until the radio is known.
@@ -102,6 +102,8 @@ class ObserverBrokerInfo {
   final bool tlsVerify;
   final bool isDisabled;
   final bool connected;
+
+  /// A server's text, or a code of a radio.
   final String? lastError;
 
   String get address => port == null ? host : '$host:$port';
@@ -138,11 +140,16 @@ class ObserverPresetInfo {
 }
 
 class ObserverState {
-  const ObserverState({required this.config, required this.status, required this.brokers, required this.presets});
+  const ObserverState(
+      {required this.config, required this.status, required this.brokers, required this.presets, this.brokersFromServer = false});
   final ObserverConfig config;
   final ObserverRunState status;
   final List<ObserverBrokerInfo> brokers;
   final List<ObserverPresetInfo> presets;
+
+  /// The phone has a copy of a server's list: only the switch and the password
+  /// of a broker are the phone's own.
+  final bool brokersFromServer;
 }
 
 /// A broker to add or change. [preset] set: the server takes host, port and

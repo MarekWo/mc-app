@@ -5527,11 +5527,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get librarySubtitle =>
-      'Analizatory, profile powiadomień i regiony ze sparowanego serwera; kopiowanie kanałów i kontaktów';
+      'Analizatory, profile powiadomień, regiony i brokery MQTT ze sparowanego serwera; kopiowanie kanałów i kontaktów';
 
   @override
   String get libraryIntro =>
-      'Analizatory i profile powiadomień są wspólne dla wszystkich radii w tym telefonie. Mogą być własne albo skopiowane ze sparowanego serwera; kopia odświeża się, gdy serwer jest osiągalny. Na serwer nic nie jest wysyłane.';
+      'Analizatory, profile powiadomień i brokery MQTT są wspólne dla wszystkich radii w tym telefonie. Mogą być własne albo skopiowane ze sparowanego serwera; kopia odświeża się, gdy serwer jest osiągalny. Na serwer nic nie jest wysyłane.';
 
   @override
   String get libraryRegions => 'Regiony';
@@ -5718,4 +5718,64 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get libraryNowOwn => 'Lista jest teraz własna.';
+
+  @override
+  String get observerIntroRadio =>
+      'Publikuje każdy pakiet usłyszany przez radio do publicznych analizatorów pakietów albo do Twojego brokera MQTT, dopóki telefon jest połączony z radiem. Domyślnie wyłączone.';
+
+  @override
+  String get observerInfoRadio =>
+      'Co staje się publiczne: każdy pakiet usłyszany przez radio oraz jego nazwa i klucz. Repeatery na trasie pakietów zdradzają w przybliżeniu, gdzie i kiedy było radio.\n\nBrakuje pakietów dłuższych niż 173 bajty, bo radio nie przekazuje ich do telefonu.\n\nPrzez dane komórkowe to bardzo orientacyjnie 8 MB dziennie na każdego brokera, a w ruchliwej sieci więcej.';
+
+  @override
+  String get observerPresetTokenRadio =>
+      'Bez loginu i hasła: broker przyjmuje token, który radio podpisuje własnym kluczem.';
+
+  @override
+  String get observerBrokerDeleteRadio =>
+      'Wszystkie radia w tym telefonie przestaną do niego publikować.';
+
+  @override
+  String get observerRadioAway => 'radio nie jest połączone';
+
+  @override
+  String get observerNoBrokers => 'żaden broker nie jest włączony';
+
+  @override
+  String get observerNeedsIata => 'Potrzebny jest kod lokalizacji (IATA).';
+
+  @override
+  String get observerCannotSign =>
+      'Firmware radia nie potrafi podpisać logowania.';
+
+  @override
+  String get observerSignFailed =>
+      'Radio nie podpisało logowania. Kolejna próba za kilka minut.';
+
+  @override
+  String get observerRefused =>
+      'Broker odrzucił logowanie. Kolejne próby co 10 minut.';
+
+  @override
+  String get observerUnreachable => 'Nie można połączyć się z brokerem.';
+
+  @override
+  String get observerLost => 'Połączenie zostało przerwane.';
+
+  @override
+  String get observerNeedsPassword =>
+      'Brakuje hasła, bo hasła nie są kopiowane. Otwórz brokera i je wpisz.';
+
+  @override
+  String get observerUnknownPreset =>
+      'Ta wersja aplikacji nie zna tego rodzaju brokera.';
+
+  @override
+  String libraryReplaceBrokers(String server) {
+    return 'Brokery MQTT w tym telefonie, razem z hasłami, zostaną zastąpione listą z serwera $server. Lista przychodzi bez haseł.';
+  }
+
+  @override
+  String get libraryBrokersNote =>
+      'Lista jest tu tylko do odczytu. Przełącznik dotyczy tylko tego radia, a hasła wpisuje się w telefonie.';
 }

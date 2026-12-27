@@ -13,7 +13,9 @@ import '../../notifications/notify_rules.dart';
 import '../db/radio_db.dart';
 import '../device_secrets.dart';
 import '../observer/mqtt.dart';
+import '../observer/observer_config.dart';
 import '../observer/radio_observer.dart';
+import '../settings_library.dart' show LibraryBroker;
 import 'deadlines.dart';
 import 'dm_retry.dart';
 import 'engine_wake.dart';
@@ -71,6 +73,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     DateTime Function()? clock,
     EngineWake? wake,
     MqttDial dial = openMqttPipe,
+    this.brokers,
   }) : _clock = clock ?? DateTime.now {
     _wake = WakePlan(wake, _clock);
     deadlines = DeadlineQueue(
@@ -114,8 +117,21 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   @override
   late final DeadlineQueue deadlines;
 
-  /// Off until it is configured.
+  /// The phone's MQTT brokers.
+  final Future<List<LibraryBroker>> Function()? brokers;
+
   late final RadioObserver observer;
+  Future<void> _observing = Future.value();
+
+  /// Reads the settings of the observer (again).
+  Future<void> loadObserver() => _observing = _observing.then((_) async {
+        if (_stopped) return;
+        try {
+          observer.configure(await readObserverSettings(db, brokers ?? () async => const [], secrets));
+        } catch (e) {
+          _log.i('observer_not_read', {'err': e.runtimeType}); // goes on as it was
+        }
+      });
 
   EngineLink _link = EngineLink.connecting;
   EngineLink get link => _link;
@@ -192,6 +208,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
       await (done = _chain);
     }
     await observed;
+    await _observing;
     if (_copiesNotify != null) _tellCopies();
     _notify?.cancel();
     _flushChanged();
@@ -296,6 +313,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
         return;
       }
       _identified = true;
+      unawaited(loadObserver());
       final device = await client.run(Commands.deviceQuery());
       await db.setMeta('public_key', publicKey);
       await _adopt(self, device);

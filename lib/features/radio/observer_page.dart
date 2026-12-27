@@ -1,5 +1,6 @@
-// The server's MQTT observer (API revision 10, feature observer; owner):
-// it publishes every packet the radio hears to MQTT brokers. Settings,
+// The MQTT observer of a server (API revision 10, feature observer; owner) or
+// of a radio of the phone's own (lib/features/direct/observer): it publishes
+// every packet the radio hears to MQTT brokers. Settings,
 // state and brokers come in one read (GET /observer), read again every few
 // seconds while the page is in front: the brokers reconnect in the
 // background after a change, and the UI isolate's socket is in notify mode
@@ -14,10 +15,27 @@ import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
+import '../direct/settings_library.dart' show LibraryKind;
+import '../direct/ui/library_page.dart' show LibrarySourceNote;
 import 'analyzers_page.dart' show settingsErrorText, settingsReasonText;
 
 /// Empty or exactly three letters (the server lowercases it).
 bool iataValid(String v) => RegExp(r'^([A-Za-z]{3})?$').hasMatch(v.trim());
+
+/// The words for what a radio of the phone's own reports; a server sends text.
+String observerReasonText(AppLocalizations l10n, String reason) => switch (reason) {
+      'radio_away' => l10n.observerRadioAway,
+      'no_brokers' => l10n.observerNoBrokers,
+      'needs_iata' => l10n.observerNeedsIata,
+      'cannot_sign' => l10n.observerCannotSign,
+      'sign_failed' => l10n.observerSignFailed,
+      'login_refused' => l10n.observerRefused,
+      'unreachable' => l10n.observerUnreachable,
+      'connection_lost' => l10n.observerLost,
+      'needs_password' => l10n.observerNeedsPassword,
+      'unknown_preset' => l10n.observerUnknownPreset,
+      _ => reason,
+    };
 
 class ObserverPage extends ConsumerStatefulWidget {
   const ObserverPage({super.key, required this.serverId, this.pollEvery = const Duration(seconds: 5)});
@@ -113,13 +131,13 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
     await _write((b) => b.updateObserver(iata: v.trim().toLowerCase()));
   }
 
-  Future<void> _editAdvert(ObserverConfig c) async {
+  Future<void> _editAdvert(int now) async {
     final l10n = AppLocalizations.of(context);
     final v = await showDialog<String>(
       context: context,
       builder: (_) => _TextDialog(
         title: l10n.observerAdvert,
-        initial: '${c.advertIntervalHours}',
+        initial: '$now',
         helper: l10n.observerAdvertHelp,
         suffix: 'h',
         keyboard: TextInputType.number,
@@ -131,7 +149,7 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
       ),
     );
     final n = v == null ? null : int.tryParse(v.trim());
-    if (n == null || n == c.advertIntervalHours) return;
+    if (n == null || n == now) return;
     await _write((b) => b.updateObserver(advertIntervalHours: n));
   }
 
@@ -147,6 +165,11 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final s = _state;
+    final radio = isRadioNow(ref, widget.serverId);
+    final source = radio ? (ref.watch(librarySourcesProvider).value ?? const {})[LibraryKind.brokers] : null;
+    // The list changed on the way (a refresh, or made the user's own).
+    if (radio) ref.listen(librarySourcesProvider, (_, _) => _load());
+    final advert = s?.config.advertIntervalHours;
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
           child: Text(t.toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
@@ -158,7 +181,7 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
             ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
             : null,
       ),
-      floatingActionButton: s == null
+      floatingActionButton: s == null || s.brokersFromServer
           ? null
           : FloatingActionButton(
               tooltip: l10n.observerBrokerAdd,
@@ -180,11 +203,16 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
               child: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Text(l10n.observerIntro, style: theme.textTheme.bodySmall),
+                  child: Text(radio ? l10n.observerIntroRadio : l10n.observerIntro, style: theme.textTheme.bodySmall),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.cloud_upload_outlined),
-                  title: Text(l10n.observerEnable),
+                  title: radio
+                      ? Row(children: [
+                          Flexible(child: Text(l10n.observerEnable)),
+                          InfoHint(l10n.observerInfoRadio),
+                        ])
+                      : Text(l10n.observerEnable),
                   subtitle: Text(_statusText(l10n, s.status)),
                   value: s.config.enabled,
                   onChanged: _busy ? null : (v) => _write((b) => b.updateObserver(enabled: v)),
@@ -196,15 +224,14 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: _busy ? null : () => _editIata(s.config),
                 ),
-                ListTile(
-                  leading: const Icon(Icons.campaign_outlined),
-                  title: Text(l10n.observerAdvert),
-                  subtitle: Text(s.config.advertIntervalHours == 0
-                      ? l10n.observerAdvertOff
-                      : l10n.observerAdvertEvery(s.config.advertIntervalHours)),
-                  trailing: const Icon(Icons.edit_outlined),
-                  onTap: _busy ? null : () => _editAdvert(s.config),
-                ),
+                if (advert != null)
+                  ListTile(
+                    leading: const Icon(Icons.campaign_outlined),
+                    title: Text(l10n.observerAdvert),
+                    subtitle: Text(advert == 0 ? l10n.observerAdvertOff : l10n.observerAdvertEvery(advert)),
+                    trailing: const Icon(Icons.edit_outlined),
+                    onTap: _busy ? null : () => _editAdvert(advert),
+                  ),
                 if (_error != null)
                   ListTile(
                     dense: true,
@@ -212,6 +239,8 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
                     title: Text(actionErrorText(l10n, _error!)),
                   ),
                 header(l10n.observerBrokers),
+                if (source != null)
+                  LibrarySourceNote(deviceId: widget.serverId, kind: LibraryKind.brokers, source: source),
                 if (s.brokers.isEmpty)
                   Padding(padding: const EdgeInsets.all(16), child: Text(l10n.observerBrokersEmpty, textAlign: TextAlign.center)),
                 for (final b in s.brokers) _brokerTile(l10n, theme, s, b),
@@ -237,7 +266,7 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
         [
           [user + b.address, ...tags].join(' · '),
           state,
-          if (!b.isDisabled && !b.connected && b.lastError != null) b.lastError!,
+          if (!b.isDisabled && !b.connected && b.lastError != null) observerReasonText(l10n, b.lastError!),
         ].join('\n'),
         maxLines: 4,
         overflow: TextOverflow.ellipsis,
@@ -258,7 +287,7 @@ String _statusText(AppLocalizations l10n, ObserverRunState st) {
   if (!st.enabled) return l10n.observerOff;
   final state = st.running
       ? l10n.observerRunning
-      : (st.reason == null ? l10n.observerWaiting : '${l10n.observerWaiting}: ${st.reason}');
+      : (st.reason == null ? l10n.observerWaiting : '${l10n.observerWaiting}: ${observerReasonText(l10n, st.reason!)}');
   return '$state\n${l10n.observerCounters(st.packetsSeen, st.packetsPublished)}';
 }
 
@@ -380,6 +409,9 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
   bool _tried = false;
   final _serverErrors = <String, String>{};
 
+  /// Only the switch and the password are the user's.
+  late final bool _readOnly = widget.state.brokersFromServer;
+
   ObserverPresetInfo? get _presetInfo => widget.state.presets.where((p) => p.id == _preset).firstOrNull;
 
   @override
@@ -406,6 +438,12 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
   }
 
   ObserverBrokerWrite _body() {
+    if (_readOnly) {
+      return ObserverBrokerWrite(
+        password: _clearPassword ? '' : (_password.text.isEmpty ? null : _password.text),
+        isDisabled: !_enabled,
+      );
+    }
     final name = _name.text.trim();
     if (_preset.isNotEmpty) {
       // Unchanged: not sent (the server may have dropped a preset it no longer lists).
@@ -460,7 +498,9 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
     final was = _was!;
-    if (!await confirm(context, l10n.observerBrokerDeleteTitle(was.name), l10n.observerBrokerDeleteBody, l10n.delete)) {
+    final radio = ref.read(deviceProvider(widget.serverId)) != null;
+    final body = radio ? l10n.observerBrokerDeleteRadio : l10n.observerBrokerDeleteBody;
+    if (!await confirm(context, l10n.observerBrokerDeleteTitle(was.name), body, l10n.delete)) {
       return;
     }
     if (!mounted) return;
@@ -482,12 +522,14 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
     final editing = was != null;
     final iata = widget.state.config.iata;
     final originId = widget.state.status.originId;
+    final radio = isRadioNow(ref, widget.serverId);
+    final locked = _busy || _readOnly;
     void edited(String field) => setState(() => _serverErrors.remove(field));
     return Scaffold(
       appBar: AppBar(
         title: Text(editing ? l10n.observerBrokerEdit : l10n.observerBrokerAdd),
         actions: [
-          if (editing)
+          if (editing && !_readOnly)
             IconButton(tooltip: l10n.delete, icon: const Icon(Icons.delete_outline), onPressed: _busy ? null : _delete),
         ],
       ),
@@ -498,9 +540,11 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
             child: ListTile(
               leading: Icon(Icons.error_outline, color: theme.colorScheme.onErrorContainer),
               title: Text(l10n.observerBrokerError, style: TextStyle(color: theme.colorScheme.onErrorContainer)),
-              subtitle: Text(was.lastError!, style: TextStyle(color: theme.colorScheme.onErrorContainer)),
+              subtitle: Text(observerReasonText(l10n, was.lastError!), style: TextStyle(color: theme.colorScheme.onErrorContainer)),
             ),
           ),
+        if (_readOnly)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l10n.libraryBrokersNote, style: theme.textTheme.bodySmall)),
         DropdownButtonFormField<String>(
           initialValue: _preset,
           isExpanded: true,
@@ -511,7 +555,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
             if (_preset.isNotEmpty && _presetInfo == null) DropdownMenuItem(value: _preset, child: Text(_preset)),
             DropdownMenuItem(value: '', child: Text(l10n.observerBrokerCustom)),
           ],
-          onChanged: _busy
+          onChanged: locked
               ? null
               : (v) => setState(() {
                     // A name that was only the old preset's label follows the type.
@@ -531,7 +575,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
                 SelectableText(preset.address, style: theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace')),
                 if (preset.url != null) SelectableText(preset.url!, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 8),
-                if (preset.auth == 'token') Text(l10n.observerPresetToken, style: theme.textTheme.bodySmall),
+                if (preset.auth == 'token') Text(radio ? l10n.observerPresetTokenRadio : l10n.observerPresetToken, style: theme.textTheme.bodySmall),
                 if (preset.requiresIata && iata.isEmpty) ...[
                   const SizedBox(height: 8),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -567,7 +611,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
         TextField(
           controller: _name,
           maxLength: 60,
-          enabled: !_busy,
+          enabled: !locked,
           decoration: InputDecoration(
             labelText: l10n.observerBrokerName,
             hintText: preset?.label ?? l10n.observerBrokerNameHint,
@@ -581,7 +625,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
               flex: 3,
               child: TextField(
                 controller: _host,
-                enabled: !_busy,
+                enabled: !locked,
                 keyboardType: TextInputType.url,
                 autocorrect: false,
                 inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
@@ -593,7 +637,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
             Expanded(
               child: TextField(
                 controller: _port,
-                enabled: !_busy,
+                enabled: !locked,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(labelText: l10n.observerPort, errorText: errors['port'], errorMaxLines: 2),
@@ -607,7 +651,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
           ),
           TextField(
             controller: _user,
-            enabled: !_busy,
+            enabled: !locked,
             autocorrect: false,
             decoration: InputDecoration(labelText: l10n.observerUsername),
           ),
@@ -644,13 +688,13 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.observerUseTls),
             value: _tls,
-            onChanged: _busy ? null : (v) => setState(() => _tls = v),
+            onChanged: locked ? null : (v) => setState(() => _tls = v),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.observerVerifyTls),
             value: _tlsVerify,
-            onChanged: _busy || !_tls ? null : (v) => setState(() => _tlsVerify = v),
+            onChanged: locked || !_tls ? null : (v) => setState(() => _tlsVerify = v),
           ),
         ],
         SwitchListTile(

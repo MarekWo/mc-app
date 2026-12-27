@@ -458,7 +458,9 @@ void main() {
     final broker = FakeBroker();
     final phone = Phone(radio)..dial = broker.dial;
     phone.startService();
-    final observer = phone.service!.engine.observer..configure(on);
+    final observer = phone.service!.engine.observer;
+    await phone.serviceLive();
+    observer.configure(on);
     await until(() => broker.statuses.isNotEmpty);
     expect(radio.commands, containsAllInOrder([Cmd.signStart, Cmd.signData, Cmd.signData, Cmd.signFinish]));
 

@@ -19,6 +19,7 @@ import 'engine/dm_retry.dart';
 import 'engine/engine_port.dart';
 import 'engine/radio_engine.dart';
 import 'link_trouble.dart';
+import 'observer/observer_config.dart';
 import 'radio_search.dart';
 import 'settings_library.dart';
 import 'unsupported_backend.dart';
@@ -38,6 +39,7 @@ class DirectBackend extends UnsupportedBackend {
     _librarySub = library.changes.listen((_) {
       db.changedElsewhere(const ['channels']);
       _regionsNow();
+      _brokersChanged();
     });
   }
 
@@ -177,6 +179,7 @@ class DirectBackend extends UnsupportedBackend {
     Cap.notifyProfiles,
     Cap.analyzers,
     Cap.analyzersWrite,
+    Cap.observer,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -935,6 +938,168 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<List<AnalyzerInfo>> setDefaultAnalyzer(int? id) => library.setDefaultAnalyzer(id);
 
+  // ------------------------------------------------------------ observer
+
+  /// One change after the other, and waited for before the database is closed.
+  Future<void> _observerWork = Future.value();
+  Future<T> _changeObserver<T>(Future<T> Function() work) {
+    final done = _observerWork.then((_) => work());
+    _observerWork = done.then<void>((_) {}, onError: (_) {});
+    return done;
+  }
+
+  /// An engine that is not there reads the settings when it starts.
+  Future<void> _tellObserver() async {
+    try {
+      await _engine.call(EngineCall.loadObserver, timeout: const Duration(seconds: 10));
+    } on ActionFailed {
+      // the next session
+    }
+  }
+
+  /// The list may have been replaced: passwords nobody needs go.
+  void _brokersChanged() => _changeObserver(() async {
+        if (_disposed) return;
+        try {
+          final keys = {for (final b in (await library.load()).brokers) brokerPasswordKey(b)};
+          await secrets.keepBrokerPasswords(keys);
+        } catch (e) {
+          _log.i('brokers_not_read', {'err': e.runtimeType});
+        }
+        if (!_disposed) await _tellObserver();
+      }).ignore();
+
+  Future<ObserverBrokerInfo> _brokerInfo(LibraryBroker b, RadioObserverConfig config, [Map<Object?, Object?>? live]) async {
+    final preset = observerPreset(b.preset)?.info;
+    final hasPassword = b.preset == null && await secrets.brokerPassword(brokerPasswordKey(b)) != null;
+    return ObserverBrokerInfo(
+      id: b.id,
+      name: b.name,
+      host: preset?.host ?? b.host,
+      port: preset?.port ?? b.port,
+      preset: b.preset,
+      tokenAuth: preset != null,
+      username: b.username,
+      hasPassword: hasPassword,
+      useTls: preset != null || b.useTls,
+      tlsVerify: b.tlsVerify,
+      isDisabled: !config.isOn(b),
+      connected: live?['connected'] == true,
+      lastError: brokerObstacle(b, hasPassword: hasPassword) ?? live?['problem'] as String?,
+    );
+  }
+
+  @override
+  Future<ObserverState> observer() async {
+    final config = await RadioObserverConfig.read(db);
+    final now = await library.load();
+    Map<Object?, Object?>? live;
+    try {
+      live = await _engine.call(EngineCall.observer, timeout: const Duration(seconds: 3)) as Map<Object?, Object?>?;
+    } on ActionFailed {
+      // no engine: nothing runs
+    }
+    final states = live?['brokers'] as Map<Object?, Object?>? ?? const {};
+    final brokers = [
+      for (final b in await library.brokers()) await _brokerInfo(b, config, states['${b.id}'] as Map<Object?, Object?>?),
+    ];
+    return ObserverState(
+      config: ObserverConfig(enabled: config.enabled, iata: config.iata),
+      status: ObserverRunState(
+        enabled: config.enabled,
+        running: config.enabled && brokers.any((b) => b.connected),
+        reason: live?['present'] != true
+            ? ObserverCode.radioAway
+            : brokers.every((b) => b.isDisabled)
+                ? ObserverCode.noBrokers
+                : null,
+        originId: publicKey.toUpperCase(),
+        packetsSeen: live?['heard'] as int? ?? 0,
+        packetsPublished: live?['published'] as int? ?? 0,
+      ),
+      brokers: brokers,
+      presets: [for (final p in observerPresets) p.info],
+      brokersFromServer: now.sources.containsKey(LibraryKind.brokers),
+    );
+  }
+
+  @override
+  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours}) =>
+      _changeObserver(() async {
+        if (advertIntervalHours != null) throw const ActionFailed.notSupported();
+        final code = iata?.trim().toLowerCase();
+        if (code != null && !RegExp(r'^([a-z]{3})?$').hasMatch(code)) {
+          throw const ActionFailed('invalid_request', field: 'iata', reason: 'invalid');
+        }
+        final config = (await RadioObserverConfig.read(db)).copyWith(enabled: enabled, iata: code);
+        await config.write(db);
+        _log.i('observer_settings', {'enabled': ?enabled, 'iata': iata != null});
+        await _tellObserver();
+        return ObserverConfig(enabled: config.enabled, iata: config.iata);
+      });
+
+  /// The switch counts for this radio alone; it and the password can be set
+  /// also when the list comes from a server.
+  @override
+  Future<ObserverBrokerInfo> saveObserverBroker(ObserverBrokerWrite write, {int? id}) => _changeObserver(() async {
+        final w = write;
+        LibraryBroker? was;
+        final LibraryBroker b;
+        if (id != null && w.preset == null && w.name == null && w.host == null && w.port == null &&
+            w.username == null && w.useTls == null && w.tlsVerify == null) {
+          b = was = (await library.brokers()).where((b) => b.id == id).firstOrNull ?? (throw const ActionFailed('not_known'));
+        } else {
+          (was, b) = await library.saveBroker(id, (was, id) => _changedBroker(w, was, id));
+        }
+        if (b.preset == null) {
+          final old = was == null ? null : await secrets.brokerPassword(brokerPasswordKey(was));
+          await secrets.writeBrokerPassword(brokerPasswordKey(b), w.password ?? old);
+        }
+        var config = await RadioObserverConfig.read(db);
+        config = config.withSwitch(b, w.isDisabled == null ? config.isOn(was ?? b) : !w.isDisabled!, was: was);
+        await config.write(db);
+        _log.i('observer_broker_saved', {'new': id == null, 'preset': b.preset != null});
+        await _tellObserver();
+        return _brokerInfo(b, config);
+      });
+
+  static LibraryBroker _changedBroker(ObserverBrokerWrite w, LibraryBroker? was, int id) {
+    Never invalid(String field, String reason) => throw ActionFailed('invalid_request', field: field, reason: reason);
+    final wanted = w.preset ?? was?.preset;
+    final preset = wanted == null || wanted.isEmpty ? null : wanted;
+    final name = w.name?.trim() ?? was?.name ?? '';
+    final disabled = was?.isDisabled ?? w.isDisabled ?? false;
+    if (preset != null) {
+      final info = observerPreset(preset)?.info;
+      if (info == null && preset != was?.preset) invalid('preset', 'unknown');
+      return LibraryBroker(
+          id: id,
+          name: name.isEmpty ? info?.label ?? preset : name,
+          preset: preset,
+          host: info?.host ?? was!.host,
+          port: info?.port ?? was!.port,
+          useTls: true,
+          isDisabled: disabled);
+    }
+    final typed = was?.preset == null ? was : null;
+    final host = w.host?.trim() ?? typed?.host ?? '', port = w.port ?? typed?.port ?? 1883;
+    if (name.isEmpty) invalid('name', 'required');
+    if (host.isEmpty) invalid('host', 'required');
+    if (port < 1 || port > 65535) invalid('port', 'out_of_range');
+    return LibraryBroker(
+        id: id,
+        name: name,
+        host: host,
+        port: port,
+        username: w.username?.trim() ?? typed?.username ?? '',
+        useTls: w.useTls ?? typed?.useTls ?? false,
+        tlsVerify: w.tlsVerify ?? typed?.tlsVerify ?? true,
+        isDisabled: disabled);
+  }
+
+  @override
+  Future<void> deleteObserverBroker(int id) => library.deleteBroker(id);
+
   // ------------------------------------------------------------ search
 
   /// What this phone has stored. Pages go by the order of storing; within a
@@ -1144,6 +1309,7 @@ class DirectBackend extends UnsupportedBackend {
     await _librarySub.cancel();
     await _regionWork;
     await _engine.dispose();
+    await _observerWork;
     // Not awaited: a paused listener (Riverpod) would keep it from ending.
     unawaited(_status.close());
     await db.close().timeout(const Duration(seconds: 2), onTimeout: () {});

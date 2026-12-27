@@ -14,6 +14,7 @@ import 'package:mc_app/features/direct/device_session.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/direct/engine/engine_port.dart';
 import 'package:mc_app/features/direct/engine/engine_wake.dart';
+import 'package:mc_app/features/direct/engine/radio_engine.dart' show EngineLink;
 import 'package:mc_app/features/direct/observer/mqtt.dart';
 import 'package:mc_app/features/direct/settings_library.dart';
 import 'package:mc_app/features/notifications/message_alert.dart';
@@ -109,6 +110,7 @@ class Phone {
       onStateChanged: () {},
       onAlert: (a, {required live}) async => alerts.add((a, live)),
       profile: SettingsLibrary(dir).profile,
+      brokers: SettingsLibrary(dir).brokers,
       transport: (_, _) => transport?.call() ?? SimTransport(radio),
       commandTimeout: commandTimeout ?? const Duration(seconds: 5),
       clock: () => DateTime.now().add(serviceAhead),
@@ -146,6 +148,9 @@ class Phone {
     await stopService();
     dir.deleteSync(recursive: true);
   }
+
+  /// The service has the radio; no app is needed.
+  Future<void> serviceLive() => until(() => service!.engine.link == EngineLink.live);
 
   Future<void> live() => app.watchStatus().firstWhere((s) => s.link == LinkState.live && !s.syncing).timeout(const Duration(seconds: 5));
 

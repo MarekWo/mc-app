@@ -1,5 +1,5 @@
-// Settings that belong to the phone and not to one radio: packet analyzers and
-// notification profiles, shared by every radio the app talks to directly. Each
+// Settings that belong to the phone and not to one radio: packet analyzers,
+// notification profiles and MQTT brokers, shared by every radio the app talks to directly. Each
 // part is the user's own or a copy of a paired server's (library_sync.dart). A
 // small file beside config.json. Only the UI writes it; the service reads it
 // again whenever a message needs a profile.
@@ -13,7 +13,7 @@ import 'package:path/path.dart' as p;
 import '../../core/backend/mesh_backend.dart';
 
 /// What can come from a server, each on its own.
-enum LibraryKind { analyzers, profiles, regions }
+enum LibraryKind { analyzers, profiles, regions, brokers }
 
 /// Where a part of the library is copied from.
 class LibrarySource {
@@ -27,17 +27,100 @@ class LibrarySource {
   final int at;
 }
 
+/// An MQTT broker for the observer. Its password is in the secure storage.
+class LibraryBroker {
+  const LibraryBroker({
+    required this.id,
+    required this.name,
+    this.preset,
+    this.host = '',
+    this.port = 1883,
+    this.username = '',
+    this.useTls = false,
+    this.tlsVerify = true,
+    this.isDisabled = false,
+    this.wantsPassword = false,
+  });
+
+  /// From a server's list.
+  LibraryBroker.of(ObserverBrokerInfo b)
+      : this(
+          id: b.id,
+          name: b.name,
+          preset: b.preset,
+          host: b.host,
+          port: b.port ?? 1883,
+          username: b.username,
+          useTls: b.useTls,
+          tlsVerify: b.tlsVerify,
+          isDisabled: b.isDisabled,
+          wantsPassword: b.preset == null && b.hasPassword,
+        );
+
+  final int id;
+  final String name;
+
+  /// Set: the rest up to [tlsVerify] is that of the preset.
+  final String? preset;
+  final String host;
+  final int port;
+  final String username;
+  final bool useTls, tlsVerify;
+
+  /// Off, unless a radio has it switched on for itself.
+  final bool isDisabled;
+
+  /// The server has a password for it, which it does not give out.
+  final bool wantsPassword;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'preset': ?preset,
+        'host': host,
+        'port': port,
+        if (username.isNotEmpty) 'username': username,
+        if (useTls) 'tls': true,
+        if (!tlsVerify) 'anyCertificate': true,
+        if (isDisabled) 'disabled': true,
+        if (wantsPassword) 'wantsPassword': true,
+      };
+
+  static LibraryBroker? fromJson(Object? j) => switch (j) {
+        {'id': final int id, 'name': final String name, 'host': final String host, 'port': final int port} => LibraryBroker(
+            id: id,
+            name: name,
+            host: host,
+            port: port,
+            preset: j['preset'] is String ? j['preset'] as String : null,
+            username: j['username'] is String ? j['username'] as String : '',
+            useTls: j['tls'] == true,
+            tlsVerify: j['anyCertificate'] != true,
+            isDisabled: j['disabled'] == true,
+            wantsPassword: j['wantsPassword'] == true,
+          ),
+        _ => null,
+      };
+}
+
 /// What a server answered for one [LibraryKind]; the others are null.
 class LibraryCopy {
-  const LibraryCopy({this.analyzers, this.profiles, this.regions});
+  const LibraryCopy({this.analyzers, this.profiles, this.regions, this.brokers});
   final List<AnalyzerInfo>? analyzers;
   final List<NotifyProfile>? profiles;
   final List<String>? regions;
+  final List<LibraryBroker>? brokers;
 }
 
 class LibraryData {
   const LibraryData(
-      {this.analyzers = const [], this.profiles = const [], this.nextAnalyzer = 1, this.regions = const [], this.sources = const {}});
+      {this.analyzers = const [],
+      this.profiles = const [],
+      this.nextAnalyzer = 1,
+      this.regions = const [],
+      this.brokers = const [],
+      this.nextBroker = 1,
+      this.sources = const {}});
 
   /// What a phone starts with, as a new server does.
   static const initial = LibraryData(analyzers: [
@@ -59,6 +142,9 @@ class LibraryData {
   /// is the one that counts.
   final List<String> regions;
 
+  final List<LibraryBroker> brokers;
+  final int nextBroker;
+
   /// The parts that come from a server. They are only read here.
   final Map<LibraryKind, LibrarySource> sources;
 
@@ -67,12 +153,16 @@ class LibraryData {
           List<NotifyProfile>? profiles,
           int? nextAnalyzer,
           List<String>? regions,
+          List<LibraryBroker>? brokers,
+          int? nextBroker,
           Map<LibraryKind, LibrarySource>? sources}) =>
       LibraryData(
           analyzers: analyzers ?? this.analyzers,
           profiles: profiles ?? this.profiles,
           nextAnalyzer: nextAnalyzer ?? this.nextAnalyzer,
           regions: regions ?? this.regions,
+          brokers: brokers ?? this.brokers,
+          nextBroker: nextBroker ?? this.nextBroker,
           sources: sources ?? this.sources);
 
   Map<String, Object?> toJson() => {
@@ -95,6 +185,8 @@ class LibraryData {
             },
         ],
         if (regions.isNotEmpty) 'regions': regions,
+        if (nextBroker > 1) 'nextBroker': nextBroker,
+        if (brokers.isNotEmpty) 'brokers': [for (final b in brokers) b.toJson()],
         if (sources.isNotEmpty)
           'sources': {
             for (final MapEntry(:key, :value) in sources.entries)
@@ -110,7 +202,11 @@ class LibraryData {
           if (a case {'id': final int id, 'name': final String name, 'url': final String url})
             AnalyzerInfo(id: id, name: name, urlTemplate: url, isDefault: a['default'] == true, isDisabled: a['disabled'] == true),
     ];
-    final next = j['nextAnalyzer'];
+    final next = j['nextAnalyzer'], nextBroker = j['nextBroker'];
+    final brokers = [
+      if (j['brokers'] case final List<Object?> l)
+        for (final b in l) ?LibraryBroker.fromJson(b),
+    ];
     return LibraryData(
       analyzers: analyzers,
       profiles: [
@@ -125,6 +221,8 @@ class LibraryData {
           for (final r in l)
             if (r is String) r,
       ],
+      brokers: brokers,
+      nextBroker: brokers.fold(nextBroker is int ? nextBroker : 1, (n, b) => max(n, b.id + 1)),
       sources: {
         if (j['sources'] case final Map<Object?, Object?> m)
           for (final kind in LibraryKind.values)
@@ -208,6 +306,8 @@ class SettingsLibrary {
             nextAnalyzer: all?.fold<int>(now.nextAnalyzer, (n, a) => max(n, a.id + 1)),
             profiles: copy.profiles,
             regions: copy.regions,
+            brokers: copy.brokers,
+            nextBroker: copy.brokers?.fold<int>(now.nextBroker, (n, b) => max(n, b.id + 1)),
             sources: {...now.sources, kind: source},
           ),
           null,
@@ -340,6 +440,36 @@ class SettingsLibrary {
         _mustBeOwn(now, LibraryKind.profiles);
         if (!now.profiles.any((x) => x.id == id)) throw const ActionFailed('not_known');
         return (now.copyWith(profiles: [for (final x in now.profiles) if (x.id != id) x]), null);
+      });
+
+  // ---- MQTT brokers
+
+  Future<List<LibraryBroker>> brokers() async =>
+      [...(await load()).brokers]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  /// [change] gets the broker with [id], or null and a new id. Returns what
+  /// was there before, and the new one.
+  Future<(LibraryBroker?, LibraryBroker)> saveBroker(
+          int? id, LibraryBroker Function(LibraryBroker? was, int id) change) =>
+      _edit((now) {
+        _mustBeOwn(now, LibraryKind.brokers);
+        final was = id == null ? null : _broker(now, id);
+        final b = change(was, id ?? now.nextBroker);
+        return (
+          now.copyWith(
+              brokers: was == null ? [...now.brokers, b] : [for (final x in now.brokers) x.id == id ? b : x],
+              nextBroker: max(now.nextBroker, b.id + 1)),
+          (was, b),
+        );
+      });
+
+  static LibraryBroker _broker(LibraryData now, int id) =>
+      now.brokers.where((b) => b.id == id).firstOrNull ?? (throw const ActionFailed('not_known'));
+
+  Future<void> deleteBroker(int id) => _edit((now) {
+        _mustBeOwn(now, LibraryKind.brokers);
+        _broker(now, id);
+        return (now.copyWith(brokers: [for (final b in now.brokers) if (b.id != id) b]), null);
       });
 
   void close() => _changes.close();

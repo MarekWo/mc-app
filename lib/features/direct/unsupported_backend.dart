@@ -47,18 +47,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<void> cancelPairingCode() => _no();
 
   @override
-  Future<ObserverState> observer() => _no();
-
-  @override
-  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours}) => _no();
-
-  @override
-  Future<ObserverBrokerInfo> saveObserverBroker(ObserverBrokerWrite write, {int? id}) => _no();
-
-  @override
-  Future<void> deleteObserverBroker(int id) => _no();
-
-  @override
   Future<WebSignOnCode> webSignOnCode() => _no();
 
   @override

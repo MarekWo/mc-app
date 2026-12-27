@@ -17,6 +17,7 @@ String _kindText(AppLocalizations l10n, LibraryKind k) => switch (k) {
       LibraryKind.analyzers => l10n.analyzersTitle,
       LibraryKind.profiles => l10n.notifyProfilesTitle,
       LibraryKind.regions => l10n.libraryRegions,
+      LibraryKind.brokers => l10n.observerBrokers,
     };
 
 String _when(BuildContext context, int at) =>
@@ -74,13 +75,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       LibraryKind.analyzers => now == null && !data.hasFirstAnalyzersOnly,
       LibraryKind.profiles => data.profiles.isNotEmpty,
       LibraryKind.regions => false,
+      LibraryKind.brokers => now == null && data.brokers.isNotEmpty,
     };
     if (!mounted) return;
     if (replaces &&
         !await confirm(
             context,
             l10n.libraryReplaceTitle,
-            kind == LibraryKind.profiles ? l10n.libraryReplaceProfiles(server.name) : l10n.libraryReplaceAnalyzers(server.name),
+            switch (kind) {
+              LibraryKind.profiles => l10n.libraryReplaceProfiles(server.name),
+              LibraryKind.brokers => l10n.libraryReplaceBrokers(server.name),
+              _ => l10n.libraryReplaceAnalyzers(server.name),
+            },
             l10n.libraryReplaceOk)) {
       return;
     }
@@ -122,6 +128,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               LibraryKind.analyzers => Icons.analytics_outlined,
               LibraryKind.profiles => Icons.filter_alt_outlined,
               LibraryKind.regions => Icons.public,
+              LibraryKind.brokers => Icons.cloud_upload_outlined,
             }),
             title: Text(_kindText(l10n, kind)),
             subtitle: Text(switch (sources[kind]) {
@@ -170,7 +177,11 @@ class LibrarySourceNote extends ConsumerWidget {
           leading: const Icon(Icons.cloud_download_outlined),
           title: Text(l10n.libraryFrom(source.serverName)),
           subtitle: Text('${l10n.libraryAsOf(_when(context, source.at))}\n'
-              '${kind == LibraryKind.regions ? l10n.libraryRegionsNote : l10n.libraryReadOnly}'),
+              '${switch (kind) {
+                LibraryKind.regions => l10n.libraryRegionsNote,
+                LibraryKind.brokers => l10n.libraryBrokersNote,
+                _ => l10n.libraryReadOnly,
+              }}'),
         ),
         OverflowBar(alignment: MainAxisAlignment.end, children: [
           TextButton(

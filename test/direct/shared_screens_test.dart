@@ -25,6 +25,8 @@ import 'package:mc_app/features/conversations/messages_page.dart';
 import 'package:mc_app/features/direct/device_config.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
 import 'package:mc_app/features/direct/library_sync.dart';
+import 'package:mc_app/features/direct/observer/observer_config.dart';
+import 'package:mc_app/features/direct/observer/radio_observer.dart' show BrokerProblem;
 import 'package:mc_app/features/direct/settings_library.dart';
 import 'package:mc_app/features/direct/ui/copy_page.dart';
 import 'package:mc_app/features/direct/ui/library_page.dart';
@@ -33,6 +35,7 @@ import 'package:mc_app/features/notifications/notify_profiles_page.dart';
 import 'package:mc_app/features/radio/analyzers_page.dart';
 import 'package:mc_app/features/radio/hop_picker.dart';
 import 'package:mc_app/features/radio/message_settings_page.dart';
+import 'package:mc_app/features/radio/observer_page.dart';
 import 'package:mc_app/features/radio/radio_page.dart';
 import 'package:mc_app/features/radio/radio_params_page.dart';
 import 'package:mc_app/features/radio/radio_tab.dart';
@@ -81,6 +84,24 @@ class _Radio extends FakeBackend {
   Future<List<String>> deleteNotifyProfile(String id) async {
     deleted.add(id);
     return const [];
+  }
+
+  ObserverState observerNow = ObserverState(
+    config: const ObserverConfig(enabled: true, iata: ''),
+    status: const ObserverRunState(enabled: true, running: false, reason: 'radio_away'),
+    brokers: const [
+      ObserverBrokerInfo(id: 1, name: 'EU', host: 'eu.example', port: 443, preset: 'eu', tokenAuth: true, useTls: true, lastError: 'needs_iata'),
+      ObserverBrokerInfo(id: 2, name: 'Mine', host: 'own.example', port: 1883, username: 'me', hasPassword: true),
+    ],
+    presets: const [ObserverPresetInfo(id: 'eu', label: 'EU', host: 'eu.example', port: 443, requiresIata: true)],
+  );
+  final written = <ObserverBrokerWrite>[];
+  @override
+  Future<ObserverState> observer() async => observerNow;
+  @override
+  Future<ObserverBrokerInfo> saveObserverBroker(ObserverBrokerWrite write, {int? id}) async {
+    written.add(write);
+    return observerNow.brokers.first;
   }
 
   @override
@@ -199,7 +220,7 @@ class _MemoryLibrary extends SettingsLibrary {
 
   @override
   Future<void> take(LibraryKind kind, LibrarySource source, LibraryCopy copy, {bool linking = false}) async {
-    data = data.copyWith(analyzers: copy.analyzers, profiles: copy.profiles, regions: copy.regions, sources: {...data.sources, kind: source});
+    data = data.copyWith(analyzers: copy.analyzers, profiles: copy.profiles, regions: copy.regions, brokers: copy.brokers, sources: {...data.sources, kind: source});
     _changed.add(null);
   }
 }
@@ -297,7 +318,7 @@ void main() {
         for (final w in t.widgetList<Tooltip>(find.byType(Tooltip))) w.message ?? '',
         for (final w in t.widgetList<InfoHint>(find.byType(InfoHint))) w.message,
       ];
-  final ofServer = RegExp(r'server|serwer|cache|w pamięci', caseSensitive: false);
+  final ofServer = RegExp(r'(?<!ob)server|serwer|cache|w pamięci', caseSensitive: false);
   void noServer(WidgetTester t) {
     final all = words(t);
     expect(all.where((s) => s.isNotEmpty), isNotEmpty);
@@ -322,6 +343,7 @@ void main() {
         'radio tab': () => RadioTab(serverId: radioId),
         'analyzers': () => AnalyzersPage(serverId: radioId),
         'regions': () => RegionsPage(deviceId: radioId),
+        'a new broker': () => ObserverBrokerPage(serverId: radioId, state: _Radio().observerNow),
         'profiles': () => NotifyProfilesPage(serverId: radioId),
         'a new profile': () => NotifyProfileEditPage(serverId: radioId),
         'my radio': () => RadioPage(serverId: radioId),
@@ -464,6 +486,23 @@ void main() {
       });
     });
 
+    testWidgets('the observer: no server, no adverts, words for every reason', (t) async {
+      await show(t, ObserverPage(serverId: radioId, pollEvery: const Duration(hours: 1)), _Radio(), locale: locale);
+      noServer(t);
+      expect(find.text(l10n.observerAdvert), findsNothing);
+      expect(find.byType(InfoHint), findsOneWidget);
+      expect(find.textContaining(l10n.observerRadioAway), findsOneWidget);
+      expect(find.textContaining(l10n.observerNeedsIata), findsOneWidget);
+      for (final code in [
+        for (final p in BrokerProblem.values) ObserverCode.of(p),
+        ObserverCode.noBrokers, ObserverCode.needsPassword, ObserverCode.unknownPreset, //
+      ]) {
+        final text = observerReasonText(l10n, code);
+        expect(text, isNot(code));
+        expect(ofServer.hasMatch(text), isFalse, reason: text);
+      }
+    });
+
     test('every code of a radio has words ($locale)', () {
       for (final code in const [
         'radio_offline', 'radio_timeout', 'refused_by_radio', 'app_internal', 'not_supported', 'contacts_full', 'own_key',
@@ -530,6 +569,28 @@ void main() {
     expect(find.text(en.libraryFrom('Home')), findsNothing);
     expect(find.byTooltip(en.analyzerAdd), findsOneWidget);
     expect(library.data.analyzers.single.name, 'Of the server');
+  });
+
+  testWidgets('brokers from a server: only the switch and the password can be changed', (t) async {
+    final library = _MemoryLibrary()
+      ..data = const LibraryData(sources: {LibraryKind.brokers: LibrarySource(serverId: 's', serverName: 'Home', at: 1)});
+    final b = _Radio();
+    final o = b.observerNow;
+    b.observerNow = ObserverState(config: o.config, status: o.status, brokers: o.brokers, presets: o.presets, brokersFromServer: true);
+    await show(t, ObserverPage(serverId: radioId, pollEvery: const Duration(hours: 1)), b, library: library);
+    expect(find.text(en.libraryFrom('Home')), findsOneWidget);
+    expect(find.byTooltip(en.observerBrokerAdd), findsNothing);
+    await t.tap(find.text('Mine'));
+    await t.pumpAndSettle();
+    expect(find.byTooltip(en.delete), findsNothing);
+    TextField field(String label) => t.widget(find.widgetWithText(TextField, label));
+    expect([for (final l in [en.observerBrokerName, en.observerHost, en.observerPort, en.observerUsername, en.observerPassword]) field(l).enabled],
+        [false, false, false, false, true]);
+    await t.enterText(find.widgetWithText(TextField, en.observerPassword), 'hush');
+    await t.tap(find.text(en.save));
+    await t.pumpAndSettle(const Duration(seconds: 2));
+    final w = b.written.single;
+    expect((w.password, w.isDisabled, w.name, w.host, w.preset), ('hush', false, null, null, null));
   });
 
   testWidgets('the Radio tab leads to the three lists, also without a server', (t) async {

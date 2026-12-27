@@ -9353,13 +9353,13 @@ abstract class AppLocalizations {
   /// No description provided for @librarySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Analyzers, notification profiles and regions of a paired server; copying channels and contacts'**
+  /// **'Analyzers, notification profiles, regions and MQTT brokers of a paired server; copying channels and contacts'**
   String get librarySubtitle;
 
   /// No description provided for @libraryIntro.
   ///
   /// In en, this message translates to:
-  /// **'Analyzers and notification profiles are shared by all radios of this phone. They can be your own, or a copy of a paired server\'s, refreshed when that server can be reached. Nothing is sent to the server.'**
+  /// **'Analyzers, notification profiles and MQTT brokers are shared by all radios of this phone. They can be your own, or a copy of a paired server\'s, refreshed when that server can be reached. Nothing is sent to the server.'**
   String get libraryIntro;
 
   /// No description provided for @libraryRegions.
@@ -9649,6 +9649,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The list is your own now.'**
   String get libraryNowOwn;
+
+  /// No description provided for @observerIntroRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Publishes every packet the radio hears to public packet analyzers, or to an MQTT broker of your own, as long as the phone is connected to the radio. Off by default.'**
+  String get observerIntroRadio;
+
+  /// No description provided for @observerInfoRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'What becomes public: every packet your radio hears, and its name and key. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.'**
+  String get observerInfoRadio;
+
+  /// No description provided for @observerPresetTokenRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'No login or password: the broker accepts a token the radio signs with its own key.'**
+  String get observerPresetTokenRadio;
+
+  /// No description provided for @observerBrokerDeleteRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'All radios of this phone stop publishing to it.'**
+  String get observerBrokerDeleteRadio;
+
+  /// No description provided for @observerRadioAway.
+  ///
+  /// In en, this message translates to:
+  /// **'the radio is not connected'**
+  String get observerRadioAway;
+
+  /// No description provided for @observerNoBrokers.
+  ///
+  /// In en, this message translates to:
+  /// **'no broker is switched on'**
+  String get observerNoBrokers;
+
+  /// No description provided for @observerNeedsIata.
+  ///
+  /// In en, this message translates to:
+  /// **'A location code (IATA) is needed.'**
+  String get observerNeedsIata;
+
+  /// No description provided for @observerCannotSign.
+  ///
+  /// In en, this message translates to:
+  /// **'The firmware of the radio cannot sign the login.'**
+  String get observerCannotSign;
+
+  /// No description provided for @observerSignFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio did not sign the login. Tried again in a few minutes.'**
+  String get observerSignFailed;
+
+  /// No description provided for @observerRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The broker refused the login. Tried again every 10 minutes.'**
+  String get observerRefused;
+
+  /// No description provided for @observerUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The broker cannot be reached.'**
+  String get observerUnreachable;
+
+  /// No description provided for @observerLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection was lost.'**
+  String get observerLost;
+
+  /// No description provided for @observerNeedsPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is missing: it is never copied. Open the broker and type it.'**
+  String get observerNeedsPassword;
+
+  /// No description provided for @observerUnknownPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app does not know this kind of broker.'**
+  String get observerUnknownPreset;
+
+  /// No description provided for @libraryReplaceBrokers.
+  ///
+  /// In en, this message translates to:
+  /// **'The MQTT brokers on this phone, and their passwords, are replaced with the list of {server}. It comes without passwords.'**
+  String libraryReplaceBrokers(String server);
+
+  /// No description provided for @libraryBrokersNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The list is only read here. The switch counts for this radio alone, and passwords are typed on the phone.'**
+  String get libraryBrokersNote;
 }
 
 class _AppLocalizationsDelegate

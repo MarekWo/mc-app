@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Channel keys (and later passwords) of a radio, in the platform's secure
-/// storage. Never in the database, the config or a log.
+/// Channel keys of a radio and passwords of MQTT brokers, in the platform's
+/// secure storage. Never in the database, the config or a log.
 abstract interface class DeviceSecretStore {
   Future<void> writeChannelKey(String radio, String channelId, String keyHex);
   Future<String?> channelKey(String radio, String channelId);
@@ -9,6 +9,14 @@ abstract interface class DeviceSecretStore {
 
   /// The radio was removed from the app.
   Future<void> deleteRadio(String radio);
+
+  /// [broker]: see `brokerPasswordKey`. They belong to the phone, not to a
+  /// radio. Null or empty: none.
+  Future<void> writeBrokerPassword(String broker, String? password);
+  Future<String?> brokerPassword(String broker);
+
+  /// Deletes the passwords of all other brokers.
+  Future<void> keepBrokerPasswords(Set<String> brokers);
 }
 
 class SecureDeviceSecretStore implements DeviceSecretStore {
@@ -31,6 +39,21 @@ class SecureDeviceSecretStore implements DeviceSecretStore {
       if (k.startsWith(_prefix(radio))) await _s.delete(key: k);
     }
   }
+
+  static const _brokers = 'observer.broker.';
+
+  @override
+  Future<void> writeBrokerPassword(String broker, String? password) => password == null || password.isEmpty
+      ? _s.delete(key: '$_brokers$broker')
+      : _s.write(key: '$_brokers$broker', value: password);
+  @override
+  Future<String?> brokerPassword(String broker) => _s.read(key: '$_brokers$broker');
+  @override
+  Future<void> keepBrokerPasswords(Set<String> brokers) async {
+    for (final k in (await _s.readAll()).keys) {
+      if (k.startsWith(_brokers) && !brokers.contains(k.substring(_brokers.length))) await _s.delete(key: k);
+    }
+  }
 }
 
 /// For tests.
@@ -46,4 +69,14 @@ class MemoryDeviceSecretStore implements DeviceSecretStore {
   Future<void> deleteChannelKey(String radio, String channelId) async => keys.remove((radio, channelId));
   @override
   Future<void> deleteRadio(String radio) async => keys.removeWhere((k, _) => k.$1 == radio);
+
+  final brokers = <String, String>{};
+
+  @override
+  Future<void> writeBrokerPassword(String broker, String? password) async =>
+      password == null || password.isEmpty ? brokers.remove(broker) : brokers[broker] = password;
+  @override
+  Future<String?> brokerPassword(String broker) async => brokers[broker];
+  @override
+  Future<void> keepBrokerPasswords(Set<String> keep) async => brokers.removeWhere((k, _) => !keep.contains(k));
 }

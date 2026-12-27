@@ -133,7 +133,6 @@ class RadioObserver {
     required this.deadlines,
     required this._clock,
     this.dial = openMqttPipe,
-    this.onChanged,
   });
 
   final String publicKey;
@@ -143,9 +142,6 @@ class RadioObserver {
   final DeadlineQueue deadlines;
   final DateTime Function() _clock;
   final MqttDial dial;
-
-  /// The state of a broker changed (not for every packet).
-  final void Function()? onChanged;
 
   final _log = Log('observer');
 
@@ -168,6 +164,9 @@ class RadioObserver {
 
   /// By audience. Only in memory; a refused one is kept to know since when.
   final _tokens = <String, _Token>{};
+
+  /// Whether the radio is there, or was a moment ago.
+  bool get radioPresent => _present;
 
   int _heard = 0, _published = 0;
 
@@ -250,7 +249,6 @@ class RadioObserver {
       if (!_stopped && _settings.enabled && _present && self != null)
         for (final b in _settings.brokers) b.id: b,
     };
-    var changed = false;
     for (final l in _links.values.toList()) {
       final id = l.broker.id;
       final same = l.broker == wanted[id] && l.iata == _settings.iata;
@@ -261,7 +259,6 @@ class RadioObserver {
         continue;
       }
       _links.remove(id);
-      changed = true;
       // A new name only: the radio is not away.
       final closing = l.close(offline: !same);
       _closing[id] = closing;
@@ -271,10 +268,8 @@ class RadioObserver {
     }
     for (final b in wanted.values) {
       if (_links.containsKey(b.id)) continue;
-      changed = true;
       _links[b.id] = _BrokerLink(this, b, _settings.iata, self!, device!)..start(_closing[b.id]);
     }
-    if (changed) onChanged?.call();
   }
 }
 
@@ -322,7 +317,6 @@ class _BrokerLink {
     _state = s;
     _problem = p;
     _o._log.i('broker', {'state': s.name, 'problem': p?.name});
-    _o.onChanged?.call();
   }
 
   Future<void> start(Future<void>? after) async {

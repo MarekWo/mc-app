@@ -27,6 +27,8 @@ class LibrarySync {
         LibraryKind.analyzers => LibraryCopy(analyzers: await b.analyzerList()),
         LibraryKind.profiles => LibraryCopy(profiles: await b.notifyProfiles()),
         LibraryKind.regions => LibraryCopy(regions: [for (final r in await b.regions()) r.name]),
+        LibraryKind.brokers =>
+          LibraryCopy(brokers: [for (final x in (await b.observer()).brokers) LibraryBroker.of(x)]),
       };
 
   /// From now on [kind] comes from [server]. What was there is replaced only

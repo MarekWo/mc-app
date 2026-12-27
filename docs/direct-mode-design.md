@@ -376,7 +376,8 @@ the engine keeps the last reason until the link is up, and both the start screen
 
 ## 14. Settings from a server (D3)
 
-- **Each kind is chosen on its own**: analyzers, notification profiles and regions are
+- **Each kind is chosen on its own**: analyzers, notification profiles, regions and MQTT
+  brokers (section 15) are
   the user's own or a copy of a paired server's. One way, and the server wins: a linked
   list is only read on the phone, and the library itself refuses a change.
 - **The copy is refreshed** (`library_sync.dart`) by the UI when the app starts or comes
@@ -392,7 +393,7 @@ the engine keeps the last reason until the link is up, and both the start screen
   of the radio sends into it, while it is the radio's default, or while it would come back
   from a server. It leaves the last copy of a server's list too. Stored messages keep the
   name.
-- The three lists stand together on the Radio tab, with or without a server; one that comes
+- The first three lists stand together on the Radio tab, with or without a server; one that comes
   from a server has a button that makes it the user's own.
 - **"Copy to this radio"** (`copy_to_radio.dart`) is done once: channels with keys and
   regions (the server gives keys to owners only), contacts with saved paths. It adds and
@@ -404,10 +405,9 @@ the engine keeps the last reason until the link is up, and both the start screen
 
 The phone publishes every packet its radio hears to MQTT brokers, as the observer of
 mc-webui does (`app/observer.py`, `app/observer_auth.py`): same topics, same JSON, same
-presets, same token. An analyzer must not see a difference. **Parts 1 and 2 are
+presets, same token. An analyzer must not see a difference. **Parts 1 to 3 are
 written** (`observer.dart` and `RadioClient.sign` in `mc_protocol`; `lib/features/direct/
-observer/`, owned by the engine). Nothing configures it yet, so it is off; the rest is the
-plan.
+observer/`, owned by the engine; the screen of server mode). The rest is the plan.
 
 **What goes out.** `meshcore/<IATA>/<KEY>/packets` for each packet, not retained, and
 `.../status` (online, offline, and a last will), retained; QoS 0. The JSON keeps the
@@ -446,10 +446,15 @@ away for a minute it says "offline" and closes. The client id differs from the s
 the two would throw each other out when a radio moves from the server to the phone.
 
 **Settings.** Brokers join analyzers, profiles and regions in the library (section 14): the
-user's own, or a copy of a server's. Passwords go to secure storage; a server never gives
-one out, so it is typed once. The presets are copied from `observer_auth.py`: change both
-together. The screen is the one of server mode, behind `Cap.observer`. Scheduled flood
-adverts exist as on the server, off by default.
+user's own, or a copy of a server's. The switch, the location code, and which brokers are
+on belong to each radio (its database), so a broker of a server's list can be left out.
+Passwords go to secure storage, under a hash of the address, the user name and the TLS
+settings: a server never gives one out, so it is typed once, and a list that sends the
+broker elsewhere, or to no encryption, does not take the password along. The presets are
+copied from `observer_auth.py` (`observer_config.dart`): change both together. The engine
+reads all of it at the start of every session and when the UI says that it changed. The
+screen is the one of server mode, behind `Cap.observer`; it asks the engine for its state
+every few seconds. Scheduled flood adverts are to come as on the server, off by default.
 
 **What the user must know,** behind the (i) of the switch: the packets and the radio's name
 and key become public, and the repeaters heard on the way tell roughly where the phone was.

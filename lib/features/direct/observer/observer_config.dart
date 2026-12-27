@@ -1,0 +1,157 @@
+// What the observer of a radio is set to: a switch and a location code of each
+// radio (its database), brokers of the phone (settings library), passwords
+// (secure storage). Written by the UI, read by the engine.
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart' show sha256;
+
+import '../../../core/backend/observer_models.dart';
+import '../db/radio_db.dart';
+import '../device_secrets.dart';
+import '../settings_library.dart';
+import 'mqtt.dart';
+import 'radio_observer.dart';
+
+/// How to reach a broker the app knows.
+class ObserverPreset {
+  const ObserverPreset({required this.info, this.webSocketPath, required this.audience});
+  final ObserverPresetInfo info;
+  final String? webSocketPath;
+
+  /// The radio signs a token for this name.
+  final String audience;
+
+  MqttAddress get address => MqttAddress(info.host, info.port!, webSocketPath: webSocketPath);
+}
+
+/// The same as in mc-webui (PRESETS in app/observer_auth.py): change both.
+const observerPresets = [
+  ObserverPreset(
+    info: ObserverPresetInfo(
+        id: 'meshcore-analyzer-eu',
+        label: 'MeshCore Analyzer EU',
+        url: 'https://meshcore-analyzer.eu/',
+        host: 'mqtt.meshcore-analyzer.eu',
+        port: 443,
+        requiresIata: true),
+    webSocketPath: '/',
+    audience: 'mqtt.meshcore-analyzer.eu',
+  ),
+  ObserverPreset(
+    info: ObserverPresetInfo(
+        id: 'marwoj-analyzer',
+        label: 'MarWoj Analyzer (CoreScope)',
+        url: 'https://analyzer.marwoj.net/',
+        host: 'mqtt.marwoj.net',
+        port: 8883,
+        requiresIata: true),
+    audience: 'mqtt.marwoj.net',
+  ),
+];
+
+ObserverPreset? observerPreset(String? id) => observerPresets.where((p) => p.info.id == id).firstOrNull;
+
+/// Codes for the screen, beside those of [BrokerProblem].
+abstract final class ObserverCode {
+  static const radioAway = 'radio_away';
+  static const noBrokers = 'no_brokers';
+
+  /// The list comes from a server, which gives no password out.
+  static const needsPassword = 'needs_password';
+  static const unknownPreset = 'unknown_preset';
+
+  static String of(BrokerProblem p) => switch (p) {
+        BrokerProblem.needsIata => 'needs_iata',
+        BrokerProblem.cannotSign => 'cannot_sign',
+        BrokerProblem.signFailed => 'sign_failed',
+        BrokerProblem.radioAway => radioAway,
+        BrokerProblem.refused => 'login_refused',
+        BrokerProblem.unreachable => 'unreachable',
+        BrokerProblem.lost => 'connection_lost',
+      };
+}
+
+/// What a broker is told apart by. Not its id: another list may use that for
+/// another broker.
+String _brokerKey(LibraryBroker b) => b.preset != null ? 'preset:${b.preset}' : '${b.host.toLowerCase()}:${b.port}/${b.username}';
+
+/// Under which its password is kept. A broker that is changed on a server to
+/// another address, or to no encryption, does not get the password.
+String brokerPasswordKey(LibraryBroker b) =>
+    sha256.convert(utf8.encode('${_brokerKey(b)} ${b.useTls} ${b.tlsVerify}')).toString();
+
+/// What each radio has for itself.
+class RadioObserverConfig {
+  const RadioObserverConfig({this.enabled = false, this.iata = '', this.switched = const {}});
+  final bool enabled;
+
+  /// Three lower-case letters, or empty.
+  final String iata;
+
+  /// Brokers switched on or off for this radio; the others are as the list
+  /// says.
+  final Map<String, bool> switched;
+
+  static const _key = 'observer';
+
+  static Future<RadioObserverConfig> read(RadioDb db) async {
+    final Object? j;
+    try {
+      j = jsonDecode(await db.getMeta(_key) ?? 'null');
+    } on FormatException {
+      return const RadioObserverConfig();
+    }
+    if (j is! Map) return const RadioObserverConfig();
+    return RadioObserverConfig(
+      enabled: j['enabled'] == true,
+      iata: j['iata'] is String ? j['iata'] as String : '',
+      switched: {
+        if (j['switched'] case final Map<Object?, Object?> m)
+          for (final MapEntry(:key, :value) in m.entries)
+            if (key is String && value is bool) key: value,
+      },
+    );
+  }
+
+  Future<void> write(RadioDb db) =>
+      db.setMeta(_key, jsonEncode({'enabled': enabled, 'iata': iata, if (switched.isNotEmpty) 'switched': switched}));
+
+  RadioObserverConfig copyWith({bool? enabled, String? iata, Map<String, bool>? switched}) =>
+      RadioObserverConfig(enabled: enabled ?? this.enabled, iata: iata ?? this.iata, switched: switched ?? this.switched);
+
+  bool isOn(LibraryBroker b) => switched[_brokerKey(b)] ?? !b.isDisabled;
+
+  RadioObserverConfig withSwitch(LibraryBroker b, bool on, {LibraryBroker? was}) => copyWith(
+      switched: {...switched}
+        ..remove(was == null ? null : _brokerKey(was))
+        ..[_brokerKey(b)] = on);
+}
+
+/// Why a broker is not even tried; null: it is.
+String? brokerObstacle(LibraryBroker b, {required bool hasPassword}) {
+  if (b.preset != null) return observerPreset(b.preset) == null ? ObserverCode.unknownPreset : null;
+  return b.wantsPassword && !hasPassword ? ObserverCode.needsPassword : null;
+}
+
+/// Everything together, for the engine.
+Future<ObserverSettings> readObserverSettings(
+    RadioDb db, Future<List<LibraryBroker>> Function() brokers, DeviceSecretStore secrets) async {
+  final config = await RadioObserverConfig.read(db);
+  if (!config.enabled) return ObserverSettings(iata: config.iata);
+  final out = <ObserverBroker>[];
+  for (final b in await brokers()) {
+    if (!config.isOn(b)) continue;
+    final preset = observerPreset(b.preset);
+    final password = preset == null ? await secrets.brokerPassword(brokerPasswordKey(b)) : null;
+    if (brokerObstacle(b, hasPassword: password != null) != null) continue;
+    out.add(preset != null
+        ? ObserverBroker(
+            id: '${b.id}', address: preset.address, audience: preset.audience, needsIata: preset.info.requiresIata)
+        : ObserverBroker(
+            id: '${b.id}',
+            address: MqttAddress(b.host, b.port, tls: b.useTls, verify: b.tlsVerify),
+            username: b.username,
+            password: password ?? ''));
+  }
+  return ObserverSettings(enabled: true, iata: config.iata, brokers: out);
+}

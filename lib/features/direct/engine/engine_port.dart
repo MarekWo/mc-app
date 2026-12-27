@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:mc_protocol/mc_protocol.dart' show CommandFailed, CommandTimeout, LinkDown, LinkTrouble, RadioRefused;
 
 import '../../../core/backend/mesh_backend.dart';
+import '../observer/observer_config.dart';
+import '../observer/radio_observer.dart' show BrokerState;
 import 'radio_engine.dart';
 
 /// One end of the channel. The app's form goes through the foreground
@@ -72,6 +74,10 @@ abstract final class EngineCall {
   static const syncClock = 'sync_clock';
   static const stats = 'stats';
   static const ownTelemetry = 'own_telemetry';
+
+  /// The observer's state now, and: read its settings again.
+  static const observer = 'observer';
+  static const loadObserver = 'load_observer';
 }
 
 /// The service's end: serves the engines it is given.
@@ -179,6 +185,22 @@ class EngineHost {
         return e.stats();
       case EngineCall.ownTelemetry:
         return e.ownTelemetry();
+      case EngineCall.observer:
+        final o = e.observer;
+        return {
+          'present': o.radioPresent,
+          'heard': o.packetsHeard,
+          'published': o.packetsPublished,
+          'brokers': {
+            for (final MapEntry(:key, :value) in o.brokers.entries)
+              key: {
+                'connected': value.state == BrokerState.connected,
+                if (value.problem case final p?) 'problem': ObserverCode.of(p),
+              },
+          },
+        };
+      case EngineCall.loadObserver:
+        await e.loadObserver();
       default:
         throw const ActionFailed.notSupported();
     }
