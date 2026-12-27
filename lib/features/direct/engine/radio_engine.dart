@@ -127,11 +127,43 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   Future<void> loadObserver() => _observing = _observing.then((_) async {
         if (_stopped) return;
         try {
-          observer.configure(await readObserverSettings(db, brokers ?? () async => const [], secrets));
+          final s = await readObserverSettings(db, brokers ?? () async => const [], secrets);
+          observer.configure(s);
+          _advertEvery = s.advertEvery;
+          await _planAdvert();
         } catch (e) {
           _log.i('observer_not_read', {'err': e.runtimeType}); // goes on as it was
         }
       });
+
+  // ---- scheduled flood adverts, as the observer of mc-webui has them
+
+  Duration? _advertEvery;
+  static const _advertKey = 'observer:advert';
+
+  /// Works out when the next one is due. Without the radio there is none: the
+  /// next session asks again.
+  @override
+  Future<void> _planAdvert({Duration atLeast = const Duration(minutes: 1)}) async {
+    final last = await db.getMetaInt(_lastAdvertMeta) ?? 0;
+    final every = _advertEvery;
+    if (every == null || !_ready || _stopped) return deadlines.cancel(_advertKey);
+    final soonest = _clock().add(atLeast);
+    // One "sent in the future" (the phone's clock was wrong) does not count.
+    final due = last > _now ? soonest : DateTime.fromMillisecondsSinceEpoch(last * 1000).add(every);
+    deadlines.set(_advertKey, due.isBefore(soonest) ? soonest : due, () => unawaited(_scheduledAdvert()));
+  }
+
+  Future<void> _scheduledAdvert() async {
+    if (!_ready || _stopped) return;
+    try {
+      await sendAdvert(flood: true);
+      _log.i('scheduled_advert');
+    } catch (e) {
+      _log.i('advert_failed', {'err': e.runtimeType});
+      if (!_stopped) await _planAdvert(atLeast: const Duration(minutes: 10));
+    }
+  }
 
   EngineLink _link = EngineLink.connecting;
   EngineLink get link => _link;
@@ -331,6 +363,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
       if (gen != _gen) return;
       kickOutbox();
       observer.radioUp(); // after the messages, which come first
+      unawaited(_planAdvert());
       _resumeRetries();
       _putPathsBack();
       await _readContacts(gen);

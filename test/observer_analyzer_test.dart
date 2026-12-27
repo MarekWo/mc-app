@@ -332,6 +332,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('Packets captured: 12, published: 10'), findsOneWidget);
       expect(find.text('None (flat topics)'), findsOneWidget);
+      expect(find.text('Only over Wi-Fi'), findsNothing); // not of a server
       expect(find.text('Good'), findsOneWidget);
       expect(find.textContaining('Connected'), findsOneWidget);
       expect(find.textContaining('not authorised'), findsOneWidget);

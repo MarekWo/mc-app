@@ -88,6 +88,9 @@ class DeviceLink implements ServiceLink {
     engine.observer.networkUp();
   }
 
+  /// Whether the phone's network is Wi-Fi (or a cable).
+  void setOnWifi(bool on) => engine.observer.networkIs(wifi: on);
+
   @override
   void reconnectNow() => engine.kick('user', byUser: true);
   @override

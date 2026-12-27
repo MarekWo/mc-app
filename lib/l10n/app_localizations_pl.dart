@@ -5778,4 +5778,14 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get libraryBrokersNote =>
       'Lista jest tu tylko do odczytu. Przełącznik dotyczy tylko tego radia, a hasła wpisuje się w telefonie.';
+
+  @override
+  String get observerWifiOnly => 'Tylko przez Wi-Fi';
+
+  @override
+  String get observerWifiOnlyHint =>
+      'Przez dane komórkowe nic nie jest publikowane.';
+
+  @override
+  String get observerNoWifi => 'telefon nie jest w sieci Wi-Fi';
 }

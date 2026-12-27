@@ -189,6 +189,7 @@ class EngineHost {
         final o = e.observer;
         return {
           'present': o.radioPresent,
+          'waitsForWifi': o.waitsForWifi,
           'heard': o.packetsHeard,
           'published': o.packetsPublished,
           'brokers': {

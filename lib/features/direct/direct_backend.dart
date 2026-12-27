@@ -1004,7 +1004,7 @@ class DirectBackend extends UnsupportedBackend {
       for (final b in await library.brokers()) await _brokerInfo(b, config, states['${b.id}'] as Map<Object?, Object?>?),
     ];
     return ObserverState(
-      config: ObserverConfig(enabled: config.enabled, iata: config.iata),
+      config: config.shown,
       status: ObserverRunState(
         enabled: config.enabled,
         running: config.enabled && brokers.any((b) => b.connected),
@@ -1012,7 +1012,9 @@ class DirectBackend extends UnsupportedBackend {
             ? ObserverCode.radioAway
             : brokers.every((b) => b.isDisabled)
                 ? ObserverCode.noBrokers
-                : null,
+                : live?['waitsForWifi'] == true
+                    ? ObserverCode.noWifi
+                    : null,
         originId: publicKey.toUpperCase(),
         packetsSeen: live?['heard'] as int? ?? 0,
         packetsPublished: live?['published'] as int? ?? 0,
@@ -1024,18 +1026,23 @@ class DirectBackend extends UnsupportedBackend {
   }
 
   @override
-  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours}) =>
+  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours, bool? wifiOnly}) =>
       _changeObserver(() async {
-        if (advertIntervalHours != null) throw const ActionFailed.notSupported();
         final code = iata?.trim().toLowerCase();
         if (code != null && !RegExp(r'^([a-z]{3})?$').hasMatch(code)) {
           throw const ActionFailed('invalid_request', field: 'iata', reason: 'invalid');
         }
-        final config = (await RadioObserverConfig.read(db)).copyWith(enabled: enabled, iata: code);
+        if (advertIntervalHours != null &&
+            (advertIntervalHours < 0 || advertIntervalHours > RadioObserverConfig.maxAdvertHours)) {
+          throw const ActionFailed('invalid_request', field: 'advert_interval_hours', reason: 'out_of_range');
+        }
+        final config = (await RadioObserverConfig.read(db))
+            .copyWith(enabled: enabled, iata: code, advertHours: advertIntervalHours, wifiOnly: wifiOnly);
         await config.write(db);
-        _log.i('observer_settings', {'enabled': ?enabled, 'iata': iata != null});
+        _log.i('observer_settings',
+            {'enabled': ?enabled, 'iata': iata != null, 'advert': ?advertIntervalHours, 'wifi': ?wifiOnly});
         await _tellObserver();
-        return ObserverConfig(enabled: config.enabled, iata: config.iata);
+        return config.shown;
       });
 
   /// The switch counts for this radio alone; it and the password can be set

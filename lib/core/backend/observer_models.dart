@@ -36,7 +36,7 @@ String? analyzerUrlProblem(String url) {
 }
 
 class ObserverConfig {
-  const ObserverConfig({required this.enabled, required this.iata, this.advertIntervalHours});
+  const ObserverConfig({required this.enabled, required this.iata, this.advertIntervalHours, this.wifiOnly});
   final bool enabled;
 
   /// Lower-case as the server stores it; empty: flat topics.
@@ -44,6 +44,9 @@ class ObserverConfig {
 
   /// Scheduled flood adverts; 0: never; null: not offered.
   final int? advertIntervalHours;
+
+  /// Publishes only while the phone is on Wi-Fi; null: not offered.
+  final bool? wifiOnly;
 }
 
 /// The observer's state now (not stored).

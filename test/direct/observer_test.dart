@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_app/core/backend/mesh_backend.dart' show ObserverBrokerWrite;
 import 'package:mc_app/core/log.dart';
 import 'package:mc_app/features/direct/engine/deadlines.dart';
 import 'package:mc_app/features/direct/observer/mqtt.dart';
@@ -457,10 +458,11 @@ void main() {
     final radio = newRadio();
     final broker = FakeBroker();
     final phone = Phone(radio)..dial = broker.dial;
+    await phone.openApp();
+    await phone.app.updateObserver(enabled: true, iata: 'krk');
+    await phone.app.saveObserverBroker(const ObserverBrokerWrite(preset: 'marwoj-analyzer'));
     phone.startService();
     final observer = phone.service!.engine.observer;
-    await phone.serviceLive();
-    observer.configure(on);
     await until(() => broker.statuses.isNotEmpty);
     expect(radio.commands, containsAllInOrder([Cmd.signStart, Cmd.signData, Cmd.signData, Cmd.signFinish]));
 
@@ -469,7 +471,6 @@ void main() {
     radio.push([Push.logRx, 4, 0xA0, 0xC5, 0x01, 0x02]); // a version of the future
     await until(() => broker.packets.length == 3);
     expect([for (final p in broker.packets) p.json['route']], ['F', 'F', 'U']);
-    await phone.openApp();
     await phone.messages(testChannel, (l) => l.length == 1);
 
     radio.reboot();

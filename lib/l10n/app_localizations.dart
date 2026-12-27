@@ -9745,6 +9745,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The list is only read here. The switch counts for this radio alone, and passwords are typed on the phone.'**
   String get libraryBrokersNote;
+
+  /// No description provided for @observerWifiOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only over Wi-Fi'**
+  String get observerWifiOnly;
+
+  /// No description provided for @observerWifiOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is published over mobile data.'**
+  String get observerWifiOnlyHint;
+
+  /// No description provided for @observerNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'the phone is not on Wi-Fi'**
+  String get observerNoWifi;
 }
 
 class _AppLocalizationsDelegate

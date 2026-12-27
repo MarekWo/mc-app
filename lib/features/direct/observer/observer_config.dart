@@ -55,6 +55,7 @@ ObserverPreset? observerPreset(String? id) => observerPresets.where((p) => p.inf
 abstract final class ObserverCode {
   static const radioAway = 'radio_away';
   static const noBrokers = 'no_brokers';
+  static const noWifi = 'no_wifi';
 
   /// The list comes from a server, which gives no password out.
   static const needsPassword = 'needs_password';
@@ -82,7 +83,8 @@ String brokerPasswordKey(LibraryBroker b) =>
 
 /// What each radio has for itself.
 class RadioObserverConfig {
-  const RadioObserverConfig({this.enabled = false, this.iata = '', this.switched = const {}});
+  const RadioObserverConfig(
+      {this.enabled = false, this.iata = '', this.switched = const {}, this.advertHours = 0, this.wifiOnly = false});
   final bool enabled;
 
   /// Three lower-case letters, or empty.
@@ -91,6 +93,11 @@ class RadioObserverConfig {
   /// Brokers switched on or off for this radio; the others are as the list
   /// says.
   final Map<String, bool> switched;
+
+  /// Hours between scheduled flood adverts; 0: none.
+  final int advertHours;
+  static const maxAdvertHours = 8760;
+  final bool wifiOnly;
 
   static const _key = 'observer';
 
@@ -110,14 +117,32 @@ class RadioObserverConfig {
           for (final MapEntry(:key, :value) in m.entries)
             if (key is String && value is bool) key: value,
       },
+      advertHours: j['advertHours'] is int ? (j['advertHours'] as int).clamp(0, maxAdvertHours) : 0,
+      wifiOnly: j['wifiOnly'] == true,
     );
   }
 
   Future<void> write(RadioDb db) =>
-      db.setMeta(_key, jsonEncode({'enabled': enabled, 'iata': iata, if (switched.isNotEmpty) 'switched': switched}));
+      db.setMeta(_key, jsonEncode({
+        'enabled': enabled,
+        'iata': iata,
+        if (switched.isNotEmpty) 'switched': switched,
+        if (advertHours > 0) 'advertHours': advertHours,
+        if (wifiOnly) 'wifiOnly': true,
+      }));
 
-  RadioObserverConfig copyWith({bool? enabled, String? iata, Map<String, bool>? switched}) =>
-      RadioObserverConfig(enabled: enabled ?? this.enabled, iata: iata ?? this.iata, switched: switched ?? this.switched);
+  RadioObserverConfig copyWith(
+          {bool? enabled, String? iata, Map<String, bool>? switched, int? advertHours, bool? wifiOnly}) =>
+      RadioObserverConfig(
+          enabled: enabled ?? this.enabled,
+          iata: iata ?? this.iata,
+          switched: switched ?? this.switched,
+          advertHours: advertHours ?? this.advertHours,
+          wifiOnly: wifiOnly ?? this.wifiOnly);
+
+  /// As the screen shows it.
+  ObserverConfig get shown =>
+      ObserverConfig(enabled: enabled, iata: iata, advertIntervalHours: advertHours, wifiOnly: wifiOnly);
 
   bool isOn(LibraryBroker b) => switched[_brokerKey(b)] ?? !b.isDisabled;
 
@@ -153,5 +178,10 @@ Future<ObserverSettings> readObserverSettings(
             username: b.username,
             password: password ?? ''));
   }
-  return ObserverSettings(enabled: true, iata: config.iata, brokers: out);
+  return ObserverSettings(
+      enabled: true,
+      iata: config.iata,
+      brokers: out,
+      wifiOnly: config.wifiOnly,
+      advertEvery: config.advertHours == 0 ? null : Duration(hours: config.advertHours));
 }

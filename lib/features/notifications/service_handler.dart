@@ -122,7 +122,7 @@ class McTaskHandler extends TaskHandler {
   Future<Locale> _wantedLocale(String language) async =>
       serviceLocaleOf(language, systemLocale: await FlutterForegroundTask.getData<String>(key: ServiceMsg.systemLocaleKey));
   StreamSubscription<List<ConnectivityResult>>? _net;
-  bool _networkUp = true;
+  bool _networkUp = true, _onWifi = true;
   bool _freshStart = false;
   String _visible = '';
   final _lastReconcile = <String, DateTime>{};
@@ -139,8 +139,16 @@ class McTaskHandler extends TaskHandler {
     _locale = await _wantedLocale((await _config.load()).language);
     _l10n = lookupAppLocalizations(_locale!);
     _poster = await LocalAlertPoster.create(_l10n, _db);
-    _networkUp = _isUp(await Connectivity().checkConnectivity());
+    final net = await Connectivity().checkConnectivity();
+    _networkUp = _isUp(net);
+    _onWifi = _isWifi(net);
     _net = Connectivity().onConnectivityChanged.listen((r) {
+      if (_isUp(r)) {
+        _onWifi = _isWifi(r);
+        for (final l in _links.values.whereType<DeviceLink>()) {
+          l.setOnWifi(_onWifi);
+        }
+      }
       final up = _isUp(r);
       if (up == _networkUp) return;
       _networkUp = up;
@@ -160,6 +168,9 @@ class McTaskHandler extends TaskHandler {
   static bool _isUp(List<ConnectivityResult> r) =>
       r.any((c) => c != ConnectivityResult.none);
 
+  /// A VPN is named together with what it runs over.
+  static bool _isWifi(List<ConnectivityResult> r) =>
+      r.contains(ConnectivityResult.wifi) || r.contains(ConnectivityResult.ethernet);
 
   Future<void> _reloads = Future.value();
 
@@ -308,7 +319,7 @@ class McTaskHandler extends TaskHandler {
         if (_visible.isNotEmpty && _visible == notificationPayload(d.id, alert.conversation)) return;
         await _poster.show(d.id, _names[d.id] ?? d.name, alert, live: live);
       },
-    ));
+    )..setOnWifi(_onWifi));
   }
 
   /// After the reload under way, which may still be about to connect it.

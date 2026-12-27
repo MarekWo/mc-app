@@ -77,7 +77,8 @@ void main() {
   test('off at first; a preset is added, a location asked for, then it runs', () async {
     await begin();
     var s = await phone.app.observer();
-    expect((s.config.enabled, s.config.iata, s.config.advertIntervalHours, s.status.running), (false, '', null, false));
+    expect((s.config.enabled, s.config.iata, s.config.advertIntervalHours, s.config.wifiOnly, s.status.running),
+        (false, '', 0, false, false));
     expect(s.brokers, isEmpty);
     expect([for (final p in s.presets) p.id], ['meshcore-analyzer-eu', 'marwoj-analyzer']);
 
@@ -180,6 +181,90 @@ void main() {
     // Kept when something else is changed.
     final b = await phone.app.saveObserverBroker(const ObserverBrokerWrite(host: 'new.test'), id: id);
     expect((b.isDisabled, broker.dials), (true, 1));
+  });
+
+  test('only over Wi-Fi: closed on mobile data, and said why', () async {
+    await begin();
+    await phone.app.updateObserver(enabled: true, wifiOnly: true);
+    await phone.app.saveObserverBroker(own);
+    await until(() => broker.statuses.length == 1);
+    phone.service!.setOnWifi(false);
+    await until(() => broker.open.isEmpty);
+    final s = await phone.app.observer();
+    expect((s.config.wifiOnly, s.status.running, s.status.reason), (true, false, ObserverCode.noWifi));
+    phone.service!.setNetworkAvailable(true);
+    expect(broker.dials, 1);
+    phone.service!.setOnWifi(true);
+    await until(() => broker.open.length == 1);
+    // Without the switch any network will do.
+    phone.service!.setOnWifi(false);
+    await until(() => broker.open.isEmpty);
+    await phone.app.updateObserver(wifiOnly: false);
+    await until(() => broker.open.length == 1);
+  });
+
+  group('scheduled adverts', () {
+    /// Lets what was due happen.
+    Future<void> later(Duration d) async {
+      phone.later(d);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    test('every so many hours, over a restart too; an own one puts it off', () async {
+      await begin();
+      await phone.app.updateObserver(advertIntervalHours: 12);
+      await later(const Duration(minutes: 2));
+      expect(radio.adverts, isEmpty); // the observer is off
+      await phone.app.updateObserver(enabled: true);
+      expect(radio.adverts, isEmpty);
+      await later(const Duration(minutes: 2));
+      expect(radio.adverts, [true]);
+      await later(const Duration(hours: 11));
+      expect(radio.adverts, hasLength(1));
+      await phone.stopService();
+      phone.startService();
+      await phone.live();
+      await later(const Duration(minutes: 5));
+      expect(radio.adverts, hasLength(1));
+      await phone.app.sendAdvert(flood: true);
+      await later(const Duration(hours: 2));
+      expect(radio.adverts, hasLength(2));
+      await later(const Duration(hours: 10));
+      expect(radio.adverts, hasLength(3));
+
+      await phone.app.updateObserver(advertIntervalHours: 0);
+      await later(const Duration(days: 3));
+      expect(radio.adverts, hasLength(3));
+    });
+
+    test('refused: again after 10 minutes; without the radio: in the next session', () async {
+      await begin();
+      radio.unsupported.add(7);
+      await phone.app.updateObserver(enabled: true, advertIntervalHours: 1);
+      await later(const Duration(minutes: 2));
+      radio.unsupported.clear();
+      await later(const Duration(minutes: 5));
+      expect(radio.adverts, isEmpty);
+      await later(const Duration(minutes: 6));
+      expect(radio.adverts, hasLength(1));
+
+      radio.reachable = false;
+      radio.dropLink();
+      await until(() => !phone.service!.isLive);
+      await later(const Duration(hours: 3));
+      radio.reachable = true;
+      await phone.serviceLive();
+      await later(const Duration(minutes: 2));
+      expect(radio.adverts, hasLength(2));
+    });
+
+    test('the hours are checked', () async {
+      await phone.openApp();
+      for (final h in [-1, 8761]) {
+        await expectLater(phone.app.updateObserver(advertIntervalHours: h),
+            failsWith('invalid_request', 'advert_interval_hours', 'out_of_range'));
+      }
+    });
   });
 
   group('a list from a server', () {

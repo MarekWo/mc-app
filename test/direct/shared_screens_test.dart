@@ -87,7 +87,7 @@ class _Radio extends FakeBackend {
   }
 
   ObserverState observerNow = ObserverState(
-    config: const ObserverConfig(enabled: true, iata: ''),
+    config: const ObserverConfig(enabled: true, iata: '', advertIntervalHours: 0, wifiOnly: false),
     status: const ObserverRunState(enabled: true, running: false, reason: 'radio_away'),
     brokers: const [
       ObserverBrokerInfo(id: 1, name: 'EU', host: 'eu.example', port: 443, preset: 'eu', tokenAuth: true, useTls: true, lastError: 'needs_iata'),
@@ -486,16 +486,16 @@ void main() {
       });
     });
 
-    testWidgets('the observer: no server, no adverts, words for every reason', (t) async {
+    testWidgets('the observer: no server, words for every reason', (t) async {
       await show(t, ObserverPage(serverId: radioId, pollEvery: const Duration(hours: 1)), _Radio(), locale: locale);
       noServer(t);
-      expect(find.text(l10n.observerAdvert), findsNothing);
+      expect((find.text(l10n.observerAdvert).evaluate().length, find.text(l10n.observerWifiOnly).evaluate().length), (1, 1));
       expect(find.byType(InfoHint), findsOneWidget);
       expect(find.textContaining(l10n.observerRadioAway), findsOneWidget);
       expect(find.textContaining(l10n.observerNeedsIata), findsOneWidget);
       for (final code in [
         for (final p in BrokerProblem.values) ObserverCode.of(p),
-        ObserverCode.noBrokers, ObserverCode.needsPassword, ObserverCode.unknownPreset, //
+        ObserverCode.noBrokers, ObserverCode.needsPassword, ObserverCode.unknownPreset, ObserverCode.noWifi, //
       ]) {
         final text = observerReasonText(l10n, code);
         expect(text, isNot(code));

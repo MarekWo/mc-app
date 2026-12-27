@@ -2512,5 +2512,8 @@
   "observerUnknownPreset": "This version of the app does not know this kind of broker.",
   "libraryReplaceBrokers": "The MQTT brokers on this phone, and their passwords, are replaced with the list of {server}. It comes without passwords.",
   "@libraryReplaceBrokers": {"placeholders": {"server": {"type": "String"}}},
-  "libraryBrokersNote": "The list is only read here. The switch counts for this radio alone, and passwords are typed on the phone."
+  "libraryBrokersNote": "The list is only read here. The switch counts for this radio alone, and passwords are typed on the phone.",
+  "observerWifiOnly": "Only over Wi-Fi",
+  "observerWifiOnlyHint": "Nothing is published over mobile data.",
+  "observerNoWifi": "the phone is not on Wi-Fi"
 }

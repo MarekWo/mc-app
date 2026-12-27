@@ -48,7 +48,8 @@ class ObserverBroker {
 }
 
 class ObserverSettings {
-  const ObserverSettings({this.enabled = false, this.iata = '', this.brokers = const []});
+  const ObserverSettings(
+      {this.enabled = false, this.iata = '', this.brokers = const [], this.wifiOnly = false, this.advertEvery});
   final bool enabled;
 
   /// The location code, or empty.
@@ -56,6 +57,12 @@ class ObserverSettings {
 
   /// Only those switched on.
   final List<ObserverBroker> brokers;
+
+  /// Nothing goes out over mobile data.
+  final bool wifiOnly;
+
+  /// Scheduled flood adverts, sent by the engine; null: none.
+  final Duration? advertEvery;
 }
 
 enum BrokerState {
@@ -155,6 +162,7 @@ class RadioObserver {
   /// It is there, or left less than [radioAwayAfter] ago.
   bool _present = false;
   bool _stopped = false;
+  bool _onWifi = true;
 
   final _links = <String, _BrokerLink>{};
 
@@ -209,6 +217,17 @@ class RadioObserver {
 
   static const _awayKey = 'observer:away';
 
+  /// Whether the phone's network is Wi-Fi (or a cable).
+  void networkIs({required bool wifi}) {
+    if (wifi == _onWifi) return;
+    _onWifi = wifi;
+    _apply();
+    networkUp(); // what is open may be left from the other one
+  }
+
+  /// On, but not over this network.
+  bool get waitsForWifi => _settings.enabled && _settings.wifiOnly && !_onWifi;
+
   void networkUp() {
     for (final l in _links.values) {
       l.networkUp();
@@ -246,7 +265,7 @@ class RadioObserver {
   void _apply() {
     final self = _self, device = _device;
     final wanted = <String, ObserverBroker>{
-      if (!_stopped && _settings.enabled && _present && self != null)
+      if (!_stopped && _settings.enabled && !waitsForWifi && _present && self != null)
         for (final b in _settings.brokers) b.id: b,
     };
     for (final l in _links.values.toList()) {

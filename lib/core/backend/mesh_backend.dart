@@ -634,7 +634,7 @@ abstract interface class MeshBackend {
 
   /// Settings, live state, brokers and presets in one read.
   Future<ObserverState> observer();
-  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours});
+  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours, bool? wifiOnly});
 
   /// [id] null adds one.
   Future<ObserverBrokerInfo> saveObserverBroker(ObserverBrokerWrite write, {int? id});

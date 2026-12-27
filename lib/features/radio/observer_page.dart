@@ -26,6 +26,7 @@ bool iataValid(String v) => RegExp(r'^([A-Za-z]{3})?$').hasMatch(v.trim());
 String observerReasonText(AppLocalizations l10n, String reason) => switch (reason) {
       'radio_away' => l10n.observerRadioAway,
       'no_brokers' => l10n.observerNoBrokers,
+      'no_wifi' => l10n.observerNoWifi,
       'needs_iata' => l10n.observerNeedsIata,
       'cannot_sign' => l10n.observerCannotSign,
       'sign_failed' => l10n.observerSignFailed,
@@ -231,6 +232,14 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
                     subtitle: Text(advert == 0 ? l10n.observerAdvertOff : l10n.observerAdvertEvery(advert)),
                     trailing: const Icon(Icons.edit_outlined),
                     onTap: _busy ? null : () => _editAdvert(advert),
+                  ),
+                if (s.config.wifiOnly case final wifiOnly?)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.wifi),
+                    title: Text(l10n.observerWifiOnly),
+                    subtitle: Text(l10n.observerWifiOnlyHint),
+                    value: wifiOnly,
+                    onChanged: _busy ? null : (v) => _write((b) => b.updateObserver(wifiOnly: v)),
                   ),
                 if (_error != null)
                   ListTile(

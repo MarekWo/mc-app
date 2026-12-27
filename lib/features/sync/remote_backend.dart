@@ -1390,8 +1390,9 @@ class RemoteBackend implements MeshBackend {
       });
 
   @override
-  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours}) =>
+  Future<ObserverConfig> updateObserver({bool? enabled, String? iata, int? advertIntervalHours, bool? wifiOnly}) =>
       _write(() async {
+        if (wifiOnly != null) throw const ActionFailed.notSupported(); // a radio of the phone's own only
         final s = await _m.updateObserverSettings(
           v1.ObserverSettingsUpdate(enabled: enabled, iata: iata?.trim(), advertIntervalHours: advertIntervalHours),
           _radio,

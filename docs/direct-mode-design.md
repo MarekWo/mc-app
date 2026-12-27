@@ -405,9 +405,9 @@ the engine keeps the last reason until the link is up, and both the start screen
 
 The phone publishes every packet its radio hears to MQTT brokers, as the observer of
 mc-webui does (`app/observer.py`, `app/observer_auth.py`): same topics, same JSON, same
-presets, same token. An analyzer must not see a difference. **Parts 1 to 3 are
+presets, same token. An analyzer must not see a difference. **Parts 1 to 4 are
 written** (`observer.dart` and `RadioClient.sign` in `mc_protocol`; `lib/features/direct/
-observer/`, owned by the engine; the screen of server mode). The rest is the plan.
+observer/`, owned by the engine; the screen of server mode). Left: part 5.
 
 **What goes out.** `meshcore/<IATA>/<KEY>/packets` for each packet, not retained, and
 `.../status` (online, offline, and a last will), retained; QoS 0. The JSON keeps the
@@ -454,12 +454,17 @@ broker elsewhere, or to no encryption, does not take the password along. The pre
 copied from `observer_auth.py` (`observer_config.dart`): change both together. The engine
 reads all of it at the start of every session and when the UI says that it changed. The
 screen is the one of server mode, behind `Cap.observer`; it asks the engine for its state
-every few seconds. Scheduled flood adverts are to come as on the server, off by default.
+every few seconds.
+
+**Scheduled flood adverts** exist as on the server: off by default, only while the observer
+is on, the first soon after they are switched on. The time of the last one is stored, and a
+flood advert sent by hand counts too. A deadline that wakes nobody: late is harmless.
 
 **What the user must know,** behind the (i) of the switch: the packets and the radio's name
 and key become public, and the repeaters heard on the way tell roughly where the phone was.
 Mobile data: about 12,000 packets a day at the 8 a minute seen in D0, some 700 bytes each,
-so an estimated 8 MB a day for each broker; to be measured. A switch keeps it to Wi-Fi.
+so an estimated 8 MB a day for each broker; to be measured. A switch, off by default, keeps
+it to Wi-Fi: on another network the connections are closed.
 
 **Parts**
 1. Signing in `mc_protocol` and the simulated radio; the token and the packet JSON, tested

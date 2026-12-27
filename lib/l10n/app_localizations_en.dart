@@ -5754,4 +5754,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get libraryBrokersNote =>
       'The list is only read here. The switch counts for this radio alone, and passwords are typed on the phone.';
+
+  @override
+  String get observerWifiOnly => 'Only over Wi-Fi';
+
+  @override
+  String get observerWifiOnlyHint => 'Nothing is published over mobile data.';
+
+  @override
+  String get observerNoWifi => 'the phone is not on Wi-Fi';
 }

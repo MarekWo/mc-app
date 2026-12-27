@@ -22,6 +22,9 @@ abstract final class RadioField {
   static const _telemetryShift = {telemetryBase: 0, telemetryLocation: 2, telemetryEnvironment: 4};
 }
 
+/// When the radio last sent a flood advert for the app ([RadioDb] meta).
+const _lastAdvertMeta = 'last_flood_advert';
+
 /// A smaller difference is left alone, as mc-webui does it.
 const clockDrift = 30;
 
@@ -227,8 +230,23 @@ mixin _RadioSettings on _RadioEdits {
         if (own != (pin != 0)) throw const ActionFailed('refused_by_radio');
       });
 
-  Future<void> sendAdvert({required bool flood}) =>
-      _edit(() => client.run(Commands.sendAdvert(flood: flood)));
+  Future<void> _planAdvert();
+
+  /// A flood of the user's own puts the next scheduled one off.
+  Future<void> sendAdvert({required bool flood}) => _edit(() async {
+        var maybeSent = true;
+        try {
+          await client.run(Commands.sendAdvert(flood: flood));
+        } on CommandFailed catch (e) {
+          maybeSent = e.maybeDone;
+          rethrow;
+        } finally {
+          if (flood && maybeSent) {
+            await db.setMeta(_lastAdvertMeta, _now);
+            await _planAdvert();
+          }
+        }
+      });
 
   /// The radio forgets the messages in its queue: they are read first.
   Future<void> reboot() => _edit(() async {

@@ -1607,5 +1607,8 @@
   "observerNeedsPassword": "Brakuje hasła, bo hasła nie są kopiowane. Otwórz brokera i je wpisz.",
   "observerUnknownPreset": "Ta wersja aplikacji nie zna tego rodzaju brokera.",
   "libraryReplaceBrokers": "Brokery MQTT w tym telefonie, razem z hasłami, zostaną zastąpione listą z serwera {server}. Lista przychodzi bez haseł.",
-  "libraryBrokersNote": "Lista jest tu tylko do odczytu. Przełącznik dotyczy tylko tego radia, a hasła wpisuje się w telefonie."
+  "libraryBrokersNote": "Lista jest tu tylko do odczytu. Przełącznik dotyczy tylko tego radia, a hasła wpisuje się w telefonie.",
+  "observerWifiOnly": "Tylko przez Wi-Fi",
+  "observerWifiOnlyHint": "Przez dane komórkowe nic nie jest publikowane.",
+  "observerNoWifi": "telefon nie jest w sieci Wi-Fi"
 }
