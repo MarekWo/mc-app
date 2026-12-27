@@ -486,7 +486,7 @@ it to Wi-Fi: on another network the connections are closed.
 
 **Part 1 is done** (`mesh_questions.dart`, started calls in `engine_port.dart`), tried on air 2026-12-27.
 **Part 3 is half written**: list, login, status, telemetry, owner and clock
-(`repeaters.dart`), not tried on air; neighbours and the console are left.
+(`repeaters.dart`), tried on air 2026-12-27 as a guest, zero hops away; neighbours and the console are left.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
