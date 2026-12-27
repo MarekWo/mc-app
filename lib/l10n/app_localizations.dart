@@ -9859,6 +9859,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use the saved password'**
   String get useSavedPasswordRadio;
+
+  /// No description provided for @searchRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Search rooms'**
+  String get searchRooms;
 }
 
 class _AppLocalizationsDelegate

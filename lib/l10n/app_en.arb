@@ -2531,5 +2531,6 @@
   "roomPasswordSaveHintRadio": "Kept on this phone for logins; it is not checked now.",
   "roomStaleRadio": "the radio was restarted: log in again to get posts",
   "savePasswordOnPhone": "Save the password on this phone",
-  "useSavedPasswordRadio": "Use the saved password"
+  "useSavedPasswordRadio": "Use the saved password",
+  "searchRooms": "Search rooms"
 }

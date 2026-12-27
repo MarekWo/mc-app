@@ -5820,4 +5820,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get useSavedPasswordRadio => 'Use the saved password';
+
+  @override
+  String get searchRooms => 'Search rooms';
 }

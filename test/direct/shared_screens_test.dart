@@ -341,8 +341,42 @@ void main() {
     expect(all.where(ofServer.hasMatch), isEmpty);
   }
 
+  test('rooms: logged in, then favourites, then the rest, by name or the start of the key', () {
+    RoomInfo r(String key, String name, {bool on = false}) =>
+        RoomInfo(publicKey: key * 32, name: name, conversationId: 'd:${key * 32}', canPost: on, loggedIn: on);
+    final all = [r('a1', 'Zulu'), r('a2', 'beacon'), r('b3', 'Yard', on: true), r('b4', 'Test room')];
+    List<String> names(String q) => [for (final x in roomsToShow(all, query: q, favourites: {'b4' * 32})) x.name];
+    expect(names(''), ['Yard', 'Test room', 'beacon', 'Zulu']);
+    expect(names(' ROOM '), ['Test room']);
+    expect(names('A1a1'), ['Zulu']);
+  });
+
   for (final locale in const [Locale('en'), Locale('pl')]) {
     final l10n = lookupAppLocalizations(locale);
+
+    testWidgets('${locale.languageCode}: a room is found by name, and logged in to from its card', (t) async {
+      final hill = Contact(publicKey: carol, name: 'Hill', type: NodeType.room, onDevice: true, conversationId: 'd:$carol');
+      final b = _Radio(contactsList: [hill]);
+      await show(t, RoomsPage(serverId: radioId), b, locale: locale);
+      await t.tap(find.byTooltip(l10n.searchRooms));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'lake');
+      await t.pumpAndSettle();
+      expect(find.text(l10n.searchNoResults), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'hIL');
+      await t.pumpAndSettle();
+      expect(find.text('Hill'), findsOneWidget);
+
+      await show(t, ContactDetailsPage(serverId: radioId, publicKey: carol), b, locale: locale);
+      await t.tap(find.widgetWithText(OutlinedButton, l10n.login));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, l10n.login));
+      await t.pumpAndSettle();
+      expect(b.logins, [(null, false)]);
+      b.roomNow = RoomInfo(publicKey: carol, name: 'Hill', conversationId: 'd:$carol', canPost: true, loggedIn: true);
+      await show(t, ContactDetailsPage(serverId: radioId, publicKey: carol), b, locale: locale);
+      expect(find.widgetWithText(OutlinedButton, l10n.logout), findsOneWidget);
+    });
 
     testWidgets('${locale.languageCode}: rooms, their login and settings speak of the phone', (t) async {
       final b = _Radio()..savesPassword = false;

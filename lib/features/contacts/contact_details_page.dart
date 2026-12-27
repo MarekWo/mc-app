@@ -14,6 +14,7 @@ import '../radio/probe_pages.dart';
 import '../radio/repeaters_page.dart';
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
+import '../rooms/rooms_page.dart';
 import 'add_contact.dart';
 import 'paths_page.dart';
 
@@ -69,7 +70,7 @@ void openContactDetails(BuildContext context, String serverId, String publicKey)
 Future<bool> toggleContactFavourite(BuildContext context, WidgetRef ref, String serverId, Contact c) =>
     runAction(context, () async => (await ref.read(backendProvider(serverId).future)).setFavourite(c.publicKey, !c.favourite));
 
-enum ContactActionId { details, chat, map, share, paths, repeater, ping, trace, mute, favourite }
+enum ContactActionId { details, chat, login, map, share, paths, repeater, ping, trace, mute, favourite }
 
 /// One thing to do with a contact: a button on the contact screen, an item
 /// of the DM chat's menu (T20), the same code behind both.
@@ -84,9 +85,10 @@ class ContactAction {
 /// What can be done with [c] now, in the contact screen's order. The
 /// contact screen leaves out [ContactActionId.details] and shows
 /// [ContactActionId.favourite] as its star; the DM chat leaves out
-/// [ContactActionId.chat] (it is that chat).
+/// [ContactActionId.chat] (it is that chat). [room]: what is known of the session
+/// when [c] is a room; without it there is no login here.
 List<ContactAction> contactActions(BuildContext context, WidgetRef ref, String serverId, Contact c,
-    {required bool owner}) {
+    {required bool owner, RoomInfo? room}) {
   final l10n = AppLocalizations.of(context);
   bool has(Cap cap) => !lacksNow(ref, serverId, cap);
   return [
@@ -94,6 +96,10 @@ List<ContactAction> contactActions(BuildContext context, WidgetRef ref, String s
         () => openContactDetails(context, serverId, c.publicKey)),
     if (canDmContact(c))
       ContactAction(ContactActionId.chat, Icons.chat, l10n.openChat, () => openContactChat(context, serverId, c)),
+    if (room != null && owner && c.onDevice)
+      room.loggedIn && !room.stale
+          ? ContactAction(ContactActionId.login, Icons.logout, l10n.logout, () => roomLogout(context, ref, serverId, room))
+          : ContactAction(ContactActionId.login, Icons.login, l10n.login, () => roomLogin(context, ref, serverId, room)),
     if (c.hasPosition)
       ContactAction(ContactActionId.map, Icons.map, l10n.showOnMap, () => openContactOnMap(context, serverId, c)),
     if (has(Cap.contactActions))
@@ -144,6 +150,10 @@ class ContactDetailsPage extends ConsumerWidget {
     if (c == null) {
       return Scaffold(appBar: AppBar(), body: Center(child: Text(l10n.contactGone)));
     }
+    final rooms = c.type == NodeType.room && !capabilitiesNow(ref, serverId).lacks(Cap.rooms)
+        ? ref.watch(roomsProvider(serverId)).value
+        : null;
+    final room = rooms?.where((r) => r.publicKey == c.publicKey).firstOrNull;
     Future<MeshBackend> backend() => ref.read(backendProvider(serverId).future);
     final locale = Localizations.localeOf(context).toLanguageTag();
     String when(int? ts) => ts == null || ts <= 0
@@ -187,7 +197,7 @@ class ContactDetailsPage extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final a in contactActions(context, ref, serverId, c, owner: owner))
+            for (final a in contactActions(context, ref, serverId, c, owner: owner, room: room))
               if (a.id == ContactActionId.chat)
                 FilledButton.icon(icon: Icon(a.icon), label: Text(a.label), onPressed: a.run)
               else if (a.id != ContactActionId.favourite && a.id != ContactActionId.details)

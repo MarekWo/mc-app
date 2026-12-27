@@ -5846,4 +5846,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get useSavedPasswordRadio => 'Użyj zapisanego hasła';
+
+  @override
+  String get searchRooms => 'Szukaj pokoi';
 }

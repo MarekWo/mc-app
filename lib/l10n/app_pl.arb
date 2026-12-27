@@ -1626,5 +1626,6 @@
   "roomPasswordSaveHintRadio": "Telefon użyje go przy logowaniu; teraz nie jest sprawdzane.",
   "roomStaleRadio": "radio było uruchamiane ponownie: zaloguj się jeszcze raz, aby dostawać posty",
   "savePasswordOnPhone": "Zapisz hasło w tym telefonie",
-  "useSavedPasswordRadio": "Użyj zapisanego hasła"
+  "useSavedPasswordRadio": "Użyj zapisanego hasła",
+  "searchRooms": "Szukaj pokoi"
 }
