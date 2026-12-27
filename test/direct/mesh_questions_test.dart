@@ -104,7 +104,7 @@ void main() {
         ..discovered(radio.nodes[rpt]!, radio.lastTag)
         ..discovered(radio.nodes['e5' * 32]!, radio.lastTag ^ 1); // someone else's
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      phone.later(const Duration(seconds: 6));
+      phone.later(const Duration(seconds: 13));
       final found = await op.result;
       expect([for (final n in found) (n.key, n.type, n.snr, n.snrThere, n.rssi)], [
         ('c3' * 8, NodeType.repeater, 7.5, -3.0, -90),
@@ -124,8 +124,8 @@ void main() {
       var op = await phone.app.discoverNodes();
       await until(() => radio.commands.contains(Cmd.sendControlData));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      phone.later(const Duration(seconds: 6));
-      phone.later(const Duration(seconds: 1));
+      phone.later(const Duration(seconds: 10)); // a slow one may still answer
+      phone.later(const Duration(seconds: 3));
       expect(await op.result, isEmpty);
       radio.commands.clear();
       op = await phone.app.discoverNodes();

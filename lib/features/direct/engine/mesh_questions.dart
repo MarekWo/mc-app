@@ -27,8 +27,10 @@ const questionAtLeast = Duration(seconds: 15), questionAtMost = Duration(seconds
 const questionQueue = Duration(seconds: 60);
 
 /// Nodes in range answer a discovery one after another: it is over after this
-/// long without one, and after [discoverAtMost] in any case.
-const discoverSilence = Duration(seconds: 5), discoverAtMost = Duration(seconds: 30);
+/// long without one, and after [discoverAtMost] in any case. A repeater waits a
+/// random time first, up to 20 times the airtime of its answer (some 0.3 s at SF8)
+/// times its `txdelay`: mc-webui's 5 s are too short for a `txdelay` of 1 or more.
+const discoverSilence = Duration(seconds: 12), discoverAtMost = Duration(seconds: 30);
 
 /// One question under way.
 class _Question<T extends Object> {
@@ -111,6 +113,8 @@ mixin _MeshQuestions on _RadioEdits {
   static bool _isAnswer(RadioFrame f) => f is TraceData || f is BinaryReply || f is DiscoverReply;
 
   void _offerAnswer(RadioFrame f) {
+    // Too late, or for another app on the same radio.
+    if (_questions.isEmpty) _log.i('answer_unasked', {'type': f.runtimeType});
     for (final q in _questions.values.toList()) {
       q.offer(f);
     }
