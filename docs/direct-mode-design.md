@@ -485,8 +485,8 @@ it to Wi-Fi: on another network the connections are closed.
 ## 16. Full parity (D5, under way)
 
 **Part 1 is done** (`mesh_questions.dart`, started calls in `engine_port.dart`), tried on air 2026-12-27.
-**Part 3 is written** (`repeaters.dart`). List, login, status, telemetry, owner and clock were
-tried on air 2026-12-27 as a guest, zero hops away; neighbours and the console not yet.
+**Part 3 is done** (`repeaters.dart`), tried on air 2026-12-27 zero hops away: the console as an
+admin, the rest as a guest.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
