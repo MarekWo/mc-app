@@ -400,7 +400,67 @@ the engine keeps the last reason until the link is up, and both the start screen
   path stays. One thing at a time, each with its own result; it ends when the radio or
   the server is gone.
 
-## 15. What was weak in the first draft
+## 15. The mobile observer (D4, planned)
+
+The phone publishes every packet its radio hears to MQTT brokers, as the observer of
+mc-webui does (`app/observer.py`, `app/observer_auth.py`): same topics, same JSON, same
+presets, same token. An analyzer must not see a difference. **Not written yet**; this
+section is the plan.
+
+**What goes out.** `meshcore/<IATA>/<KEY>/packets` for each packet, not retained, and
+`.../status` (online, offline, and a last will), retained; QoS 0. The JSON keeps the
+quirks of meshcore-packet-capture: all values are strings, and a packet that cannot be
+decoded still goes out with route "U" and type "0". So it is made from the raw bytes of
+the RX log, before `MeshPacket.parse` drops anything. A frame cut on its way over BLE is
+not published: its hash would be wrong. Packets over 173 bytes are never reported by the
+radio, so they are missing, and the screen says so.
+
+**Where it runs.** In the engine, in the service's isolate, so it lives with the link to
+the radio and needs no screen. The path of a packet stays free of waiting: format it,
+hand it to each connected broker, count it. No broker, or a slow one, may delay messages.
+
+**Logging in.** The radio signs a token (commands 33 to 35: start, data, finish) that is
+valid for 24 hours, one per broker address. The three commands are one unit in the command
+queue: another command's error in between ends the signing (seen on the server). The token
+is kept in memory and made anew 5 minutes before its end, and at most every 10 minutes
+after a refused login. While the radio is away nothing can be signed, but nothing is heard
+either. The server checks the signature itself; whether that is worth a library here is
+decided in part 1.
+
+**MQTT.** Only connect with a last will, publish at QoS 0, ping and disconnect are needed,
+over TLS and over a WebSocket. Proposal: a small client of our own instead of the package
+named in the plan, because its keep-alive and reconnect would run on bare timers, which
+stop while the phone sleeps (section 2). Ours use the `DeadlineQueue`. Keep-alive is
+15 minutes; a published packet counts as one. No alarm wakes the phone for a broker. After
+a lost connection: 1 s, doubled up to 2 minutes, and at once when the network comes back.
+What is heard meanwhile is not kept for later, as on the server.
+
+**When it is on.** Off by default, per radio, with a location code (IATA) per radio: a
+phone travels, a server does not. It connects when the radio is ready. When the radio stays
+away for a minute it says "offline" and closes. The client id differs from the server's, or
+the two would throw each other out when a radio moves from the server to the phone.
+
+**Settings.** Brokers join analyzers, profiles and regions in the library (section 14): the
+user's own, or a copy of a server's. Passwords go to secure storage; a server never gives
+one out, so it is typed once. The presets are copied from `observer_auth.py`: change both
+together. The screen is the one of server mode, behind `Cap.observer`. Scheduled flood
+adverts exist as on the server, off by default.
+
+**What the user must know,** behind the (i) of the switch: the packets and the radio's name
+and key become public, and the repeaters heard on the way tell roughly where the phone was.
+Mobile data: about 12,000 packets a day at the 8 a minute seen in D0, some 700 bytes each,
+so an estimated 8 MB a day for each broker; to be measured. A switch keeps it to Wi-Fi.
+
+**Parts**
+1. Signing in `mc_protocol` and the simulated radio; the token and the packet JSON, tested
+   with vectors made by the server's Python code.
+2. The MQTT client and the observer in the engine, tested against a broker in memory:
+   lost network, refused login, renewal, a radio that goes away.
+3. Settings, brokers in the library and from a server, the screen, counters and states.
+4. Adverts, Wi-Fi only, texts, independent review.
+5. Trial: packets on a public analyzer during a walk with the screen off; data and battery.
+
+## 16. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.
