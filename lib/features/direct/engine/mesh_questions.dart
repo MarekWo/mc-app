@@ -238,6 +238,51 @@ mixin _MeshQuestions on _RadioEdits {
     }, sending: () => q.sending);
   }
 
+  /// For [WakePlan], in place of a message.
+  static const _movingOff = 0;
+
+  /// Takes [keys] off the radio, one after another; the phone keeps them. Other
+  /// work goes on in between. What has come to be kept since the user looked
+  /// ([cleanupHolds]) stays. The result, as the server gives it: `deleted`,
+  /// `failed`, `failures`, `cancelled`.
+  Future<Map<String, Object?>> moveOffRadio(MeshWork work, List<String> keys) async {
+    final holds = await cleanupHolds(db);
+    final failures = <Map<String, Object?>>[];
+    var moved = 0, done = 0, silent = 0;
+    try {
+      for (final key in keys) {
+        if (work.isCancelled) break;
+        _wake.busy(_movingOff);
+        String? why = holds[key]?.first;
+        if (why == null) {
+          try {
+            await removeContact(key);
+            silent = 0;
+          } on CommandTimeout {
+            // Said of this one; a radio that says nothing any more ends it.
+            if (++silent >= 3) rethrow;
+            why = 'radio_timeout';
+          } on RadioRefused {
+            why = 'radio_rejected';
+          }
+        }
+        done++;
+        why == null ? moved++ : failures.add({'public_key': key, 'name': (await db.contact(key))?.name, 'outcome': why});
+        work.onProgress?.call(
+            {'phase': 'delete', 'done': done, 'total': keys.length, 'deleted': moved, 'failed': failures.length});
+      }
+    } finally {
+      _wake.done(_movingOff);
+      _log.i('moved_off', {'moved': moved, 'failed': failures.length, 'of': keys.length});
+    }
+    return {
+      'deleted': moved,
+      'failed': failures.length,
+      'failures': failures.take(200).toList(),
+      'cancelled': done < keys.length,
+    };
+  }
+
   // ------------------------------------------------------------- what is asked
 
   /// Along [path]: hops as hex of 1, 2, 4 or 8 bytes, all alike.

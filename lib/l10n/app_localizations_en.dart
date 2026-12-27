@@ -5823,4 +5823,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchRooms => 'Search rooms';
+
+  @override
+  String get cleanupIntroRadio =>
+      'Moves contacts from the radio to the phone. None is deleted, and each can be put back on the radio.';
+
+  @override
+  String get cleanupFiltersInfoRadio =>
+      'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths, and rooms you are logged in to.';
+
+  @override
+  String get cleanupNotHeardInfoRadio =>
+      'By when the radio last heard it. A contact without that date never matches.';
+
+  @override
+  String get cleanupNoneRadio => 'No contacts to move.';
+
+  @override
+  String get cleanupMove => 'Move';
+
+  @override
+  String cleanupMoveTicked(int n) {
+    return 'Move ticked to the phone ($n)';
+  }
+
+  @override
+  String cleanupConfirmTitleRadio(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Move $n contacts to the phone?',
+      one: 'Move 1 contact to the phone?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmRadio =>
+      'They leave the radio and stay on this phone. While they are there, the radio cannot write to them or read their messages.';
+
+  @override
+  String cleanupProgressRadio(int n, int total) {
+    return 'Moved $n of $total';
+  }
+
+  @override
+  String cleanupFailedRadio(int n) {
+    return 'Not moved: $n';
+  }
+
+  @override
+  String get cleanupMayLeaveRadio =>
+      'You may leave this screen, the phone goes on.';
+
+  @override
+  String cleanupDoneRadio(int n) {
+    return 'Moved to the phone: $n';
+  }
+
+  @override
+  String cleanupCancelledRadio(int n) {
+    return 'Stopped. Moved before that: $n';
+  }
 }

@@ -94,6 +94,9 @@ abstract final class EngineCall {
   static const discover = 'discover';
   static const telemetry = 'telemetry';
   static const login = 'login';
+
+  /// Started too: many contacts off the radio.
+  static const moveOff = 'move_off';
 }
 
 /// The service's end: serves the engines it is given.
@@ -166,6 +169,7 @@ class EngineHost {
         EngineCall.ping => e.ping(w, a['key']! as String),
         EngineCall.discover => e.discover(w, a['types']! as int),
         EngineCall.telemetry => e.askTelemetry(w, a['key']! as String),
+        EngineCall.moveOff => e.moveOffRadio(w, [for (final k in a['keys']! as List) '$k']),
         EngineCall.login =>
           e.loginRoom(w, a['key']! as String, password: a['password'] as String?, save: a['save'] == true),
         _ => throw const ActionFailed.notSupported(),

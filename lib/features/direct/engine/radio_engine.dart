@@ -12,6 +12,7 @@ import '../../../core/backend/mesh_backend.dart' show ActionFailed, ChannelResen
 import '../../../core/log.dart';
 import '../../notifications/message_alert.dart';
 import '../../notifications/notify_rules.dart';
+import '../contact_cleanup.dart';
 import '../db/radio_db.dart';
 import '../device_secrets.dart';
 import '../observer/mqtt.dart';

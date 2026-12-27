@@ -800,6 +800,23 @@ class RadioDb extends _$RadioDb {
     return {for (final r in await q.get()) r.read(radioContacts.publicKey)!};
   }
 
+  Future<List<RadioContactRow>> onDeviceRows() =>
+      (select(radioContacts)..where((t) => t.onDevice.equals(true))).get();
+
+  /// Keys of contacts written with, or about to be.
+  Future<Set<String>> contactsWithMessages() async => {
+        for (final r in await customSelect(
+          '''
+          SELECT DISTINCT substr(conversation, 3) AS k FROM messages WHERE conversation >= 'd:' AND conversation < 'd;'
+          UNION SELECT substr(conversation, 3) FROM outbox WHERE conversation >= 'd:' AND conversation < 'd;'
+          ''',
+          readsFrom: {radioMessages, radioOutbox},
+        ).get())
+          r.read<String>('k'),
+      };
+
+  Future<List<SavedPathRow>> allSavedPaths() => select(savedPaths).get();
+
   Future<void> setOffDevice(String publicKey) => (update(radioContacts)..where((t) => t.publicKey.equals(publicKey)))
       .write(const RadioContactsCompanion(onDevice: Value(false)));
 

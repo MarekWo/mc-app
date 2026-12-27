@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import '../notifications/notify_rules.dart';
+import 'contact_cleanup.dart';
 import 'db/radio_db.dart';
 import 'device_secrets.dart';
 import 'engine/dm_retry.dart';
@@ -161,6 +162,7 @@ class DirectBackend extends UnsupportedBackend {
     Cap.dmEchoes,
     Cap.blocking,
     Cap.contactActions,
+    Cap.contactsCleanup,
     Cap.paths,
     Cap.savedPaths,
     Cap.pendingContacts,
@@ -603,6 +605,37 @@ class DirectBackend extends UnsupportedBackend {
   Future<void> moveToCache(String publicKey) async {
     await _notProtected(publicKey);
     await _write(EngineCall.removeContact, {'key': publicKey});
+  }
+
+  /// Only [CleanupScope.device]: the phone forgets nobody here.
+  @override
+  Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) async {
+    if (scope != CleanupScope.device) throw const ActionFailed.notSupported();
+    final own = await ownRadio();
+    return selectCleanup(
+      [for (final r in await db.onDeviceRows()) _contact(r)],
+      filters,
+      await cleanupHolds(db),
+      now: _clock(),
+      own: own != null && own.hasPosition ? (lat: own.lat!, lon: own.lon!) : null,
+    );
+  }
+
+  @override
+  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys) async {
+    if (scope != CleanupScope.device) throw const ActionFailed.notSupported();
+    return _start(EngineCall.moveOff, {'keys': publicKeys}, (r) {
+      final m = r! as Map;
+      return CleanupResult(
+        deleted: m['deleted'] as int,
+        failed: m['failed'] as int,
+        cancelled: m['cancelled'] == true,
+        failures: [
+          for (final f in (m['failures'] as List).cast<Map>())
+            CleanupFailure(publicKey: '${f['public_key']}', name: f['name'] as String? ?? '', outcome: '${f['outcome']}'),
+        ],
+      );
+    }, limit: const Duration(hours: 1));
   }
 
   /// One call per contact: many of them take longer than a call may.
@@ -1286,8 +1319,9 @@ class DirectBackend extends UnsupportedBackend {
 
   // ------------------------------------------------------------ the mesh
 
-  MeshOp<T> _start<T>(String method, Map<String, Object?> args, T Function(Object? result) parse) {
-    final w = _engine.start(method, args: args);
+  MeshOp<T> _start<T>(String method, Map<String, Object?> args, T Function(Object? result) parse,
+      {Duration limit = const Duration(minutes: 3)}) {
+    final w = _engine.start(method, args: args, limit: limit);
     return MeshOp(
         id: w.id,
         result: w.result.then(parse),

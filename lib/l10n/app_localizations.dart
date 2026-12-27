@@ -9865,6 +9865,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search rooms'**
   String get searchRooms;
+
+  /// No description provided for @cleanupIntroRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves contacts from the radio to the phone. None is deleted, and each can be put back on the radio.'**
+  String get cleanupIntroRadio;
+
+  /// No description provided for @cleanupFiltersInfoRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths, and rooms you are logged in to.'**
+  String get cleanupFiltersInfoRadio;
+
+  /// No description provided for @cleanupNotHeardInfoRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'By when the radio last heard it. A contact without that date never matches.'**
+  String get cleanupNotHeardInfoRadio;
+
+  /// No description provided for @cleanupNoneRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts to move.'**
+  String get cleanupNoneRadio;
+
+  /// No description provided for @cleanupMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get cleanupMove;
+
+  /// No description provided for @cleanupMoveTicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Move ticked to the phone ({n})'**
+  String cleanupMoveTicked(int n);
+
+  /// No description provided for @cleanupConfirmTitleRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Move 1 contact to the phone?} other{Move {n} contacts to the phone?}}'**
+  String cleanupConfirmTitleRadio(int n);
+
+  /// No description provided for @cleanupConfirmRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'They leave the radio and stay on this phone. While they are there, the radio cannot write to them or read their messages.'**
+  String get cleanupConfirmRadio;
+
+  /// No description provided for @cleanupProgressRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {n} of {total}'**
+  String cleanupProgressRadio(int n, int total);
+
+  /// No description provided for @cleanupFailedRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Not moved: {n}'**
+  String cleanupFailedRadio(int n);
+
+  /// No description provided for @cleanupMayLeaveRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'You may leave this screen, the phone goes on.'**
+  String get cleanupMayLeaveRadio;
+
+  /// No description provided for @cleanupDoneRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to the phone: {n}'**
+  String cleanupDoneRadio(int n);
+
+  /// No description provided for @cleanupCancelledRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Moved before that: {n}'**
+  String cleanupCancelledRadio(int n);
 }
 
 class _AppLocalizationsDelegate

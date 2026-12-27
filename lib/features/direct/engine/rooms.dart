@@ -154,7 +154,9 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
     _backlogTold.remove(key);
     _autoLoginFails.remove(key);
     await _persist(() => db.loggedIn(key, role: reply.roomRole, at: _now, serverTs: reply.serverTs));
-    _log.i('room_login', {'role': reply.roomRole});
+    // A room sends a post on only when its clock says so: how far that is off.
+    final server = reply.serverTs;
+    _log.i('room_login', {'role': reply.roomRole, 'clock': server == null ? null : server - _now});
     _changed({'sessions'});
     // With '' the room does not look at the time.
     if (password.isNotEmpty) await _dropOlderPosts(key, floor);

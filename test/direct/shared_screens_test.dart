@@ -15,6 +15,7 @@ import 'package:mc_app/features/channels/channel_info_page.dart';
 import 'package:mc_app/features/common/ui_helpers.dart';
 import 'package:mc_app/features/contacts/add_contact.dart';
 import 'package:mc_app/features/contacts/blocked_page.dart';
+import 'package:mc_app/features/contacts/cleanup_page.dart';
 import 'package:mc_app/features/contacts/contact_details_page.dart';
 import 'package:mc_app/features/contacts/contact_links.dart';
 import 'package:mc_app/features/contacts/contacts_page.dart';
@@ -131,6 +132,18 @@ class _Radio extends FakeBackend {
   Future<bool> loginRoom(String publicKey, String? password, {bool save = false}) async {
     logins.add((password, save));
     return savesPassword;
+  }
+
+  final cleaned = <String>[];
+  @override
+  Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) async => CleanupPreview(
+      scope: scope, contacts: [CleanupContact(publicKey: bob, name: 'Bob', type: NodeType.chat, onDevice: true)],
+      keptBack: 1, keptReasons: const {'favourite': 1});
+  @override
+  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys) async {
+    cleaned.addAll(publicKeys);
+    return MeshOp(id: 'x', result: Future.value(const CleanupResult(deleted: 1, failed: 1)), cancellable: true, cancel: () async {},
+        progress: const Stream.empty());
   }
 
   MessageDetails? details;
@@ -353,6 +366,26 @@ void main() {
 
   for (final locale in const [Locale('en'), Locale('pl')]) {
     final l10n = lookupAppLocalizations(locale);
+
+    testWidgets('${locale.languageCode}: contacts move from the radio to the phone, also without a filter', (t) async {
+      final b = _Radio();
+      await show(t, ContactCleanupPage(serverId: radioId), b, locale: locale);
+      noServer(t);
+      expect(find.byKey(const Key('cleanup-scope')), findsNothing);
+      await t.tap(find.byKey(const Key('cleanup-search')));
+      await t.pumpAndSettle();
+      noServer(t);
+      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.pumpAndSettle();
+      noServer(t);
+      final deletes = RegExp('delet|usu', caseSensitive: false);
+      expect(words(t).where(deletes.hasMatch), isEmpty);
+      await t.tap(find.widgetWithText(FilledButton, l10n.cleanupMove));
+      await t.pumpAndSettle();
+      expect(b.cleaned, [bob]);
+      expect(find.text(l10n.cleanupDoneRadio(1)), findsOneWidget);
+      expect(words(t).where(deletes.hasMatch), isEmpty);
+    });
 
     testWidgets('${locale.languageCode}: a room is found by name, and logged in to from its card', (t) async {
       final hill = Contact(publicKey: carol, name: 'Hill', type: NodeType.room, onDevice: true, conversationId: 'd:$carol');

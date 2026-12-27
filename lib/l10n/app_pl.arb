@@ -1627,5 +1627,18 @@
   "roomStaleRadio": "radio było uruchamiane ponownie: zaloguj się jeszcze raz, aby dostawać posty",
   "savePasswordOnPhone": "Zapisz hasło w tym telefonie",
   "useSavedPasswordRadio": "Użyj zapisanego hasła",
-  "searchRooms": "Szukaj pokoi"
+  "searchRooms": "Szukaj pokoi",
+  "cleanupIntroRadio": "Przenosi kontakty z radia do telefonu. Żaden nie jest usuwany i każdy można wgrać do radia z powrotem.",
+  "cleanupFiltersInfoRadio": "Bez filtrów widać wszystkie kontakty. Z filtrami kontakt musi pasować do wszystkich. W radiu zawsze zostają: kontakty chronione, ulubione, z wiadomościami i z własnymi zapisanymi ścieżkami, repeatery z zapisanych ścieżek i pokoje, do których jesteś zalogowany.",
+  "cleanupNotHeardInfoRadio": "Według tego, kiedy radio słyszało go ostatnio. Kontakt bez tej daty nigdy nie pasuje.",
+  "cleanupNoneRadio": "Nie ma kontaktów do przeniesienia.",
+  "cleanupMove": "Przenieś",
+  "cleanupMoveTicked": "Przenieś zaznaczone do telefonu ({n})",
+  "cleanupConfirmTitleRadio": "{n, plural, =1{Przenieść 1 kontakt do telefonu?} few{Przenieść {n} kontakty do telefonu?} other{Przenieść {n} kontaktów do telefonu?}}",
+  "cleanupConfirmRadio": "Znikną z radia i zostaną w tym telefonie. Dopóki tam są, radio nie może do nich pisać ani odczytać ich wiadomości.",
+  "cleanupProgressRadio": "Przeniesiono {n} z {total}",
+  "cleanupFailedRadio": "Nieprzeniesione: {n}",
+  "cleanupMayLeaveRadio": "Możesz wyjść z tego ekranu, telefon pracuje dalej.",
+  "cleanupDoneRadio": "Przeniesiono do telefonu: {n}",
+  "cleanupCancelledRadio": "Przerwano. Wcześniej przeniesiono: {n}"
 }

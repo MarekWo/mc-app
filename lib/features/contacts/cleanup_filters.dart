@@ -35,11 +35,14 @@ class CleanupHeader extends StatelessWidget {
 }
 
 class CleanupFilterFields extends StatefulWidget {
-  const CleanupFilterFields({super.key, required this.initial, required this.onChanged});
+  const CleanupFilterFields({super.key, required this.initial, required this.onChanged, this.radio = false});
 
   /// Read once.
   final CleanupInput initial;
   final ValueChanged<CleanupInput> onChanged;
+
+  /// A radio of the phone's own: only from the radio to the phone.
+  final bool radio;
 
   @override
   State<CleanupFilterFields> createState() => _CleanupFilterFieldsState();
@@ -138,21 +141,25 @@ class _CleanupFilterFieldsState extends State<CleanupFilterFields> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      CleanupHeader(l10n.cleanupWhere, info: l10n.cleanupWhereInfo),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: SegmentedButton<CleanupScope>(
-          key: const Key('cleanup-scope'),
-          segments: [
-            ButtonSegment(value: CleanupScope.device, label: Text(l10n.cleanupScopeRadio)),
-            ButtonSegment(value: CleanupScope.cache, label: Text(l10n.cleanupScopeCache)),
-            ButtonSegment(value: CleanupScope.all, label: Text(l10n.cleanupScopeBoth)),
-          ],
-          selected: {_scope},
-          onSelectionChanged: (v) => _set(() => _scope = v.first),
+      if (widget.radio)
+        Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: Text(l10n.cleanupIntroRadio))
+      else ...[
+        CleanupHeader(l10n.cleanupWhere, info: l10n.cleanupWhereInfo),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SegmentedButton<CleanupScope>(
+            key: const Key('cleanup-scope'),
+            segments: [
+              ButtonSegment(value: CleanupScope.device, label: Text(l10n.cleanupScopeRadio)),
+              ButtonSegment(value: CleanupScope.cache, label: Text(l10n.cleanupScopeCache)),
+              ButtonSegment(value: CleanupScope.all, label: Text(l10n.cleanupScopeBoth)),
+            ],
+            selected: {_scope},
+            onSelectionChanged: (v) => _set(() => _scope = v.first),
+          ),
         ),
-      ),
-      CleanupHeader(l10n.cleanupFilters, info: l10n.cleanupFiltersInfo),
+      ],
+      CleanupHeader(l10n.cleanupFilters, info: widget.radio ? l10n.cleanupFiltersInfoRadio : l10n.cleanupFiltersInfo),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Wrap(spacing: 6, runSpacing: 6, children: [
@@ -164,7 +171,8 @@ class _CleanupFilterFieldsState extends State<CleanupFilterFields> {
             ),
         ]),
       ),
-      _number(const Key('cleanup-days'), l10n.cleanupNotHeard, l10n.cleanupNotHeardInfo, _days,
+      _number(const Key('cleanup-days'), l10n.cleanupNotHeard,
+          widget.radio ? l10n.cleanupNotHeardInfoRadio : l10n.cleanupNotHeardInfo, _days,
           _daysBad ? l10n.valueRange(1, CleanupFilters.maxDays) : null),
       _number(const Key('cleanup-km'), l10n.cleanupFarther, l10n.cleanupFartherInfo, _km,
           _kmBad ? l10n.valueRange(1, CleanupFilters.maxKm) : null,

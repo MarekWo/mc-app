@@ -8,12 +8,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   static Future<T> _no<T>() => Future.error(const ActionFailed.notSupported());
 
   @override
-  Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) => _no();
-
-  @override
-  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys) => _no();
-
-  @override
   Future<CleanupNightly> cleanupNightly() => _no();
 
   @override

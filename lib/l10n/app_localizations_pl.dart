@@ -5849,4 +5849,67 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get searchRooms => 'Szukaj pokoi';
+
+  @override
+  String get cleanupIntroRadio =>
+      'Przenosi kontakty z radia do telefonu. Żaden nie jest usuwany i każdy można wgrać do radia z powrotem.';
+
+  @override
+  String get cleanupFiltersInfoRadio =>
+      'Bez filtrów widać wszystkie kontakty. Z filtrami kontakt musi pasować do wszystkich. W radiu zawsze zostają: kontakty chronione, ulubione, z wiadomościami i z własnymi zapisanymi ścieżkami, repeatery z zapisanych ścieżek i pokoje, do których jesteś zalogowany.';
+
+  @override
+  String get cleanupNotHeardInfoRadio =>
+      'Według tego, kiedy radio słyszało go ostatnio. Kontakt bez tej daty nigdy nie pasuje.';
+
+  @override
+  String get cleanupNoneRadio => 'Nie ma kontaktów do przeniesienia.';
+
+  @override
+  String get cleanupMove => 'Przenieś';
+
+  @override
+  String cleanupMoveTicked(int n) {
+    return 'Przenieś zaznaczone do telefonu ($n)';
+  }
+
+  @override
+  String cleanupConfirmTitleRadio(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Przenieść $n kontaktów do telefonu?',
+      few: 'Przenieść $n kontakty do telefonu?',
+      one: 'Przenieść 1 kontakt do telefonu?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmRadio =>
+      'Znikną z radia i zostaną w tym telefonie. Dopóki tam są, radio nie może do nich pisać ani odczytać ich wiadomości.';
+
+  @override
+  String cleanupProgressRadio(int n, int total) {
+    return 'Przeniesiono $n z $total';
+  }
+
+  @override
+  String cleanupFailedRadio(int n) {
+    return 'Nieprzeniesione: $n';
+  }
+
+  @override
+  String get cleanupMayLeaveRadio =>
+      'Możesz wyjść z tego ekranu, telefon pracuje dalej.';
+
+  @override
+  String cleanupDoneRadio(int n) {
+    return 'Przeniesiono do telefonu: $n';
+  }
+
+  @override
+  String cleanupCancelledRadio(int n) {
+    return 'Przerwano. Wcześniej przeniesiono: $n';
+  }
 }

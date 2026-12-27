@@ -552,6 +552,12 @@ new admin password is saved only when the node confirmed it.
 - What the room sends again right after a login gives one alert at most, not one per post. This
   holds for 15 minutes: later an old date means that the room's clock went back.
 
+**Cleaning up the radio's contacts** (`contact_cleanup.dart`, the screen of server mode).
+Contacts only move from the radio to the phone; the phone forgets nobody here, so it also
+works without a filter. The rules, and what always stays, are the server's, but for a
+blocked contact (it goes, and stays blocked on the phone) and "a newer one of this name"
+(only when that one is on the radio). What stays is checked once more by the engine.
+
 **Repeaters.** The list is the phone's own ("My repeaters") plus the repeaters and rooms
 on the radio. Settings go field by field with a result each; the admin password goes last.
 A region is moved only after the tree was read (the firmware lets a branch cut itself off,
