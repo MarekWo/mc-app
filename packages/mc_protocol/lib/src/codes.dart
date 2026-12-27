@@ -10,6 +10,9 @@ const maxLoggedPacket = maxFrameSize - 3;
 /// bytes before it.
 const maxRawPacket = maxFrameSize - 2;
 
+/// The most the radio signs at once (MAX_SIGN_DATA_LEN).
+const maxSignData = 8 * 1024;
+
 /// Text the firmware can put into one packet (MAX_TEXT_LEN), in bytes.
 /// In a channel the sender's name and ": " count too.
 const maxTextBytes = 160;
@@ -42,6 +45,9 @@ abstract final class Cmd {
   static const getContactByKey = 30;
   static const getChannel = 31;
   static const setChannel = 32;
+  static const signStart = 33;
+  static const signData = 34;
+  static const signFinish = 35;
   static const setDevicePin = 37;
   static const setOtherParams = 38;
   static const sendTelemetryReq = 39;
@@ -72,6 +78,8 @@ abstract final class Resp {
   static const contactMsgV3 = 16;
   static const channelMsgV3 = 17;
   static const channelInfo = 18;
+  static const signStart = 19;
+  static const signature = 20;
   static const stats = 24;
   static const autoAddConfig = 25;
   static const channelData = 27;

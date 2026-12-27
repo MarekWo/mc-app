@@ -232,6 +232,20 @@ abstract final class Commands {
   static RadioCommand<OkReply> sendRaw(List<int> packet) =>
       RadioCommand('send_raw', Uint8List.fromList([Cmd.sendRawPacket, 0, ...packet]));
 
+  /// Signs [data] with the radio's own key: start, data in parts, finish. For
+  /// [RadioClient.runUnit]; the last reply is the [Signature].
+  static List<RadioCommand> sign(List<int> data) => [
+        RadioCommand<SignStarted>('sign_start', Uint8List.fromList([Cmd.signStart])),
+        for (var i = 0; i < data.length; i += _signPart)
+          RadioCommand<OkReply>('sign_data', Uint8List.fromList([Cmd.signData, ...data.skip(i).take(_signPart)])),
+        // As long as meshcore_py waits.
+        RadioCommand<Signature>('sign_finish', Uint8List.fromList([Cmd.signFinish]),
+            timeout: const Duration(seconds: 15)),
+      ];
+
+  /// As in meshcore_py: fits one write over BLE.
+  static const _signPart = 120;
+
   /// [recipient]: the contact's public key; the radio must know it.
   static RadioCommand<SentReply> sendDirect(String recipient, int timestamp, String text, {int attempt = 0}) =>
       RadioCommand(

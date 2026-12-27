@@ -373,6 +373,88 @@ void main() {
     await c.stop();
   });
 
+  group('signing', () {
+    final text = List.generate(250, (i) => i);
+
+    test('in parts, with nothing of the others in between', () async {
+      final r = Rig()..radio.addContact(alice);
+      r.radio.contactEvery = const Duration(milliseconds: 30);
+      Uint8List? got;
+      r.radio.signer = (d) {
+        got = d;
+        return List.filled(64, 7);
+      };
+      await r.client.start();
+      // get_contact waits for the listing, which ends somewhere in the unit.
+      final all = [
+        r.client.listContacts(0, (_) {}),
+        r.client.run(Commands.getContact(alice.publicKey)),
+        r.client.sign(text),
+        r.client.run(Commands.getTime()),
+        r.client.sign([1]),
+      ];
+      expect(await all[2], List.filled(64, 7));
+      expect(got, text);
+      await Future.wait(all);
+      expect(got, [1]);
+      final c = r.radio.commands, at = c.indexOf(Cmd.signStart);
+      expect(c.sublist(at, at + 5), [Cmd.signStart, Cmd.signData, Cmd.signData, Cmd.signData, Cmd.signFinish]);
+      expect(c.where((x) => x == Cmd.signStart), hasLength(2));
+      await r.client.stop();
+    });
+
+    test('a refusal ends the unit; the others go on', () async {
+      final r = Rig();
+      await r.client.start();
+      await expectLater(r.client.run(Commands.sign([1])[1]),
+          throwsA(isA<RadioRefused>().having((e) => e.code, 'code', ErrCode.badState)));
+      r.radio.commands.clear();
+      r.radio.unsupported.add(Cmd.signStart);
+      final signed = expectLater(r.client.sign(text), throwsA(isA<RadioRefused>()));
+      final time = r.client.run(Commands.getTime());
+      await signed;
+      await time;
+      expect(r.radio.commands, [Cmd.signStart, Cmd.getDeviceTime]);
+      r.radio.unsupported.clear();
+      await expectLater(r.client.sign(List.filled(maxSignData + 1, 0)),
+          throwsA(isA<RadioRefused>().having((e) => e.code, 'code', ErrCode.tableFull)));
+      expect(await r.client.sign(text), hasLength(64));
+      await r.client.stop();
+    });
+
+    test('a lost answer or a lost link ends the unit, and the next one works', () {
+      fakeAsync((async) {
+        final r = Rig();
+        r.client.start();
+        async.flushTimers();
+        Object? got;
+        r.radio.lose = (f) => f[0] == Resp.ok;
+        keep(r.client.sign(text), (v) => got = v);
+        async.elapse(const Duration(seconds: 6));
+        expect(got, isA<CommandTimeout>().having((e) => e.command, 'command', 'sign_data'));
+        expect(r.radio.commands, isNot(contains(Cmd.signFinish)));
+
+        r.radio.lose = null;
+        r.radio.ignore = (f) => f[0] == Cmd.signFinish;
+        keep(r.client.sign(text), (v) => got = v);
+        async.elapse(const Duration(seconds: 1));
+        r.radio.reboot();
+        async.elapse(const Duration(seconds: 1));
+        expect(got, isA<LinkDown>());
+        r.radio.ignore = null;
+        keep(r.client.sign(text), (v) => got = v);
+        async.elapse(const Duration(seconds: 20));
+        expect(got, hasLength(64));
+        r.client.stop();
+        async.flushTimers();
+      });
+    });
+
+    test('without a link nothing is sent', () async {
+      await expectLater(Rig().client.sign(text), throwsA(isA<LinkDown>()));
+    });
+  });
+
   group('contacts and channels', () {
     late Rig r;
     setUp(() async {

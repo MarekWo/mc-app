@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'codes.dart';
 import 'commands.dart';
@@ -43,8 +44,11 @@ class RadioRefused extends CommandFailed {
 }
 
 class _Job {
-  _Job(this.command);
+  _Job(this.command, [this.next]);
   final RadioCommand command;
+
+  /// Runs right after this one, if this one is answered well.
+  final _Job? next;
   final done = Completer<RadioFrame>();
   bool written = false;
 }
@@ -128,6 +132,23 @@ class RadioClient {
     _pump();
     return await job.done.future as T;
   }
+
+  /// Runs [commands] with none of the others in between, and gives their
+  /// replies. The first that fails ends the unit; the rest is not sent.
+  Future<List<RadioFrame>> runUnit(List<RadioCommand> commands) async {
+    if (!transport.isUp) throw LinkDown(commands.first.name, maybeDone: false);
+    final jobs = <_Job>[];
+    for (final c in commands.reversed) {
+      assert(!c.sharesContactReply, 'would wait for a listing');
+      jobs.insert(0, _Job(c, jobs.firstOrNull)..done.future.ignore());
+    }
+    _queue.add(jobs.first);
+    _pump();
+    return [for (final j in jobs) await j.done.future];
+  }
+
+  /// Signs [data] with the radio's key. Throws a [CommandFailed].
+  Future<Uint8List> sign(List<int> data) async => ((await runUnit(Commands.sign(data))).last as Signature).bytes;
 
   /// Lists the contacts changed after [since] (the radio's clock; 0: all).
   /// Other commands go on meanwhile. Throws a [CommandFailed].
@@ -228,6 +249,7 @@ class RadioClient {
         job.done.completeError(RadioRefused(job.command.name, f.code));
       } else {
         job.done.complete(f);
+        if (job.next case final next?) _queue.insert(0, next);
       }
       _pump();
       return;

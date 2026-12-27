@@ -90,6 +90,10 @@ sealed class RadioFrame {
         return DefaultScope(_cstr(f, 1, 31), f.sublist(32, 48));
       case Resp.autoAddConfig:
         return AutoAddConfig(f[1], f.length > 2 ? f[2] : 0);
+      case Resp.signStart:
+        return const SignStarted();
+      case Resp.signature:
+        return Signature(f.sublist(1, 65));
       case Resp.stats when f[1] == 0:
         return CoreStats(
             batteryMv: b.getUint16(2, Endian.little),
@@ -355,6 +359,21 @@ class AutoAddConfig extends RadioFrame {
 
   /// 0 no limit, n up to n - 1 hops.
   final int maxHops;
+}
+
+/// The radio takes data to sign.
+class SignStarted extends RadioFrame {
+  const SignStarted();
+}
+
+class Signature extends RadioFrame {
+  const Signature(this.bytes);
+
+  /// 64 bytes, Ed25519.
+  final Uint8List bytes;
+
+  @override
+  String toString() => 'Signature(<redacted>)';
 }
 
 class SentReply extends RadioFrame {

@@ -404,13 +404,15 @@ the engine keeps the last reason until the link is up, and both the start screen
 
 The phone publishes every packet its radio hears to MQTT brokers, as the observer of
 mc-webui does (`app/observer.py`, `app/observer_auth.py`): same topics, same JSON, same
-presets, same token. An analyzer must not see a difference. **Not written yet**; this
-section is the plan.
+presets, same token. An analyzer must not see a difference. **Part 1 is written**
+(`observer.dart` and `RadioClient.sign` in `mc_protocol`); the rest of this section is the
+plan.
 
 **What goes out.** `meshcore/<IATA>/<KEY>/packets` for each packet, not retained, and
 `.../status` (online, offline, and a last will), retained; QoS 0. The JSON keeps the
 quirks of meshcore-packet-capture: all values are strings, and a packet that cannot be
-decoded still goes out with route "U" and type "0". So it is made from the raw bytes of
+decoded still goes out with route "U" and type "0", and `payload_len` is the length of the
+whole packet (that is what `meshcore_py` reports). So it is made from the raw bytes of
 the RX log, before `MeshPacket.parse` drops anything. A frame cut on its way over BLE is
 not published: its hash would be wrong. Packets over 173 bytes are never reported by the
 radio, so they are missing, and the screen says so.
@@ -424,8 +426,8 @@ valid for 24 hours, one per broker address. The three commands are one unit in t
 queue: another command's error in between ends the signing (seen on the server). The token
 is kept in memory and made anew 5 minutes before its end, and at most every 10 minutes
 after a refused login. While the radio is away nothing can be signed, but nothing is heard
-either. The server checks the signature itself; whether that is worth a library here is
-decided in part 1.
+either. The server checks the signature itself, the app does not: no library we have
+does Ed25519, and a wrong signature ends as a refused login, which is shown and tried again.
 
 **MQTT.** Only connect with a last will, publish at QoS 0, ping and disconnect are needed,
 over TLS and over a WebSocket. Proposal: a small client of our own instead of the package

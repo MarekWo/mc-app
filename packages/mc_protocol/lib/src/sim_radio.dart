@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha512;
+
 import 'codes.dart';
 import 'crypto.dart';
 import 'cut_frames.dart';
@@ -120,6 +122,12 @@ class SimRadio {
   /// Contacts whose last advert was sent on (SHARE_CONTACT).
   final shared = <String>[];
 
+  /// Signs with the radio's key. The default is no real signature.
+  List<int> Function(Uint8List data) signer = (data) => sha512.convert(data).bytes;
+
+  /// Null: nothing to sign was started.
+  List<int>? _toSign;
+
   int _appVersion = 0;
   SimTransport? _client;
   bool _listing = false;
@@ -139,6 +147,7 @@ class SimRadio {
   void reboot() {
     queue.clear();
     _appVersion = 0;
+    _toSign = null;
     _bootedAt = DateTime.now();
     dropLink('reboot');
   }
@@ -409,6 +418,20 @@ class SimRadio {
         if (f.length > maxFrameSize || MeshPacket.parse(raw) == null) return _err(ErrCode.illegalArg);
         rawSent.add(raw);
         _write([Resp.ok]);
+      case Cmd.signStart:
+        _toSign = [];
+        _write([Resp.signStart, 0, ..._u32(maxSignData)]);
+      case Cmd.signData when f.length > 1:
+        final d = _toSign;
+        if (d == null) return _err(ErrCode.badState);
+        if (d.length + f.length - 1 > maxSignData) return _err(ErrCode.tableFull);
+        d.addAll(f.skip(1));
+        _write([Resp.ok]);
+      case Cmd.signFinish:
+        final d = _toSign;
+        if (d == null) return _err(ErrCode.badState);
+        _toSign = null;
+        _write([Resp.signature, ...signer(Uint8List.fromList(d))]);
       case Cmd.sendTxtMsg when f.length >= 14:
         final prefix = toHex(f.sublist(7, 13));
         final to = contacts.keys.where((k) => k.startsWith(prefix)).firstOrNull;
