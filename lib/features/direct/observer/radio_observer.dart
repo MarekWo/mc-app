@@ -221,8 +221,8 @@ class RadioObserver {
   void networkIs({required bool wifi}) {
     if (wifi == _onWifi) return;
     _onWifi = wifi;
-    _apply();
     networkUp(); // what is open may be left from the other one
+    _apply();
   }
 
   /// On, but not over this network.
@@ -279,7 +279,8 @@ class RadioObserver {
       }
       _links.remove(id);
       // A new name only: the radio is not away.
-      final closing = l.close(offline: !same);
+      final before = _closing[id], now = l.close(offline: !same);
+      final closing = before == null ? now : Future.wait([before, now]).then<void>((_) {});
       _closing[id] = closing;
       unawaited(closing.whenComplete(() {
         if (identical(_closing[id], closing)) _closing.remove(id);
@@ -315,6 +316,9 @@ class _BrokerLink {
   /// Tries in a row without a good connection.
   int _failures = 0;
   DateTime? _connectedAt;
+
+  /// When the connections began that may still hang.
+  final _dialing = <DateTime>[];
 
   /// What ends the waiting besides time.
   bool _forRadio = false, _forNetwork = false;
@@ -359,8 +363,10 @@ class _BrokerLink {
   }
 
   void networkUp() {
-    if (_state == BrokerState.waiting && _forNetwork) {
+    if (_state == BrokerState.connecting || _state == BrokerState.waiting && _forNetwork) {
+      _drop(); // one under way may hang in the network before
       _failures = 0;
+      _dialing.clear();
       unawaited(_open());
     } else if (isConnected) {
       _ping(); // it may be left from the network before
@@ -389,11 +395,19 @@ class _BrokerLink {
       if (!await _haveToken(audience) || run != _run) return;
     }
     _set(BrokerState.connecting, _problem);
+    // Each one that hangs may hold a socket (see [openMqttPipe]).
+    final started = _now;
+    _dialing.removeWhere((at) => started.difference(at).abs() > const Duration(minutes: 30));
+    if (_dialing.length >= 5) return _failed(BrokerProblem.unreachable);
+    _dialing.add(started);
     _limit(_answerLimit, BrokerProblem.unreachable);
     final MqttPipe pipe;
     try {
       pipe = await _o.dial(broker.address);
+      _dialing.remove(started);
     } catch (e) {
+      // One that ran out of time may still hold it.
+      if (e is! TimeoutException) _dialing.remove(started);
       _o._log.i('not_reached', {'err': e.runtimeType});
       if (run == _run) _failed(BrokerProblem.unreachable);
       return;

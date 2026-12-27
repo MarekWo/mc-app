@@ -5701,7 +5701,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get observerInfoRadio =>
-      'What becomes public: every packet your radio hears, and its name and key. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.';
+      'What becomes public: every packet your radio hears, its name and key, model, firmware and radio settings, the version of this app and the location code. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.';
 
   @override
   String get observerPresetTokenRadio =>
@@ -5763,4 +5763,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get observerNoWifi => 'the phone is not on Wi-Fi';
+
+  @override
+  String get observerDuplicate => 'This broker is on the list already.';
+
+  @override
+  String get observerBrokerChanged =>
+      'This broker has changed meanwhile. Go back, open it again and check its address.';
 }

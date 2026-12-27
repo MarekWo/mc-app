@@ -9659,7 +9659,7 @@ abstract class AppLocalizations {
   /// No description provided for @observerInfoRadio.
   ///
   /// In en, this message translates to:
-  /// **'What becomes public: every packet your radio hears, and its name and key. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.'**
+  /// **'What becomes public: every packet your radio hears, its name and key, model, firmware and radio settings, the version of this app and the location code. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.'**
   String get observerInfoRadio;
 
   /// No description provided for @observerPresetTokenRadio.
@@ -9763,6 +9763,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the phone is not on Wi-Fi'**
   String get observerNoWifi;
+
+  /// No description provided for @observerDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This broker is on the list already.'**
+  String get observerDuplicate;
+
+  /// No description provided for @observerBrokerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This broker has changed meanwhile. Go back, open it again and check its address.'**
+  String get observerBrokerChanged;
 }
 
 class _AppLocalizationsDelegate

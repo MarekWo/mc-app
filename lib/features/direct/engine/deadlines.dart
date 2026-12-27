@@ -49,7 +49,9 @@ class DeadlineQueue {
     final now = _clock();
     final ready = [for (final e in _due.entries) if (!e.value.at.isAfter(now)) e.key];
     for (final k in ready) {
-      _due.remove(k)?.run();
+      // One before it may have set it anew.
+      if (_due[k]?.at.isAfter(now) ?? true) continue;
+      _due.remove(k)!.run();
     }
     // Also when nothing was due: a timer can fire a moment too early.
     _arm();

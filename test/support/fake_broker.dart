@@ -2,6 +2,7 @@
 // the protocol, not with the client's own code.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 import 'dart:typed_data';
 
 import 'package:mc_app/features/direct/observer/mqtt.dart';
@@ -130,7 +131,7 @@ class FakeBroker {
   Future<MqttPipe> dial(MqttAddress to) async {
     dials++;
     addresses.add(to);
-    if (!reachable) throw TimeoutException('nobody');
+    if (!reachable) throw const SocketException('nobody');
     final s = BrokerSession(this);
     sessions.add(s);
     return s;

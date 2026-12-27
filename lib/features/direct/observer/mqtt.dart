@@ -36,26 +36,51 @@ typedef MqttDial = Future<MqttPipe> Function(MqttAddress to);
 
 const _dialLimit = Duration(seconds: 30), _closeLimit = Duration(seconds: 2);
 
-Future<MqttPipe> openMqttPipe(MqttAddress to) async {
+/// Fails after [limit] whatever hangs. A [TimeoutException] says that a socket
+/// may be left: until TLS is agreed on, Dart gives no way to close it, and it
+/// stays until the other side does. So not any number of these.
+Future<MqttPipe> openMqttPipe(MqttAddress to, {Duration limit = _dialLimit}) async {
   final path = to.webSocketPath;
-  if (path == null) {
-    final socket = to.tls
+  Socket? socket;
+  var late = false;
+  Future<Socket> connect() async {
+    final s = to.tls
         ? await SecureSocket.connect(to.host, to.port,
-            timeout: _dialLimit, onBadCertificate: to.verify ? null : (_) => true)
-        : await Socket.connect(to.host, to.port, timeout: _dialLimit);
-    return _SocketPipe(socket);
+            timeout: limit, onBadCertificate: to.verify ? null : (_) => true)
+        : await Socket.connect(to.host, to.port, timeout: limit);
+    if (late) s.destroy();
+    return socket = s;
   }
-  final http = HttpClient()..connectionTimeout = _dialLimit;
-  if (!to.verify) http.badCertificateCallback = (_, _, _) => true;
+
+  Future<MqttPipe> open() async {
+    if (path == null) return _SocketPipe(await connect());
+    // Its own way to the socket: a WebSocket alone cannot be cut off.
+    final http = HttpClient()
+      ..findProxy = ((_) => 'DIRECT')
+      ..connectionFactory = (_, _, _) async => ConnectionTask.fromSocket(connect(), () {});
+    try {
+      final ws = await WebSocket.connect(
+        Uri(scheme: to.tls ? 'wss' : 'ws', host: to.host, port: to.port, path: path).toString(),
+        protocols: const ['mqtt'],
+        compression: CompressionOptions.compressionOff,
+        customClient: http,
+      );
+      return _WebSocketPipe(ws, socket!);
+    } finally {
+      http.close(); // the open socket is no longer its own
+    }
+  }
+
+  final opening = open();
   try {
-    return _WebSocketPipe(await WebSocket.connect(
-      Uri(scheme: to.tls ? 'wss' : 'ws', host: to.host, port: to.port, path: path).toString(),
-      protocols: const ['mqtt'],
-      compression: CompressionOptions.compressionOff,
-      customClient: http,
-    ));
-  } finally {
-    http.close(); // the open socket is no longer its own
+    return await opening.timeout(limit);
+  } on TimeoutException {
+    late = true;
+    opening.ignore();
+    final s = socket;
+    if (s == null) rethrow;
+    s.destroy();
+    throw const SocketException('no answer');
   }
 }
 
@@ -86,10 +111,11 @@ class _SocketPipe implements MqttPipe {
 }
 
 class _WebSocketPipe implements MqttPipe {
-  _WebSocketPipe(this._socket) {
+  _WebSocketPipe(this._socket, this._under) {
     _socket.done.ignore();
   }
   final WebSocket _socket;
+  final Socket _under;
 
   @override
   Stream<List<int>> get input =>
@@ -104,8 +130,9 @@ class _WebSocketPipe implements MqttPipe {
     try {
       await _socket.close().timeout(_closeLimit);
     } catch (_) {
-      // gone already, or the broker does not answer
+      // gone already, the broker does not answer, or a write hangs
     }
+    _under.destroy();
   }
 }
 

@@ -119,6 +119,7 @@ class DirectBackend extends UnsupportedBackend {
     }
     attach();
     _regionsNow();
+    _brokersChanged(); // it may have changed while this was not there
   }
 
   /// One after the other, and waited for before the database is closed.
@@ -969,7 +970,7 @@ class DirectBackend extends UnsupportedBackend {
         if (!_disposed) await _tellObserver();
       }).ignore();
 
-  Future<ObserverBrokerInfo> _brokerInfo(LibraryBroker b, RadioObserverConfig config, [Map<Object?, Object?>? live]) async {
+  Future<ObserverBrokerInfo> _brokerInfo(LibraryBroker b, RadioObserverConfig config, LibraryData list, [Map<Object?, Object?>? live]) async {
     final preset = observerPreset(b.preset)?.info;
     final hasPassword = b.preset == null && await secrets.brokerPassword(brokerPasswordKey(b)) != null;
     return ObserverBrokerInfo(
@@ -983,7 +984,7 @@ class DirectBackend extends UnsupportedBackend {
       hasPassword: hasPassword,
       useTls: preset != null || b.useTls,
       tlsVerify: b.tlsVerify,
-      isDisabled: !config.isOn(b),
+      isDisabled: !config.isOn(b, list),
       connected: live?['connected'] == true,
       lastError: brokerObstacle(b, hasPassword: hasPassword) ?? live?['problem'] as String?,
     );
@@ -1001,7 +1002,7 @@ class DirectBackend extends UnsupportedBackend {
     }
     final states = live?['brokers'] as Map<Object?, Object?>? ?? const {};
     final brokers = [
-      for (final b in await library.brokers()) await _brokerInfo(b, config, states['${b.id}'] as Map<Object?, Object?>?),
+      for (final b in await library.brokers()) await _brokerInfo(b, config, now, states['${b.id}'] as Map<Object?, Object?>?),
     ];
     return ObserverState(
       config: config.shown,
@@ -1055,6 +1056,14 @@ class DirectBackend extends UnsupportedBackend {
         if (id != null && w.preset == null && w.name == null && w.host == null && w.port == null &&
             w.username == null && w.useTls == null && w.tlsVerify == null) {
           b = was = (await library.brokers()).where((b) => b.id == id).firstOrNull ?? (throw const ActionFailed('not_known'));
+          final seen = w.seen;
+          if (seen != null &&
+              (seen.preset != b.preset ||
+                  b.preset == null &&
+                      (seen.host, seen.port, seen.username, seen.useTls, seen.tlsVerify) !=
+                          (b.host, b.port, b.username, b.useTls, b.tlsVerify))) {
+            throw const ActionFailed('broker_changed');
+          }
         } else {
           (was, b) = await library.saveBroker(id, (was, id) => _changedBroker(w, was, id));
         }
@@ -1063,11 +1072,12 @@ class DirectBackend extends UnsupportedBackend {
           await secrets.writeBrokerPassword(brokerPasswordKey(b), w.password ?? old);
         }
         var config = await RadioObserverConfig.read(db);
-        config = config.withSwitch(b, w.isDisabled == null ? config.isOn(was ?? b) : !w.isDisabled!, was: was);
+        final list = await library.load();
+        config = config.withSwitch(b, w.isDisabled == null ? config.isOn(was ?? b, list) : !w.isDisabled!, list, was: was);
         await config.write(db);
         _log.i('observer_broker_saved', {'new': id == null, 'preset': b.preset != null});
         await _tellObserver();
-        return _brokerInfo(b, config);
+        return _brokerInfo(b, config, list);
       });
 
   static LibraryBroker _changedBroker(ObserverBrokerWrite w, LibraryBroker? was, int id) {
@@ -1093,15 +1103,18 @@ class DirectBackend extends UnsupportedBackend {
     if (name.isEmpty) invalid('name', 'required');
     if (host.isEmpty) invalid('host', 'required');
     if (port < 1 || port > 65535) invalid('port', 'out_of_range');
+    final username = w.username?.trim() ?? typed?.username ?? '';
     return LibraryBroker(
         id: id,
         name: name,
         host: host,
         port: port,
-        username: w.username?.trim() ?? typed?.username ?? '',
+        username: username,
         useTls: w.useTls ?? typed?.useTls ?? false,
         tlsVerify: w.tlsVerify ?? typed?.tlsVerify ?? true,
-        isDisabled: disabled);
+        isDisabled: disabled,
+        // Still not typed.
+        wantsPassword: typed != null && typed.wantsPassword && w.password == null && host == typed.host && username == typed.username);
   }
 
   @override

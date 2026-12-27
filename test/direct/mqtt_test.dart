@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha1;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mc_app/features/direct/observer/mqtt.dart';
 
@@ -85,6 +86,61 @@ void main() {
       await server.close(force: true);
     });
   }
+
+  test('one that never answers is given up, and its socket closed', () async {
+    const limit = Duration(milliseconds: 300);
+    final silent = await ServerSocket.bind('127.0.0.1', 0);
+    final ended = Completer<void>();
+    silent.listen((s) => s.listen((_) {}, onDone: ended.complete, onError: (_) {}));
+    await expectLater(openMqttPipe(MqttAddress('127.0.0.1', silent.port, tls: false, webSocketPath: '/'), limit: limit),
+        throwsA(isA<SocketException>()));
+    await ended.future.timeout(const Duration(seconds: 5));
+    // Before TLS is agreed on it cannot be closed, which is said.
+    for (final path in [null, '/']) {
+      await expectLater(openMqttPipe(MqttAddress('127.0.0.1', silent.port, webSocketPath: path), limit: limit),
+          throwsA(isA<TimeoutException>()));
+    }
+    await silent.close();
+  });
+
+  test('a broker that stops reading is still closed', () async {
+    for (final path in [null, '/']) {
+      final ended = Completer<void>();
+      final server = await ServerSocket.bind('127.0.0.1', 0);
+      server.listen((s) {
+        late StreamSubscription<List<int>> sub;
+        var paused = false;
+        sub = s.listen((b) {
+          final key = RegExp('sec-websocket-key: (.*)\r', caseSensitive: false).firstMatch(latin1.decode(b))?[1];
+          if (key != null) {
+            final accept = base64.encode(sha1.convert(ascii.encode('${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11')).bytes);
+            s.write('HTTP/1.1 101 x\r\nupgrade: websocket\r\nconnection: upgrade\r\n'
+                'sec-websocket-protocol: mqtt\r\nsec-websocket-accept: $accept\r\n\r\n');
+          }
+          if (!paused && (key != null || path == null)) {
+            paused = true;
+            sub.pause();
+            // Reads again only when the client is done.
+            Timer(const Duration(milliseconds: 2500), sub.resume);
+          }
+        }, onDone: ended.complete, onError: (_) => ended.isCompleted ? null : ended.complete());
+      });
+      final c = MqttConnection(
+        await openMqttPipe(MqttAddress('127.0.0.1', server.port, tls: false, webSocketPath: path)),
+        const MqttLogin(clientId: 'x', willTopic: 't', will: [], keepAlive: Duration(minutes: 1)),
+        onAnswer: (_) {}, onPong: () {}, onLost: (_) {},
+      );
+      final big = mqttPublish('t', List.filled(60000, 1));
+      for (var i = 0; i < 400; i++) {
+        c.send(big);
+        if (i % 20 == 0) await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      expect(c.send(big), isFalse);
+      c.abort();
+      await ended.future.timeout(const Duration(seconds: 10));
+      await server.close();
+    }
+  });
 
   test('a broker that closes is noticed', () async {
     final server = await ServerSocket.bind('127.0.0.1', 0);

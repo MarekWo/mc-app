@@ -9,7 +9,7 @@ import 'engine/engine_port.dart';
 import 'engine/engine_wake.dart';
 import 'engine/radio_engine.dart';
 import 'observer/mqtt.dart';
-import 'settings_library.dart' show LibraryBroker;
+import 'settings_library.dart' show LibraryData;
 import 'transports/transport_factory.dart';
 
 /// The service's link to one radio: its engine and its database.
@@ -22,7 +22,7 @@ class DeviceLink implements ServiceLink {
     required this.onStateChanged,
     required AlertFn onAlert,
     ProfileFn? profile,
-    Future<List<LibraryBroker>> Function()? brokers,
+    Future<LibraryData> Function()? library,
     TransportFactory transport = openTransport,
     Duration answerMargin = const Duration(seconds: 3),
     Duration commandTimeout = const Duration(seconds: 5),
@@ -47,7 +47,7 @@ class DeviceLink implements ServiceLink {
       onChanged: (t) => host.changed(id, t),
       onAlert: onAlert,
       profile: profile,
-      brokers: brokers,
+      library: library,
     );
   }
 

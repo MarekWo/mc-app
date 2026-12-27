@@ -158,6 +158,17 @@ void main() {
     expect((await phone.app.observer()).brokers, isEmpty);
   });
 
+  test('the same broker twice is refused; its password stays', () async {
+    await phone.openApp();
+    final id = (await phone.app.saveObserverBroker(own)).id;
+    await expectLater(phone.app.saveObserverBroker(const ObserverBrokerWrite(name: 'x', host: 'OWN.test', port: 1883, username: 'me')),
+        failsWith('invalid_request', 'host', 'duplicate'));
+    await phone.app.saveObserverBroker(const ObserverBrokerWrite(preset: 'marwoj-analyzer'));
+    await expectLater(phone.app.saveObserverBroker(const ObserverBrokerWrite(preset: 'marwoj-analyzer')),
+        failsWith('invalid_request', 'preset', 'duplicate'));
+    expect((await phone.app.observer()).brokers.firstWhere((b) => b.id == id).hasPassword, isTrue);
+  });
+
   test('from a preset to a typed-in one and back', () async {
     await phone.openApp();
     final id = (await phone.app.saveObserverBroker(const ObserverBrokerWrite(preset: 'marwoj-analyzer'))).id;
@@ -258,6 +269,19 @@ void main() {
       expect(radio.adverts, hasLength(2));
     });
 
+    test('one that waited behind the user\'s own is not sent', () async {
+      await begin();
+      await phone.app.updateObserver(enabled: true, advertIntervalHours: 1);
+      // The user's own takes a while; the scheduled one falls due meanwhile.
+      final own = phone.service!.engine.sendAdvert(flood: true);
+      await later(const Duration(minutes: 2));
+      await own;
+      await later(const Duration(minutes: 2));
+      expect(radio.adverts, hasLength(1));
+      await later(const Duration(hours: 1));
+      expect(radio.adverts, hasLength(2));
+    });
+
     test('the hours are checked', () async {
       await phone.openApp();
       for (final h in [-1, 8761]) {
@@ -314,10 +338,56 @@ void main() {
       expect(broker.dials, 1);
     });
 
+    test('one that moved while its page was open takes no password', () async {
+      final seen = (await phone.app.observer()).brokers.first;
+      server.rows = const [ObserverBrokerInfo(id: 7, name: 'x', host: 'elsewhere.test', port: 1883, username: 'me', hasPassword: true, useTls: true)];
+      await sync.refresh(force: true);
+      await expectLater(phone.app.saveObserverBroker(ObserverBrokerWrite(password: 'hush', isDisabled: false, seen: seen), id: 7),
+          failsWith('broker_changed'));
+      expect(phone.secrets.brokers, isEmpty);
+      final now = (await phone.app.observer()).brokers.first;
+      await phone.app.saveObserverBroker(ObserverBrokerWrite(password: 'hush', isDisabled: false, seen: now), id: 7);
+      expect(phone.secrets.brokers, hasLength(1));
+    });
+
+    test('one switched off stays off when it moves, and in the user\'s own list', () async {
+      server.rows = const [ObserverBrokerInfo(id: 7, name: 'x', host: 'a.test', port: 1883)];
+      await sync.refresh(force: true);
+      await phone.app.saveObserverBroker(const ObserverBrokerWrite(isDisabled: true), id: 7);
+      server.rows = const [ObserverBrokerInfo(id: 7, name: 'x', host: 'b.test', port: 1883)];
+      await sync.refresh(force: true);
+      expect((await phone.app.observer()).brokers.single.isDisabled, isTrue);
+      await phone.app.saveObserverBroker(const ObserverBrokerWrite(isDisabled: false), id: 7);
+      await phone.app.saveObserverBroker(const ObserverBrokerWrite(isDisabled: true), id: 7);
+      await phone.library.unlink(LibraryKind.brokers);
+      expect((await phone.app.observer()).brokers.single.isDisabled, isTrue);
+    });
+
+    test('a list refreshed while no screen of the radio is open reaches the engine', () async {
+      await phone.app.saveObserverBroker(const ObserverBrokerWrite(password: 'hush', isDisabled: false), id: 7);
+      await until(() => broker.open.length == 1);
+      final library = SettingsLibrary(phone.dir);
+      await phone.closeApp();
+      server.rows = const [];
+      await LibrarySync(library: library, servers: () async => const [home], open: (_) async => server).refresh(force: true);
+      phone.later(const Duration(minutes: 11));
+      await until(() => broker.open.isEmpty);
+      // The password goes when the radio is opened.
+      expect(phone.secrets.brokers, hasLength(1));
+      await phone.openApp();
+      await until(() => phone.secrets.brokers.isEmpty);
+    });
+
+    test('its missing password is still told in the user\'s own list', () async {
+      await phone.library.unlink(LibraryKind.brokers);
+      await phone.app.saveObserverBroker(const ObserverBrokerWrite(name: 'Renamed'), id: 7);
+      expect((await phone.app.observer()).brokers.first.lastError, ObserverCode.needsPassword);
+    });
+
     test('made the user\'s own: it can be changed, a new one gets a new id', () async {
       await phone.library.unlink(LibraryKind.brokers);
       expect((await phone.app.observer()).brokersFromServer, isFalse);
-      expect((await phone.app.saveObserverBroker(own)).id, 9);
+      expect((await phone.app.saveObserverBroker(const ObserverBrokerWrite(name: 'New', host: 'new.test'))).id, 9);
       await phone.app.deleteObserverBroker(8);
     });
   });

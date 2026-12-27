@@ -259,7 +259,8 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
   }
 
   Widget _brokerTile(AppLocalizations l10n, ThemeData theme, ObserverState s, ObserverBrokerInfo b) {
-    final (icon, color, state) = brokerState(l10n, theme, b, observerOn: s.config.enabled);
+    final (icon, color, state) = brokerState(l10n, theme, b,
+        observerOn: s.config.enabled, waiting: isRadioNow(ref, widget.serverId) && s.status.reason != null);
     final tags = [
       if (b.useTls) 'TLS',
       if (b.tokenAuth) l10n.observerTokenTag,
@@ -302,11 +303,11 @@ String _statusText(AppLocalizations l10n, ObserverRunState st) {
 
 /// Icon, colour and words for a broker's state.
 (IconData, Color?, String) brokerState(AppLocalizations l10n, ThemeData theme, ObserverBrokerInfo b,
-    {required bool observerOn}) {
+    {required bool observerOn, bool waiting = false}) {
   if (b.isDisabled) return (Icons.cloud_off_outlined, theme.disabledColor, l10n.observerBrokerOff);
   if (b.connected) return (Icons.cloud_done_outlined, Colors.green.shade700, l10n.observerBrokerConnected);
   if (b.lastError != null) return (Icons.error_outline, theme.colorScheme.error, l10n.observerBrokerError);
-  return (Icons.cloud_outlined, null, observerOn ? l10n.observerBrokerOffline : l10n.observerBrokerIdle);
+  return (Icons.cloud_outlined, null, !observerOn ? l10n.observerBrokerIdle : waiting ? l10n.observerWaiting : l10n.observerBrokerOffline);
 }
 
 class _TextDialog extends StatefulWidget {
@@ -451,6 +452,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
       return ObserverBrokerWrite(
         password: _clearPassword ? '' : (_password.text.isEmpty ? null : _password.text),
         isDisabled: !_enabled,
+        seen: _was,
       );
     }
     final name = _name.text.trim();

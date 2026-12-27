@@ -110,7 +110,7 @@ class Phone {
       onStateChanged: () {},
       onAlert: (a, {required live}) async => alerts.add((a, live)),
       profile: SettingsLibrary(dir).profile,
-      brokers: SettingsLibrary(dir).brokers,
+      library: SettingsLibrary(dir).load,
       transport: (_, _) => transport?.call() ?? SimTransport(radio),
       commandTimeout: commandTimeout ?? const Duration(seconds: 5),
       clock: () => DateTime.now().add(serviceAhead),

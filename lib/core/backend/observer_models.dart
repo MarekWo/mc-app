@@ -169,6 +169,7 @@ class ObserverBrokerWrite {
     this.useTls,
     this.tlsVerify,
     this.isDisabled,
+    this.seen,
   });
   final String? preset;
   final String? name;
@@ -179,6 +180,10 @@ class ObserverBrokerWrite {
   final bool? useTls;
   final bool? tlsVerify;
   final bool? isDisabled;
+
+  /// The broker the user had in front of them. A radio of the phone's own takes
+  /// nothing for one that has meanwhile moved; a server is not told.
+  final ObserverBrokerInfo? seen;
 
   @override
   String toString() => 'ObserverBrokerWrite(preset: $preset, password: ${password == null ? 'kept' : '<redacted>'})';

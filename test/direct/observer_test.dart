@@ -114,6 +114,24 @@ void main() {
         });
       });
 
+  test('a deadline set anew by one before it waits its turn', () {
+    fakeAsync((async) {
+      var now = DateTime(2026);
+      final ran = <String>[];
+      final d = DeadlineQueue(clock: () => now);
+      d
+        ..set('ping', now.add(const Duration(seconds: 1)), () {
+          ran.add('ping');
+          d.set('limit', now.add(const Duration(seconds: 30)), () => ran.add('limit'));
+        })
+        ..set('limit', now.add(const Duration(seconds: 2)), () => ran.add('old'));
+      now = now.add(const Duration(minutes: 1));
+      d.tick();
+      expect(ran, ['ping']);
+      d.clear();
+    });
+  });
+
   group('a normal run', () {
     rig('login with a token the radio signed, status, packets', (r) {
       r.begin();
@@ -342,6 +360,45 @@ void main() {
       };
       r.begin();
       expect(r.at.$1, BrokerState.connected);
+    });
+
+    rig('the network came back while connecting: begun anew at once', (r) {
+      r.broker.answer = (_) => null;
+      r.begin();
+      r.pass(const Duration(seconds: 10));
+      r.broker.answer = (_) => 0;
+      r.observer.networkUp();
+      r.settle();
+      expect([r.broker.dials, r.at.$1, r.broker.sessions.first.closed], [2, BrokerState.connected, true]);
+    });
+
+    rig('settings changed twice in a moment: "offline" never comes last', (r) {
+      r.begin();
+      final slow = r.broker.slow = Completer();
+      for (final iata in ['waw', 'gdn']) {
+        r.observer.configure(ObserverSettings(enabled: true, iata: iata, brokers: const [token]));
+        r.settle();
+      }
+      expect(r.broker.dials, 1); // waits for the first to say goodbye
+      r.broker.slow = null;
+      slow.complete();
+      r.settle();
+      expect([r.broker.statuses.last, r.broker.open.length, r.at.$1], ['online', 1, BrokerState.connected]);
+    });
+
+    rig('connections that hang and cannot be closed are not started without end', (r) {
+      var dials = 0;
+      final o = RadioObserver(
+          publicKey: radioKey, deadlines: r.deadlines, clock: r.now, sign: (_) async => Uint8List(64),
+          dial: (_) => Future.delayed(const Duration(seconds: 30), () => throw TimeoutException('hangs')).whenComplete(() => dials++));
+      o
+        ..configure(on)
+        ..radioIs(marek.$1, marek.$2)
+        ..radioUp();
+      r.pass(const Duration(hours: 2));
+      expect(dials, inInclusiveRange(10, 25));
+      o.stop();
+      r.pass(const Duration(minutes: 1));
     });
   });
 

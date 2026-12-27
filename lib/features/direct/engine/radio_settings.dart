@@ -232,8 +232,16 @@ mixin _RadioSettings on _RadioEdits {
 
   Future<void> _planAdvert();
 
+  /// The same as [_lastAdvertMeta], also when that could not be written: a
+  /// flood goes over the whole mesh, and must not repeat for that.
+  int? _lastAdvert;
+
   /// A flood of the user's own puts the next scheduled one off.
-  Future<void> sendAdvert({required bool flood}) => _edit(() async {
+  Future<void> sendAdvert({required bool flood}) => _sendAdvert(flood: flood);
+
+  /// [unless] is asked when it is its turn.
+  Future<void> _sendAdvert({required bool flood, Future<bool> Function()? unless}) => _edit(() async {
+        if (unless != null && await unless()) return;
         var maybeSent = true;
         try {
           await client.run(Commands.sendAdvert(flood: flood));
@@ -242,6 +250,7 @@ mixin _RadioSettings on _RadioEdits {
           rethrow;
         } finally {
           if (flood && maybeSent) {
+            _lastAdvert = _now;
             await db.setMeta(_lastAdvertMeta, _now);
             await _planAdvert();
           }

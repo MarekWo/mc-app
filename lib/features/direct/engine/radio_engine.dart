@@ -15,7 +15,7 @@ import '../device_secrets.dart';
 import '../observer/mqtt.dart';
 import '../observer/observer_config.dart';
 import '../observer/radio_observer.dart';
-import '../settings_library.dart' show LibraryBroker;
+import '../settings_library.dart' show LibraryData;
 import 'deadlines.dart';
 import 'dm_retry.dart';
 import 'engine_wake.dart';
@@ -73,7 +73,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     DateTime Function()? clock,
     EngineWake? wake,
     MqttDial dial = openMqttPipe,
-    this.brokers,
+    this.library,
   }) : _clock = clock ?? DateTime.now {
     _wake = WakePlan(wake, _clock);
     deadlines = DeadlineQueue(
@@ -117,8 +117,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   @override
   late final DeadlineQueue deadlines;
 
-  /// The phone's MQTT brokers.
-  final Future<List<LibraryBroker>> Function()? brokers;
+  /// The phone's settings, for the MQTT brokers.
+  final Future<LibraryData> Function()? library;
 
   late final RadioObserver observer;
   Future<void> _observing = Future.value();
@@ -126,8 +126,9 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   /// Reads the settings of the observer (again).
   Future<void> loadObserver() => _observing = _observing.then((_) async {
         if (_stopped) return;
+        _observerReadAt = _clock();
         try {
-          final s = await readObserverSettings(db, brokers ?? () async => const [], secrets);
+          final s = await readObserverSettings(db, library ?? () async => const LibraryData(), secrets);
           observer.configure(s);
           _advertEvery = s.advertEvery;
           await _planAdvert();
@@ -136,33 +137,63 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
         }
       });
 
+  /// The list of brokers may have been refreshed from a server while no screen
+  /// of this radio was there to say so.
+  static const _observerReadEvery = Duration(minutes: 10);
+  DateTime? _observerReadAt;
+
   // ---- scheduled flood adverts, as the observer of mc-webui has them
 
   Duration? _advertEvery;
+  DateTime? _advertNotBefore;
   static const _advertKey = 'observer:advert';
 
   /// Works out when the next one is due. Without the radio there is none: the
   /// next session asks again.
   @override
-  Future<void> _planAdvert({Duration atLeast = const Duration(minutes: 1)}) async {
-    final last = await db.getMetaInt(_lastAdvertMeta) ?? 0;
-    final every = _advertEvery;
-    if (every == null || !_ready || _stopped) return deadlines.cancel(_advertKey);
-    final soonest = _clock().add(atLeast);
-    // One "sent in the future" (the phone's clock was wrong) does not count.
-    final due = last > _now ? soonest : DateTime.fromMillisecondsSinceEpoch(last * 1000).add(every);
+  Future<void> _planAdvert() async {
+    final DateTime? due;
+    try {
+      due = await _advertDue();
+    } catch (e) {
+      return _log.i('advert_not_planned', {'err': e.runtimeType});
+    }
+    if (_advertQueued) return; // planned again when that one is over
+    if (due == null || !_ready || _stopped) return deadlines.cancel(_advertKey);
+    var soonest = _clock().add(const Duration(minutes: 1));
+    if (_advertNotBefore case final t? when t.isAfter(soonest)) soonest = t;
     deadlines.set(_advertKey, due.isBefore(soonest) ? soonest : due, () => unawaited(_scheduledAdvert()));
   }
 
+  /// Null: there are none.
+  Future<DateTime?> _advertDue() async {
+    final last = _lastAdvert ?? await db.getMetaInt(_lastAdvertMeta) ?? 0;
+    final every = _advertEvery;
+    if (every == null) return null;
+    // One "sent in the future" (the phone's clock was wrong) does not count.
+    return last > _now ? _clock() : DateTime.fromMillisecondsSinceEpoch(last * 1000).add(every);
+  }
+
+  bool _advertQueued = false;
+
   Future<void> _scheduledAdvert() async {
-    if (!_ready || _stopped) return;
+    if (!_ready || _stopped || _advertQueued) return;
+    _advertQueued = true;
     try {
-      await sendAdvert(flood: true);
+      // It may have waited behind other work, or for an advert of the user's own.
+      await _sendAdvert(
+          flood: true,
+          unless: () async {
+            final due = await _advertDue();
+            return due == null || due.isAfter(_clock());
+          });
       _log.i('scheduled_advert');
     } catch (e) {
       _log.i('advert_failed', {'err': e.runtimeType});
-      if (!_stopped) await _planAdvert(atLeast: const Duration(minutes: 10));
+      _advertNotBefore = _clock().add(const Duration(minutes: 10));
     }
+    _advertQueued = false;
+    await _planAdvert();
   }
 
   EngineLink _link = EngineLink.connecting;
@@ -252,6 +283,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   void heartbeat() {
     deadlines.tick();
     unawaited(_keepClock());
+    final read = _observerReadAt;
+    if (_ready && read != null && _clock().difference(read).abs() >= _observerReadEvery) unawaited(loadObserver());
     final wrong = _wrongAt;
     if (wrong != null && _clock().difference(wrong) > const Duration(minutes: 5)) kick('wrong radio');
     // A radio that lost power over Wi-Fi closes nothing: only a question left

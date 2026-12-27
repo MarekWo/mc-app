@@ -72,14 +72,10 @@ abstract final class ObserverCode {
       };
 }
 
-/// What a broker is told apart by. Not its id: another list may use that for
-/// another broker.
-String _brokerKey(LibraryBroker b) => b.preset != null ? 'preset:${b.preset}' : '${b.host.toLowerCase()}:${b.port}/${b.username}';
-
 /// Under which its password is kept. A broker that is changed on a server to
 /// another address, or to no encryption, does not get the password.
 String brokerPasswordKey(LibraryBroker b) =>
-    sha256.convert(utf8.encode('${_brokerKey(b)} ${b.useTls} ${b.tlsVerify}')).toString();
+    sha256.convert(utf8.encode('${b.key} ${b.useTls} ${b.tlsVerify}')).toString();
 
 /// What each radio has for itself.
 class RadioObserverConfig {
@@ -91,7 +87,8 @@ class RadioObserverConfig {
   final String iata;
 
   /// Brokers switched on or off for this radio; the others are as the list
-  /// says.
+  /// says. By address, and by id within a list: one that is off stays off when
+  /// it moves, and when the list becomes the user's own.
   final Map<String, bool> switched;
 
   /// Hours between scheduled flood adverts; 0: none.
@@ -144,12 +141,18 @@ class RadioObserverConfig {
   ObserverConfig get shown =>
       ObserverConfig(enabled: enabled, iata: iata, advertIntervalHours: advertHours, wifiOnly: wifiOnly);
 
-  bool isOn(LibraryBroker b) => switched[_brokerKey(b)] ?? !b.isDisabled;
+  static String _idKey(LibraryBroker b, LibraryData list) => '#${b.id}@${list.sources[LibraryKind.brokers]?.serverId ?? ''}';
 
-  RadioObserverConfig withSwitch(LibraryBroker b, bool on, {LibraryBroker? was}) => copyWith(
+  bool isOn(LibraryBroker b, LibraryData list) {
+    final said = [?switched[_idKey(b, list)], ?switched[b.key]];
+    return said.isEmpty ? !b.isDisabled : !said.contains(false);
+  }
+
+  RadioObserverConfig withSwitch(LibraryBroker b, bool on, LibraryData list, {LibraryBroker? was}) => copyWith(
       switched: {...switched}
-        ..remove(was == null ? null : _brokerKey(was))
-        ..[_brokerKey(b)] = on);
+        ..remove(was?.key)
+        ..[b.key] = on
+        ..[_idKey(b, list)] = on);
 }
 
 /// Why a broker is not even tried; null: it is.
@@ -160,14 +163,20 @@ String? brokerObstacle(LibraryBroker b, {required bool hasPassword}) {
 
 /// Everything together, for the engine.
 Future<ObserverSettings> readObserverSettings(
-    RadioDb db, Future<List<LibraryBroker>> Function() brokers, DeviceSecretStore secrets) async {
+    RadioDb db, Future<LibraryData> Function() library, DeviceSecretStore secrets) async {
   final config = await RadioObserverConfig.read(db);
   if (!config.enabled) return ObserverSettings(iata: config.iata);
   final out = <ObserverBroker>[];
-  for (final b in await brokers()) {
-    if (!config.isOn(b)) continue;
+  final list = await library();
+  for (final b in list.brokers) {
+    if (!config.isOn(b, list)) continue;
     final preset = observerPreset(b.preset);
-    final password = preset == null ? await secrets.brokerPassword(brokerPasswordKey(b)) : null;
+    final String? password;
+    try {
+      password = preset == null ? await secrets.brokerPassword(brokerPasswordKey(b)) : null;
+    } catch (_) {
+      continue; // the others go on; it is read again later
+    }
     if (brokerObstacle(b, hasPassword: password != null) != null) continue;
     out.add(preset != null
         ? ObserverBroker(

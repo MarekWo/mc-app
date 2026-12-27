@@ -73,6 +73,9 @@ class LibraryBroker {
   /// The server has a password for it, which it does not give out.
   final bool wantsPassword;
 
+  /// What it is told apart by, whatever its id and its list.
+  String get key => preset != null ? 'preset:$preset' : '${host.toLowerCase()}:$port/$username';
+
   Map<String, Object?> toJson() => {
         'id': id,
         'name': name,
@@ -455,6 +458,10 @@ class SettingsLibrary {
         _mustBeOwn(now, LibraryKind.brokers);
         final was = id == null ? null : _broker(now, id);
         final b = change(was, id ?? now.nextBroker);
+        // Two alike would share a password and a switch.
+        if (b.key != was?.key && now.brokers.any((x) => x.id != b.id && x.key == b.key)) {
+          throw _invalid(b.preset != null ? 'preset' : 'host', 'duplicate');
+        }
         return (
           now.copyWith(
               brokers: was == null ? [...now.brokers, b] : [for (final x in now.brokers) x.id == id ? b : x],

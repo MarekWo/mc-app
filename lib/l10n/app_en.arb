@@ -2497,7 +2497,7 @@
   "libraryMakeOwn": "Switch to own",
   "libraryNowOwn": "The list is your own now.",
   "observerIntroRadio": "Publishes every packet the radio hears to public packet analyzers, or to an MQTT broker of your own, as long as the phone is connected to the radio. Off by default.",
-  "observerInfoRadio": "What becomes public: every packet your radio hears, and its name and key. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.",
+  "observerInfoRadio": "What becomes public: every packet your radio hears, its name and key, model, firmware and radio settings, the version of this app and the location code. The repeaters on the way of the packets tell roughly where the radio was, and when.\n\nPackets over 173 bytes are missing, because the radio does not report them to the phone.\n\nWith mobile data expect very roughly 8 MB a day for each broker; on a busy mesh more.",
   "observerPresetTokenRadio": "No login or password: the broker accepts a token the radio signs with its own key.",
   "observerBrokerDeleteRadio": "All radios of this phone stop publishing to it.",
   "observerRadioAway": "the radio is not connected",
@@ -2515,5 +2515,7 @@
   "libraryBrokersNote": "The list is only read here. The switch counts for this radio alone, and passwords are typed on the phone.",
   "observerWifiOnly": "Only over Wi-Fi",
   "observerWifiOnlyHint": "Nothing is published over mobile data.",
-  "observerNoWifi": "the phone is not on Wi-Fi"
+  "observerNoWifi": "the phone is not on Wi-Fi",
+  "observerDuplicate": "This broker is on the list already.",
+  "observerBrokerChanged": "This broker has changed meanwhile. Go back, open it again and check its address."
 }

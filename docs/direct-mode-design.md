@@ -426,7 +426,8 @@ hand it to each connected broker, count it. No broker, or a slow one, may delay 
 valid for 24 hours, one per broker address. The three commands are one unit in the command
 queue: another command's error in between ends the signing (seen on the server). The token
 is kept in memory and made anew 5 minutes before its end, and at most every 10 minutes
-after a refused login. While the radio is away nothing can be signed, but nothing is heard
+after a refused login. Signing that failed is tried again after 5 minutes (the server tries
+three times at once; there other commands could break in, here they cannot). While the radio is away nothing can be signed, but nothing is heard
 either. The server checks the signature itself, the app does not: no library we have
 does Ed25519, and a wrong signature ends as a refused login, which is shown and tried again.
 
@@ -438,7 +439,10 @@ also when packets do: at QoS 0 its answer is the only sign that the broker is st
 No alarm wakes the phone for a broker. After a lost connection: 1 s, doubled up to 2
 minutes, and at once when the network comes back; only a connection that lasted a minute
 starts the count again. What is heard meanwhile is not kept for later, as on the server. A
-slow broker has 64 KB waiting at most; what comes on top is dropped and counted.
+slow broker has 64 KB waiting at most; what comes on top is dropped and counted. Dart
+cannot close a socket that hangs while TLS is agreed on, so only five of those are begun in
+half an hour. Known and left, as on the server: when a renewal's new connection fails and
+the observer is then switched off, the broker keeps the old "online".
 
 **When it is on.** Off by default, per radio, with a location code (IATA) per radio: a
 phone travels, a server does not. It connects when the radio is ready. When the radio stays
@@ -452,7 +456,9 @@ Passwords go to secure storage, under a hash of the address, the user name and t
 settings: a server never gives one out, so it is typed once, and a list that sends the
 broker elsewhere, or to no encryption, does not take the password along. The presets are
 copied from `observer_auth.py` (`observer_config.dart`): change both together. The engine
-reads all of it at the start of every session and when the UI says that it changed. The
+reads all of it at the start of every session, when the UI says that it changed, and every
+ten minutes, as a refreshed list may find no screen of the radio open. A broker switched
+off stays off when it moves. A password is taken only for the broker the user saw. The
 screen is the one of server mode, behind `Cap.observer`; it asks the engine for its state
 every few seconds.
 

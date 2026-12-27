@@ -313,7 +313,7 @@ class McTaskHandler extends TaskHandler {
       wake: PlatformWake(),
       onStateChanged: _updateNotice,
       profile: SettingsLibrary(_dir).profile,
-      brokers: SettingsLibrary(_dir).brokers,
+      library: SettingsLibrary(_dir).load,
       onAlert: (alert, {required live}) async {
         if (!_notify) return;
         if (_visible.isNotEmpty && _visible == notificationPayload(d.id, alert.conversation)) return;

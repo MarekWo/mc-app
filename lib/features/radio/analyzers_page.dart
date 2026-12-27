@@ -27,6 +27,7 @@ String? settingsReasonText(AppLocalizations l10n, String? reason) => switch (rea
       'out_of_range' => l10n.fieldOutOfRange,
       'taken' => l10n.fieldNameTaken,
       'unknown' => l10n.observerPresetUnknown,
+      'duplicate' => l10n.observerDuplicate,
       'invalid_scheme' => l10n.analyzerUrlScheme,
       'missing_placeholder' => l10n.analyzerUrlPlaceholder(analyzerPlaceholder),
       _ => null,

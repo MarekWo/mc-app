@@ -74,6 +74,7 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'app_internal' => l10n.errAppInternal,
     'library_stale' => l10n.libraryStale,
     'from_server' => l10n.libraryReadOnly,
+    'broker_changed' => l10n.observerBrokerChanged,
     'channel_key_missing' => l10n.channelKeyMissing,
     'RadioBusy' || 'radio_busy' => l10n.errRadioBusy,
     'unreachable' || 'timeout' || 'network' => l10n.errOffline,
