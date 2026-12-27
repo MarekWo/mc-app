@@ -3,6 +3,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'commands.dart';
+import 'hex.dart';
+
 /// Who runs a node. [data]: lines, padded with zeros. With [withVersion] the
 /// first line is the firmware version.
 ({String? version, String name, String owner}) decodeOwner(List<int> data, {required bool withVersion}) {
@@ -14,6 +17,28 @@ import 'dart:typed_data';
     name: lines.length > at ? lines[at].trim() : '',
     owner: lines.skip(at + 1).join('\n').trim(),
   );
+}
+
+/// A node a repeater hears directly: the start of its key.
+typedef Neighbour = ({String prefix, int? secsAgo, double snr});
+
+/// One page of a repeater's neighbours, and how many there are in all. Null: too
+/// short to be one.
+({int total, List<Neighbour> page})? decodeNeighbours(Uint8List data, {int keyBytes = Commands.neighbourKeyBytes}) {
+  if (data.length < 4) return null;
+  final b = ByteData.sublistView(data), size = keyBytes + 5;
+  final page = <Neighbour>[];
+  // Zeros follow: the encryption fills up.
+  for (var i = 0, at = 4; i < b.getUint16(2, Endian.little) && at + size <= data.length; i++, at += size) {
+    final ago = b.getUint32(at + keyBytes, Endian.little);
+    page.add((
+      prefix: toHex(data.sublist(at, at + keyBytes)),
+      // Its clock was set back since: less than nothing.
+      secsAgo: ago > 0x7FFFFFFF ? null : ago,
+      snr: b.getInt8(at + keyBytes + 4) / 4,
+    ));
+  }
+  return (total: b.getUint16(0, Endian.little), page: page);
 }
 
 /// The counters of a repeater, or of a [room]. Null: too short to be any.

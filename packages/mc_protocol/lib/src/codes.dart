@@ -117,6 +117,9 @@ abstract final class ReqType {
   static const status = 0x01;
   static const telemetry = 0x03;
 
+  /// The repeaters it hears directly, in pages.
+  static const neighbours = 0x06;
+
   /// From firmware 1.12 of the node ([LoginReply.level] 2) on.
   static const ownerInfo = 0x07;
 }

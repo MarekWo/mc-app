@@ -164,6 +164,15 @@ void main() {
       expect(cliMasked('set prv.key 0011'), 'set prv.key ••••');
       expect(cliMasked('get guest.password'), isNull);
       expect(cliMasked('ver'), isNull);
+      expect(cliMasked('set ro.password abc'), 'set ro.password ••••');
+      expect(cliReplyMasked('password s3cret', 'password now: s3cret'), 'password now: ••••');
+      // The firmware cuts it, and a late one may come to another command.
+      expect(cliReplyMasked('password abcdefghijklmnopqrst', 'password now: abcdefghijklmno'), 'password now: ••••');
+      expect(cliReplyMasked('ver', 'ab|password now: s3cret'), 'ab|password now: ••••');
+      expect(cliReplyMasked('ver', 'v1.19.0'), 'v1.19.0');
+      expect(cliReplyMasked('ab| set  guest.password my pw', 'OK my pw'), 'OK ••••');
+      expect([for (final c in ['region load', 'ab|REGION  load x', 'region', 'region save']) cliRefused(c)],
+          [true, true, false, false]);
     });
 
     test('the history has no repeats and keeps the newest', () {
@@ -295,10 +304,11 @@ void main() {
     await send(tester, 'password n3w');
     expect(b.sent.single.$1, 'password n3w');
     expect(find.text('> password ••••'), findsOneWidget);
-    expect(find.textContaining('n3w', skipOffstage: false), findsOneWidget); // the fake's echo reply only
+    expect(find.textContaining('n3w', skipOffstage: false), findsNothing); // also not in the echo of the node
     final m = store.data['s1|$rptKey']!;
     expect(m.history, isEmpty);
     expect(m.transcript.single.command, 'password ••••');
+    expect(m.transcript.single.reply, isNot(contains('n3w')));
   });
 
   testWidgets('too long a command is not sent', (tester) async {

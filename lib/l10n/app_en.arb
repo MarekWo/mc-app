@@ -2553,6 +2553,8 @@
   "cleanupCancelledRadio": "Stopped. Moved before that: {n}",
   "@cleanupCancelledRadio": {"placeholders": {"n": {"type": "int"}}},
   "errNoPath": "The path to it is not known, and it answers this only along one. Log in first, or set its path.",
+  "errAnswerOpen": "Not sent: the answer to the last command may still come, and would be taken for that of this one. Try again in half a minute.",
+  "errRegionLoad": "Not sent: after region load the repeater reads every later command as a line of the list.",
   "errBadAnswer": "It answered something this app does not understand.",
   "repeatersNoneRadio": "No repeater on the radio.",
   "repeatersListedRadio": "My repeaters",

@@ -9950,6 +9950,18 @@ abstract class AppLocalizations {
   /// **'The path to it is not known, and it answers this only along one. Log in first, or set its path.'**
   String get errNoPath;
 
+  /// No description provided for @errAnswerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the answer to the last command may still come, and would be taken for that of this one. Try again in half a minute.'**
+  String get errAnswerOpen;
+
+  /// No description provided for @errRegionLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: after region load the repeater reads every later command as a line of the list.'**
+  String get errRegionLoad;
+
   /// No description provided for @errBadAnswer.
   ///
   /// In en, this message translates to:

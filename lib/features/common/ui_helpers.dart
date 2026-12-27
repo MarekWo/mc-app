@@ -64,6 +64,8 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'invalid_input' => l10n.errInvalidInput,
     'refused_by_radio' => l10n.errRadioRefused,
     'no_path' => l10n.errNoPath,
+    'answer_open' => l10n.errAnswerOpen,
+    'region_load' => l10n.errRegionLoad,
     'bad_answer' => l10n.errBadAnswer,
     'login_refused' => l10n.errLoginRefused,
     'not_known' => l10n.errNotKnown,

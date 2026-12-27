@@ -97,6 +97,8 @@ abstract final class EngineCall {
   static const nodeStatus = 'node_status';
   static const nodeOwner = 'node_owner';
   static const nodeClock = 'node_clock';
+  static const nodeNeighbours = 'node_neighbours';
+  static const console = 'console';
 
   /// Started too: many contacts off the radio.
   static const moveOff = 'move_off';
@@ -175,6 +177,8 @@ class EngineHost {
         EngineCall.nodeStatus => e.nodeStatus(w, a['key']! as String),
         EngineCall.nodeOwner => e.nodeOwner(w, a['key']! as String, withVersion: a['version'] == true),
         EngineCall.nodeClock => e.nodeClock(w, a['key']! as String),
+        EngineCall.nodeNeighbours => e.nodeNeighbours(w, a['key']! as String),
+        EngineCall.console => e.console(w, a['key']! as String, a['line']! as String),
         EngineCall.moveOff => e.moveOffRadio(w, [for (final k in a['keys']! as List) '$k']),
         EngineCall.login =>
           e.login(w, a['key']! as String, NodeType.of(a['type']! as int), password: a['password'] as String?, save: a['save'] == true),

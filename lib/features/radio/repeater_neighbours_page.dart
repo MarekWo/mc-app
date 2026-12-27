@@ -154,6 +154,10 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
     return widget.isAdmin;
   }
 
+  /// Removing and discovering. A radio of the phone's own does not offer it yet.
+  bool _canAct(bool? admin) =>
+      (admin ?? true) && !(ref.read(capabilitiesProvider(_id)).value ?? Capabilities.unknown).lacks(Cap.repeaterAdmin);
+
   Future<void> _load() async {
     if (!mounted || _busy) return;
     setState(() {
@@ -352,7 +356,7 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
       ),
     ));
     if (picked != null && mounted) {
-      await _details(picked, canRemove: _admin(ref.read(repeatersProvider(_id)).value) ?? true);
+      await _details(picked, canRemove: _canAct(_admin(ref.read(repeatersProvider(_id)).value)));
     }
   }
 
@@ -364,7 +368,8 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
     final me = ref.watch(contactProvider((_id, widget.publicKey))).value;
     ref.watch(contactsProvider(_id));
     final admin = _admin(ref.watch(repeatersProvider(_id)).value);
-    final canAct = admin ?? true;
+    ref.watch(capabilitiesProvider(_id));
+    final canAct = _canAct(admin);
     final data = _last;
     final op = _op;
     final loading = _starting || op != null;

@@ -5918,6 +5918,14 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie znamy ścieżki do niego, a na to odpowiada tylko po ścieżce. Najpierw się zaloguj albo ustaw ścieżkę.';
 
   @override
+  String get errAnswerOpen =>
+      'Nie wysłano: odpowiedź na poprzednie polecenie może jeszcze przyjść i zostałaby wzięta za odpowiedź na to. Spróbuj ponownie za pół minuty.';
+
+  @override
+  String get errRegionLoad =>
+      'Nie wysłano: po region load repeater czyta każde następne polecenie jako wiersz listy.';
+
+  @override
   String get errBadAnswer =>
       'Przyszła odpowiedź, której aplikacja nie rozumie.';
 

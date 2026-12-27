@@ -52,6 +52,12 @@ class SimRepeater extends SimNode {
   int lastTimestamp = 0;
   bool silent = false;
 
+  /// What an admin's console line gets; null: nothing.
+  String? Function(String line)? console;
+
+  /// Every line that came, also those not run.
+  final lines = <String>[];
+
   /// Its answer to a question without a login: the type and the way back (its
   /// length byte, then the hops).
   List<int>? Function(int type, List<int> path)? anonymous;
@@ -540,6 +546,15 @@ class SimRadio {
         if (to == null) return _err(ErrCode.notFound);
         final text = utf8.decode(f.sublist(13));
         if (f.length - 13 > maxTextBytes) return _err(ErrCode.tableFull);
+        if (f[1] == TxtType.cliData) {
+          _write([Resp.sent, contacts[to]!.outPathLen == null ? 1 : 0, ..._u32(0), ..._u32(sentTimeoutMs)]);
+          final node = nodes[to];
+          if (node is! SimRepeater) return;
+          node.lines.add(text);
+          final reply = node.silent || node.acl != 3 ? null : node.console?.call(text);
+          if (reply != null) Timer(answerAfter, () => receiveCli(to, reply));
+          return;
+        }
         final ts = b.getUint32(3, Endian.little);
         final ack = expectedAck(fromHex(publicKey), ts, f[2], text);
         sent.add(SimSent(recipient: to, timestamp: ts, attempt: f[2], text: text, ack: ack, scope: scope ?? defaultScope?.$2));

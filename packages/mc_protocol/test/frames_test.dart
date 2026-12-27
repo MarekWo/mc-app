@@ -163,6 +163,26 @@ void main() {
       expect((old['rx_air_secs'], old['recv_errors']), (null, null));
     });
 
+    test('neighbours: the question, a page, one that is cut', () {
+      expect(Commands.askNeighbours('ab' * 32, 0x0102, [9, 8, 7, 6]).bytes.sublist(33), [6, 0, 255, 2, 1, 0, 4, 9, 8, 7, 6]);
+      final data = Uint8List.fromList([
+        30, 0, 2, 0, //
+        1, 2, 3, 4, 60, 0, 0, 0, 0xF6, // -2.5 dB
+        5, 6, 7, 8, 0xFF, 0xFF, 0xFF, 0xFF, 40, // its clock was set back
+        0, 0, 0,
+      ]);
+      final p = decodeNeighbours(data)!;
+      expect(p.total, 30);
+      expect(p.page, [(prefix: '01020304', secsAgo: 60, snr: -2.5), (prefix: '05060708', secsAgo: null, snr: 10.0)]);
+      expect(decodeNeighbours(Uint8List.sublistView(data, 0, 20))!.page, hasLength(1));
+      expect(decodeNeighbours(Uint8List(3)), isNull);
+      expect(decodeNeighbours(Uint8List(12))!.page, isEmpty);
+    });
+
+    test('a line for the console', () {
+      expect(Commands.consoleLine('ab' * 32, 'ver').bytes, [2, 1, 0, 0, 0, 0, 0, ...List.filled(6, 0xAB), ...'ver'.codeUnits]);
+    });
+
     test('the role on a repeater: old firmware tells only admin or not', () {
       expect([for (final l in [1, 0]) LoginReply('', ok: true, legacy: l).repeaterRole], ['admin', 'guest']);
       expect(const LoginReply('', ok: true, legacy: 0, acl: 1).repeaterRole, 'read_only');

@@ -10,6 +10,7 @@ import 'package:mc_protocol/mc_protocol.dart'
     show AutoAddBit, LinkTrouble, NodeRole, channelPacketLength, isValidRegionName, maxLoggedPacket, maxTextBytes;
 import 'package:uuid/uuid.dart';
 
+import '../../core/backend/cli_rules.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import '../notifications/notify_rules.dart';
@@ -187,6 +188,8 @@ class DirectBackend extends UnsupportedBackend {
     Cap.telemetry,
     Cap.rooms,
     Cap.repeaters,
+    Cap.repeaterNeighbours,
+    Cap.repeaterConsole,
     Cap.repeaterOwnerInfo,
     Cap.repeaterClockAnonymous,
   });
@@ -1323,8 +1326,8 @@ class DirectBackend extends UnsupportedBackend {
   // ------------------------------------------------------------ the mesh
 
   MeshOp<T> _start<T>(String method, Map<String, Object?> args, T Function(Object? result) parse,
-      {Duration limit = const Duration(minutes: 3)}) {
-    final w = _engine.start(method, args: args, limit: limit);
+      {Duration limit = const Duration(minutes: 3), bool write = false}) {
+    final w = _engine.start(method, args: args, limit: limit, write: write);
     return MeshOp(
         id: w.id,
         result: w.result.then(parse),
@@ -1509,6 +1512,42 @@ class DirectBackend extends UnsupportedBackend {
             versionAsked: withVersion,
             versionTooOld: (r! as Map)['too_old'] == true);
       });
+
+  /// They carry only the start of a key: named after the one contact that
+  /// has it.
+  @override
+  Future<MeshOp<RepeaterNeighbours>> repeaterNeighbours(String publicKey) async {
+    final op = _start(EngineCall.nodeNeighbours, {'key': publicKey}, (r) => r! as Map, limit: const Duration(minutes: 15));
+    return MeshOp(
+        id: op.id,
+        cancellable: true,
+        cancel: op.cancel,
+        progress: op.progress,
+        result: op.result.then((r) async => RepeaterNeighbours.of({
+              ...r,
+              'neighbours': [
+                for (final n in (r['neighbours']! as List).cast<Map>())
+                  if (await db.contactByPrefix('${n['prefix']}') case final c)
+                    {...n, 'name': c?.name, if (validPosition(c?.lat, c?.lon)) ...{'lat': c?.lat, 'lon': c?.lon}},
+              ],
+            })));
+  }
+
+  /// Sent as typed but for the blanks around it. Refused here is what the server
+  /// refuses.
+  @override
+  Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName}) async {
+    final line = command.trim();
+    if (line.isEmpty || cliBytes(line) > maxCliBytes || RegExp(r'[\x00-\x1f\x7f]').hasMatch(line)) {
+      throw const ActionFailed('invalid_input');
+    }
+    if (cliRefused(line)) throw const ActionFailed('region_load');
+    if (cliNeedsName(line)) {
+      final name = (await db.contact(publicKey))?.name.trim().toLowerCase() ?? '';
+      if (name.isEmpty || confirmName?.trim().toLowerCase() != name) throw const ActionFailed('invalid_input');
+    }
+    return _start(EngineCall.console, {'key': publicKey, 'line': line}, RepeaterCliReply.of, write: true);
+  }
 
   @override
   Future<CachedTelemetry?> cachedTelemetry(String publicKey) async {

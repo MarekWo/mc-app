@@ -8,75 +8,16 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_providers.dart';
+import '../../core/backend/cli_rules.dart';
 import '../../core/backend/mesh_backend.dart';
 
-/// Bytes of one command (firmware 1.18; the server says when the radio
-/// takes one less).
-const maxCliBytes = 160;
+export '../../core/backend/cli_rules.dart';
 
 /// Commands kept in the history of one repeater.
 const maxCliHistory = 50;
 
 /// Entries kept in the transcript of one repeater.
 const maxCliTranscript = 100;
-
-int cliBytes(String command) => utf8.encode(command).length;
-
-/// A command as the node's firmware reads it: without leading blanks and the
-/// optional two-byte `XX|` prefix, blanks collapsed, lower case. Mirrors
-/// `_firmware_text` in mc-webui `app/domain/repeater_cli.py`.
-String cliFirmwareText(String command) {
-  List<int> raw = utf8.encode(command);
-  List<int> lstrip(List<int> b) {
-    var i = 0;
-    while (i < b.length && b[i] == 0x20) {
-      i++;
-    }
-    return b.sublist(i);
-  }
-
-  raw = lstrip(raw);
-  while (raw.length > 2 && raw[2] == 0x7c) {
-    raw = lstrip(raw.sublist(3));
-  }
-  final text = utf8.decode(raw, allowMalformed: true);
-  return text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ').toLowerCase();
-}
-
-// What a remote node may not come back from: off for good, unreachable, or
-// with another key. The server refuses these without `confirm_name` (400
-// invalid_request, no field to tell it apart), so the app asks first. Keep in
-// step with `_LOCK_OUT` in mc-webui `app/domain/repeater_cli.py`.
-const _lockOut = [
-  'poweroff',
-  'shutdown',
-  'erase',
-  'start ota',
-  'clkreboot',
-  'tempradio',
-  'set radio ',
-  'set freq ',
-  'set prv.key',
-];
-
-/// The server wants the repeater's name along with this command.
-bool cliNeedsName(String command) {
-  final t = '${cliFirmwareText(command)} ';
-  return _lockOut.any(t.startsWith);
-}
-
-// Commands that carry a secret after their words.
-const _secretWords = ['password', 'set guest.password', 'set prv.key'];
-
-/// The command with its secret replaced, or null when it carries none. Such
-/// commands are never kept in the history; the transcript keeps them masked.
-String? cliMasked(String command) {
-  final t = cliFirmwareText(command);
-  for (final w in _secretWords) {
-    if (t.startsWith('$w ')) return '$w ••••';
-  }
-  return null;
-}
 
 /// One command and what came of it.
 class CliEntry {
@@ -345,7 +286,7 @@ class CliConsole extends Notifier<CliConsoleState> {
       final op = await b.repeaterCli(key.$2, command, confirmName: confirmName);
       state = state.copyWith(op: op);
       final r = await op.result;
-      done = CliEntry(id: id, command: entry.command, at: now, reply: r.reply, elapsedMs: r.elapsedMs);
+      done = CliEntry(id: id, command: entry.command, at: now, reply: cliReplyMasked(command, r.reply), elapsedMs: r.elapsedMs);
     } catch (e) {
       final a = e is ActionFailed ? e : ActionFailed('$e');
       done = CliEntry(

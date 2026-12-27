@@ -313,6 +313,22 @@ abstract final class Commands {
   static RadioCommand<SentReply> askPlain(String publicKey, int type, List<int> random) =>
       ask(publicKey, [type, 0, 0, 0, 0, ...random]);
 
+  /// Bytes of a neighbour's key in the answer: enough to tell nodes apart, and
+  /// 14 of them fit in one.
+  static const neighbourKeyBytes = 4;
+
+  /// The neighbours of a repeater from [offset] on, the one heard last first. The
+  /// answer holds what fits: see `decodeNeighbours`.
+  static RadioCommand<SentReply> askNeighbours(String publicKey, int offset, List<int> random) => ask(publicKey,
+      [ReqType.neighbours, 0, 0xFF, offset & 0xFF, offset >> 8 & 0xFF, 0, neighbourKeyBytes, ...random]);
+
+  /// A line for a node's console; only an admin's is run. The answer is a
+  /// [DirectMessage] of the type [TxtType.cliData] that says nothing of the
+  /// command. No timestamp: the radio puts in its own.
+  static RadioCommand<SentReply> consoleLine(String recipient, String text) => RadioCommand(
+      'console_line',
+      Uint8List.fromList([Cmd.sendTxtMsg, TxtType.cliData, 0, 0, 0, 0, 0, ...fromHex(recipient).take(6), ...utf8.encode(text)]));
+
   /// A question without a login ([AnonType]). The answer is a [BinaryReply] with
   /// the tag of the reply. [path]: from this radio to the node (hex), known to the
   /// radio too; the answer comes back along it. The radio must have the contact:

@@ -228,7 +228,10 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   bool _identified = false;
 
   /// The queue was empty once in this session: what comes now is live.
+  @override
   bool _drained = false;
+  @override
+  int _protocol = 0;
 
   /// The contacts were read in this session.
   @override
@@ -439,6 +442,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   Future<void> _adopt(SelfInfo self, DeviceInfo device) async {
     _selfName = self.name;
     _hashSize = device.pathHashSize;
+    _protocol = device.protocol;
     _manualAdd = self.manualAdd;
     _manualUnsure = false;
     observer.radioIs(self, device);
@@ -673,7 +677,9 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   Future<void> _store(QueuedMessage q, HeardPacket? heard) async {
     if (q is! TextMessage) return; // binary channel data has no use here yet
     // The answer of a node's console, never a message: it can hold a password.
-    if (q is DirectMessage && q.txtType == TxtType.cliData) return _log.i('cli_reply_dropped');
+    if (q is DirectMessage && q.txtType == TxtType.cliData) {
+      return _consoleAnswer(q, live: _drained);
+    }
     final live = _drained;
     final channel = q is ChannelMessage ? _slots[q.slot] ?? await _unknownSlot(q.slot) : null;
     var hash = heard?.packet.hash;

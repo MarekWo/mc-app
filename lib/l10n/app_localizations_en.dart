@@ -5891,6 +5891,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The path to it is not known, and it answers this only along one. Log in first, or set its path.';
 
   @override
+  String get errAnswerOpen =>
+      'Not sent: the answer to the last command may still come, and would be taken for that of this one. Try again in half a minute.';
+
+  @override
+  String get errRegionLoad =>
+      'Not sent: after region load the repeater reads every later command as a line of the list.';
+
+  @override
   String get errBadAnswer =>
       'It answered something this app does not understand.';
 

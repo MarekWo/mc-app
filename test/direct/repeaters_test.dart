@@ -1,5 +1,6 @@
 // Reading repeaters over a radio of the phone's own, through the app's
-// MeshBackend: the list, a login, status, telemetry, owner and clock.
+// MeshBackend: the list, a login, status, telemetry, owner and clock, neighbours
+// and the console.
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -122,6 +123,135 @@ void main() {
     await failed;
     rpt.answer = (_) => [1, 2, 3];
     await expectLater((await phone.app.repeaterStatus(hill)).result, failsWith('bad_answer'));
+  });
+
+  List<int> neighbours(Uint8List r, int total, {int size = 14}) {
+    final offset = r[3] | r[4] << 8, n = (total - offset).clamp(0, size);
+    return [
+      total, 0, n, 0,
+      for (var i = offset; i < offset + n; i++) ...[0xD0 + i ~/ 16, i, 0xEE, 0xEE, i, 0, 0, 0, 20],
+      0, 0,
+    ];
+  }
+
+  test('neighbours come in pages, named after our contacts', () async {
+    await phone.app.loginRepeater(hill, 'guestpass');
+    final near = 'd000eeee${'11' * 28}';
+    radio.hear(RadioContact(publicKey: near, name: 'Near', type: 2, lat: 50.1, lon: 19.9));
+    await phone.app.watchContact(near).firstWhere((c) => c != null);
+    rpt.answer = (r) => neighbours(r, 30);
+    final n = await (await phone.app.repeaterNeighbours(hill)).result;
+    expect((n.total, n.fetched, n.neighbours.length), (30, 30, 30));
+    final first = n.neighbours.first;
+    expect((first.name, first.lat, first.snr, first.secsAgo), ('Near', 50.1, 5.0, 0));
+    expect((n.neighbours.last.name, n.neighbours.last.prefix, n.neighbours.last.hasPosition), (null, 'd11deeee', false));
+    rpt.answer = (r) => neighbours(r, 0);
+    expect((await (await phone.app.repeaterNeighbours(hill)).result).total, 0);
+  });
+
+  test('a lost page of neighbours: what came before is shown', () async {
+    await phone.app.loginRepeater(hill, 'guestpass');
+    var asked = 0;
+    rpt.answer = (r) => ++asked > 1 ? null : neighbours(r, 30);
+    final op = await phone.app.repeaterNeighbours(hill);
+    await until(() => asked == 2);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    phone.later(const Duration(seconds: 17));
+    final n = await op.result;
+    expect((n.total, n.fetched), (30, 14));
+    // The same when the link goes.
+    asked = 0;
+    final again = await phone.app.repeaterNeighbours(hill);
+    await until(() => asked == 2);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    radio.dropLink();
+    expect((await again.result).fetched, 14);
+  });
+
+  Future<RepeaterCliReply> run(String line, {String? name}) async =>
+      (await phone.app.repeaterCli(hill, line, confirmName: name)).result;
+
+  test('the console: an answer goes to the one who asked and nowhere else', () async {
+    rpt.console = (l) => l == 'ver' ? 'v1.19.0 hidden' : null;
+    await expectLater(run('ver'), failsWith('login_required'));
+    await phone.app.loginRepeater(hill, 'guestpass');
+    await expectLater(run('ver'), failsWith('admin_required'));
+    expect(rpt.lines, isEmpty);
+    await phone.app.loginRepeater(hill, 'adminpass');
+    final r = await run('  ver ');
+    expect((r.reply, r.elapsedMs == null), ('v1.19.0 hidden', false));
+    expect(rpt.lines, ['ver']);
+    // One nobody waits for, and one of another node.
+    radio.receiveCli(hill, 'late hidden');
+    await until(() => log.lines.any((l) => l.contains('cli_reply_dropped')));
+    expect(phone.alerts, isEmpty);
+    expect((await phone.app.watchConversations().first).where((c) => c.id.contains(hill)), isEmpty);
+    expect(log.lines.join(), isNot(contains('hidden')));
+  });
+
+  test('the console: silence may mean it was done; another node does not answer for it', () async {
+    await phone.app.loginRepeater(hill, 'adminpass');
+    final failed = expectLater(run('reboot'),
+        throwsA(isA<ActionFailed>().having((e) => (e.code, e.maybeDone), 'code', ('radio_timeout', true))));
+    await until(() => rpt.lines.isNotEmpty);
+    radio.receiveCli(lake, 'not mine');
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    phone.later(const Duration(seconds: 12));
+    await failed;
+  });
+
+  Future<void> giveUp(String line) async {
+    final op = await phone.app.repeaterCli(hill, line), n = rpt.lines.length;
+    final failed = expectLater(op.result,
+        throwsA(isA<ActionFailed>().having((e) => (e.code, e.maybeDone), 'code', ('cancelled', true))));
+    await until(() => rpt.lines.length > n);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await op.cancel();
+    await failed;
+  }
+
+  test('the console: a late answer is not taken for that of the next line', () async {
+    await phone.app.loginRepeater(hill, 'adminpass');
+    rpt.console = (l) => l == 'ver' ? 'v1' : null;
+    await giveUp('password n3wpass');
+    await expectLater(run('ver'), failsWith('answer_open'));
+    expect(rpt.lines, ['password n3wpass']);
+    // It comes, and the next line may go.
+    radio.receiveCli(hill, 'password now: n3wpass');
+    await until(() => log.lines.any((l) => l.contains('cli_reply_dropped')));
+    expect((await run('ver')).reply, 'v1');
+    // It never comes.
+    await giveUp('reboot');
+    await expectLater(run('ver'), failsWith('answer_open'));
+    phone.later(const Duration(seconds: 31));
+    expect((await run('ver')).reply, 'v1');
+  });
+
+  test('the console: the link goes after a line, and an old answer comes with the next link', () async {
+    await phone.app.loginRepeater(hill, 'adminpass');
+    final failed = expectLater(run('set tx 5'),
+        throwsA(isA<ActionFailed>().having((e) => (e.code, e.maybeDone), 'code', ('radio_offline', true))));
+    await until(() => rpt.lines.isNotEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    radio.dropLink();
+    await failed;
+    radio.receiveCli(hill, 'OK');
+    await phone.live();
+    await until(() => log.lines.any((l) => l.contains('cli_reply_dropped')));
+    rpt.console = (_) => 'v1';
+    expect((await run('ver')).reply, 'v1');
+  });
+
+  test('the console: what is never sent, and what wants the name', () async {
+    await phone.app.loginRepeater(hill, 'adminpass');
+    rpt.console = (_) => 'OK';
+    await expectLater(run('region load'), failsWith('region_load'));
+    for (final (line, name) in [('', null), ('a\nb', null), ('x' * 161, null), ('poweroff', null), ('poweroff', 'Lake')]) {
+      await expectLater(run(line, name: name), failsWith('invalid_input'));
+    }
+    expect(rpt.lines, isEmpty);
+    expect((await run('poweroff', name: ' hill')).reply, 'OK');
+    expect((await run('x' * 160)).reply, 'OK');
   });
 
   test('a cleanup keeps those logged in to', () async {

@@ -1642,6 +1642,8 @@
   "cleanupDoneRadio": "Przeniesiono do telefonu: {n}",
   "cleanupCancelledRadio": "Przerwano. Wcześniej przeniesiono: {n}",
   "errNoPath": "Nie znamy ścieżki do niego, a na to odpowiada tylko po ścieżce. Najpierw się zaloguj albo ustaw ścieżkę.",
+  "errAnswerOpen": "Nie wysłano: odpowiedź na poprzednie polecenie może jeszcze przyjść i zostałaby wzięta za odpowiedź na to. Spróbuj ponownie za pół minuty.",
+  "errRegionLoad": "Nie wysłano: po region load repeater czyta każde następne polecenie jako wiersz listy.",
   "errBadAnswer": "Przyszła odpowiedź, której aplikacja nie rozumie.",
   "repeatersNoneRadio": "Brak repeaterów w radiu.",
   "repeatersListedRadio": "Moje repeatery",

@@ -41,6 +41,9 @@ import 'package:mc_app/features/radio/radio_page.dart';
 import 'package:mc_app/features/radio/radio_params_page.dart';
 import 'package:mc_app/features/radio/radio_tab.dart';
 import 'package:mc_app/features/radio/regions_page.dart';
+import 'package:mc_app/features/radio/repeater_console.dart';
+import 'package:mc_app/features/radio/repeater_console_page.dart';
+import 'package:mc_app/features/radio/repeater_neighbours_page.dart';
 import 'package:mc_app/features/radio/repeaters_page.dart';
 import 'package:mc_app/features/rooms/room_settings_page.dart';
 import 'package:mc_app/features/rooms/rooms_page.dart';
@@ -49,6 +52,7 @@ import 'package:mc_app/features/servers/server_config.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
 
 import '../chat_widgets_test.dart' show FakeBackend;
+import '../repeater_console_test.dart' show MemoryCliStore;
 
 final radioId = 'ab' * 32, bob = 'b0' * 32, carol = 'c0' * 32;
 const chan = 'c:kaaaaaaaaaaaaaaaa';
@@ -134,6 +138,14 @@ class _Radio extends FakeBackend {
     logins.add((password, save));
     return savesPassword;
   }
+
+  MeshOp<T> _done<T>(T v) => MeshOp(id: 'op', result: Future.value(v), cancellable: true, cancel: () async {});
+  @override
+  Future<MeshOp<RepeaterNeighbours>> repeaterNeighbours(String publicKey) async =>
+      _done(const RepeaterNeighbours(total: 3, fetched: 1, neighbours: [RepeaterNeighbour(prefix: 'd1d2d3d4', snr: 5, secsAgo: 60)]));
+  @override
+  Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName}) async =>
+      throw const ActionFailed('region_load');
 
   RepeaterInfo repeaterNow = RepeaterInfo(publicKey: carol, name: 'Carol', listed: true, sessionKnown: true);
   @override
@@ -329,6 +341,7 @@ void main() {
           librarySyncProvider.overrideWith((ref) async =>
               LibrarySync(library: library!, servers: () async => serverConfig.servers, open: (_) async => server)),
         configProvider.overrideWith(() => _Config(config ?? radioConfig)),
+        cliMemoryStoreProvider.overrideWithValue(MemoryCliStore()),
       ],
       child: MaterialApp(
         locale: locale,
@@ -383,7 +396,10 @@ void main() {
       noServer(t);
       await show(t, RepeaterPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
       noServer(t);
-      for (final k in ['settings', 'neighbours', 'console', 'regions', 'advert', 'flood-advert', 'web']) {
+      for (final k in ['neighbours', 'console']) {
+        expect(find.byKey(Key('repeater-$k')), findsOneWidget, reason: k);
+      }
+      for (final k in ['settings', 'regions', 'advert', 'flood-advert', 'web']) {
         expect(find.byKey(Key('repeater-$k')), findsNothing, reason: k);
       }
       await t.tap(find.text(l10n.login));
@@ -394,6 +410,33 @@ void main() {
       expect(find.text(l10n.repeaterLoginAgain), findsOneWidget);
       noServer(t);
       await t.pump(const Duration(seconds: 1)); // the password field goes a moment later
+    });
+
+    testWidgets('${locale.languageCode}: neighbours and the console of a repeater, nothing of a server', (t) async {
+      final b = _Radio()
+        ..repeaterNow = RepeaterInfo(publicKey: carol, name: 'Carol', listed: true, sessionKnown: true, loggedIn: true, isAdmin: true, permissions: 3);
+      await show(t, RepeaterNeighboursPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
+      expect(find.text('[d1d2d3d4]'), findsOneWidget);
+      noServer(t);
+      // Nothing that writes, also for an admin.
+      await t.tap(find.byKey(const Key('neighbours-menu')));
+      await t.pumpAndSettle();
+      expect(find.text(l10n.neighboursExport), findsOneWidget);
+      expect(find.text(l10n.neighboursDiscover), findsNothing);
+      expect(find.text(l10n.neighboursRemoveAll), findsNothing);
+      await t.tapAt(const Offset(5, 5));
+      await t.pumpAndSettle();
+      await t.tap(find.text('[d1d2d3d4]'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('neighbour-remove')), findsNothing);
+      noServer(t);
+
+      await show(t, RepeaterConsolePage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
+      await t.enterText(find.byKey(const Key('cli-input')), 'region load');
+      await t.tap(find.byKey(const Key('cli-send')));
+      await t.pumpAndSettle();
+      expect(find.text(l10n.errRegionLoad), findsOneWidget);
+      noServer(t);
     });
 
     testWidgets('${locale.languageCode}: contacts move from the radio to the phone, also without a filter', (t) async {

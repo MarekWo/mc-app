@@ -32,12 +32,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<WebSignOnCode> webSignOnCode() => _no();
 
   @override
-  Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName}) => _no();
-
-  @override
-  Future<MeshOp<RepeaterNeighbours>> repeaterNeighbours(String publicKey) => _no();
-
-  @override
   Future<MeshOp<RepeaterOutcome>> removeRepeaterNeighbour(String publicKey, String prefix) => _no();
 
   @override

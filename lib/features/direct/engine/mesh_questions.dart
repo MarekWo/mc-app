@@ -23,6 +23,9 @@ class MeshWork {
 /// The least a node gets to answer, and the most; as mc-webui has it.
 const questionAtLeast = Duration(seconds: 15), questionAtMost = Duration(seconds: 60);
 
+/// The same for a line of a console, whose answer comes sooner.
+const consoleAtLeast = Duration(seconds: 10);
+
 /// A question that waits this long for the one before it is not sent.
 const questionQueue = Duration(seconds: 60);
 
@@ -62,6 +65,9 @@ class _Question<T extends Object> {
     final a = take(f);
     if (a != null) _done.complete(a);
   }
+
+  /// Whether an answer that came just now can be to this one.
+  bool get isSent => _sent;
 
   /// Whether it takes [f], as far as can be told now.
   bool wants(RadioFrame f) => !_done.isCompleted && take(f) != null;
@@ -219,7 +225,7 @@ mixin _MeshQuestions on _RadioEdits {
   /// [q] takes.
   Future<T> _toNode<T extends Object>(
       String what, MeshWork work, String key, _Question<T> q, RadioCommand<SentReply> Function() command,
-      {required void Function(SentReply r) onSent}) {
+      {required void Function(SentReply r) onSent, Duration atLeast = questionAtLeast}) {
     return _inSlot(work, () async {
       try {
         return await _question(what, work, q, (_) async {
@@ -228,7 +234,7 @@ mixin _MeshQuestions on _RadioEdits {
             return command();
           });
           onSent(sent);
-          return _capped(sent.timeoutMs, questionAtLeast);
+          return _capped(sent.timeoutMs, atLeast);
         });
       } on RadioRefused catch (e) {
         if (e.code != ErrCode.notFound) rethrow;

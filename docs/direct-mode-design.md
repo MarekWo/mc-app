@@ -485,8 +485,8 @@ it to Wi-Fi: on another network the connections are closed.
 ## 16. Full parity (D5, under way)
 
 **Part 1 is done** (`mesh_questions.dart`, started calls in `engine_port.dart`), tried on air 2026-12-27.
-**Part 3 is half written**: list, login, status, telemetry, owner and clock
-(`repeaters.dart`), tried on air 2026-12-27 as a guest, zero hops away; neighbours and the console are left.
+**Part 3 is written** (`repeaters.dart`). List, login, status, telemetry, owner and clock were
+tried on air 2026-12-27 as a guest, zero hops away; neighbours and the console not yet.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
@@ -507,9 +507,13 @@ region of a channel message sent at that moment (section 11). Messages do not wa
 slot. A question that waited a minute for its turn is not sent ("busy").
 - Binary answers are matched by the tag of `RESP_CODE_SENT`; logins and status by the key.
 - A console answer has no number at all: it is a text (`cliData`) from the node, matched
-  by its sender only. After a timeout a late one is dropped for two minutes.
-- **A `cliData` text is never stored or alerted.** Today the engine files it as a direct
-  message; an answer can hold a password. It goes to the one who waits, or is dropped.
+  by its sender only. After a line without an answer the next one to that node is
+  refused for 30 s, or until the late answer came, which is dropped. Firmware repeats a
+  prefix `XX|` in its answer, which would tell them apart, but before 1.19 a long answer
+  then runs over its buffer (fixed in 22465869): not used.
+- **A `cliData` text is never stored or alerted**: an answer can hold a password. It goes
+  to the console that waits, or is dropped, also when it was in the radio's queue before
+  the link came up.
 - Waiting: the radio's estimate, at least 15 s (console 10 s), as on the server. Nothing
   is repeated by itself. No alarm; the timed wake lock covers an open question.
 
@@ -573,6 +577,17 @@ need no login, but a known path: the question says how the answer comes back. Se
 A region is moved only after the tree was read (the firmware lets a branch cut itself off,
 and forgets "no flood"). Power off wants the node's name typed. The clock is set with
 `time <epoch>`, not `clock sync`, which would send the radio's clock.
+
+*Neighbours* come 14 to an answer, the one heard last first. A lost page ends the reading and
+the screen says how many are missing. They carry four bytes of a key and are named after
+the one contact that has it.
+
+*Console*: only for an admin login, as the firmware is silent to all others. The line goes
+as typed. The radio stamps it with its own clock, so there is nothing to keep in order here
+(unlike a post in a room). What may lock the node out wants its name typed, and `region
+load` is never sent (`cli_rules.dart`). No answer means "may have been done". The history
+and the window are kept in a file on the phone, as in server mode; a new password is
+masked in both, also where the node repeats it.
 
 **The own radio.**
 - *Console* (command 66, firmware 1.18+): hidden where the radio does not know it.
