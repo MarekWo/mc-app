@@ -60,7 +60,8 @@ class RoleBackend extends CliBackend {
   }
 
   @override
-  Future<Capabilities> loadCapabilities() async => Capabilities(features);
+  Future<Capabilities> loadCapabilities() async =>
+      Capabilities({...features, Cap.repeaterNeighbours, Cap.repeaterConsole, Cap.repeaterAdmin});
 
   @override
   Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) async {

@@ -6435,7 +6435,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   /// This phone's clock when something last came from the node.
   final int? heardAt;
 
-  /// The radio was off since: a room may have stopped sending.
+  /// A room may have stopped sending, or forgotten us: the radio was off since, or
+  /// a post got no answer.
   final bool stale;
 
   /// The user lets the app log in again by itself.

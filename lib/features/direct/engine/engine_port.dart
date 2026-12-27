@@ -85,7 +85,7 @@ abstract final class EngineCall {
   static const observer = 'observer';
   static const loadObserver = 'load_observer';
 
-  /// A room.
+  /// A room or a repeater.
   static const logout = 'logout';
 
   // Started, not called: these wait for other nodes.
@@ -94,6 +94,9 @@ abstract final class EngineCall {
   static const discover = 'discover';
   static const telemetry = 'telemetry';
   static const login = 'login';
+  static const nodeStatus = 'node_status';
+  static const nodeOwner = 'node_owner';
+  static const nodeClock = 'node_clock';
 
   /// Started too: many contacts off the radio.
   static const moveOff = 'move_off';
@@ -169,9 +172,12 @@ class EngineHost {
         EngineCall.ping => e.ping(w, a['key']! as String),
         EngineCall.discover => e.discover(w, a['types']! as int),
         EngineCall.telemetry => e.askTelemetry(w, a['key']! as String),
+        EngineCall.nodeStatus => e.nodeStatus(w, a['key']! as String),
+        EngineCall.nodeOwner => e.nodeOwner(w, a['key']! as String, withVersion: a['version'] == true),
+        EngineCall.nodeClock => e.nodeClock(w, a['key']! as String),
         EngineCall.moveOff => e.moveOffRadio(w, [for (final k in a['keys']! as List) '$k']),
         EngineCall.login =>
-          e.loginRoom(w, a['key']! as String, password: a['password'] as String?, save: a['save'] == true),
+          e.login(w, a['key']! as String, NodeType.of(a['type']! as int), password: a['password'] as String?, save: a['save'] == true),
         _ => throw const ActionFailed.notSupported(),
       };
 
@@ -243,7 +249,7 @@ class EngineHost {
           },
         };
       case EngineCall.logout:
-        await e.logoutRoom(key());
+        await e.logout(key());
       case EngineCall.loadObserver:
         await e.loadObserver();
       default:

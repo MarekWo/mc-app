@@ -44,7 +44,13 @@ enum Cap {
   channelActions,
   regions,
   rooms,
+  /// The list, a login, status, telemetry, owner and clock.
   repeaters,
+  repeaterNeighbours,
+  repeaterConsole,
+
+  /// Settings, regions and adverts of a repeater.
+  repeaterAdmin,
   probes,
   telemetry,
   radioSettings,

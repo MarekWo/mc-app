@@ -485,6 +485,8 @@ it to Wi-Fi: on another network the connections are closed.
 ## 16. Full parity (D5, under way)
 
 **Part 1 is done** (`mesh_questions.dart`, started calls in `engine_port.dart`), tried on air 2026-12-27.
+**Part 3 is half written**: list, login, status, telemetry, owner and clock
+(`repeaters.dart`), not tried on air; neighbours and the console are left.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
@@ -550,8 +552,10 @@ new admin password is saved only when the node confirmed it.
   empty password resumes one made elsewhere.
 - An old post is shown at the time it was written: the room's time, corrected by how far
   its clock was off at the login.
-- A room keeps its last 32 posts in memory only. After its own restart they are gone, and
-  it sends to nobody who has not logged in or posted since. The app cannot see that.
+- A room keeps its last 32 posts in memory only, and of its users only the admins on
+  flash. After its own restart the posts are gone, and everyone else's are dropped without
+  a word until the next login. So when no try of a post was answered, the login is marked
+  "stale": the screens ask for a new one, and login by itself makes it.
 - Role "guest": the post is refused before it is sent, as the room would drop it silently.
 - What the room sends again right after a login gives one alert at most, not one per post. This
   holds for 15 minutes: later an old date means that the room's clock went back.
@@ -562,8 +566,10 @@ works without a filter. The rules, and what always stays, are the server's, but 
 blocked contact (it goes, and stays blocked on the phone) and "a newer one of this name"
 (only when that one is on the radio). What stays is checked once more by the engine.
 
-**Repeaters.** The list is the phone's own ("My repeaters") plus the repeaters and rooms
-on the radio. Settings go field by field with a result each; the admin password goes last.
+**Repeaters.** The list is "My repeaters" (favourites, and those logged in to once, also
+when only the phone has them) plus those on the radio; rooms have their own tab. A restart
+of the radio means nothing to a repeater, so its login is never "stale". Owner and clock
+need no login, but a known path: the question says how the answer comes back. Settings go field by field with a result each; the admin password goes last.
 A region is moved only after the tree was read (the firmware lets a branch cut itself off,
 and forgets "no flood"). Power off wants the node's name typed. The clock is set with
 `time <epoch>`, not `clock sync`, which would send the radio's clock.

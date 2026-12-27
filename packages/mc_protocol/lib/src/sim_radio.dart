@@ -44,6 +44,29 @@ class SimNode {
   List<int>? Function(Uint8List request)? answer;
 }
 
+/// A repeater that lets in with a password and then answers requests.
+class SimRepeater extends SimNode {
+  SimRepeater(super.key, {this.password = 'admin', this.guestPassword = '', super.answer}) : super(type: 2);
+  String password, guestPassword;
+  int? acl;
+  int lastTimestamp = 0;
+  bool silent = false;
+
+  /// Its answer to a question without a login: the type and the way back (its
+  /// length byte, then the hops).
+  List<int>? Function(int type, List<int> path)? anonymous;
+
+  bool login(String given, int timestamp) {
+    if (silent) return false;
+    if (given.isEmpty && acl != null) return true;
+    final rights = given == password ? 3 : (given == guestPassword ? 0 : null);
+    if (rights == null || timestamp <= lastTimestamp) return false;
+    acl = rights;
+    lastTimestamp = timestamp;
+    return true;
+  }
+}
+
 /// A room server with the rules of simple_room_server for one client, the radio.
 class SimRoom extends SimNode {
   SimRoom(super.key, {this.password = 'admin', this.guestPassword = 'room', this.allowReadOnly = false, this.clock})
@@ -548,6 +571,16 @@ class SimRadio {
         _write([Resp.sent, contacts[key]!.outPathLen == null ? 1 : 0, ...f.sublist(1, 5), ..._u32(sentTimeoutMs)]);
         final node = nodes[key];
         if (node is SimRoom && node.login(password, clock())) Timer(answerAfter, () => loggedIn(node));
+        if (node is SimRepeater && node.login(password, clock())) Timer(answerAfter, () => _loggedIn(key, node.acl!, clock()));
+      case Cmd.sendAnonReq when f.length >= 35:
+        final key = toHex(f.sublist(1, 33)), node = nodes[key], tag = lastTag = _nextTag++;
+        // The firmware adds a contact of its own for a key it does not know.
+        if (!contacts.containsKey(key)) contacts[key] = RadioContact(publicKey: key, name: '', type: 0);
+        asked.add((key, f.sublist(33), scope ?? defaultScope?.$2));
+        final direct = contacts[key]!.outPathLen != null;
+        _write([Resp.sent, direct ? 0 : 1, ..._u32(tag), ..._u32(sentTimeoutMs)]);
+        final answer = direct && node is SimRepeater ? node.anonymous?.call(f[33], f.sublist(34)) : null;
+        if (answer != null) Timer(answerAfter, () => answered(tag, answer));
       case Cmd.logout when f.length >= 33:
         logouts.add(toHex(f.sublist(1, 33)));
         _write([Resp.ok]);
@@ -565,13 +598,12 @@ class SimRadio {
   }
 
   /// The answer to a login.
-  void loggedIn(SimRoom n) {
-    final rights = n.acl!;
-    _write([
-      Push.loginSuccess, rights & 3 == 3 ? 1 : (rights == 0 ? 2 : 0), ...fromHex(n.key).take(6),
-      ..._u32((n.clock ?? clock)()), rights, 1,
-    ]);
-  }
+  void loggedIn(SimRoom n) => _loggedIn(n.key, n.acl!, (n.clock ?? clock)(), room: true);
+
+  void _loggedIn(String key, int rights, int time, {bool room = false}) => _write([
+        Push.loginSuccess, rights & 3 == 3 ? 1 : (rights == 0 && room ? 2 : 0), ...fromHex(key).take(6),
+        ..._u32(time), rights, 2,
+      ]);
 
   /// The answer of a node. The firmware also passes on one it has given up.
   void answered(int tag, List<int> data) => _write([Push.binaryResponse, 0, ..._u32(tag), ...data]);

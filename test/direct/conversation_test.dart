@@ -324,8 +324,8 @@ void main() {
 
   test('not supported and not reachable are told apart', () async {
     await phone.openApp();
-    expect(phone.app.capabilities.of(Cap.repeaters), CapState.no);
-    await expectLater(phone.app.repeaters(), throwsA(isA<ActionFailed>().having((e) => e.isNotSupported, 'notSupported', isTrue)));
+    expect(phone.app.capabilities.of(Cap.repeaterAdmin), CapState.no);
+    await expectLater(phone.app.repeaterRegions(alice), throwsA(isA<ActionFailed>().having((e) => e.isNotSupported, 'notSupported', isTrue)));
     // A service without this radio answers at once.
     final host = EngineHost(phone.servicePort);
     await phone.app.refresh();

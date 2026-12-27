@@ -317,7 +317,8 @@ class Sessions extends Table {
   /// This phone's clock when something last came from the node.
   IntColumn get heardAt => integer().nullable()();
 
-  /// The radio was off since: a room may have stopped sending.
+  /// A room may have stopped sending, or forgotten us: the radio was off since, or
+  /// a post got no answer.
   BoolColumn get stale => boolean().withDefault(const Constant(false))();
 
   /// The user lets the app log in again by itself.
@@ -861,8 +862,24 @@ class RadioDb extends _$RadioDb {
   /// Nodes last heard before [time] may have given us up. How many are new.
   Future<int> staleSessions(int time) => (update(sessions)
         ..where((t) =>
-            t.role.isNotNull() & t.stale.equals(false) & coalesce([t.heardAt, t.loginAt]).isSmallerThanValue(time)))
+            t.role.isNotNull() &
+            t.stale.equals(false) &
+            _isRoom(t) &
+            coalesce([t.heardAt, t.loginAt]).isSmallerThanValue(time)))
       .write(const SessionsCompanion(stale: Value(true)));
+
+  /// False: there is none, or it was so already.
+  Future<bool> staleSession(String publicKey) async =>
+      await (update(sessions)
+                ..where((t) =>
+                    t.publicKey.equals(publicKey) & t.role.isNotNull() & t.stale.equals(false) & _isRoom(t)))
+              .write(const SessionsCompanion(stale: Value(true))) >
+          0;
+
+  /// Only a room sends by itself; a repeater waits for our questions.
+  Expression<bool> _isRoom($SessionsTable t) => t.publicKey.isInQuery(selectOnly(radioContacts)
+    ..addColumns([radioContacts.publicKey])
+    ..where(radioContacts.type.equals(3)));
 
   Future<void> endSession(String publicKey) => (update(sessions)..where((t) => t.publicKey.equals(publicKey))).write(
       const SessionsCompanion(role: Value(null), loginAt: Value(null), stale: Value(false), autoLogin: Value(false)));
@@ -876,6 +893,9 @@ class RadioDb extends _$RadioDb {
         ..where((t) => t.type.equals(3) & t.onDevice.equals(true) & t.blocked.equals(false))
         ..orderBy([(t) => OrderingTerm(expression: t.name.collate(Collate.noCase))]))
       .get();
+
+  Future<List<RadioContactRow>> repeaterRows() =>
+      (select(radioContacts)..where((t) => t.type.equals(2) & t.blocked.equals(false))).get();
 
   /// Of the rooms on the radio, the longest unheard first.
   Future<List<SessionRow>> autoLoginSessions() async {

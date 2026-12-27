@@ -542,7 +542,7 @@ void main() {
   });
 
   test('what a radio lacks is known at once; a server lacks nothing', () {
-    expect(DirectBackend.capabilitiesOfRadio.lacks(Cap.repeaters), isTrue);
+    expect(DirectBackend.capabilitiesOfRadio.lacks(Cap.repeaterAdmin), isTrue);
     expect(Cap.values.any(Capabilities.unknown.lacks), isFalse);
   });
 }

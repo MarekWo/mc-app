@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'codes.dart';
 import 'frames.dart';
 import 'hex.dart';
+import 'packet.dart';
 import 'regions.dart';
 
 /// One command and the replies that end it. An error reply always ends it.
@@ -307,6 +308,22 @@ abstract final class Commands {
   /// Only the radio forgets the login; nothing is sent.
   static RadioCommand<OkReply> logout(String publicKey) =>
       RadioCommand('logout', Uint8List.fromList([Cmd.logout, ...fromHex(publicKey)]));
+
+  /// [type] with nothing more to say. [random]: as for [askTelemetry].
+  static RadioCommand<SentReply> askPlain(String publicKey, int type, List<int> random) =>
+      ask(publicKey, [type, 0, 0, 0, 0, ...random]);
+
+  /// A question without a login ([AnonType]). The answer is a [BinaryReply] with
+  /// the tag of the reply. [path]: from this radio to the node (hex), known to the
+  /// radio too; the answer comes back along it. The radio must have the contact:
+  /// it would add one of its own.
+  static RadioCommand<SentReply> askAnonymous(String publicKey, int type, PathLen len, String path) {
+    final hops = fromHex(path), size = len.hashSize;
+    return RadioCommand('ask_anonymous', Uint8List.fromList([
+      Cmd.sendAnonReq, ...fromHex(publicKey), type, len.raw,
+      for (var i = hops.length - size; i >= 0; i -= size) ...hops.sublist(i, i + size),
+    ]));
+  }
 
   static RadioCommand<OkReply> sendChannel(int slot, int timestamp, String text) => RadioCommand(
       'send_channel',

@@ -32,27 +32,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<WebSignOnCode> webSignOnCode() => _no();
 
   @override
-  Future<List<RepeaterInfo>> repeaters() => _no();
-
-  @override
-  Future<RepeaterLogin> loginRepeater(String publicKey, String? password, {bool save = false}) => _no();
-
-  @override
-  Future<void> logoutRepeater(String publicKey) => _no();
-
-  @override
-  Future<MeshOp<RepeaterStatus>> repeaterStatus(String publicKey) => _no();
-
-  @override
-  Future<MeshOp<List<LppValue>>> repeaterTelemetry(String publicKey) => _no();
-
-  @override
-  Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) => _no();
-
-  @override
-  Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) => _no();
-
-  @override
   Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName}) => _no();
 
   @override

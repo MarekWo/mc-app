@@ -56,6 +56,7 @@ abstract final class Cmd {
   static const sendTelemetryReq = 39;
   static const sendBinaryReq = 50;
   static const setFloodScope = 54;
+  static const sendAnonReq = 57;
   static const sendControlData = 55;
   static const getStats = 56;
   static const setAutoAdd = 58;
@@ -113,7 +114,17 @@ abstract final class Push {
 
 /// Questions to another node (REQ_TYPE_...).
 abstract final class ReqType {
+  static const status = 0x01;
   static const telemetry = 0x03;
+
+  /// From firmware 1.12 of the node ([LoginReply.level] 2) on.
+  static const ownerInfo = 0x07;
+}
+
+/// Questions a repeater answers without a login: only by a direct route, and
+/// four in three minutes from everyone together.
+abstract final class AnonType {
+  static const owner = 0x02, clock = 0x03;
 }
 
 /// The upper half of the first byte of control data; the lower half of an

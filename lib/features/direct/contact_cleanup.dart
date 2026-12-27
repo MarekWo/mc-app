@@ -16,7 +16,9 @@ Future<Map<String, List<String>>> cleanupHolds(RadioDb db) async {
     for (final p in paths)
       for (var i = 0; i + p.hashSize * 2 <= p.path.length; i += p.hashSize * 2) p.path.substring(i, i + p.hashSize * 2),
   };
-  final rooms = {for (final s in await db.sessionRows()) if (s.role != null || s.autoLogin) s.publicKey};
+  final sessions = await db.sessionRows();
+  final rooms = {for (final s in sessions) if (s.role != null || s.autoLogin) s.publicKey};
+  final known = {for (final s in sessions) s.publicKey};
   final out = <String, List<String>>{};
   for (final c in await db.onDeviceRows()) {
     final type = NodeType.of(c.type), key = c.publicKey;
@@ -29,7 +31,8 @@ Future<Map<String, List<String>>> cleanupHolds(RadioDb db) async {
       if ((type == NodeType.repeater || type == NodeType.room) &&
           [2, 4, 6].any((n) => hops.contains(key.substring(0, n))))
         'saved_path',
-      if (rooms.contains(key)) 'room',
+      if (type == NodeType.repeater && known.contains(key)) 'my_repeater',
+      if (type == NodeType.room && rooms.contains(key)) 'room',
     ];
     if (why.isNotEmpty) out[key] = why;
   }

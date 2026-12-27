@@ -186,6 +186,9 @@ class DirectBackend extends UnsupportedBackend {
     Cap.probes,
     Cap.telemetry,
     Cap.rooms,
+    Cap.repeaters,
+    Cap.repeaterOwnerInfo,
+    Cap.repeaterClockAnonymous,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -1383,13 +1386,18 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<bool> loginRoom(String publicKey, String? password, {bool save = false}) async {
     final r = await _engine
-        .start(EngineCall.login, args: {'key': publicKey, 'password': ?password, 'save': save}).result as Map;
+        .start(EngineCall.login, args: _loginArgs(publicKey, NodeType.room, password, save)).result as Map;
     return r['saved'] != false;
   }
 
+  static Map<String, Object?> _loginArgs(String key, NodeType type, String? password, bool save) =>
+      {'key': key, 'type': type.code, 'password': ?password, 'save': save};
+
   /// The room keeps its own list and may go on sending. Works without the radio.
   @override
-  Future<void> logoutRoom(String publicKey) async {
+  Future<void> logoutRoom(String publicKey) => _logout(publicKey);
+
+  Future<void> _logout(String publicKey) async {
     try {
       await _engine.call(EngineCall.logout, args: {'key': publicKey});
     } on ActionFailed catch (e) {
@@ -1417,6 +1425,90 @@ class DirectBackend extends UnsupportedBackend {
     if (autoLogin != null) await db.setAutoLogin(publicKey, autoLogin);
     return room(publicKey);
   }
+
+  // ------------------------------------------------------------ repeaters
+
+  /// Those on the radio. "My repeaters" are the favourites and those logged in to
+  /// once, also when they are on the phone only. Rooms have their own tab.
+  @override
+  Future<List<RepeaterInfo>> repeaters() async {
+    final sessions = {for (final s in await db.sessionRows()) s.publicKey: s};
+    final out = <RepeaterInfo>[];
+    for (final c in await db.repeaterRows()) {
+      final s = sessions[c.publicKey];
+      final password = await secrets.nodePassword(publicKey, c.publicKey);
+      final has = password != null && password.isNotEmpty;
+      final mine = c.flags & 1 != 0 || s != null || has;
+      if (!c.onDevice && !mine) continue;
+      out.add(RepeaterInfo(
+        publicKey: c.publicKey,
+        name: c.name,
+        listed: mine,
+        sessionKnown: true,
+        hasPassword: has,
+        lastLoginAt: s?.loginAt,
+        loggedIn: s?.role != null,
+        isAdmin: s?.role == NodeRole.admin,
+        loggedInAt: s?.loginAt,
+        permissions: _rights(s?.role),
+      ));
+    }
+    return out
+      ..sort((a, b) {
+        if (a.listed != b.listed) return a.listed ? -1 : 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+  }
+
+  static int? _rights(String? role) => switch (role) {
+        NodeRole.admin => 3,
+        NodeRole.readWrite => 2,
+        NodeRole.readOnly => 1,
+        NodeRole.guest => 0,
+        _ => null,
+      };
+
+  @override
+  Future<RepeaterLogin> loginRepeater(String publicKey, String? password, {bool save = false}) async {
+    final r = await _engine
+        .start(EngineCall.login, args: _loginArgs(publicKey, NodeType.repeater, password, save)).result as Map;
+    final role = r['role'] as String?;
+    return RepeaterLogin(
+      role: role,
+      isAdmin: role == NodeRole.admin,
+      permissions: _rights(role),
+      nodeTime: r['node_time'] as int?,
+      passwordSaved: r['saved'] == true,
+      warning: r['saved'] == false ? 'not_saved' : null,
+    );
+  }
+
+  @override
+  Future<void> logoutRepeater(String publicKey) => _logout(publicKey);
+
+  @override
+  Future<MeshOp<RepeaterStatus>> repeaterStatus(String publicKey) async =>
+      _start(EngineCall.nodeStatus, {'key': publicKey}, RepeaterStatus.of);
+
+  /// The same question as to any contact, and kept like its answer.
+  @override
+  Future<MeshOp<List<LppValue>>> repeaterTelemetry(String publicKey) => contactTelemetry(publicKey);
+
+  @override
+  Future<MeshOp<RepeaterClock>> repeaterClock(String publicKey) async =>
+      _start(EngineCall.nodeClock, {'key': publicKey}, RepeaterClock.of);
+
+  @override
+  Future<MeshOp<RepeaterOwnerInfo>> repeaterOwnerInfo(String publicKey, {bool withVersion = false}) async =>
+      _start(EngineCall.nodeOwner, {'key': publicKey, 'version': withVersion}, (r) {
+        final o = RepeaterOwnerInfo.of(r, versionAsked: withVersion);
+        return RepeaterOwnerInfo(
+            name: o.name,
+            owner: o.owner,
+            firmwareVersion: o.firmwareVersion,
+            versionAsked: withVersion,
+            versionTooOld: (r! as Map)['too_old'] == true);
+      });
 
   @override
   Future<CachedTelemetry?> cachedTelemetry(String publicKey) async {

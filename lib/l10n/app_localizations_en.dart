@@ -5792,7 +5792,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roomAutoLoginHintRadio =>
-      'The phone logs in again when the radio was restarted, or when the room was silent for 12 hours.';
+      'The phone logs in again when the radio was restarted, a post got no answer, or the room was silent for 12 hours.';
 
   @override
   String get roomMuteHintRadio => 'Posts do not alert.';
@@ -5813,7 +5813,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roomStaleRadio =>
-      'the radio was restarted: log in again to get posts';
+      'the room may have forgotten the login: log in again';
 
   @override
   String get savePasswordOnPhone => 'Save the password on this phone';
@@ -5830,7 +5830,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cleanupFiltersInfoRadio =>
-      'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths, and rooms you are logged in to.';
+      'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to.';
 
   @override
   String get cleanupNotHeardInfoRadio =>
@@ -5884,5 +5884,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String cleanupCancelledRadio(int n) {
     return 'Stopped. Moved before that: $n';
+  }
+
+  @override
+  String get errNoPath =>
+      'The path to it is not known, and it answers this only along one. Log in first, or set its path.';
+
+  @override
+  String get errBadAnswer =>
+      'It answered something this app does not understand.';
+
+  @override
+  String get repeatersNoneRadio => 'No repeater on the radio.';
+
+  @override
+  String get repeatersListedRadio => 'My repeaters';
+
+  @override
+  String get repeaterPasswordHintRadio =>
+      'Admin or guest password, at most 15 characters. Empty: the role the repeater keeps for this radio, else a guest login when the guest password is the default blank one.';
+
+  @override
+  String repeaterClockBehindRadio(Object d) {
+    return 'Its clock is $d behind.';
   }
 }

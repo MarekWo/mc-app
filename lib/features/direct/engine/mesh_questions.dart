@@ -355,10 +355,14 @@ mixin _MeshQuestions on _RadioEdits {
     return {'nodes': found.values.toList()};
   }
 
+  /// Makes a packet unlike any before it.
+  List<int> _fourRandom() => [for (var i = 0; i < 4; i++) _random.nextInt(256)];
+
   /// What a contact measures. Kept, to be shown later ([telemetryMeta]).
   Future<Map<String, Object?>> askTelemetry(MeshWork work, String key) async {
-    final random = [for (var i = 0; i < 4; i++) _random.nextInt(256)];
+    final random = _fourRandom();
     final data = await _askNode('telemetry', work, key, () => Commands.askTelemetry(key, random));
+    await db.sessionHeard(key, _now);
     final lpp = [for (final v in decodeLpp(data)) {'channel': v.channel, 'type': v.type, 'value': v.value}];
     final at = _now;
     // The answer counts, whether it could be kept or not.

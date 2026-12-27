@@ -126,6 +126,47 @@ void main() {
     });
   });
 
+  group('repeaters', () {
+    test('questions, with and without a login', () {
+      expect(Commands.askPlain('ab' * 32, ReqType.status, [9, 8, 7, 6]).bytes, [50, ...List.filled(32, 0xAB), 1, 0, 0, 0, 0, 9, 8, 7, 6]);
+      // The way back: the same hops from the other end.
+      expect(Commands.askAnonymous('ab' * 32, AnonType.clock, const PathLen(2, 2), 'a1a2b1b2').bytes,
+          [57, ...List.filled(32, 0xAB), 3, 0x42, 0xB1, 0xB2, 0xA1, 0xA2]);
+      expect(Commands.askAnonymous('ab' * 32, AnonType.owner, const PathLen(0, 1), '').bytes.sublist(33), [2, 0]);
+    });
+
+    test('the owner, with and without the version, padded with zeros', () {
+      final o = decodeOwner([...'v1.19.0\nHill\nMarek\nKrk'.codeUnits, 0, 0], withVersion: true);
+      expect((o.version, o.name, o.owner), ('v1.19.0', 'Hill', 'Marek\nKrk'));
+      final a = decodeOwner('Hill\n'.codeUnits, withVersion: false);
+      expect((a.version, a.name, a.owner), (null, 'Hill', ''));
+      expect(decodeOwner(const [0], withVersion: true).name, '');
+    });
+
+    test('the status of a repeater, of a room and of old firmware', () {
+      final d = ByteData(60);
+      d.setUint16(0, 4100, Endian.little);
+      d.setInt16(4, -112, Endian.little);
+      d.setInt16(6, -90, Endian.little);
+      d.setUint32(20, 86400, Endian.little);
+      d.setInt16(42, -10, Endian.little);
+      d.setUint32(48, 0x00030002, Endian.little);
+      d.setUint32(52, 7, Endian.little);
+      final s = decodeNodeStatus(d.buffer.asUint8List())!;
+      expect([for (final k in ['battery_mv', 'noise_floor', 'last_rssi', 'uptime_secs', 'last_snr', 'rx_air_secs', 'recv_errors']) s[k]],
+          [4100, -112, -90, 86400, -2.5, 0x00030002, 7]);
+      final r = decodeNodeStatus(d.buffer.asUint8List(), room: true)!;
+      expect((r['posts'], r['post_pushes'], r.containsKey('rx_air_secs')), (2, 3, false));
+      expect(decodeNodeStatus(d.buffer.asUint8List(0, 48))!['rx_air_secs'], isNull);
+      expect(decodeNodeStatus(d.buffer.asUint8List(0, 40)), isNull);
+    });
+
+    test('the role on a repeater: old firmware tells only admin or not', () {
+      expect([for (final l in [1, 0]) LoginReply('', ok: true, legacy: l).repeaterRole], ['admin', 'guest']);
+      expect(const LoginReply('', ok: true, legacy: 0, acl: 1).repeaterRole, 'read_only');
+    });
+  });
+
   group('login', () {
     test('the password is cut as the firmware does it', () {
       expect(Commands.login('ab' * 32, 'pw').bytes, [26, ...List.filled(32, 0xAB), 0x70, 0x77]);

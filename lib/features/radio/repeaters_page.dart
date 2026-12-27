@@ -58,6 +58,7 @@ class _RepeatersPageState extends ConsumerState<RepeatersPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final list = ref.watch(repeatersProvider(widget.serverId));
+    final radio = isRadioNow(ref, widget.serverId);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.repeatersTitle)),
       body: RefreshIndicator(
@@ -66,10 +67,10 @@ class _RepeatersPageState extends ConsumerState<RepeatersPage> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(children: [ListTile(title: Text(actionErrorText(l10n, e)))]),
           data: (rs) => rs.isEmpty
-              ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Text(l10n.repeatersNone))])
+              ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Text(radio ? l10n.repeatersNoneRadio : l10n.repeatersNone))])
               : ListView(children: [
                   for (final (i, r) in rs.indexed) ...[
-                    if (i == 0 && r.listed) _header(context, l10n.repeatersListed),
+                    if (i == 0 && r.listed) _header(context, radio ? l10n.repeatersListedRadio : l10n.repeatersListed),
                     if (!r.listed && (i == 0 || rs[i - 1].listed)) _header(context, l10n.repeatersOnRadio),
                     ListTile(
                       leading: Icon(Icons.cell_tower,
@@ -158,7 +159,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
 
   Future<void> _doLogin(RepeaterInfo? r) async {
     final l10n = AppLocalizations.of(context);
-    final input = await _askPassword(context, l10n, widget.name, hasSaved: r?.hasPassword ?? false);
+    final input = await _askPassword(context, l10n, widget.name,
+        hasSaved: r?.hasPassword ?? false, radio: ref.read(deviceProvider(_id)) != null);
     if (input == null || !mounted) return;
     setState(() {
       _loggingIn = true;
@@ -299,6 +301,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final ownerInfoOp = caps.has(Cap.repeaterOwnerInfo);
     // T18: the clock is an anonymous request; this server asks it without a login.
     final clockAnon = caps.has(Cap.repeaterClockAnonymous);
+    final radio = isRadioNow(ref, _id);
+    final canAdmin = !caps.lacks(Cap.repeaterAdmin);
     // T19: below an admin, the names of the regions it floods for (anonymous).
     final regionsAnon = caps.has(Cap.repeaterRegionsAnonymous);
     // With a login: the request with the version; before one the anonymous
@@ -382,7 +386,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              '${_loginError is ActionFailed && (_loginError as ActionFailed).code == 'RadioTimeout' ? l10n.repeaterLoginTimeout : opErrorText(l10n, _loginError!)}'
+              '${_loginError is ActionFailed && isNoReply(_loginError!) ? l10n.repeaterLoginTimeout : opErrorText(l10n, _loginError!)}'
               '${_loginFailures > 1 ? ' ${l10n.opFailedTimes(_loginFailures)}' : ''}',
               style: TextStyle(color: theme.colorScheme.error),
             ),
@@ -480,6 +484,8 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
             disabledHint: loginHint,
             // Anonymous on air (direct route only, rate-limited): its
             // timeout says nothing of the session.
+            failureExtra: (context, e, failures) =>
+                radio && isNoReply(e) ? Text(l10n.rpOwnerAnonNoReply) : null,
             start: () async => (await _backend()).repeaterClock(widget.publicKey),
             resultBuilder: (context, c) {
               String t(int? ts) => ts == null
@@ -488,7 +494,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               final off = c.offset;
               return InfoSectionRows(rows: [
                 (l10n.repeaterClockNode, t(c.repeaterTime), null),
-                (l10n.clockServer, t(c.serverTime), null),
+                (radio ? l10n.clockPhone : l10n.clockServer, t(c.serverTime), null),
                 (
                   l10n.clockOffset,
                   off == null
@@ -505,42 +511,45 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           ),
         ),
         const SizedBox(height: 12),
-        adminTile(
-          key: const Key('repeater-settings'),
-          icon: Icons.tune,
-          title: l10n.rsTitle,
-          hint: l10n.rsHint,
-          page: (_) => RepeaterSettingsPage(
-            serverId: _id,
-            publicKey: widget.publicKey,
-            name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
-            isAdmin: isAdmin,
-          ),
-        ),
-        // Every login gets the list; removing one needs an admin.
-        ListTile(
-          key: const Key('repeater-neighbours'),
-          leading: const Icon(Icons.hub_outlined),
-          title: Text(l10n.neighboursTitle),
-          subtitle: Text(!owner ? l10n.ownerOnly : (loggedIn || unknown ? l10n.neighboursHint : l10n.repeaterLoginFirst)),
-          trailing: const Icon(Icons.chevron_right),
-          enabled: owner && (loggedIn || unknown),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => RepeaterNeighboursPage(
+        if (canAdmin)
+          adminTile(
+            key: const Key('repeater-settings'),
+            icon: Icons.tune,
+            title: l10n.rsTitle,
+            hint: l10n.rsHint,
+            page: (_) => RepeaterSettingsPage(
               serverId: _id,
               publicKey: widget.publicKey,
-              name: widget.name,
+              name: contact?.name.isNotEmpty == true ? contact!.name : widget.name,
               isAdmin: isAdmin,
             ),
-          )),
-        ),
-        adminTile(
-          key: const Key('repeater-console'),
-          icon: Icons.terminal,
-          title: l10n.consoleTitle,
-          hint: l10n.consoleHint,
-          page: (_) => RepeaterConsolePage(serverId: _id, publicKey: widget.publicKey, name: widget.name),
-        ),
+          ),
+        // Every login gets the list; removing one needs an admin.
+        if (!caps.lacks(Cap.repeaterNeighbours))
+          ListTile(
+            key: const Key('repeater-neighbours'),
+            leading: const Icon(Icons.hub_outlined),
+            title: Text(l10n.neighboursTitle),
+            subtitle: Text(!owner ? l10n.ownerOnly : (loggedIn || unknown ? l10n.neighboursHint : l10n.repeaterLoginFirst)),
+            trailing: const Icon(Icons.chevron_right),
+            enabled: owner && (loggedIn || unknown),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => RepeaterNeighboursPage(
+                serverId: _id,
+                publicKey: widget.publicKey,
+                name: widget.name,
+                isAdmin: isAdmin,
+              ),
+            )),
+          ),
+        if (!caps.lacks(Cap.repeaterConsole))
+          adminTile(
+            key: const Key('repeater-console'),
+            icon: Icons.terminal,
+            title: l10n.consoleTitle,
+            hint: l10n.consoleHint,
+            page: (_) => RepeaterConsolePage(serverId: _id, publicKey: widget.publicKey, name: widget.name),
+          ),
         // Below an admin (any login or none) the server may ask the
         // anonymous list of names; an admin gets the tree to edit.
         if (owner && !adminOk && regionsAnon)
@@ -558,7 +567,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
               ),
             )),
           )
-        else
+        else if (canAdmin)
           adminTile(
             key: const Key('repeater-regions'),
             icon: Icons.signpost_outlined,
@@ -573,23 +582,25 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           ),
         // T19: the web UI's adverts, admin only (the firmware runs no CLI
         // for another login).
-        adminTile(
-          key: const Key('repeater-advert'),
-          icon: Icons.campaign_outlined,
-          title: l10n.rpAdvert,
-          hint: l10n.rpAdvertHint,
-          action: RepeaterAction.zerohopAdvert,
-        ),
-        adminTile(
-          key: const Key('repeater-flood-advert'),
-          icon: Icons.podcasts,
-          title: l10n.rpFloodAdvert,
-          hint: l10n.rpFloodAdvertHint,
-          action: RepeaterAction.floodAdvert,
-        ),
+        if (canAdmin)
+          adminTile(
+            key: const Key('repeater-advert'),
+            icon: Icons.campaign_outlined,
+            title: l10n.rpAdvert,
+            hint: l10n.rpAdvertHint,
+            action: RepeaterAction.zerohopAdvert,
+          ),
+        if (canAdmin)
+          adminTile(
+            key: const Key('repeater-flood-advert'),
+            icon: Icons.podcasts,
+            title: l10n.rpFloodAdvert,
+            hint: l10n.rpFloodAdvertHint,
+            action: RepeaterAction.floodAdvert,
+          ),
         if (hybrid)
           _analyzerTile(l10n)
-        else
+        else if (!radio)
           ListTile(
             key: const Key('repeater-web'),
             leading: const Icon(Icons.open_in_browser),
@@ -625,16 +636,21 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final behind = DateTime.now().millisecondsSinceEpoch ~/ 1000 - nodeTime;
     // A node that lost power may start at an old date and then sends rooms
     // and repeater posts no one sees as new.
-    if (behind > 600) return l10n.repeaterClockBehind(durationShort(behind));
+    if (behind > 600) {
+      return isRadioNow(ref, _id)
+          ? l10n.repeaterClockBehindRadio(durationShort(behind))
+          : l10n.repeaterClockBehind(durationShort(behind));
+    }
     if (behind < -600) return l10n.repeaterClockAhead(durationShort(-behind));
     return l10n.repeaterClockOk;
   }
 }
 
 /// Password dialog: (password or null for the saved one, save). The
-/// password goes to the server only, never stored on the phone.
+/// password goes to the server only, never stored on the phone. [radio]: a radio of
+/// the phone's own, and the phone keeps it.
 Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10n, String name,
-    {required bool hasSaved}) async {
+    {required bool hasSaved, bool radio = false}) async {
   final pass = TextEditingController();
   var save = false;
   var useSaved = hasSaved;
@@ -651,7 +667,7 @@ Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10
             if (hasSaved)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(l10n.useSavedPassword),
+                title: Text(radio ? l10n.useSavedPasswordRadio : l10n.useSavedPassword),
                 value: useSaved,
                 onChanged: (v) => set(() => useSaved = v ?? false),
               ),
@@ -671,7 +687,7 @@ Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10
                     _ => null,
                   },
                   labelText: l10n.repeaterPassword,
-                  helperText: l10n.repeaterPasswordHint,
+                  helperText: radio ? l10n.repeaterPasswordHintRadio : l10n.repeaterPasswordHint,
                   helperMaxLines: 3,
                   suffixIcon: IconButton(
                     icon: Icon(hide ? Icons.visibility : Icons.visibility_off),
@@ -681,7 +697,7 @@ Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(l10n.savePasswordOnServer),
+                title: Text(radio ? l10n.savePasswordOnPhone : l10n.savePasswordOnServer),
                 value: save && pass.text.isNotEmpty,
                 // The server keeps no empty password.
                 onChanged: pass.text.isEmpty ? null : (v) => set(() => save = v ?? false),

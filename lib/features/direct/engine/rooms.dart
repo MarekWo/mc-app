@@ -58,16 +58,17 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
   /// Rooms that told of an old post since the login: one alert is enough.
   final _backlogTold = <String>{};
 
-  /// [password] null: the saved one; without one, or '': what the room remembers
-  /// of this radio. The result: `role`, and `saved` false when it was to be saved
-  /// and was not.
-  Future<Map<String, Object?>> loginRoom(MeshWork work, String key, {String? password, bool save = false}) async {
+  /// Logs in to a room or a repeater ([type]). [password] null: the saved one;
+  /// without one, or '': what the node remembers of this radio. The result: `role`,
+  /// `node_time`, and `saved` false when it was to be saved and was not.
+  Future<Map<String, Object?>> login(MeshWork work, String key, NodeType type,
+      {String? password, bool save = false}) async {
     final over = Completer<void>();
     _loggingIn[work] = (key: key, over: over.future); // first, so that a logout finds it
     try {
-      if ((await db.contact(key))?.type != NodeType.room.code) throw const ActionFailed('not_known');
+      if ((await db.contact(key))?.type != type.code) throw const ActionFailed('not_known');
       final given = password ?? await secrets.nodePassword(publicKey, key) ?? '';
-      return await _login(work, key, given, save: save && given.isNotEmpty);
+      return await _login(work, key, type, given, save: save && given.isNotEmpty);
     } finally {
       _loggingIn.remove(work);
       over.complete();
@@ -75,7 +76,8 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
     }
   }
 
-  Future<Map<String, Object?>> _login(MeshWork work, String key, String password, {required bool save}) async {
+  Future<Map<String, Object?>> _login(MeshWork work, String key, NodeType type, String password,
+      {required bool save}) async {
     _needReady('login');
     // A post being handed to the radio is not stored yet, and [_clockPast] has to
     // know of it. No new one to this room begins.
@@ -106,9 +108,10 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
     await _persist(() => db.raiseFloor(key, floor!));
     if (!reply.ok) throw const ActionFailed('login_refused');
     await _loggedIn(key, reply, password, floor!);
+    final role = _roleOf(type, reply);
     var saved = false;
     // A room open to guests takes any password.
-    if (save && !doubt && reply.roomRole != NodeRole.guest) {
+    if (save && !doubt && (type != NodeType.room || role != NodeRole.guest)) {
       try {
         await secrets.writeNodePassword(publicKey, key, password);
         saved = true;
@@ -116,8 +119,13 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
         _log.i('password_not_kept', {'err': e.runtimeType});
       }
     }
-    return {'role': reply.roomRole, if (save) 'saved': saved};
+    return {'role': role, 'node_time': ?reply.serverTs, if (save) 'saved': saved};
   }
+
+  static String _roleOf(NodeType? type, LoginReply r) => type == NodeType.room ? r.roomRole : r.repeaterRole;
+
+  /// What a node's firmware can do, as it said at the login.
+  final _levels = <String, int>{};
 
   /// The login goes out with the radio's clock. Behind our last post it would be
   /// dropped, which looks like a wrong password. Returns how far that clock is
@@ -153,10 +161,13 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
   Future<void> _loggedIn(String key, LoginReply reply, String password, int floor) async {
     _backlogTold.remove(key);
     _autoLoginFails.remove(key);
-    await _persist(() => db.loggedIn(key, role: reply.roomRole, at: _now, serverTs: reply.serverTs));
+    if (reply.level case final l?) _levels[key] = l;
+    final type = NodeType.of((await db.contact(key))?.type);
+    final role = _roleOf(type, reply);
+    await _persist(() => db.loggedIn(key, role: role, at: _now, serverTs: reply.serverTs));
     // A room sends a post on only when its clock says so: how far that is off.
     final server = reply.serverTs;
-    _log.i('room_login', {'role': reply.roomRole, 'clock': server == null ? null : server - _now});
+    _log.i('node_login', {'type': type.name, 'role': role, 'clock': server == null ? null : server - _now});
     _changed({'sessions'});
     // With '' the room does not look at the time.
     if (password.isNotEmpty) await _dropOlderPosts(key, floor);
@@ -181,7 +192,7 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
   }
 
   /// Ends logins under way. The room itself is not told: it may go on sending.
-  Future<void> logoutRoom(String key) async {
+  Future<void> logout(String key) async {
     await db.endSession(key); // no login by itself begins from here on
     final open = [for (final e in _loggingIn.entries) if (e.value.key == key) e];
     for (final e in open) {
@@ -216,6 +227,13 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
     final key = conversation.substring(2);
     if ((await db.contact(key))?.type != NodeType.room.code) return false;
     return _loggingIn.values.any((l) => l.key == key) || (await db.openDeliveriesOf(conversation)).isNotEmpty;
+  }
+
+  /// No try of a post was acknowledged. After its own restart a room knows only
+  /// its admins: everyone else's posts are dropped without a word until the next
+  /// login. It may also just be out of reach.
+  Future<void> _unheard(String conversation) async {
+    if (await db.staleSession(conversation.substring(2))) _changed({'sessions'});
   }
 
   /// Something came from the room, so it has us on its list.
@@ -288,7 +306,7 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
       if (!((await db.session(key))?.autoLogin ?? false)) continue;
       _autoLoginAt = _clock();
       try {
-        await loginRoom(MeshWork(), key, password: password);
+        await login(MeshWork(), key, NodeType.room, password: password);
       } on ActionFailed catch (e) {
         // Not a lost link or a busy radio: they say nothing about the room.
         if (e.code == 'radio_timeout' || e.code == 'login_refused') {

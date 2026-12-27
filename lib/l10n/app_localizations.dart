@@ -9809,7 +9809,7 @@ abstract class AppLocalizations {
   /// No description provided for @roomAutoLoginHintRadio.
   ///
   /// In en, this message translates to:
-  /// **'The phone logs in again when the radio was restarted, or when the room was silent for 12 hours.'**
+  /// **'The phone logs in again when the radio was restarted, a post got no answer, or the room was silent for 12 hours.'**
   String get roomAutoLoginHintRadio;
 
   /// No description provided for @roomMuteHintRadio.
@@ -9845,7 +9845,7 @@ abstract class AppLocalizations {
   /// No description provided for @roomStaleRadio.
   ///
   /// In en, this message translates to:
-  /// **'the radio was restarted: log in again to get posts'**
+  /// **'the room may have forgotten the login: log in again'**
   String get roomStaleRadio;
 
   /// No description provided for @savePasswordOnPhone.
@@ -9875,7 +9875,7 @@ abstract class AppLocalizations {
   /// No description provided for @cleanupFiltersInfoRadio.
   ///
   /// In en, this message translates to:
-  /// **'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths, and rooms you are logged in to.'**
+  /// **'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to.'**
   String get cleanupFiltersInfoRadio;
 
   /// No description provided for @cleanupNotHeardInfoRadio.
@@ -9943,6 +9943,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stopped. Moved before that: {n}'**
   String cleanupCancelledRadio(int n);
+
+  /// No description provided for @errNoPath.
+  ///
+  /// In en, this message translates to:
+  /// **'The path to it is not known, and it answers this only along one. Log in first, or set its path.'**
+  String get errNoPath;
+
+  /// No description provided for @errBadAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'It answered something this app does not understand.'**
+  String get errBadAnswer;
+
+  /// No description provided for @repeatersNoneRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater on the radio.'**
+  String get repeatersNoneRadio;
+
+  /// No description provided for @repeatersListedRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'My repeaters'**
+  String get repeatersListedRadio;
+
+  /// No description provided for @repeaterPasswordHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin or guest password, at most 15 characters. Empty: the role the repeater keeps for this radio, else a guest login when the guest password is the default blank one.'**
+  String get repeaterPasswordHintRadio;
+
+  /// No description provided for @repeaterClockBehindRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Its clock is {d} behind.'**
+  String repeaterClockBehindRadio(Object d);
 }
 
 class _AppLocalizationsDelegate

@@ -41,6 +41,7 @@ import 'package:mc_app/features/radio/radio_page.dart';
 import 'package:mc_app/features/radio/radio_params_page.dart';
 import 'package:mc_app/features/radio/radio_tab.dart';
 import 'package:mc_app/features/radio/regions_page.dart';
+import 'package:mc_app/features/radio/repeaters_page.dart';
 import 'package:mc_app/features/rooms/room_settings_page.dart';
 import 'package:mc_app/features/rooms/rooms_page.dart';
 import 'package:mc_app/features/search/search_page.dart';
@@ -132,6 +133,15 @@ class _Radio extends FakeBackend {
   Future<bool> loginRoom(String publicKey, String? password, {bool save = false}) async {
     logins.add((password, save));
     return savesPassword;
+  }
+
+  RepeaterInfo repeaterNow = RepeaterInfo(publicKey: carol, name: 'Carol', listed: true, sessionKnown: true);
+  @override
+  Future<List<RepeaterInfo>> repeaters() async => [repeaterNow];
+  @override
+  Future<RepeaterLogin> loginRepeater(String publicKey, String? password, {bool save = false}) async {
+    repeaterNow = RepeaterInfo(publicKey: carol, name: 'Carol', listed: true, sessionKnown: true, loggedIn: true, permissions: 0);
+    return const RepeaterLogin(role: 'guest', permissions: 0, nodeTime: 1000, warning: 'not_saved');
   }
 
   final cleaned = <String>[];
@@ -366,6 +376,25 @@ void main() {
 
   for (final locale in const [Locale('en'), Locale('pl')]) {
     final l10n = lookupAppLocalizations(locale);
+
+    testWidgets('${locale.languageCode}: repeaters: a login and what can be read, nothing of a server', (t) async {
+      final b = _Radio();
+      await show(t, RepeatersPage(serverId: radioId), b, locale: locale);
+      noServer(t);
+      await show(t, RepeaterPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
+      noServer(t);
+      for (final k in ['settings', 'neighbours', 'console', 'regions', 'advert', 'flood-advert', 'web']) {
+        expect(find.byKey(Key('repeater-$k')), findsNothing, reason: k);
+      }
+      await t.tap(find.text(l10n.login));
+      await t.pumpAndSettle();
+      noServer(t);
+      await t.tap(find.widgetWithText(FilledButton, l10n.login).last);
+      await t.pumpAndSettle();
+      expect(find.text(l10n.repeaterLoginAgain), findsOneWidget);
+      noServer(t);
+      await t.pump(const Duration(seconds: 1)); // the password field goes a moment later
+    });
 
     testWidgets('${locale.languageCode}: contacts move from the radio to the phone, also without a filter', (t) async {
       final b = _Radio();

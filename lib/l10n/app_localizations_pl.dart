@@ -5817,7 +5817,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get roomAutoLoginHintRadio =>
-      'Telefon loguje się ponownie po ponownym uruchomieniu radia albo gdy pokój milczy od 12 godzin.';
+      'Telefon loguje się ponownie po ponownym uruchomieniu radia, gdy post zostanie bez odpowiedzi albo gdy pokój milczy od 12 godzin.';
 
   @override
   String get roomMuteHintRadio => 'Posty nie powiadamiają.';
@@ -5839,7 +5839,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get roomStaleRadio =>
-      'radio było uruchamiane ponownie: zaloguj się jeszcze raz, aby dostawać posty';
+      'pokój mógł zapomnieć logowanie: zaloguj się jeszcze raz';
 
   @override
   String get savePasswordOnPhone => 'Zapisz hasło w tym telefonie';
@@ -5856,7 +5856,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cleanupFiltersInfoRadio =>
-      'Bez filtrów widać wszystkie kontakty. Z filtrami kontakt musi pasować do wszystkich. W radiu zawsze zostają: kontakty chronione, ulubione, z wiadomościami i z własnymi zapisanymi ścieżkami, repeatery z zapisanych ścieżek i pokoje, do których jesteś zalogowany.';
+      'Bez filtrów widać wszystkie kontakty. Z filtrami kontakt musi pasować do wszystkich. W radiu zawsze zostają: kontakty chronione, ulubione, z wiadomościami i z własnymi zapisanymi ścieżkami, repeatery z zapisanych ścieżek i te, do których się logowałeś, oraz pokoje, do których jesteś zalogowany.';
 
   @override
   String get cleanupNotHeardInfoRadio =>
@@ -5911,5 +5911,28 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String cleanupCancelledRadio(int n) {
     return 'Przerwano. Wcześniej przeniesiono: $n';
+  }
+
+  @override
+  String get errNoPath =>
+      'Nie znamy ścieżki do niego, a na to odpowiada tylko po ścieżce. Najpierw się zaloguj albo ustaw ścieżkę.';
+
+  @override
+  String get errBadAnswer =>
+      'Przyszła odpowiedź, której aplikacja nie rozumie.';
+
+  @override
+  String get repeatersNoneRadio => 'Brak repeaterów w radiu.';
+
+  @override
+  String get repeatersListedRadio => 'Moje repeatery';
+
+  @override
+  String get repeaterPasswordHintRadio =>
+      'Hasło administratora albo gościa, najwyżej 15 znaków. Puste: rola, którą repeater pamięta dla tego radia, a jeśli jej nie ma, logowanie jako gość, gdy hasło gościa jest domyślne (puste).';
+
+  @override
+  String repeaterClockBehindRadio(Object d) {
+    return 'Jego zegar spóźnia się o $d.';
   }
 }

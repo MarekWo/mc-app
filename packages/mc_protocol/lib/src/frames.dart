@@ -132,7 +132,7 @@ sealed class RadioFrame {
       case Push.loginSuccess:
         // Older firmware tells less: 8 bytes, then with the time and the rights.
         return LoginReply(toHex(f.sublist(2, 8)),
-            ok: true, legacy: f[1], serverTs: f.length >= 12 ? u32(8) : null, acl: f.length >= 13 ? f[12] : null);
+            ok: true, legacy: f[1], serverTs: f.length >= 12 ? u32(8) : null, acl: f.length >= 13 ? f[12] : null, level: f.length >= 14 ? f[13] : null);
       case Push.loginFail:
         return LoginReply(toHex(f.sublist(2, 8)), ok: false);
       case Push.controlData:
@@ -371,7 +371,7 @@ abstract final class NodeRole {
 
 /// The answer of a node to [Commands.login].
 class LoginReply extends RadioFrame {
-  const LoginReply(this.keyPrefix, {required this.ok, this.legacy = 0, this.serverTs, this.acl});
+  const LoginReply(this.keyPrefix, {required this.ok, this.legacy = 0, this.serverTs, this.acl, this.level});
 
   /// 12 hex: whose it is.
   final String keyPrefix;
@@ -387,6 +387,12 @@ class LoginReply extends RadioFrame {
 
   /// Its rights byte; the lower two bits are the role. Null: older firmware.
   final int? acl;
+
+  /// What the node's firmware can do (FIRMWARE_VER_LEVEL).
+  final int? level;
+
+  /// As mc-webui's `repeater_role`.
+  String get repeaterRole => acl == null ? (legacy == 1 ? NodeRole.admin : NodeRole.guest) : roomRole;
 
   /// As mc-webui's `role_from_login`. Old firmware cannot tell read-only from
   /// read-write.

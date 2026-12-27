@@ -293,6 +293,24 @@ void main() {
     });
   });
 
+  test('the room was restarted and forgot us: a post nobody answers says so, and login by itself mends it', () async {
+    await phone.app.setDmRetry({DmRetryField.directMaxRetries: 0});
+    await phone.app.loginRoom(hill, 'roompass', save: true);
+    room.acl = null;
+    await phone.app.send(chat, 'hello');
+    await phone.messages(chat, (m) => m.any((x) => x.deliveryStatus == 'pending'));
+    for (var i = 0; i < 10 && !(await info()).stale; i++) {
+      phone.later(const Duration(seconds: 65));
+      await pause();
+    }
+    expect((await info()).stale, isTrue);
+    expect(radio.logins, hasLength(1));
+    await phone.app.updateRoom(hill, autoLogin: true);
+    phone.later(const Duration(seconds: 1));
+    await eventually(() async => !(await info()).stale);
+    expect(radio.logins, hasLength(2));
+  });
+
   group('what the room sends', () {
     test('one alert for all the old posts after a login, one for each new one', () async {
       final now = radio.clock();

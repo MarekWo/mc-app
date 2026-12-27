@@ -3,7 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' show Random, max, min;
-import 'dart:typed_data' show Uint8List;
+import 'dart:typed_data' show ByteData, Endian, Uint8List;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:mc_protocol/mc_protocol.dart';
@@ -28,6 +28,7 @@ part 'echo_checks.dart';
 part 'mesh_questions.dart';
 part 'radio_edits.dart';
 part 'radio_settings.dart';
+part 'repeaters.dart';
 part 'rooms.dart';
 
 enum EngineLink {
@@ -62,7 +63,7 @@ class _ScopeNotSet implements Exception {}
 /// The message was delivered or given up while it waited for its turn.
 class _NotNeeded implements Exception {}
 
-class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions, _Rooms {
+class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions, _Rooms, _Repeaters {
   RadioEngine({
     required this.publicKey,
     required this.db,
@@ -1239,7 +1240,10 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
     final due = DateTime.fromMillisecondsSinceEpoch(d.dueAt), now = _clock();
     if (due.isAfter(now)) return _awaitDelivery(message, d.dueAt);
     final next = d.attempt + 1;
-    if (next >= (m.deliveryMaxAttempts ?? 1) || now.difference(due) > retryTooLate) return _giveUp(message);
+    if (next >= (m.deliveryMaxAttempts ?? 1) || now.difference(due) > retryTooLate) {
+      await _giveUp(message);
+      return next >= (m.deliveryMaxAttempts ?? 1) ? _unheard(m.conversation) : null;
+    }
     if (!_ready) {
       // [_resumeRetries] goes on; this only ends it when the radio stays away.
       deadlines.set('dm:$message', due.add(retryTooLate + const Duration(seconds: 1)), () => _retry(message));
