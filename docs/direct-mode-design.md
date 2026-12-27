@@ -482,7 +482,102 @@ it to Wi-Fi: on another network the connections are closed.
 4. Adverts, Wi-Fi only, texts, independent review.
 5. Trial: packets on a public analyzer during a walk with the screen off; data and battery.
 
-## 16. What was weak in the first draft
+## 16. Full parity (D5, planned)
+
+Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
+own radio, a live RX log. **The screens of server mode exist for all but the last two**
+(`features/rooms`, `features/radio`), so the work is below them: the members of
+`UnsupportedBackend` move to `DirectBackend`, each with its `Cap`. Rules are ported from
+mc-webui (`app/services/{probes,repeaters,repeater_admin,rooms}.py`,
+`app/domain/{repeater_cli,rooms}.py`) with their tests as vectors; change both together.
+Facts below were read in firmware 1.19 (`companion_radio`, `simple_repeater`,
+`simple_room_server`), not tried on air.
+
+**One question to the mesh at a time.** The radio remembers one open request (login,
+status, telemetry, binary, anonymous); the next one wipes it, and its answer is then lost
+or comes unasked. So all of them go through one slot in the engine (`mesh_requests.dart`),
+held from the send to the answer or the timeout. Trace and discovery have a tag of their
+own and need no slot. Every send goes through `_transmit`, or it would leave in the region
+of a channel message sent at that moment (section 11). Messages do not wait for the slot.
+- Binary answers are matched by the tag of `RESP_CODE_SENT`; logins and status by the key.
+- A console answer has no number at all: it is a text (`cliData`) from the node, matched
+  by its sender only. After a timeout a late one is dropped for two minutes.
+- **A `cliData` text is never stored or alerted.** Today the engine files it as a direct
+  message; an answer can hold a password. It goes to the one who waits, or is dropped.
+- Waiting: the radio's estimate, at least 15 s (console 10 s), as on the server. Nothing
+  is repeated by itself. No alarm; the timed wake lock covers an open question.
+
+**Long operations.** `EngineClient.call` gives up after 60 s and has no steps. An
+operation gets an id: started by a call, then `progress`, `result` and `cancel` messages,
+wrapped as the `MeshOp` the screens know. It belongs to the engine: closing the screen
+does not break a batch of settings in the middle. A lost link, a restart of the service or
+a cancel ends it, and what was sent without an answer is reported as "may have been done".
+
+**Logins.** A wrong password and a node out of reach look the same (silence); the text
+says so. Passwords go to secure storage per radio and node (15 bytes at most count), never
+into the database, a log or an error. A session (role, time) is kept in the database, as
+the node remembers it too; after a lost link it is marked "stale", not ended. Which
+password a late answer belongs to is unsure for two minutes, so it is not saved then. A
+new admin password is saved only when the node confirmed it.
+
+**Rooms.**
+- The radio itself confirms posts to the room, also with the phone away; they wait in its
+  queue. The room stops pushing after three posts without an ack (radio off or out of
+  range) until it hears from us. So signing in again is not tied to the phone's link,
+  which is lost many times a day: only when the last login or post is over 12 hours old,
+  the radio has restarted, or the user asks; one room at a time, at most every 10 minutes,
+  off by default per room.
+- A room drops a post stamped earlier than our login, and the login carries the radio's
+  clock. So a post gets the highest of: phone time, radio time read after the login + 1,
+  the last post + 1.
+- Role "guest": the post is refused before it is sent, as the room would drop it silently.
+- What the room sends again right after a login gives one alert at most, not one per post.
+
+**Repeaters.** The list is the phone's own ("My repeaters") plus the repeaters and rooms
+on the radio. Settings go field by field with a result each; the admin password goes last.
+A region is moved only after the tree was read (the firmware lets a branch cut itself off,
+and forgets "no flood"). Power off wants the node's name typed. The clock is set with
+`time <epoch>`, not `clock sync`, which would send the radio's clock.
+
+**The own radio.**
+- *Console* (command 66, firmware 1.18+): hidden where the radio does not know it.
+  `reboot` and `poweroff` never answer.
+- *Wi-Fi*: `set wifi.ssid`, `wifi.pwd`, `wifi.enabled` over that console, only in builds
+  that know them. The password is written, never read (`get wifi.pwd` would show it).
+- *Identity key*: export and import. A radio with another key is another radio for the
+  app: its history starts anew and the old one stays under the old entry. The key is shown
+  after a warning, never stored, logged or put in the clipboard by itself; the screen
+  forbids screenshots.
+- *Factory reset*: the radio cuts the link before it answers, so a lost link is the good
+  answer. It gets a new key too. The user types the radio's name; history on the phone
+  stays.
+- *Position from the phone's GPS*: exists in the position picker (one reading, on a tap).
+  Following the phone all the time is left out: it needs background location, which Play
+  restricts.
+
+**Live RX log.** The engine sends packets to the UI only while the screen is open, by a
+lease the screen renews every 20 s, so a killed UI costs nothing. The last 300 in memory,
+nothing stored. Shown: time, type, route, SNR, RSSI, size, region, and the text for
+channels this radio has. It says that packets over 173 bytes are missing.
+
+**What "parity" is measured by.** `feature-baseline.md`: every row marked 1.0 or direct is
+done, or listed as an exception with a reason. Rows marked "later" stay for D6 and are
+listed too.
+
+**Parts**
+1. The slot, operations over the port, `cliData` kept out of chats; trace, ping,
+   discovery, telemetry of contacts. SimRadio learns to answer all of it, late and never.
+2. Rooms.
+3. Repeaters, reading: list, login, status, telemetry, clock, owner, neighbours, console.
+4. Repeaters, writing: settings, regions, actions, removing neighbours.
+5. The own radio (console, Wi-Fi, identity key, factory reset) and the live RX log.
+6. The baseline gone through row by row; independent review; trial on both phones; texts
+   for Play and testers; then the first beta (`docs/release/1.1.0-beta.1.md`).
+
+Order by risk: part 1 proves the slot with questions that change nothing on other nodes;
+writing to other people's infrastructure comes only after reading has worked on air.
+
+## 17. What was weak in the first draft
 
 - *Kick without a stored row:* a send during a service restart vanished. Hence
   the outbox.
