@@ -707,7 +707,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
         // the same key as when it was sent.
         dedup: dedupKey(conversation, q.senderTs, q.txtType, q.text, author: author),
         body: body,
-        ts: live ? _now : await _queuedTime(q.senderTs),
+        ts: (room == null ? null : await _oldPostTime(room!, q.senderTs)) ?? (live ? _now : await _queuedTime(q.senderTs)),
         senderTs: q.senderTs,
         sender: Value(sender),
         txtType: Value(q.txtType),

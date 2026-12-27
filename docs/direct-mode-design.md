@@ -548,6 +548,10 @@ new admin password is saved only when the node confirmed it.
   login with a password ends the tries of a post sent before it.
 - Without a login of this app a post is refused ("log in first"), as on the server. An
   empty password resumes one made elsewhere.
+- An old post is shown at the time it was written: the room's time, corrected by how far
+  its clock was off at the login.
+- A room keeps its last 32 posts in memory only. After its own restart they are gone, and
+  it sends to nobody who has not logged in or posted since. The app cannot see that.
 - Role "guest": the post is refused before it is sent, as the room would drop it silently.
 - What the room sends again right after a login gives one alert at most, not one per post. This
   holds for 15 minutes: later an old date means that the room's clock went back.

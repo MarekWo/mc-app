@@ -313,6 +313,19 @@ void main() {
       await until(() => phone.alerts.length == 4);
     });
 
+    test('an old post is shown at the time it was written, by a room whose clock is off', () async {
+      final now = radio.clock();
+      room.clock = () => radio.clock() - 5000;
+      await phone.app.loginRoom(hill, 'roompass');
+      radio
+        ..receiveDirect(hill, 'hello old', author: alice, senderTs: now - 5000 - 3600)
+        ..receiveDirect(hill, 'hello new', author: alice, senderTs: now - 5000);
+      final m = await phone.messages(chat, (m) => m.length == 2);
+      expect(texts(m), ['hello old', 'hello new']);
+      expect(m.first.ts, closeTo(now - 3600, 3));
+      expect(m.last.ts, closeTo(now, 3));
+    });
+
     test('long after the login an old date says nothing: every post alerts', () async {
       final now = radio.clock();
       await phone.app.loginRoom(hill, 'roompass');

@@ -230,6 +230,17 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
     return server != null && senderTs < server - backlogSlack && !_backlogTold.add(key);
   }
 
+  /// A room sends what was written while we were away, with the time by its own
+  /// clock: how far that is off was seen at the login. Null: a post of just now,
+  /// or nothing is known of the clock.
+  Future<int?> _oldPostTime(String key, int senderTs) async {
+    final s = await db.session(key);
+    final server = s?.serverTs, at = s?.loginAt;
+    if (server == null || at == null) return null;
+    final written = senderTs - (server - at);
+    return written < _now - backlogSlack ? written : null;
+  }
+
   // ------------------------------------------------------------- by itself
 
   /// The radio acknowledges posts, so while it was off the room gave up on us.
