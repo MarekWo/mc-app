@@ -85,11 +85,15 @@ abstract final class EngineCall {
   static const observer = 'observer';
   static const loadObserver = 'load_observer';
 
+  /// A room.
+  static const logout = 'logout';
+
   // Started, not called: these wait for other nodes.
   static const trace = 'trace';
   static const ping = 'ping';
   static const discover = 'discover';
   static const telemetry = 'telemetry';
+  static const login = 'login';
 }
 
 /// The service's end: serves the engines it is given.
@@ -162,6 +166,8 @@ class EngineHost {
         EngineCall.ping => e.ping(w, a['key']! as String),
         EngineCall.discover => e.discover(w, a['types']! as int),
         EngineCall.telemetry => e.askTelemetry(w, a['key']! as String),
+        EngineCall.login =>
+          e.loginRoom(w, a['key']! as String, password: a['password'] as String?, save: a['save'] == true),
         _ => throw const ActionFailed.notSupported(),
       };
 
@@ -232,6 +238,8 @@ class EngineHost {
               },
           },
         };
+      case EngineCall.logout:
+        await e.logoutRoom(key());
       case EngineCall.loadObserver:
         await e.loadObserver();
       default:

@@ -63,6 +63,9 @@ class _Question<T extends Object> {
     if (a != null) _done.complete(a);
   }
 
+  /// Whether it takes [f], as far as can be told now.
+  bool wants(RadioFrame f) => !_done.isCompleted && take(f) != null;
+
   void sent() {
     _sent = true;
     _early.forEach(offer);
@@ -102,6 +105,7 @@ mixin _MeshQuestions on _RadioEdits {
   Duration _wait(int estimateMs, Duration atLeast);
   Future<T> _transmit<T extends RadioFrame>(RadioCommand<T> Function() message, {List<int>? scope, bool needsDefault});
   void _inOrder(Future<void> Function() work);
+  void _lateLogin(LoginReply f);
 
   final _questions = <int, _Question>{};
   int _questionId = 0;
@@ -110,11 +114,12 @@ mixin _MeshQuestions on _RadioEdits {
   /// Not 0, which would mean "none" to the firmware.
   int _newTag() => 1 + _random.nextInt(0xFFFFFFFE);
 
-  static bool _isAnswer(RadioFrame f) => f is TraceData || f is BinaryReply || f is DiscoverReply;
+  static bool _isAnswer(RadioFrame f) => f is TraceData || f is BinaryReply || f is DiscoverReply || f is LoginReply;
 
   void _offerAnswer(RadioFrame f) {
     // Too late, or for another app on the same radio.
     if (_questions.isEmpty) _log.i('answer_unasked', {'type': f.runtimeType});
+    if (f is LoginReply && !_questions.values.any((q) => q.wants(f))) return _lateLogin(f);
     for (final q in _questions.values.toList()) {
       q.offer(f);
     }
@@ -206,7 +211,15 @@ mixin _MeshQuestions on _RadioEdits {
   Future<Uint8List> _askNode(
       String what, MeshWork work, String key, RadioCommand<SentReply> Function() command) {
     int? tag;
-    final q = _Question((f) => f is BinaryReply && f.tag == tag ? f.data : null);
+    return _toNode(what, work, key, _Question((f) => f is BinaryReply && f.tag == tag ? f.data : null), command,
+        onSent: (r) => tag = r.ack);
+  }
+
+  /// Sends [command] to a contact of the radio, in the slot, and waits for what
+  /// [q] takes.
+  Future<T> _toNode<T extends Object>(
+      String what, MeshWork work, String key, _Question<T> q, RadioCommand<SentReply> Function() command,
+      {required void Function(SentReply r) onSent}) {
     return _inSlot(work, () async {
       try {
         return await _question(what, work, q, (_) async {
@@ -214,7 +227,7 @@ mixin _MeshQuestions on _RadioEdits {
             q.check(); // it may have waited behind a message
             return command();
           });
-          tag = sent.ack;
+          onSent(sent);
           return _capped(sent.timeoutMs, questionAtLeast);
         });
       } on RadioRefused catch (e) {

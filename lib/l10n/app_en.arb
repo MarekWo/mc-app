@@ -2519,5 +2519,17 @@
   "observerWifiOnlyHint": "Nothing is published over mobile data.",
   "observerNoWifi": "the phone is not on Wi-Fi",
   "observerDuplicate": "This broker is on the list already.",
-  "observerBrokerChanged": "This broker has changed meanwhile. Go back, open it again and check its address."
+  "observerBrokerChanged": "This broker has changed meanwhile. Go back, open it again and check its address.",
+  "errLoginRefused": "The node refused the login.",
+  "loginNotSaved": "Logged in. The password was not saved, as it may not be the right one.",
+  "logoutBodyRadio": "The phone stops logging in again; the room may still send posts.",
+  "roomAutoLoginHintRadio": "The phone logs in again when the radio was restarted, or when the room was silent for 12 hours.",
+  "roomMuteHintRadio": "Posts do not alert.",
+  "roomPasswordForgetBodyRadio": "The phone will no longer keep it.",
+  "roomPasswordHintRadio": "Leave it empty if the room already knows your radio.",
+  "roomPasswordSavedRadio": "Saved on this phone",
+  "roomPasswordSaveHintRadio": "Kept on this phone for logins; it is not checked now.",
+  "roomStaleRadio": "the radio was restarted: log in again to get posts",
+  "savePasswordOnPhone": "Save the password on this phone",
+  "useSavedPasswordRadio": "Use the saved password"
 }

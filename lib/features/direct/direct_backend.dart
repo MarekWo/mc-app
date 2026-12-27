@@ -7,7 +7,7 @@ import 'dart:math' show Random;
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:mc_protocol/mc_protocol.dart'
-    show AutoAddBit, LinkTrouble, channelPacketLength, isValidRegionName, maxLoggedPacket, maxTextBytes;
+    show AutoAddBit, LinkTrouble, NodeRole, channelPacketLength, isValidRegionName, maxLoggedPacket, maxTextBytes;
 import 'package:uuid/uuid.dart';
 
 import '../../core/backend/mesh_backend.dart';
@@ -183,6 +183,7 @@ class DirectBackend extends UnsupportedBackend {
     Cap.observer,
     Cap.probes,
     Cap.telemetry,
+    Cap.rooms,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -199,8 +200,6 @@ class DirectBackend extends UnsupportedBackend {
   Future<DeviceRole> role() async => DeviceRole.owner;
   @override
   Future<WebUiSupport> webUiSupport() async => WebUiSupport.none;
-  @override
-  Future<List<RoomInfo>> rooms() async => const [];
 
   // ------------------------------------------------------------ reading
 
@@ -591,7 +590,9 @@ class DirectBackend extends UnsupportedBackend {
   Future<void> deleteContact(String publicKey, String scope) async {
     await _notProtected(publicKey);
     if (scope != 'cache') await _write(EngineCall.removeContact, {'key': publicKey});
-    if (scope != 'device') await db.deleteContactRow(publicKey);
+    if (scope == 'device') return;
+    await db.deleteContactRow(publicKey);
+    if (await db.contact(publicKey) == null) await secrets.writeNodePassword(this.publicKey, publicKey, null);
   }
 
   Future<void> _notProtected(String publicKey) async {
@@ -1313,6 +1314,75 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey) async =>
       _start(EngineCall.telemetry, {'key': publicKey}, lppOf);
+
+  // ------------------------------------------------------------ rooms
+
+  Future<RoomInfo> _room(RadioContactRow c) async {
+    final s = await db.session(c.publicKey);
+    final password = await secrets.nodePassword(publicKey, c.publicKey);
+    return RoomInfo(
+      publicKey: c.publicKey,
+      name: c.name,
+      conversationId: 'd:${c.publicKey}',
+      canPost: NodeRole.canPost(s?.role),
+      loggedIn: s?.role != null,
+      role: s?.role,
+      stale: s?.stale ?? false,
+      hasPassword: password != null && password.isNotEmpty,
+      autoLogin: s?.autoLogin ?? false,
+      lastLoginAt: s?.loginAt,
+      lastHeard: s?.heardAt,
+      muted: c.muted,
+    );
+  }
+
+  @override
+  Future<List<RoomInfo>> rooms() async => [for (final c in await db.roomRows()) await _room(c)];
+
+  @override
+  Future<RoomInfo> room(String publicKey) async {
+    final c = await db.contact(publicKey);
+    if (c == null || c.type != NodeType.room.code) throw const ActionFailed('not_known');
+    return _room(c);
+  }
+
+  @override
+  Future<bool> loginRoom(String publicKey, String? password, {bool save = false}) async {
+    final r = await _engine
+        .start(EngineCall.login, args: {'key': publicKey, 'password': ?password, 'save': save}).result as Map;
+    return r['saved'] != false;
+  }
+
+  /// The room keeps its own list and may go on sending. Works without the radio.
+  @override
+  Future<void> logoutRoom(String publicKey) async {
+    try {
+      await _engine.call(EngineCall.logout, args: {'key': publicKey});
+    } on ActionFailed catch (e) {
+      _log.i('logout_here_only', {'reason': e.code});
+    }
+    // After the engine: a login under way is over now.
+    await db.endSession(publicKey);
+  }
+
+  /// There are no viewers.
+  @override
+  Future<RoomInfo> updateRoom(
+    String publicKey, {
+    bool? autoLogin,
+    bool? muted,
+    RoomViewers? viewers,
+    String? password,
+  }) async {
+    await room(publicKey);
+    if (muted != null) await setContactMuted(publicKey, muted);
+    if (password != null) {
+      await secrets.writeNodePassword(this.publicKey, publicKey, password);
+      if (password.isEmpty) await db.setAutoLogin(publicKey, false);
+    }
+    if (autoLogin != null) await db.setAutoLogin(publicKey, autoLogin);
+    return room(publicKey);
+  }
 
   @override
   Future<CachedTelemetry?> cachedTelemetry(String publicKey) async {

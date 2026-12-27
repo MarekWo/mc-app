@@ -5803,4 +5803,47 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get observerBrokerChanged =>
       'Ten broker zmienił się w międzyczasie. Wróć, otwórz go ponownie i sprawdź adres.';
+
+  @override
+  String get errLoginRefused => 'Węzeł odrzucił logowanie.';
+
+  @override
+  String get loginNotSaved =>
+      'Zalogowano. Hasło nie zostało zapisane, bo może nie być właściwe.';
+
+  @override
+  String get logoutBodyRadio =>
+      'Telefon nie będzie logował się ponownie; pokój może nadal przysyłać posty.';
+
+  @override
+  String get roomAutoLoginHintRadio =>
+      'Telefon loguje się ponownie po ponownym uruchomieniu radia albo gdy pokój milczy od 12 godzin.';
+
+  @override
+  String get roomMuteHintRadio => 'Posty nie powiadamiają.';
+
+  @override
+  String get roomPasswordForgetBodyRadio =>
+      'Telefon przestanie je przechowywać.';
+
+  @override
+  String get roomPasswordHintRadio =>
+      'Zostaw puste, jeśli pokój już zna Twoje radio.';
+
+  @override
+  String get roomPasswordSavedRadio => 'Zapisane w tym telefonie';
+
+  @override
+  String get roomPasswordSaveHintRadio =>
+      'Telefon użyje go przy logowaniu; teraz nie jest sprawdzane.';
+
+  @override
+  String get roomStaleRadio =>
+      'radio było uruchamiane ponownie: zaloguj się jeszcze raz, aby dostawać posty';
+
+  @override
+  String get savePasswordOnPhone => 'Zapisz hasło w tym telefonie';
+
+  @override
+  String get useSavedPasswordRadio => 'Użyj zapisanego hasła';
 }

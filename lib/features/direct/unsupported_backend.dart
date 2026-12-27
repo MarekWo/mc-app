@@ -20,18 +20,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<CleanupNightly> setCleanupNightly( {required bool enabled, required int hour, required CleanupScope scope, required CleanupFilters filters}) => _no();
 
   @override
-  Future<void> loginRoom(String publicKey, String? password, {bool save = false}) => _no();
-
-  @override
-  Future<void> logoutRoom(String publicKey) => _no();
-
-  @override
-  Future<RoomInfo> room(String publicKey) => _no();
-
-  @override
-  Future<RoomInfo> updateRoom( String publicKey, { bool? autoLogin, bool? muted, RoomViewers? viewers, String? password, }) => _no();
-
-  @override
   Future<List<PairedDevice>> pairedDevices() => _no();
 
   @override

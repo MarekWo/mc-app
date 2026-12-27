@@ -63,6 +63,7 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'no_advert' => l10n.errNoAdvert,
     'invalid_input' => l10n.errInvalidInput,
     'refused_by_radio' => l10n.errRadioRefused,
+    'login_refused' => l10n.errLoginRefused,
     'not_known' => l10n.errNotKnown,
     'duplicate_path' => l10n.errDuplicatePath,
     'too_many_paths' => l10n.errTooManyPaths,
@@ -76,7 +77,7 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'from_server' => l10n.libraryReadOnly,
     'broker_changed' => l10n.observerBrokerChanged,
     'channel_key_missing' => l10n.channelKeyMissing,
-    'RadioBusy' || 'radio_busy' => l10n.errRadioBusy,
+    'RadioBusy' || 'radio_busy' || 'busy' => l10n.errRadioBusy,
     'unreachable' || 'timeout' || 'network' => l10n.errOffline,
     _ => null,
   };

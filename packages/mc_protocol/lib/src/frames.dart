@@ -129,6 +129,12 @@ sealed class RadioFrame {
         ], b.getInt8(snrs + hops) / 4);
       case Push.binaryResponse:
         return BinaryReply(u32(2), Uint8List.fromList(f.sublist(6)));
+      case Push.loginSuccess:
+        // Older firmware tells less: 8 bytes, then with the time and the rights.
+        return LoginReply(toHex(f.sublist(2, 8)),
+            ok: true, legacy: f[1], serverTs: f.length >= 12 ? u32(8) : null, acl: f.length >= 13 ? f[12] : null);
+      case Push.loginFail:
+        return LoginReply(toHex(f.sublist(2, 8)), ok: false);
       case Push.controlData:
         if (f[4] & 0xF0 != ControlType.discoverResponse) return null;
         // 8 bytes of the key, or all of it.
@@ -353,6 +359,41 @@ class BinaryReply extends RadioFrame {
 
   /// Padded with zeros by the encryption.
   final Uint8List data;
+}
+
+/// What the user may do on a node, in the words of mc-webui.
+abstract final class NodeRole {
+  static const admin = 'admin', readWrite = 'read_write', readOnly = 'read_only', guest = 'guest';
+
+  /// A room drops a guest's post without a word, and takes all others.
+  static bool canPost(String? role) => role == admin || role == readWrite || role == readOnly;
+}
+
+/// The answer of a node to [Commands.login].
+class LoginReply extends RadioFrame {
+  const LoginReply(this.keyPrefix, {required this.ok, this.legacy = 0, this.serverTs, this.acl});
+
+  /// 12 hex: whose it is.
+  final String keyPrefix;
+
+  /// False: refused. Most nodes just do not answer then.
+  final bool ok;
+
+  /// 1 admin, 2 a room's guest, 0 anything else.
+  final int legacy;
+
+  /// The node's clock.
+  final int? serverTs;
+
+  /// Its rights byte; the lower two bits are the role. Null: older firmware.
+  final int? acl;
+
+  /// As mc-webui's `role_from_login`. Old firmware cannot tell read-only from
+  /// read-write.
+  String get roomRole => switch (acl) {
+        final a? => const [NodeRole.guest, NodeRole.readOnly, NodeRole.readWrite, NodeRole.admin][a & 3],
+        null => switch (legacy) { 1 => NodeRole.admin, 2 => NodeRole.guest, _ => NodeRole.readWrite },
+      };
 }
 
 /// A node in direct range, found by [Commands.discover].

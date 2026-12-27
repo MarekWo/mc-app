@@ -295,6 +295,19 @@ abstract final class Commands {
   static RadioCommand<SentReply> askTelemetry(String publicKey, List<int> random) =>
       ask(publicKey, [ReqType.telemetry, 0, 0, 0, 0, ...random]);
 
+  /// The firmware sends no more of a password than this.
+  static const maxPasswordBytes = 15;
+
+  /// Logs in to a room or a repeater. The answer is a [LoginReply] with the
+  /// node's key; a wrong password gets none. '' resumes what the node remembers of
+  /// this radio. The radio has one open question at a time, this one included.
+  static RadioCommand<SentReply> login(String publicKey, String password) => RadioCommand('login',
+      Uint8List.fromList([Cmd.sendLogin, ...fromHex(publicKey), ...utf8.encode(password).take(maxPasswordBytes)]));
+
+  /// Only the radio forgets the login; nothing is sent.
+  static RadioCommand<OkReply> logout(String publicKey) =>
+      RadioCommand('logout', Uint8List.fromList([Cmd.logout, ...fromHex(publicKey)]));
+
   static RadioCommand<OkReply> sendChannel(int slot, int timestamp, String text) => RadioCommand(
       'send_channel',
       _frame(7, (b) => b

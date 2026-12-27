@@ -42,6 +42,8 @@ abstract final class Cmd {
   static const reboot = 19;
   static const getBattAndStorage = 20;
   static const deviceQuery = 22;
+  static const sendLogin = 26;
+  static const logout = 29;
   static const getContactByKey = 30;
   static const getChannel = 31;
   static const setChannel = 32;
@@ -94,6 +96,8 @@ abstract final class Push {
   static const pathUpdated = 0x81;
   static const sendConfirmed = 0x82;
   static const msgWaiting = 0x83;
+  static const loginSuccess = 0x85;
+  static const loginFail = 0x86;
   static const logRx = 0x88;
   static const traceData = 0x89;
   static const newAdvert = 0x8A;

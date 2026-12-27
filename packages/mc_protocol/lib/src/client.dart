@@ -268,6 +268,7 @@ class RadioClient {
             TraceData() ||
             BinaryReply() ||
             DiscoverReply() ||
+            LoginReply() ||
             RxLog():
         onFrame(f);
       default:

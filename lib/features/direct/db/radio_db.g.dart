@@ -6195,6 +6195,539 @@ class BlockedNamesCompanion extends UpdateCompanion<BlockedNameRow> {
   }
 }
 
+class $SessionsTable extends Sessions
+    with TableInfo<$SessionsTable, SessionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _publicKeyMeta = const VerificationMeta(
+    'publicKey',
+  );
+  @override
+  late final GeneratedColumn<String> publicKey = GeneratedColumn<String>(
+    'public_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loginAtMeta = const VerificationMeta(
+    'loginAt',
+  );
+  @override
+  late final GeneratedColumn<int> loginAt = GeneratedColumn<int>(
+    'login_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverTsMeta = const VerificationMeta(
+    'serverTs',
+  );
+  @override
+  late final GeneratedColumn<int> serverTs = GeneratedColumn<int>(
+    'server_ts',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _floorTsMeta = const VerificationMeta(
+    'floorTs',
+  );
+  @override
+  late final GeneratedColumn<int> floorTs = GeneratedColumn<int>(
+    'floor_ts',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heardAtMeta = const VerificationMeta(
+    'heardAt',
+  );
+  @override
+  late final GeneratedColumn<int> heardAt = GeneratedColumn<int>(
+    'heard_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _staleMeta = const VerificationMeta('stale');
+  @override
+  late final GeneratedColumn<bool> stale = GeneratedColumn<bool>(
+    'stale',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("stale" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _autoLoginMeta = const VerificationMeta(
+    'autoLogin',
+  );
+  @override
+  late final GeneratedColumn<bool> autoLogin = GeneratedColumn<bool>(
+    'auto_login',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_login" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    publicKey,
+    role,
+    loginAt,
+    serverTs,
+    floorTs,
+    heardAt,
+    stale,
+    autoLogin,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SessionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('public_key')) {
+      context.handle(
+        _publicKeyMeta,
+        publicKey.isAcceptableOrUnknown(data['public_key']!, _publicKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_publicKeyMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    }
+    if (data.containsKey('login_at')) {
+      context.handle(
+        _loginAtMeta,
+        loginAt.isAcceptableOrUnknown(data['login_at']!, _loginAtMeta),
+      );
+    }
+    if (data.containsKey('server_ts')) {
+      context.handle(
+        _serverTsMeta,
+        serverTs.isAcceptableOrUnknown(data['server_ts']!, _serverTsMeta),
+      );
+    }
+    if (data.containsKey('floor_ts')) {
+      context.handle(
+        _floorTsMeta,
+        floorTs.isAcceptableOrUnknown(data['floor_ts']!, _floorTsMeta),
+      );
+    }
+    if (data.containsKey('heard_at')) {
+      context.handle(
+        _heardAtMeta,
+        heardAt.isAcceptableOrUnknown(data['heard_at']!, _heardAtMeta),
+      );
+    }
+    if (data.containsKey('stale')) {
+      context.handle(
+        _staleMeta,
+        stale.isAcceptableOrUnknown(data['stale']!, _staleMeta),
+      );
+    }
+    if (data.containsKey('auto_login')) {
+      context.handle(
+        _autoLoginMeta,
+        autoLogin.isAcceptableOrUnknown(data['auto_login']!, _autoLoginMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {publicKey};
+  @override
+  SessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SessionRow(
+      publicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      ),
+      loginAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}login_at'],
+      ),
+      serverTs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_ts'],
+      ),
+      floorTs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}floor_ts'],
+      ),
+      heardAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}heard_at'],
+      ),
+      stale: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}stale'],
+      )!,
+      autoLogin: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_login'],
+      )!,
+    );
+  }
+
+  @override
+  $SessionsTable createAlias(String alias) {
+    return $SessionsTable(attachedDatabase, alias);
+  }
+}
+
+class SessionRow extends DataClass implements Insertable<SessionRow> {
+  final String publicKey;
+
+  /// See `NodeRole`. Null: not logged in.
+  final String? role;
+
+  /// Unix seconds of this phone.
+  final int? loginAt;
+
+  /// The node's clock at the login.
+  final int? serverTs;
+
+  /// The latest time the last login sent can carry, by the radio's clock: the
+  /// node drops what carries an earlier one.
+  final int? floorTs;
+
+  /// This phone's clock when something last came from the node.
+  final int? heardAt;
+
+  /// The radio was off since: a room may have stopped sending.
+  final bool stale;
+
+  /// The user lets the app log in again by itself.
+  final bool autoLogin;
+  const SessionRow({
+    required this.publicKey,
+    this.role,
+    this.loginAt,
+    this.serverTs,
+    this.floorTs,
+    this.heardAt,
+    required this.stale,
+    required this.autoLogin,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['public_key'] = Variable<String>(publicKey);
+    if (!nullToAbsent || role != null) {
+      map['role'] = Variable<String>(role);
+    }
+    if (!nullToAbsent || loginAt != null) {
+      map['login_at'] = Variable<int>(loginAt);
+    }
+    if (!nullToAbsent || serverTs != null) {
+      map['server_ts'] = Variable<int>(serverTs);
+    }
+    if (!nullToAbsent || floorTs != null) {
+      map['floor_ts'] = Variable<int>(floorTs);
+    }
+    if (!nullToAbsent || heardAt != null) {
+      map['heard_at'] = Variable<int>(heardAt);
+    }
+    map['stale'] = Variable<bool>(stale);
+    map['auto_login'] = Variable<bool>(autoLogin);
+    return map;
+  }
+
+  SessionsCompanion toCompanion(bool nullToAbsent) {
+    return SessionsCompanion(
+      publicKey: Value(publicKey),
+      role: role == null && nullToAbsent ? const Value.absent() : Value(role),
+      loginAt: loginAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loginAt),
+      serverTs: serverTs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverTs),
+      floorTs: floorTs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(floorTs),
+      heardAt: heardAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heardAt),
+      stale: Value(stale),
+      autoLogin: Value(autoLogin),
+    );
+  }
+
+  factory SessionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SessionRow(
+      publicKey: serializer.fromJson<String>(json['publicKey']),
+      role: serializer.fromJson<String?>(json['role']),
+      loginAt: serializer.fromJson<int?>(json['loginAt']),
+      serverTs: serializer.fromJson<int?>(json['serverTs']),
+      floorTs: serializer.fromJson<int?>(json['floorTs']),
+      heardAt: serializer.fromJson<int?>(json['heardAt']),
+      stale: serializer.fromJson<bool>(json['stale']),
+      autoLogin: serializer.fromJson<bool>(json['autoLogin']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'publicKey': serializer.toJson<String>(publicKey),
+      'role': serializer.toJson<String?>(role),
+      'loginAt': serializer.toJson<int?>(loginAt),
+      'serverTs': serializer.toJson<int?>(serverTs),
+      'floorTs': serializer.toJson<int?>(floorTs),
+      'heardAt': serializer.toJson<int?>(heardAt),
+      'stale': serializer.toJson<bool>(stale),
+      'autoLogin': serializer.toJson<bool>(autoLogin),
+    };
+  }
+
+  SessionRow copyWith({
+    String? publicKey,
+    Value<String?> role = const Value.absent(),
+    Value<int?> loginAt = const Value.absent(),
+    Value<int?> serverTs = const Value.absent(),
+    Value<int?> floorTs = const Value.absent(),
+    Value<int?> heardAt = const Value.absent(),
+    bool? stale,
+    bool? autoLogin,
+  }) => SessionRow(
+    publicKey: publicKey ?? this.publicKey,
+    role: role.present ? role.value : this.role,
+    loginAt: loginAt.present ? loginAt.value : this.loginAt,
+    serverTs: serverTs.present ? serverTs.value : this.serverTs,
+    floorTs: floorTs.present ? floorTs.value : this.floorTs,
+    heardAt: heardAt.present ? heardAt.value : this.heardAt,
+    stale: stale ?? this.stale,
+    autoLogin: autoLogin ?? this.autoLogin,
+  );
+  SessionRow copyWithCompanion(SessionsCompanion data) {
+    return SessionRow(
+      publicKey: data.publicKey.present ? data.publicKey.value : this.publicKey,
+      role: data.role.present ? data.role.value : this.role,
+      loginAt: data.loginAt.present ? data.loginAt.value : this.loginAt,
+      serverTs: data.serverTs.present ? data.serverTs.value : this.serverTs,
+      floorTs: data.floorTs.present ? data.floorTs.value : this.floorTs,
+      heardAt: data.heardAt.present ? data.heardAt.value : this.heardAt,
+      stale: data.stale.present ? data.stale.value : this.stale,
+      autoLogin: data.autoLogin.present ? data.autoLogin.value : this.autoLogin,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionRow(')
+          ..write('publicKey: $publicKey, ')
+          ..write('role: $role, ')
+          ..write('loginAt: $loginAt, ')
+          ..write('serverTs: $serverTs, ')
+          ..write('floorTs: $floorTs, ')
+          ..write('heardAt: $heardAt, ')
+          ..write('stale: $stale, ')
+          ..write('autoLogin: $autoLogin')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    publicKey,
+    role,
+    loginAt,
+    serverTs,
+    floorTs,
+    heardAt,
+    stale,
+    autoLogin,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SessionRow &&
+          other.publicKey == this.publicKey &&
+          other.role == this.role &&
+          other.loginAt == this.loginAt &&
+          other.serverTs == this.serverTs &&
+          other.floorTs == this.floorTs &&
+          other.heardAt == this.heardAt &&
+          other.stale == this.stale &&
+          other.autoLogin == this.autoLogin);
+}
+
+class SessionsCompanion extends UpdateCompanion<SessionRow> {
+  final Value<String> publicKey;
+  final Value<String?> role;
+  final Value<int?> loginAt;
+  final Value<int?> serverTs;
+  final Value<int?> floorTs;
+  final Value<int?> heardAt;
+  final Value<bool> stale;
+  final Value<bool> autoLogin;
+  final Value<int> rowid;
+  const SessionsCompanion({
+    this.publicKey = const Value.absent(),
+    this.role = const Value.absent(),
+    this.loginAt = const Value.absent(),
+    this.serverTs = const Value.absent(),
+    this.floorTs = const Value.absent(),
+    this.heardAt = const Value.absent(),
+    this.stale = const Value.absent(),
+    this.autoLogin = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SessionsCompanion.insert({
+    required String publicKey,
+    this.role = const Value.absent(),
+    this.loginAt = const Value.absent(),
+    this.serverTs = const Value.absent(),
+    this.floorTs = const Value.absent(),
+    this.heardAt = const Value.absent(),
+    this.stale = const Value.absent(),
+    this.autoLogin = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : publicKey = Value(publicKey);
+  static Insertable<SessionRow> custom({
+    Expression<String>? publicKey,
+    Expression<String>? role,
+    Expression<int>? loginAt,
+    Expression<int>? serverTs,
+    Expression<int>? floorTs,
+    Expression<int>? heardAt,
+    Expression<bool>? stale,
+    Expression<bool>? autoLogin,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (publicKey != null) 'public_key': publicKey,
+      if (role != null) 'role': role,
+      if (loginAt != null) 'login_at': loginAt,
+      if (serverTs != null) 'server_ts': serverTs,
+      if (floorTs != null) 'floor_ts': floorTs,
+      if (heardAt != null) 'heard_at': heardAt,
+      if (stale != null) 'stale': stale,
+      if (autoLogin != null) 'auto_login': autoLogin,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SessionsCompanion copyWith({
+    Value<String>? publicKey,
+    Value<String?>? role,
+    Value<int?>? loginAt,
+    Value<int?>? serverTs,
+    Value<int?>? floorTs,
+    Value<int?>? heardAt,
+    Value<bool>? stale,
+    Value<bool>? autoLogin,
+    Value<int>? rowid,
+  }) {
+    return SessionsCompanion(
+      publicKey: publicKey ?? this.publicKey,
+      role: role ?? this.role,
+      loginAt: loginAt ?? this.loginAt,
+      serverTs: serverTs ?? this.serverTs,
+      floorTs: floorTs ?? this.floorTs,
+      heardAt: heardAt ?? this.heardAt,
+      stale: stale ?? this.stale,
+      autoLogin: autoLogin ?? this.autoLogin,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (publicKey.present) {
+      map['public_key'] = Variable<String>(publicKey.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (loginAt.present) {
+      map['login_at'] = Variable<int>(loginAt.value);
+    }
+    if (serverTs.present) {
+      map['server_ts'] = Variable<int>(serverTs.value);
+    }
+    if (floorTs.present) {
+      map['floor_ts'] = Variable<int>(floorTs.value);
+    }
+    if (heardAt.present) {
+      map['heard_at'] = Variable<int>(heardAt.value);
+    }
+    if (stale.present) {
+      map['stale'] = Variable<bool>(stale.value);
+    }
+    if (autoLogin.present) {
+      map['auto_login'] = Variable<bool>(autoLogin.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionsCompanion(')
+          ..write('publicKey: $publicKey, ')
+          ..write('role: $role, ')
+          ..write('loginAt: $loginAt, ')
+          ..write('serverTs: $serverTs, ')
+          ..write('floorTs: $floorTs, ')
+          ..write('heardAt: $heardAt, ')
+          ..write('stale: $stale, ')
+          ..write('autoLogin: $autoLogin, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$RadioDb extends GeneratedDatabase {
   _$RadioDb(QueryExecutor e) : super(e);
   $RadioDbManager get managers => $RadioDbManager(this);
@@ -6211,6 +6744,7 @@ abstract class _$RadioDb extends GeneratedDatabase {
   late final $ReadMarkersTable readMarkers = $ReadMarkersTable(this);
   late final $RadioDraftsTable radioDrafts = $RadioDraftsTable(this);
   late final $BlockedNamesTable blockedNames = $BlockedNamesTable(this);
+  late final $SessionsTable sessions = $SessionsTable(this);
   late final Index savedPathsRoute = Index(
     'saved_paths_route',
     'CREATE UNIQUE INDEX saved_paths_route ON saved_paths (public_key, path, hash_size)',
@@ -6253,6 +6787,7 @@ abstract class _$RadioDb extends GeneratedDatabase {
     readMarkers,
     radioDrafts,
     blockedNames,
+    sessions,
     savedPathsRoute,
     messagesByTime,
     messagesByN,
@@ -10118,6 +10653,264 @@ typedef $$BlockedNamesTableProcessedTableManager =
       BlockedNameRow,
       PrefetchHooks Function()
     >;
+typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
+  required String publicKey,
+  Value<String?> role,
+  Value<int?> loginAt,
+  Value<int?> serverTs,
+  Value<int?> floorTs,
+  Value<int?> heardAt,
+  Value<bool> stale,
+  Value<bool> autoLogin,
+  Value<int> rowid,
+});
+typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
+  Value<String> publicKey,
+  Value<String?> role,
+  Value<int?> loginAt,
+  Value<int?> serverTs,
+  Value<int?> floorTs,
+  Value<int?> heardAt,
+  Value<bool> stale,
+  Value<bool> autoLogin,
+  Value<int> rowid,
+});
+
+class $$SessionsTableFilterComposer
+    extends Composer<_$RadioDb, $SessionsTable> {
+  $$SessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get loginAt => $composableBuilder(
+    column: $table.loginAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverTs => $composableBuilder(
+    column: $table.serverTs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get floorTs => $composableBuilder(
+    column: $table.floorTs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get heardAt => $composableBuilder(
+    column: $table.heardAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get stale => $composableBuilder(
+    column: $table.stale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoLogin => $composableBuilder(
+    column: $table.autoLogin,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SessionsTableOrderingComposer
+    extends Composer<_$RadioDb, $SessionsTable> {
+  $$SessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get loginAt => $composableBuilder(
+    column: $table.loginAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverTs => $composableBuilder(
+    column: $table.serverTs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get floorTs => $composableBuilder(
+    column: $table.floorTs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get heardAt => $composableBuilder(
+    column: $table.heardAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get stale => $composableBuilder(
+    column: $table.stale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoLogin => $composableBuilder(
+    column: $table.autoLogin,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SessionsTableAnnotationComposer
+    extends Composer<_$RadioDb, $SessionsTable> {
+  $$SessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get publicKey =>
+      $composableBuilder(column: $table.publicKey, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<int> get loginAt =>
+      $composableBuilder(column: $table.loginAt, builder: (column) => column);
+
+  GeneratedColumn<int> get serverTs =>
+      $composableBuilder(column: $table.serverTs, builder: (column) => column);
+
+  GeneratedColumn<int> get floorTs =>
+      $composableBuilder(column: $table.floorTs, builder: (column) => column);
+
+  GeneratedColumn<int> get heardAt =>
+      $composableBuilder(column: $table.heardAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get stale =>
+      $composableBuilder(column: $table.stale, builder: (column) => column);
+
+  GeneratedColumn<bool> get autoLogin =>
+      $composableBuilder(column: $table.autoLogin, builder: (column) => column);
+}
+
+class $$SessionsTableTableManager
+    extends
+        RootTableManager<
+          _$RadioDb,
+          $SessionsTable,
+          SessionRow,
+          $$SessionsTableFilterComposer,
+          $$SessionsTableOrderingComposer,
+          $$SessionsTableAnnotationComposer,
+          $$SessionsTableCreateCompanionBuilder,
+          $$SessionsTableUpdateCompanionBuilder,
+          (SessionRow, BaseReferences<_$RadioDb, $SessionsTable, SessionRow>),
+          SessionRow,
+          PrefetchHooks Function()
+        > {
+  $$SessionsTableTableManager(_$RadioDb db, $SessionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> publicKey = const Value.absent(),
+                Value<String?> role = const Value.absent(),
+                Value<int?> loginAt = const Value.absent(),
+                Value<int?> serverTs = const Value.absent(),
+                Value<int?> floorTs = const Value.absent(),
+                Value<int?> heardAt = const Value.absent(),
+                Value<bool> stale = const Value.absent(),
+                Value<bool> autoLogin = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SessionsCompanion(
+                publicKey: publicKey,
+                role: role,
+                loginAt: loginAt,
+                serverTs: serverTs,
+                floorTs: floorTs,
+                heardAt: heardAt,
+                stale: stale,
+                autoLogin: autoLogin,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String publicKey,
+                Value<String?> role = const Value.absent(),
+                Value<int?> loginAt = const Value.absent(),
+                Value<int?> serverTs = const Value.absent(),
+                Value<int?> floorTs = const Value.absent(),
+                Value<int?> heardAt = const Value.absent(),
+                Value<bool> stale = const Value.absent(),
+                Value<bool> autoLogin = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SessionsCompanion.insert(
+                publicKey: publicKey,
+                role: role,
+                loginAt: loginAt,
+                serverTs: serverTs,
+                floorTs: floorTs,
+                heardAt: heardAt,
+                stale: stale,
+                autoLogin: autoLogin,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SessionsTable, SessionRow>(table),
+                  BaseReferences<_$RadioDb, $SessionsTable, SessionRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$RadioDb,
+      $SessionsTable,
+      SessionRow,
+      $$SessionsTableFilterComposer,
+      $$SessionsTableOrderingComposer,
+      $$SessionsTableAnnotationComposer,
+      $$SessionsTableCreateCompanionBuilder,
+      $$SessionsTableUpdateCompanionBuilder,
+      (SessionRow, BaseReferences<_$RadioDb, $SessionsTable, SessionRow>),
+      SessionRow,
+      PrefetchHooks Function()
+    >;
 
 class $RadioDbManager {
   final _$RadioDb _db;
@@ -10146,4 +10939,6 @@ class $RadioDbManager {
       $$RadioDraftsTableTableManager(_db, _db.radioDrafts);
   $$BlockedNamesTableTableManager get blockedNames =>
       $$BlockedNamesTableTableManager(_db, _db.blockedNames);
+  $$SessionsTableTableManager get sessions =>
+      $$SessionsTableTableManager(_db, _db.sessions);
 }

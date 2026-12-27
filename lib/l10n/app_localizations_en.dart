@@ -5778,4 +5778,46 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get observerBrokerChanged =>
       'This broker has changed meanwhile. Go back, open it again and check its address.';
+
+  @override
+  String get errLoginRefused => 'The node refused the login.';
+
+  @override
+  String get loginNotSaved =>
+      'Logged in. The password was not saved, as it may not be the right one.';
+
+  @override
+  String get logoutBodyRadio =>
+      'The phone stops logging in again; the room may still send posts.';
+
+  @override
+  String get roomAutoLoginHintRadio =>
+      'The phone logs in again when the radio was restarted, or when the room was silent for 12 hours.';
+
+  @override
+  String get roomMuteHintRadio => 'Posts do not alert.';
+
+  @override
+  String get roomPasswordForgetBodyRadio => 'The phone will no longer keep it.';
+
+  @override
+  String get roomPasswordHintRadio =>
+      'Leave it empty if the room already knows your radio.';
+
+  @override
+  String get roomPasswordSavedRadio => 'Saved on this phone';
+
+  @override
+  String get roomPasswordSaveHintRadio =>
+      'Kept on this phone for logins; it is not checked now.';
+
+  @override
+  String get roomStaleRadio =>
+      'the radio was restarted: log in again to get posts';
+
+  @override
+  String get savePasswordOnPhone => 'Save the password on this phone';
+
+  @override
+  String get useSavedPasswordRadio => 'Use the saved password';
 }

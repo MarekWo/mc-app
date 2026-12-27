@@ -21,6 +21,7 @@ class RoomsPage extends ConsumerWidget {
     final rooms = ref.watch(roomsProvider(serverId));
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     final convs = ref.watch(conversationsProvider(serverId)).value ?? const <ConversationSummary>[];
+    final radio = isRadioNow(ref, serverId);
     final unread = {for (final c in convs) c.id: c.unreadCount};
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabRooms)),
@@ -41,7 +42,7 @@ class RoomsPage extends ConsumerWidget {
                     ListTile(
                       leading: Icon(Icons.forum, color: r.loggedIn && !r.stale ? Theme.of(context).colorScheme.primary : null),
                       title: Text(r.name),
-                      subtitle: Text(roomStateText(l10n, r)),
+                      subtitle: Text(roomStateText(l10n, r, radio: radio)),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         if ((unread[r.conversationId] ?? 0) > 0) Badge(label: Text('${unread[r.conversationId]}')),
                         if (owner)
@@ -70,7 +71,8 @@ class RoomsPage extends ConsumerWidget {
   Future<void> _logout(BuildContext context, WidgetRef ref, RoomInfo r) async {
     final l10n = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context);
-    if (!await confirm(context, l10n.logoutTitle(r.name), l10n.logoutBody, l10n.logout)) return;
+    final body = ref.read(deviceProvider(serverId)) != null ? l10n.logoutBodyRadio : l10n.logoutBody;
+    if (!await confirm(context, l10n.logoutTitle(r.name), body, l10n.logout)) return;
     final b = await ref.read(backendProvider(serverId).future);
     if (!context.mounted) return;
     await runAction(context, () => b.logoutRoom(r.publicKey), done: l10n.loggedOut);
@@ -78,7 +80,8 @@ class RoomsPage extends ConsumerWidget {
   }
 }
 
-String roomStateText(AppLocalizations l10n, RoomInfo r) {
+/// [radio]: over a radio of the phone's own, no server.
+String roomStateText(AppLocalizations l10n, RoomInfo r, {bool radio = false}) {
   if (!r.loggedIn) return l10n.roomNotLoggedIn;
   final role = switch (r.role) {
     'admin' => l10n.roleAdmin,
@@ -88,14 +91,16 @@ String roomStateText(AppLocalizations l10n, RoomInfo r) {
     _ => '',
   };
   final base = l10n.roomLoggedIn(role);
-  if (r.stale) return '$base · ${l10n.roomStale}';
+  if (r.stale) return '$base · ${radio ? l10n.roomStaleRadio : l10n.roomStale}';
   return r.lastHeard == null ? base : '$base · ${l10n.roomHeard(agoText(l10n, r.lastHeard))}';
 }
 
-/// The login dialog. The password goes to the server only (never stored on
-/// the phone); "save" asks the server to keep it for re-logins.
+/// The login dialog. With a server the password goes there only (never stored on
+/// the phone), and "save" asks it to keep it for re-logins. With a radio of the
+/// phone's own "save" keeps it in the phone's secure storage.
 Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, RoomInfo r) async {
   final l10n = AppLocalizations.of(context);
+  final radio = ref.read(deviceProvider(serverId)) != null;
   final pass = TextEditingController();
   var save = false;
   var useSaved = r.hasPassword;
@@ -110,7 +115,7 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
             if (r.hasPassword)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(l10n.useSavedPassword),
+                title: Text(radio ? l10n.useSavedPasswordRadio : l10n.useSavedPassword),
                 value: useSaved,
                 onChanged: (v) => set(() => useSaved = v ?? false),
               ),
@@ -123,7 +128,8 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
                 enableSuggestions: false,
                 decoration: InputDecoration(
                   labelText: l10n.roomPassword,
-                  helperText: l10n.roomPasswordHint,
+                  helperText: radio ? l10n.roomPasswordHintRadio : l10n.roomPasswordHint,
+                  helperMaxLines: 3,
                   suffixIcon: IconButton(
                     icon: Icon(hide ? Icons.visibility : Icons.visibility_off),
                     onPressed: () => set(() => hide = !hide),
@@ -132,7 +138,7 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(l10n.savePasswordOnServer),
+                title: Text(radio ? l10n.savePasswordOnPhone : l10n.savePasswordOnServer),
                 value: save,
                 onChanged: (v) => set(() => save = v ?? false),
               ),
@@ -156,12 +162,12 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
   final messenger = ScaffoldMessenger.of(context);
   messenger.showSnackBar(SnackBar(content: Text(l10n.loggingIn), duration: const Duration(seconds: 30)));
   try {
-    await b.loginRoom(r.publicKey, password, save: save && !useSaved);
+    final asWished = await b.loginRoom(r.publicKey, password, save: save && !useSaved);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(content: Text(l10n.loggedIn)));
+    messenger.showSnackBar(SnackBar(content: Text(asWished ? l10n.loggedIn : l10n.loginNotSaved)));
   } catch (e) {
     messenger.hideCurrentSnackBar();
-    final text = e is ActionFailed && e.code == 'RadioTimeout' ? l10n.loginTimeout : actionErrorText(l10n, e);
+    final text = e is ActionFailed && (e.code == 'RadioTimeout' || e.code == 'radio_timeout') ? l10n.loginTimeout : actionErrorText(l10n, e);
     messenger.showSnackBar(SnackBar(content: Text(text)));
   }
   container.invalidate(roomsProvider(serverId));

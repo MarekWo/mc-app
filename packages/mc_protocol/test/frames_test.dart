@@ -126,6 +126,37 @@ void main() {
     });
   });
 
+  group('login', () {
+    test('the password is cut as the firmware does it', () {
+      expect(Commands.login('ab' * 32, 'pw').bytes, [26, ...List.filled(32, 0xAB), 0x70, 0x77]);
+      expect(Commands.login('ab' * 32, 'x' * 20).bytes, hasLength(33 + 15));
+      expect(Commands.login('ab' * 32, '').bytes, hasLength(33));
+      expect(Commands.logout('ab' * 32).bytes, [29, ...List.filled(32, 0xAB)]);
+    });
+
+    test('the answer of new and of old firmware, and a refusal', () {
+      final n = RadioFrame.parse(f([0x85, 1, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 2, 1])) as LoginReply;
+      expect((n.ok, n.keyPrefix, n.legacy, n.serverTs, n.acl), (true, '010203040506', 1, 0x04030201, 2));
+      final old = RadioFrame.parse(f([0x85, 2, 1, 2, 3, 4, 5, 6])) as LoginReply;
+      expect((old.ok, old.legacy, old.serverTs, old.acl), (true, 2, null, null));
+      expect((RadioFrame.parse(f([0x86, 0, 1, 2, 3, 4, 5, 6])) as LoginReply).ok, isFalse);
+      expect(RadioFrame.parse(f([0x85, 0, 1])), isA<UnknownFrame>());
+    });
+
+    // Vectors of mc-webui, tests/test_room_rules.py.
+    test('the role', () {
+      String role(int legacy, int? acl) => LoginReply('', ok: true, legacy: legacy, acl: acl).roomRole;
+      for (final (acl, r) in [
+        (3, 'admin'), (2, 'read_write'), (1, 'read_only'), (0, 'guest'), (0x83, 'admin'), (0x40, 'guest'), (0xFE, 'read_write'),
+      ]) {
+        expect(role(1, acl), r);
+      }
+      expect([for (final l in [1, 2, 0]) role(l, null)], ['admin', 'guest', 'read_write']);
+      expect([for (final r in ['admin', 'read_write', 'read_only', 'guest', null, 'bogus']) NodeRole.canPost(r)],
+          [true, true, true, false, false, false]);
+    });
+  });
+
   test('commands', () {
     expect(Commands.deviceQuery().bytes, [22, 3]);
     expect(Commands.appStart('mc').bytes, [1, 0, 0, 0, 0, 0, 0, 0, 0x6d, 0x63]);

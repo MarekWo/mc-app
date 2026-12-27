@@ -1,11 +1,16 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Channel keys of a radio and passwords of MQTT brokers, in the platform's
+/// Channel keys of a radio, passwords of nodes and of MQTT brokers, in the platform's
 /// secure storage. Never in the database, the config or a log.
 abstract interface class DeviceSecretStore {
   Future<void> writeChannelKey(String radio, String channelId, String keyHex);
   Future<String?> channelKey(String radio, String channelId);
   Future<void> deleteChannelKey(String radio, String channelId);
+
+  /// The password [radio] logs in with to the node with key [node]. Null or
+  /// empty: none.
+  Future<void> writeNodePassword(String radio, String node, String? password);
+  Future<String?> nodePassword(String radio, String node);
 
   /// The radio was removed from the app.
   Future<void> deleteRadio(String radio);
@@ -33,6 +38,14 @@ class SecureDeviceSecretStore implements DeviceSecretStore {
   Future<String?> channelKey(String radio, String channelId) => _s.read(key: _key(radio, channelId));
   @override
   Future<void> deleteChannelKey(String radio, String channelId) => _s.delete(key: _key(radio, channelId));
+  static String _node(String radio, String node) => '${_prefix(radio)}node.$node';
+
+  @override
+  Future<void> writeNodePassword(String radio, String node, String? password) => password == null || password.isEmpty
+      ? _s.delete(key: _node(radio, node))
+      : _s.write(key: _node(radio, node), value: password);
+  @override
+  Future<String?> nodePassword(String radio, String node) => _s.read(key: _node(radio, node));
   @override
   Future<void> deleteRadio(String radio) async {
     for (final k in (await _s.readAll()).keys) {
@@ -67,8 +80,17 @@ class MemoryDeviceSecretStore implements DeviceSecretStore {
   Future<String?> channelKey(String radio, String channelId) async => keys[(radio, channelId)];
   @override
   Future<void> deleteChannelKey(String radio, String channelId) async => keys.remove((radio, channelId));
+  final nodes = <(String, String), String>{};
   @override
-  Future<void> deleteRadio(String radio) async => keys.removeWhere((k, _) => k.$1 == radio);
+  Future<void> writeNodePassword(String radio, String node, String? password) async =>
+      password == null || password.isEmpty ? nodes.remove((radio, node)) : nodes[(radio, node)] = password;
+  @override
+  Future<String?> nodePassword(String radio, String node) async => nodes[(radio, node)];
+  @override
+  Future<void> deleteRadio(String radio) async {
+    keys.removeWhere((k, _) => k.$1 == radio);
+    nodes.removeWhere((k, _) => k.$1 == radio);
+  }
 
   final brokers = <String, String>{};
 

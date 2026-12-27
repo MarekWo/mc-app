@@ -540,8 +540,9 @@ abstract interface class MeshBackend {
   Future<List<RoomInfo>> rooms();
 
   /// [password] null: the saved one. Throws [ActionFailed] (RadioTimeout:
-  /// wrong password or the room did not answer).
-  Future<void> loginRoom(String publicKey, String? password, {bool save = false});
+  /// wrong password or the room did not answer). False: logged in, but the
+  /// password was not saved, as it may not be the right one.
+  Future<bool> loginRoom(String publicKey, String? password, {bool save = false});
   Future<void> logoutRoom(String publicKey);
 
   /// One room as the server has it now.

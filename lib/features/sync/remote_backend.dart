@@ -1467,11 +1467,12 @@ class RemoteBackend implements MeshBackend {
       });
 
   @override
-  Future<void> loginRoom(String publicKey, String? password, {bool save = false}) =>
+  Future<bool> loginRoom(String publicKey, String? password, {bool save = false}) =>
       _write(() async {
         final started = await _m.loginRoom(publicKey, password, save, _radio);
         await followOperation(_m, await _m.operation(started.id));
         unawaited(refresh());
+        return true;
       });
 
   @override

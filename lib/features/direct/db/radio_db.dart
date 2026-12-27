@@ -295,6 +295,38 @@ class BlockedNames extends Table {
   Set<Column> get primaryKey => {name};
 }
 
+/// Logins of the radio to other nodes. The row outlives a logout: the node still
+/// remembers us. The password is in secure storage only.
+@DataClassName('SessionRow')
+class Sessions extends Table {
+  TextColumn get publicKey => text()();
+
+  /// See `NodeRole`. Null: not logged in.
+  TextColumn get role => text().nullable()();
+
+  /// Unix seconds of this phone.
+  IntColumn get loginAt => integer().nullable()();
+
+  /// The node's clock at the login.
+  IntColumn get serverTs => integer().nullable()();
+
+  /// The latest time the last login sent can carry, by the radio's clock: the
+  /// node drops what carries an earlier one.
+  IntColumn get floorTs => integer().nullable()();
+
+  /// This phone's clock when something last came from the node.
+  IntColumn get heardAt => integer().nullable()();
+
+  /// The radio was off since: a room may have stopped sending.
+  BoolColumn get stale => boolean().withDefault(const Constant(false))();
+
+  /// The user lets the app log in again by itself.
+  BoolColumn get autoLogin => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {publicKey};
+}
+
 /// From attempt [from] on (from 0) a message goes by the saved path [path].
 typedef PathLeg = ({int from, String path, int hashSize});
 
@@ -386,6 +418,7 @@ typedef ConversationInfo = ({
   ReadMarkers,
   RadioDrafts,
   BlockedNames,
+  Sessions,
 ])
 class RadioDb extends _$RadioDb {
   RadioDb(super.e);
@@ -611,6 +644,7 @@ class RadioDb extends _$RadioDb {
             await (delete(radioContacts)..where((t) => t.publicKey.equals(publicKey) & t.onDevice.equals(false))).go();
         if (gone == 0) return;
         await (delete(savedPaths)..where((t) => t.publicKey.equals(publicKey))).go();
+        await (delete(sessions)..where((t) => t.publicKey.equals(publicKey))).go();
         // It may hold a position.
         await (delete(meta)..where((t) => t.key.equals(telemetryMeta(publicKey)))).go();
       });
@@ -769,6 +803,74 @@ class RadioDb extends _$RadioDb {
   Future<void> setOffDevice(String publicKey) => (update(radioContacts)..where((t) => t.publicKey.equals(publicKey)))
       .write(const RadioContactsCompanion(onDevice: Value(false)));
 
+  // ---- sessions
+
+  Future<SessionRow?> session(String publicKey) =>
+      (select(sessions)..where((t) => t.publicKey.equals(publicKey))).getSingleOrNull();
+
+  Future<List<SessionRow>> sessionRows() => select(sessions).get();
+
+  Future<bool> hasSessions() async =>
+      (await (select(sessions)
+                ..where((t) => t.role.isNotNull())
+                ..limit(1))
+              .get())
+          .isNotEmpty;
+
+  /// Only the engine writes this, [sessionHeard] and [staleSessions].
+  Future<void> loggedIn(String publicKey, {required String role, required int at, int? serverTs}) {
+    final row = SessionsCompanion.insert(
+      publicKey: publicKey,
+      role: Value(role),
+      loginAt: Value(at),
+      serverTs: Value(serverTs),
+      heardAt: Value(at),
+      stale: const Value(false),
+    );
+    return into(sessions).insert(row, onConflict: DoUpdate((_) => row));
+  }
+
+  /// The node may have seen this time from us.
+  Future<void> raiseFloor(String publicKey, int ts) => transaction(() async {
+        if (((await session(publicKey))?.floorTs ?? 0) >= ts) return;
+        final row = SessionsCompanion.insert(publicKey: publicKey, floorTs: Value(ts));
+        await into(sessions).insert(row, onConflict: DoUpdate((_) => row));
+      });
+
+  Future<void> sessionHeard(String publicKey, int at) =>
+      (update(sessions)..where((t) => t.publicKey.equals(publicKey) & t.role.isNotNull()))
+          .write(SessionsCompanion(heardAt: Value(at), stale: const Value(false)));
+
+  /// Nodes last heard before [time] may have given us up. How many are new.
+  Future<int> staleSessions(int time) => (update(sessions)
+        ..where((t) =>
+            t.role.isNotNull() & t.stale.equals(false) & coalesce([t.heardAt, t.loginAt]).isSmallerThanValue(time)))
+      .write(const SessionsCompanion(stale: Value(true)));
+
+  Future<void> endSession(String publicKey) => (update(sessions)..where((t) => t.publicKey.equals(publicKey))).write(
+      const SessionsCompanion(role: Value(null), loginAt: Value(null), stale: Value(false), autoLogin: Value(false)));
+
+  Future<void> setAutoLogin(String publicKey, bool on) {
+    final row = SessionsCompanion.insert(publicKey: publicKey, autoLogin: Value(on));
+    return into(sessions).insert(row, onConflict: DoUpdate((_) => row));
+  }
+
+  Future<List<RadioContactRow>> roomRows() => (select(radioContacts)
+        ..where((t) => t.type.equals(3) & t.onDevice.equals(true) & t.blocked.equals(false))
+        ..orderBy([(t) => OrderingTerm(expression: t.name.collate(Collate.noCase))]))
+      .get();
+
+  /// Of the rooms on the radio, the longest unheard first.
+  Future<List<SessionRow>> autoLoginSessions() async {
+    final rooms = {for (final r in await roomRows()) r.publicKey};
+    return (await (select(sessions)
+              ..where((t) => t.autoLogin.equals(true))
+              ..orderBy([(t) => OrderingTerm(expression: t.heardAt)]))
+            .get())
+        .where((s) => rooms.contains(s.publicKey))
+        .toList();
+  }
+
   // ---- messages
 
   /// Stores a message unless it is there already. Null: it was. A whole copy
@@ -916,7 +1018,8 @@ class RadioDb extends _$RadioDb {
   }
 
   /// Channels of the radio and every conversation with messages.
-  /// [Meta] too: the radio's name decides which messages mention it.
+  /// [Meta] too: the radio's name decides which messages mention it. [Sessions]
+  /// too: the list of rooms is read again with this one.
   Selectable<ConversationInfo> conversationInfos() => customSelect(
         '''
         WITH conv AS (
@@ -938,7 +1041,7 @@ class RadioDb extends _$RadioDb {
                (SELECT n FROM messages m WHERE m.conversation = conv.id AND NOT ($_hidden) ORDER BY m.ts DESC, m.n DESC LIMIT 1)
          ORDER BY l.ts IS NULL, l.ts DESC, conv.name COLLATE NOCASE
         ''',
-        readsFrom: {meta, channels, radioMessages, radioContacts, readMarkers, blockedNames},
+        readsFrom: {meta, channels, radioMessages, radioContacts, readMarkers, blockedNames, sessions},
       ).map((r) => (
             id: r.read<String>('id'),
             name: r.read<String>('name'),
@@ -1047,6 +1150,16 @@ class RadioDb extends _$RadioDb {
 
   Future<List<DeliveryRow>> openDeliveries() =>
       (select(deliveries)..orderBy([(t) => OrderingTerm(expression: t.dueAt)])).get();
+
+  /// Own messages of a conversation that still wait for their answer. [until]:
+  /// only those stamped up to then.
+  Future<List<int>> openDeliveriesOf(String conversation, {int? until}) async {
+    final q = selectOnly(deliveries).join([innerJoin(radioMessages, radioMessages.n.equalsExp(deliveries.message))])
+      ..addColumns([deliveries.message])
+      ..where(radioMessages.conversation.equals(conversation));
+    if (until != null) q.where(radioMessages.senderTs.isSmallerOrEqualValue(until));
+    return [for (final r in await q.get()) r.read(deliveries.message)!];
+  }
 
   /// False: nothing was open any more.
   Future<bool> failDelivery(int message) => transaction(() async {

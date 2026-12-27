@@ -40,6 +40,8 @@ import 'package:mc_app/features/radio/radio_page.dart';
 import 'package:mc_app/features/radio/radio_params_page.dart';
 import 'package:mc_app/features/radio/radio_tab.dart';
 import 'package:mc_app/features/radio/regions_page.dart';
+import 'package:mc_app/features/rooms/room_settings_page.dart';
+import 'package:mc_app/features/rooms/rooms_page.dart';
 import 'package:mc_app/features/search/search_page.dart';
 import 'package:mc_app/features/servers/server_config.dart';
 import 'package:mc_app/l10n/app_localizations.dart';
@@ -116,6 +118,20 @@ class _Radio extends FakeBackend {
   @override
   Future<SearchResults> searchMessages(String query, {String? conversationId, String? before, int limit = 50}) async =>
       throw const ActionFailed('no_words');
+
+  RoomInfo roomNow = RoomInfo(
+      publicKey: carol, name: 'Hill', conversationId: 'd:$carol', canPost: true, loggedIn: true, role: 'admin', hasPassword: true, autoLogin: true, stale: true);
+  final logins = <(String?, bool)>[];
+  bool savesPassword = true;
+  @override
+  Future<List<RoomInfo>> rooms() async => [roomNow];
+  @override
+  Future<RoomInfo> room(String publicKey) async => roomNow;
+  @override
+  Future<bool> loginRoom(String publicKey, String? password, {bool save = false}) async {
+    logins.add((password, save));
+    return savesPassword;
+  }
 
   MessageDetails? details;
   @override
@@ -327,6 +343,38 @@ void main() {
 
   for (final locale in const [Locale('en'), Locale('pl')]) {
     final l10n = lookupAppLocalizations(locale);
+
+    testWidgets('${locale.languageCode}: rooms, their login and settings speak of the phone', (t) async {
+      final b = _Radio()..savesPassword = false;
+      await show(t, RoomsPage(serverId: radioId), b, locale: locale);
+      expect(words(t).any((s) => s.contains(l10n.roomStaleRadio)), isTrue);
+      noServer(t);
+      await t.tap(find.text(l10n.login));
+      await t.pumpAndSettle();
+      noServer(t);
+      await t.tap(find.text(l10n.useSavedPasswordRadio));
+      await t.pumpAndSettle();
+      noServer(t);
+      await t.enterText(find.byType(TextField), 'secret');
+      await t.tap(find.text(l10n.savePasswordOnPhone));
+      await t.pump();
+      await t.tap(find.widgetWithText(FilledButton, l10n.login));
+      await t.pumpAndSettle();
+      expect(b.logins, [('secret', true)]);
+      expect(find.text(l10n.loginNotSaved), findsOneWidget);
+
+      await show(t, RoomSettingsPage(serverId: radioId, publicKey: carol), b, locale: locale);
+      noServer(t);
+      expect(find.text(l10n.roomViewers), findsNothing);
+      await t.tap(find.text(l10n.roomPasswordForget));
+      await t.pumpAndSettle();
+      noServer(t);
+      await t.tap(find.text(l10n.cancel));
+      await t.pumpAndSettle();
+      await t.tap(find.text(l10n.roomPasswordChange));
+      await t.pumpAndSettle();
+      noServer(t);
+    });
 
     group('no word of a server ($locale)', () {
       final pages = <String, Widget Function()>{

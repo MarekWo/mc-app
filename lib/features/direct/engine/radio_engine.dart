@@ -2,13 +2,13 @@
 // the outbox. Lives in the foreground service's isolate; in tests, anywhere.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' show Random;
+import 'dart:math' show Random, max, min;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:mc_protocol/mc_protocol.dart';
 
-import '../../../core/backend/mesh_backend.dart' show ActionFailed, ChannelResendSettings, DmRetryField, NotifyProfile;
+import '../../../core/backend/mesh_backend.dart' show ActionFailed, ChannelResendSettings, DmRetryField, NodeType, NotifyProfile;
 import '../../../core/log.dart';
 import '../../notifications/message_alert.dart';
 import '../../notifications/notify_rules.dart';
@@ -27,6 +27,7 @@ part 'echo_checks.dart';
 part 'mesh_questions.dart';
 part 'radio_edits.dart';
 part 'radio_settings.dart';
+part 'rooms.dart';
 
 enum EngineLink {
   /// No link; the transport keeps trying.
@@ -60,7 +61,7 @@ class _ScopeNotSet implements Exception {}
 /// The message was delivered or given up while it waited for its turn.
 class _NotNeeded implements Exception {}
 
-class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions {
+class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions, _Rooms {
   RadioEngine({
     required this.publicKey,
     required this.db,
@@ -276,6 +277,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
     for (Future<void>? done; !identical(done, _chain);) {
       await (done = _chain);
     }
+    await _autoLogin;
     await observed;
     await _observing;
     if (_copiesNotify != null) _tellCopies();
@@ -289,6 +291,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
   void heartbeat() {
     deadlines.tick();
     unawaited(_keepClock());
+    _loginWhenDue();
     final read = _observerReadAt;
     if (_ready && read != null && _clock().difference(read).abs() >= _observerReadEvery) unawaited(loadObserver());
     final wrong = _wrongAt;
@@ -400,6 +403,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
       _ready = true;
       _log.i('ready', {'ms': sw.elapsedMilliseconds, 'protocol': device.protocol, 'channels': _slots.length});
       await _draining; // one of the session before may still be storing
+      await _checkRestart(); // before the messages, which show who still sends
       await _drain();
       if (gen != _gen) return;
       kickOutbox();
@@ -412,7 +416,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
         _contactsRead = true;
         await _postHeld();
         _setLink(EngineLink.live);
-        unawaited(_keepClock());
+        unawaited(_keepClock().then((_) => _loginWhenDue()));
       }
       _log.i('synced', {'ms': sw.elapsedMilliseconds});
     } on LinkDown {
@@ -669,6 +673,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
     late String conversation, title;
     String? profileId;
     var quiet = false;
+    String? room;
     // One transaction: a contact stored between the look-up and the message
     // would leave the message under its key prefix.
     final row = await db.transaction(() async {
@@ -693,6 +698,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
           author = q.author;
           if (author != null) sender = (await db.contactByPrefix(author))?.name ?? author;
           quiet = (from?.blocked ?? false) || (from?.muted ?? false);
+          if (from?.type == NodeType.room.code) room = from!.publicKey;
       }
       return db.storeMessage(RadioMessagesCompanion.insert(
         conversation: conversation,
@@ -716,7 +722,9 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
     if (hash != null) _fileCopies(hash!);
     _changed({'messages'});
     _log.i('message', {'kind': conversation.substring(0, 1), 'live': live, 'new': row != null, 'cut': q.cut});
+    if (room != null) await _roomHeard(room!, _now);
     if (row == null || quiet) return;
+    if (room != null && await _isBacklog(room!, q.senderTs)) return;
     if (profileId != null && !await _asksAttention(row, profileId!)) return;
     // Messages are read before the contacts: an alert from a key not known yet
     // waits for them, so it can say who wrote.
@@ -929,10 +937,12 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
 
   // ------------------------------------------------------------- sending
 
+  @override
   Future<void>? _sending;
   bool _sendAgain = false;
 
   /// The outbox has something new.
+  @override
   void kickOutbox() {
     _sendAgain = true;
     _sending ??= _sendLoop().catchError((Object e) {
@@ -946,7 +956,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
       for (final r in await db.outboxIn(OutboxState.waiting)) {
         if (_clock().millisecondsSinceEpoch - r.createdAt > outboxStaleAfter.inMilliseconds) {
           await db.moveOutbox(r.clientId, from: {OutboxState.waiting}, to: OutboxState.stalled, error: 'radio_offline');
-        } else if (_ready) {
+        } else if (_ready && !await _roomBusy(r.conversation)) {
           await _withName(() => _sendOne(r));
         } else {
           deadlines.set('stale', DateTime.fromMillisecondsSinceEpoch(r.createdAt).add(outboxStaleAfter + const Duration(seconds: 1)), kickOutbox);
@@ -963,7 +973,16 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
         _persist(() => db.moveOutbox(r.clientId, from: {OutboxState.taken}, to: state, error: error));
     // Two equal channel messages in one second would be one packet on air.
     final last = await db.lastOwnSenderTs(r.conversation);
-    final ts = _now > last ? _now : last + 1;
+    var ts = _now > last ? _now : last + 1;
+    if (r.conversation.startsWith('d:')) {
+      final key = r.conversation.substring(2);
+      if ((await db.contact(key))?.type == NodeType.room.code) {
+        final s = await db.session(key);
+        final refused = _Rooms._postRefused(s);
+        if (refused != null) return await end(OutboxState.failed, refused);
+        ts = max(ts, (s!.floorTs ?? 0) + 1);
+      }
+    }
     final base = RadioMessagesCompanion.insert(
         conversation: r.conversation, dedup: '', body: r.body, ts: _now, senderTs: ts, own: const Value(true));
     try {
@@ -1398,11 +1417,13 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
   void _awaitLater(int message) =>
       deadlines.set('dm:$message', _clock().add(retryTooLate), () => _retry(message));
 
+  @override
   Future<void> _giveUp(int message) async {
     _over(message);
     await db.failDelivery(message);
     _changed({'messages', 'deliveries'});
     _putPathsBack();
+    kickOutbox(); // the next post to a room waited for it
   }
 
   /// The user wants no more tries. False: none was open. An answer that still
@@ -1412,6 +1433,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
     final open = await db.failDelivery(message);
     _changed({'messages', 'deliveries'});
     _putPathsBack();
+    kickOutbox();
     return open;
   }
 
@@ -1423,8 +1445,12 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions 
       return;
     }
     _over(message);
+    if ((await db.message(message))?.conversation case final c? when c.startsWith('d:')) {
+      await _roomHeard(c.substring(2), _now); // if it is one
+    }
     _changed({'messages', 'deliveries'});
     _putPathsBack();
+    kickOutbox();
   }
 
   /// Pull to refresh: what waits on the radio, then changed contacts. Throws

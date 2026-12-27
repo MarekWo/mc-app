@@ -9787,6 +9787,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This broker has changed meanwhile. Go back, open it again and check its address.'**
   String get observerBrokerChanged;
+
+  /// No description provided for @errLoginRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The node refused the login.'**
+  String get errLoginRefused;
+
+  /// No description provided for @loginNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in. The password was not saved, as it may not be the right one.'**
+  String get loginNotSaved;
+
+  /// No description provided for @logoutBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone stops logging in again; the room may still send posts.'**
+  String get logoutBodyRadio;
+
+  /// No description provided for @roomAutoLoginHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone logs in again when the radio was restarted, or when the room was silent for 12 hours.'**
+  String get roomAutoLoginHintRadio;
+
+  /// No description provided for @roomMuteHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts do not alert.'**
+  String get roomMuteHintRadio;
+
+  /// No description provided for @roomPasswordForgetBodyRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone will no longer keep it.'**
+  String get roomPasswordForgetBodyRadio;
+
+  /// No description provided for @roomPasswordHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty if the room already knows your radio.'**
+  String get roomPasswordHintRadio;
+
+  /// No description provided for @roomPasswordSavedRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone'**
+  String get roomPasswordSavedRadio;
+
+  /// No description provided for @roomPasswordSaveHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on this phone for logins; it is not checked now.'**
+  String get roomPasswordSaveHintRadio;
+
+  /// No description provided for @roomStaleRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'the radio was restarted: log in again to get posts'**
+  String get roomStaleRadio;
+
+  /// No description provided for @savePasswordOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the password on this phone'**
+  String get savePasswordOnPhone;
+
+  /// No description provided for @useSavedPasswordRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the saved password'**
+  String get useSavedPasswordRadio;
 }
 
 class _AppLocalizationsDelegate

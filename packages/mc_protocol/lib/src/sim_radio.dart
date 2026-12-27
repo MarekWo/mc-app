@@ -44,6 +44,49 @@ class SimNode {
   List<int>? Function(Uint8List request)? answer;
 }
 
+/// A room server with the rules of simple_room_server for one client, the radio.
+class SimRoom extends SimNode {
+  SimRoom(super.key, {this.password = 'admin', this.guestPassword = 'room', this.allowReadOnly = false, this.clock})
+      : super(type: 3);
+  String password, guestPassword;
+  bool allowReadOnly;
+
+  /// Unix seconds; null: the same as the radio's.
+  int Function()? clock;
+
+  /// Switched off or out of range.
+  bool silent = false;
+
+  /// The rights it remembers; null: it does not know the radio.
+  int? acl;
+
+  /// The newest time the radio gave it: nothing older is taken.
+  int lastTimestamp = 0;
+  final posts = <String>[];
+
+  /// False: no answer.
+  bool login(String given, int timestamp) {
+    if (silent) return false;
+    if (given.isEmpty && acl != null) return true;
+    final rights = given == password ? 3 : (given == guestPassword ? 2 : (allowReadOnly ? 0 : null));
+    if (rights == null || timestamp <= lastTimestamp) return false;
+    acl = rights;
+    lastTimestamp = timestamp;
+    return true;
+  }
+
+  /// Whether it acknowledges the post.
+  bool post(String text, int timestamp) {
+    final rights = acl;
+    if (silent || rights == null || timestamp < lastTimestamp) return false;
+    final repeat = timestamp == lastTimestamp;
+    lastTimestamp = timestamp;
+    if (rights & 3 == 0) return false;
+    if (!repeat) posts.add(text);
+    return true;
+  }
+}
+
 class SimRadio {
   SimRadio({
     String? publicKey,
@@ -143,6 +186,15 @@ class SimRadio {
   /// Questions sent to other nodes: whose key, what, and the region they went into.
   final asked = <(String, Uint8List, Uint8List?)>[];
 
+  /// Logins sent: whose key, the password, and the region they went into.
+  final logins = <(String, String, Uint8List?)>[];
+
+  /// Contacts it was told to log out of.
+  final logouts = <String>[];
+
+  /// Added to the time since it started.
+  Duration upFor = Duration.zero;
+
   /// Paths of traces (hex), and whether they come back.
   final traces = <String>[];
   bool traceComesBack = true;
@@ -175,6 +227,7 @@ class SimRadio {
     _appVersion = 0;
     _toSign = null;
     _bootedAt = DateTime.now();
+    upFor = Duration.zero;
     dropLink('reboot');
   }
 
@@ -309,7 +362,7 @@ class SimRadio {
       case Cmd.getStats when f[1] == 0:
         _write([
           Resp.stats, 0, 0x10, 0x10,
-          ..._u32(DateTime.now().difference(_bootedAt).inSeconds), 0, 0, 0,
+          ..._u32((DateTime.now().difference(_bootedAt) + upFor).inSeconds), 0, 0, 0,
         ]);
       case Cmd.getStats when f[1] == 1:
         _write([Resp.stats, 1, -110 & 0xFF, 0xFF, -90 & 0xFF, 22, ..._u32(60), ..._u32(300)]);
@@ -468,7 +521,8 @@ class SimRadio {
         final ack = expectedAck(fromHex(publicKey), ts, f[2], text);
         sent.add(SimSent(recipient: to, timestamp: ts, attempt: f[2], text: text, ack: ack, scope: scope ?? defaultScope?.$2));
         _write([Resp.sent, contacts[to]!.outPathLen == null ? 1 : 0, ..._u32(ack), ..._u32(sentTimeoutMs)]);
-        if (answers) Timer(answerAfter, () => confirm(ack));
+        final node = nodes[to];
+        if (node is SimRoom ? node.post(text, ts) : answers) Timer(answerAfter, () => confirm(ack));
       case Cmd.sendChannelTxtMsg when f.length >= 7:
         // An empty slot is no error: it goes out with a key of zeros.
         if (f[2] >= maxChannels) return _err(ErrCode.notFound);
@@ -487,6 +541,16 @@ class SimRadio {
         for (final (i, n) in nodes.values.indexed) {
           if (f[2] & (1 << n.type) != 0) Timer(answerAfter * (i + 1), () => discovered(n, tag));
         }
+      case Cmd.sendLogin when f.length >= 33:
+        final key = toHex(f.sublist(1, 33)), password = utf8.decode(f.sublist(33), allowMalformed: true);
+        if (!contacts.containsKey(key)) return _err(ErrCode.notFound);
+        logins.add((key, password, scope ?? defaultScope?.$2));
+        _write([Resp.sent, contacts[key]!.outPathLen == null ? 1 : 0, ...f.sublist(1, 5), ..._u32(sentTimeoutMs)]);
+        final node = nodes[key];
+        if (node is SimRoom && node.login(password, clock())) Timer(answerAfter, () => loggedIn(node));
+      case Cmd.logout when f.length >= 33:
+        logouts.add(toHex(f.sublist(1, 33)));
+        _write([Resp.ok]);
       case Cmd.sendBinaryReq when f.length >= 34:
         final key = toHex(f.sublist(1, 33)), request = f.sublist(33);
         if (!contacts.containsKey(key)) return _err(ErrCode.notFound);
@@ -498,6 +562,15 @@ class SimRadio {
       default:
         _err(ErrCode.unsupportedCmd);
     }
+  }
+
+  /// The answer to a login.
+  void loggedIn(SimRoom n) {
+    final rights = n.acl!;
+    _write([
+      Push.loginSuccess, rights & 3 == 3 ? 1 : (rights == 0 ? 2 : 0), ...fromHex(n.key).take(6),
+      ..._u32((n.clock ?? clock)()), rights, 1,
+    ]);
   }
 
   /// The answer of a node. The firmware also passes on one it has given up.

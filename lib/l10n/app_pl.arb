@@ -1614,5 +1614,17 @@
   "observerWifiOnlyHint": "Przez dane komórkowe nic nie jest publikowane.",
   "observerNoWifi": "telefon nie jest w sieci Wi-Fi",
   "observerDuplicate": "Ten broker jest już na liście.",
-  "observerBrokerChanged": "Ten broker zmienił się w międzyczasie. Wróć, otwórz go ponownie i sprawdź adres."
+  "observerBrokerChanged": "Ten broker zmienił się w międzyczasie. Wróć, otwórz go ponownie i sprawdź adres.",
+  "errLoginRefused": "Węzeł odrzucił logowanie.",
+  "loginNotSaved": "Zalogowano. Hasło nie zostało zapisane, bo może nie być właściwe.",
+  "logoutBodyRadio": "Telefon nie będzie logował się ponownie; pokój może nadal przysyłać posty.",
+  "roomAutoLoginHintRadio": "Telefon loguje się ponownie po ponownym uruchomieniu radia albo gdy pokój milczy od 12 godzin.",
+  "roomMuteHintRadio": "Posty nie powiadamiają.",
+  "roomPasswordForgetBodyRadio": "Telefon przestanie je przechowywać.",
+  "roomPasswordHintRadio": "Zostaw puste, jeśli pokój już zna Twoje radio.",
+  "roomPasswordSavedRadio": "Zapisane w tym telefonie",
+  "roomPasswordSaveHintRadio": "Telefon użyje go przy logowaniu; teraz nie jest sprawdzane.",
+  "roomStaleRadio": "radio było uruchamiane ponownie: zaloguj się jeszcze raz, aby dostawać posty",
+  "savePasswordOnPhone": "Zapisz hasło w tym telefonie",
+  "useSavedPasswordRadio": "Użyj zapisanego hasła"
 }

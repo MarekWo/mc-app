@@ -1,5 +1,6 @@
 // A room server's switches on the server (stage 4.8, owner): mute, auto
-// login, what viewers may do, the saved password (PATCH /rooms/{key}).
+// login, what viewers may do, the saved password (PATCH /rooms/{key}). For a radio
+// of the phone's own the phone keeps them, and there are no viewers.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,6 +52,7 @@ class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final room = ref.watch(roomProvider(_key));
+    final radio = isRadioNow(ref, widget.serverId);
     return Scaffold(
       appBar: AppBar(title: Text(room.value?.name ?? l10n.roomSettings)),
       body: RefreshIndicator(
@@ -64,29 +66,33 @@ class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
             ListTile(
               leading: const Icon(Icons.forum),
               title: Text(r.name),
-              subtitle: Text(roomStateText(l10n, r)),
+              subtitle: Text(roomStateText(l10n, r, radio: radio)),
             ),
             if (_busy) const LinearProgressIndicator(),
             const Divider(),
             SwitchListTile(
               secondary: Icon(r.muted ? Icons.notifications_off_outlined : Icons.notifications_active_outlined),
               title: Text(l10n.roomMute),
-              subtitle: Text(l10n.roomMuteHint),
+              subtitle: Text(radio ? l10n.roomMuteHintRadio : l10n.roomMuteHint),
               value: r.muted,
               onChanged: _busy ? null : (v) => _update(muted: v),
             ),
             SwitchListTile(
               secondary: const Icon(Icons.autorenew),
               title: Text(l10n.roomAutoLogin),
-              subtitle: Text(r.hasPassword ? l10n.roomAutoLoginHint : l10n.roomAutoLoginNeedsPassword),
+              subtitle: Text(!r.hasPassword
+                  ? l10n.roomAutoLoginNeedsPassword
+                  : (radio ? l10n.roomAutoLoginHintRadio : l10n.roomAutoLoginHint)),
               value: r.autoLogin && r.hasPassword,
-              // The server logs in again only with a saved password.
+              // It logs in again only with a saved password.
               onChanged: _busy || !r.hasPassword ? null : (v) => _update(autoLogin: v),
             ),
             ListTile(
               leading: const Icon(Icons.key_outlined),
               title: Text(l10n.roomSavedPassword),
-              subtitle: Text(r.hasPassword ? l10n.roomPasswordSaved : l10n.roomPasswordNone),
+              subtitle: Text(!r.hasPassword
+                  ? l10n.roomPasswordNone
+                  : (radio ? l10n.roomPasswordSavedRadio : l10n.roomPasswordSaved)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (r.hasPassword)
                   TextButton(onPressed: _busy ? null : () => _forget(r), child: Text(l10n.roomPasswordForget)),
@@ -96,27 +102,29 @@ class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
                 ),
               ]),
             ),
-            const Divider(),
-            Padding(
+            if (!radio) ...[
+              const Divider(),
+              Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(l10n.roomViewers, style: Theme.of(context).textTheme.titleSmall),
-            ),
-            RadioGroup<RoomViewers>(
-              groupValue: r.viewers,
-              onChanged: (v) {
-                if (!_busy && v != null && v != r.viewers) _update(viewers: v);
-              },
-              child: Column(children: [
-                RadioListTile(value: RoomViewers.hidden, title: Text(l10n.roomViewersHidden), enabled: !_busy),
-                RadioListTile(value: RoomViewers.read, title: Text(l10n.roomViewersRead), enabled: !_busy),
-                RadioListTile(
-                  value: RoomViewers.post,
-                  title: Text(l10n.roomViewersPost),
-                  subtitle: Text(l10n.roomViewersPostHint),
-                  enabled: !_busy,
-                ),
-              ]),
-            ),
+                child: Text(l10n.roomViewers, style: Theme.of(context).textTheme.titleSmall),
+              ),
+              RadioGroup<RoomViewers>(
+                groupValue: r.viewers,
+                onChanged: (v) {
+                  if (!_busy && v != null && v != r.viewers) _update(viewers: v);
+                },
+                child: Column(children: [
+                  RadioListTile(value: RoomViewers.hidden, title: Text(l10n.roomViewersHidden), enabled: !_busy),
+                  RadioListTile(value: RoomViewers.read, title: Text(l10n.roomViewersRead), enabled: !_busy),
+                  RadioListTile(
+                    value: RoomViewers.post,
+                    title: Text(l10n.roomViewersPost),
+                    subtitle: Text(l10n.roomViewersPostHint),
+                    enabled: !_busy,
+                  ),
+                ]),
+              ),
+            ],
           ]),
         ),
       ),
@@ -125,14 +133,16 @@ class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
 
   Future<void> _forget(RoomInfo r) async {
     final l10n = AppLocalizations.of(context);
-    final body = r.autoLogin ? '${l10n.roomPasswordForgetBody} ${l10n.roomPasswordForgetAuto}' : l10n.roomPasswordForgetBody;
+    final forget = ref.read(deviceProvider(widget.serverId)) != null ? l10n.roomPasswordForgetBodyRadio : l10n.roomPasswordForgetBody;
+    final body = r.autoLogin ? '$forget ${l10n.roomPasswordForgetAuto}' : forget;
     if (!await confirm(context, l10n.roomPasswordForgetTitle(r.name), body, l10n.roomPasswordForget)) return;
     await _update(password: '', done: l10n.roomPasswordForgotten);
   }
 
-  /// The password goes to the server only (never stored on the phone).
+  /// With a server the password goes there only, never into the phone's storage.
   Future<void> _setPassword(RoomInfo r) async {
     final l10n = AppLocalizations.of(context);
+    final radio = ref.read(deviceProvider(widget.serverId)) != null;
     final pass = TextEditingController();
     var hide = true;
     final ok = await showDialog<bool>(
@@ -150,7 +160,7 @@ class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
               maxLength: 64,
               decoration: InputDecoration(
                 labelText: l10n.roomPassword,
-                helperText: l10n.roomPasswordSaveHint,
+                helperText: radio ? l10n.roomPasswordSaveHintRadio : l10n.roomPasswordSaveHint,
                 helperMaxLines: 3,
                 suffixIcon: IconButton(
                   icon: Icon(hide ? Icons.visibility : Icons.visibility_off),

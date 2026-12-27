@@ -965,8 +965,10 @@ class _RoomBanner extends ConsumerWidget {
     if (room == null || (room.canPost && !room.stale)) return const SizedBox.shrink();
     final owner = ref.watch(roleProvider(serverId)).value == DeviceRole.owner;
     final r = room;
+    // A stale login of the phone's own radio still lets one post.
+    final radio = isRadioNow(ref, serverId);
     return MaterialBanner(
-      content: Text(r.loggedIn && !r.stale ? roomStateText(l10n, r) : l10n.roomLoginToPost),
+      content: Text(r.loggedIn && (!r.stale || radio) ? roomStateText(l10n, r, radio: radio) : l10n.roomLoginToPost),
       actions: [
         if (owner)
           TextButton(onPressed: () => roomLogin(context, ref, serverId, r), child: Text(l10n.login))

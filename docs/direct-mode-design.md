@@ -484,7 +484,8 @@ it to Wi-Fi: on another network the connections are closed.
 
 ## 16. Full parity (D5, under way)
 
-**Part 1 is written** (`mesh_questions.dart`, started calls in `engine_port.dart`), not tried on air.
+**Part 1 is done** (`mesh_questions.dart`, started calls in `engine_port.dart`), tried on air 2026-12-27.
+**Part 2 is written** (`rooms.dart`, database step 7), not tried on air.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
 own radio, a live RX log. **The screens of server mode exist for all but the last two**
@@ -519,7 +520,8 @@ a cancel ends it, and what was sent without an answer is reported as "may have b
 **Logins.** A wrong password and a node out of reach look the same (silence); the text
 says so. Passwords go to secure storage per radio and node (15 bytes at most count), never
 into the database, a log or an error. A session (role, time) is kept in the database, as
-the node remembers it too; after a lost link it is marked "stale", not ended. Which
+the node remembers it too; after a restart of the radio it is marked "stale", not ended
+(a lost link of the phone changes nothing between the radio and the node). Which
 password a late answer belongs to is unsure for two minutes, so it is not saved then. A
 new admin password is saved only when the node confirmed it.
 
@@ -529,12 +531,26 @@ new admin password is saved only when the node confirmed it.
   range) until it hears from us. So signing in again is not tied to the phone's link,
   which is lost many times a day: only when the last login or post is over 12 hours old,
   the radio has restarted, or the user asks; one room at a time, at most every 10 minutes,
-  off by default per room.
+  off by default per room. A room that does not answer is tried less and less often, up to
+  every 12 hours. It needs a saved password: the blank one does not start the pushing again.
+- A restart is seen by the radio's uptime at the start of a session, compared with when
+  the room was last heard (a post, an ack or the login).
 - A room drops a post stamped earlier than our login, and the login carries the radio's
-  clock. So a post gets the highest of: phone time, radio time read after the login + 1,
-  the last post + 1.
+  clock. So a post gets the highest of: phone time, the latest time the last login
+  sent can carry + 1 (also when no answer came: the room may have taken it), the last
+  post + 1.
+- The other way round, a login with a clock not later than our last post is dropped in
+  silence, like a wrong password. So the radio's clock is looked at before each login and
+  set forward when it has to be.
+- The room takes nothing older than the newest it got. A second post on air would so make
+  the tries of the first one useless: posts to one room go one after another, the next when
+  the one before is delivered or given up. They also wait for a login under way, and a
+  login with a password ends the tries of a post sent before it.
+- Without a login of this app a post is refused ("log in first"), as on the server. An
+  empty password resumes one made elsewhere.
 - Role "guest": the post is refused before it is sent, as the room would drop it silently.
-- What the room sends again right after a login gives one alert at most, not one per post.
+- What the room sends again right after a login gives one alert at most, not one per post. This
+  holds for 15 minutes: later an old date means that the room's clock went back.
 
 **Repeaters.** The list is the phone's own ("My repeaters") plus the repeaters and rooms
 on the radio. Settings go field by field with a result each; the admin password goes last.

@@ -226,6 +226,22 @@ const radioSchema = <List<String>>[
     ''',
     "INSERT INTO messages_fts (messages_fts) VALUES ('rebuild')",
   ],
+  // 7: stage D5, logins to rooms
+  [
+    '''
+    CREATE TABLE sessions (
+      public_key TEXT NOT NULL,
+      role TEXT NULL,
+      login_at INTEGER NULL,
+      server_ts INTEGER NULL,
+      floor_ts INTEGER NULL,
+      heard_at INTEGER NULL,
+      stale INTEGER NOT NULL DEFAULT 0 CHECK (stale IN (0, 1)),
+      auto_login INTEGER NOT NULL DEFAULT 0 CHECK (auto_login IN (0, 1)),
+      PRIMARY KEY (public_key)
+    )
+    ''',
+  ],
 ];
 
 /// Brings [db] to the newest version. Runs before drift looks at the file.

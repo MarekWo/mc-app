@@ -74,6 +74,7 @@ void main() {
       expect(radioSchema[3].join('\n').hashCodeStable, step4Digest);
       expect(radioSchema[4].join('\n').hashCodeStable, step5Digest);
       expect(radioSchema[5].join('\n').hashCodeStable, step6Digest);
+      expect(radioSchema[6].join('\n').hashCodeStable, step7Digest);
     });
 
     test('several isolates open a new file at once', () async {
@@ -346,6 +347,7 @@ const step3Digest = 1483426325;
 const step4Digest = 3900586485;
 const step5Digest = 3904228670;
 const step6Digest = 2447379348;
+const step7Digest = 617912856;
 
 extension on String {
   /// FNV-1a: the same in every run.
