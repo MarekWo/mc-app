@@ -256,6 +256,45 @@ abstract final class Commands {
             ..setUint8(2, attempt)
             ..setUint32(3, timestamp, Endian.little), [...fromHex(recipient).take(6), ...utf8.encode(text)]));
 
+  // ---- questions to the mesh. The reply only says that it went out; the answer
+  // comes on its own.
+
+  /// Sends a packet along [path], hops of [hashSize] bytes (1, 2, 4 or 8), each
+  /// of which notes how well it heard it: see [traceFits]. The answer is a
+  /// [TraceData] with [tag].
+  static RadioCommand<SentReply> trace(int tag, List<int> path, {int hashSize = 1}) => RadioCommand(
+      'trace',
+      _frame(10, (b) => b
+        ..setUint8(0, Cmd.sendTracePath)
+        ..setUint32(1, tag, Endian.little)
+        ..setUint8(9, const {1: 0, 2: 1, 4: 2, 8: 3}[hashSize]!), path));
+
+  /// Whether such a trace can come back: nodes drop one with 64 notes in it, and
+  /// the radio an answer too long for a frame, both without a word.
+  static bool traceFits(int hops, int hashSize) => hops < 64 && 12 + hops * (hashSize + 1) + 1 <= maxFrameSize;
+
+  /// Asks the nodes in direct range who they are. [types]: a bit for each type
+  /// of node (1 << type). The answers are [DiscoverReply]s with [tag].
+  static RadioCommand<OkReply> discover(int tag, {int types = 0xFF}) => RadioCommand(
+      'discover',
+      _frame(7, (b) => b
+        ..setUint8(0, Cmd.sendControlData)
+        // 1: the first 8 bytes of the key are enough.
+        ..setUint8(1, ControlType.discoverRequest | 1)
+        ..setUint8(2, types)
+        ..setUint32(3, tag, Endian.little)));
+
+  /// Asks a contact of the radio. The answer is a [BinaryReply] with the tag of
+  /// the reply ([SentReply.ack]). The radio has one open question at a time.
+  static RadioCommand<SentReply> ask(String publicKey, List<int> request) =>
+      RadioCommand('ask', Uint8List.fromList([Cmd.sendBinaryReq, ...fromHex(publicKey), ...request]));
+
+  /// What it measures, as far as it lets us. [random]: four bytes that make the
+  /// packet unlike any before it. The four before them are reserved, and the first
+  /// takes permissions away: none.
+  static RadioCommand<SentReply> askTelemetry(String publicKey, List<int> random) =>
+      ask(publicKey, [ReqType.telemetry, 0, 0, 0, 0, ...random]);
+
   static RadioCommand<OkReply> sendChannel(int slot, int timestamp, String text) => RadioCommand(
       'send_channel',
       _frame(7, (b) => b

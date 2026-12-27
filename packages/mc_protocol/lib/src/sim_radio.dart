@@ -33,6 +33,17 @@ class SimSent {
   final Uint8List? scope;
 }
 
+/// A node the radio can ask, or that hears it directly.
+class SimNode {
+  SimNode(this.key, {this.type = 2, this.snr = 5, this.snrThere = 6, this.answer});
+  final String key;
+  final int type;
+  final double snr, snrThere;
+
+  /// Its answer to a request; null: silence.
+  List<int>? Function(Uint8List request)? answer;
+}
+
 class SimRadio {
   SimRadio({
     String? publicKey,
@@ -124,6 +135,21 @@ class SimRadio {
 
   /// Signs with the radio's key. The default is no real signature.
   List<int> Function(Uint8List data) signer = (data) => sha512.convert(data).bytes;
+
+  /// Nodes that answer questions, by public key.
+  final nodes = <String, SimNode>{};
+  void addNode(SimNode n) => nodes[n.key] = n;
+
+  /// Questions sent to other nodes: whose key, what, and the region they went into.
+  final asked = <(String, Uint8List, Uint8List?)>[];
+
+  /// Paths of traces (hex), and whether they come back.
+  final traces = <String>[];
+  bool traceComesBack = true;
+
+  /// The tag of the last trace, discovery or question.
+  int lastTag = 0;
+  int _nextTag = 0x01020304;
 
   /// Null: nothing to sign was started.
   List<int>? _toSign;
@@ -448,10 +474,55 @@ class SimRadio {
         if (f[2] >= maxChannels) return _err(ErrCode.notFound);
         sent.add(SimSent(slot: f[2], timestamp: b.getUint32(3, Endian.little), text: utf8.decode(f.sublist(7), allowMalformed: true), scope: scope ?? defaultScope?.$2));
         _write([Resp.ok]);
+      case Cmd.sendTracePath when f.length > 10:
+        final path = f.sublist(10), size = 1 << (f[9] & 3);
+        if (path.length % size != 0 || path.length ~/ size > 64) return _err(ErrCode.illegalArg);
+        lastTag = b.getUint32(1, Endian.little);
+        traces.add(toHex(path));
+        _write([Resp.sent, 0, ...f.sublist(1, 5), ..._u32(sentTimeoutMs)]);
+        if (traceComesBack) Timer(answerAfter, () => traced(lastTag, path, size));
+      case Cmd.sendControlData when f.length >= 7 && f[1] & 0x80 != 0:
+        _write([Resp.ok]);
+        final tag = lastTag = b.getUint32(3, Endian.little);
+        for (final (i, n) in nodes.values.indexed) {
+          if (f[2] & (1 << n.type) != 0) Timer(answerAfter * (i + 1), () => discovered(n, tag));
+        }
+      case Cmd.sendBinaryReq when f.length >= 34:
+        final key = toHex(f.sublist(1, 33)), request = f.sublist(33);
+        if (!contacts.containsKey(key)) return _err(ErrCode.notFound);
+        final tag = lastTag = _nextTag++;
+        asked.add((key, request, scope ?? defaultScope?.$2));
+        _write([Resp.sent, contacts[key]!.outPathLen == null ? 1 : 0, ..._u32(tag), ..._u32(sentTimeoutMs)]);
+        final answer = nodes[key]?.answer?.call(request);
+        if (answer != null) Timer(answerAfter, () => answered(tag, answer));
       default:
         _err(ErrCode.unsupportedCmd);
     }
   }
+
+  /// The answer of a node. The firmware also passes on one it has given up.
+  void answered(int tag, List<int> data) => _write([Push.binaryResponse, 0, ..._u32(tag), ...data]);
+
+  void traced(int tag, List<int> path, int size) {
+    final hops = path.length ~/ size;
+    final f = [
+      Push.traceData, 0, path.length, const {1: 0, 2: 1, 4: 2, 8: 3}[size]!, ..._u32(tag), ..._u32(0),
+      ...path, for (var i = 0; i < hops; i++) (20 - i * 6) & 0xFF, 18,
+    ];
+    if (f.length <= maxFrameSize) _write(f);
+  }
+
+  void discovered(SimNode n, int tag, {bool wholeKey = false}) => _write([
+        Push.controlData, (n.snr * 4).round() & 0xFF, -90 & 0xFF, 0,
+        ControlType.discoverResponse | n.type, (n.snrThere * 4).round() & 0xFF, ..._u32(tag),
+        ...fromHex(n.key).take(wholeKey ? 32 : 8),
+      ]);
+
+  /// A text that is no message: the answer of a node to a command.
+  void receiveCli(String senderKey, String text) => _enqueue([
+        if (_appVersion >= 3) ...[Resp.contactMsgV3, 20, 0, 0] else Resp.contactMsg,
+        ...fromHex(senderKey).take(6), 0xFF, TxtType.cliData, ..._u32(clock()), ...utf8.encode(text),
+      ]);
 
   void confirm(int ack) => _write([Push.sendConfirmed, ..._u32(ack), ..._u32(answerAfter.inMilliseconds)]);
 

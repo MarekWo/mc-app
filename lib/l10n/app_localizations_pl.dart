@@ -1557,6 +1557,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get telemetryRead => 'Odczytaj';
 
   @override
+  String get telemetryMayBeDenied =>
+      'Kontakt, który nie pozwala Ci czytać swojej telemetrii, też nie odpowiada.';
+
+  @override
   String get telemetryRequest => 'Poproś o telemetrię';
 
   @override
@@ -1819,6 +1823,10 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get opLost => 'Serwer zgubił zapytanie (restart?). Spróbuj ponownie.';
+
+  @override
+  String get opTraceTooLong =>
+      'Za dużo skoków na jeden trace przez to radio. Użyj mniejszej liczby albo krótszych.';
 
   @override
   String get opTooMany => 'Trwa inne zapytanie. Spróbuj za chwilę.';

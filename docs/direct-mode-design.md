@@ -482,7 +482,9 @@ it to Wi-Fi: on another network the connections are closed.
 4. Adverts, Wi-Fi only, texts, independent review.
 5. Trial: packets on a public analyzer during a walk with the screen off; data and battery.
 
-## 16. Full parity (D5, planned)
+## 16. Full parity (D5, under way)
+
+**Part 1 is written** (`mesh_questions.dart`, started calls in `engine_port.dart`), not tried on air.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
 own radio, a live RX log. **The screens of server mode exist for all but the last two**
@@ -495,10 +497,11 @@ Facts below were read in firmware 1.19 (`companion_radio`, `simple_repeater`,
 
 **One question to the mesh at a time.** The radio remembers one open request (login,
 status, telemetry, binary, anonymous); the next one wipes it, and its answer is then lost
-or comes unasked. So all of them go through one slot in the engine (`mesh_requests.dart`),
+or comes unasked. So all of them go through one slot in the engine (`mesh_questions.dart`),
 held from the send to the answer or the timeout. Trace and discovery have a tag of their
-own and need no slot. Every send goes through `_transmit`, or it would leave in the region
-of a channel message sent at that moment (section 11). Messages do not wait for the slot.
+own and need no slot. What may flood goes through `_transmit`, or it would leave in the
+region of a channel message sent at that moment (section 11). Messages do not wait for the
+slot. A question that waited a minute for its turn is not sent ("busy").
 - Binary answers are matched by the tag of `RESP_CODE_SENT`; logins and status by the key.
 - A console answer has no number at all: it is a text (`cliData`) from the node, matched
   by its sender only. After a timeout a late one is dropped for two minutes.

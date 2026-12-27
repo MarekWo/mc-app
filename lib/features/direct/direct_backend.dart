@@ -181,6 +181,8 @@ class DirectBackend extends UnsupportedBackend {
     Cap.analyzers,
     Cap.analyzersWrite,
     Cap.observer,
+    Cap.probes,
+    Cap.telemetry,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -1280,6 +1282,46 @@ class DirectBackend extends UnsupportedBackend {
 
   @override
   Future<List<LppValue>> ownTelemetry() async => lppOf({'lpp': await _engine.call(EngineCall.ownTelemetry)});
+
+  // ------------------------------------------------------------ the mesh
+
+  MeshOp<T> _start<T>(String method, Map<String, Object?> args, T Function(Object? result) parse) {
+    final w = _engine.start(method, args: args);
+    return MeshOp(
+        id: w.id,
+        result: w.result.then(parse),
+        cancellable: true,
+        cancel: w.cancel,
+        progress: w.steps.map(OpProgress.of));
+  }
+
+  @override
+  Future<MeshOp<TraceResult>> trace(String path) async => _start(EngineCall.trace, {
+        'hops': [for (final h in path.split(',')) h.trim().toLowerCase()],
+      }, TraceResult.of);
+
+  @override
+  Future<MeshOp<PingResult>> ping(String publicKey) async {
+    final name = (await db.contact(publicKey))?.name;
+    return _start(EngineCall.ping, {'key': publicKey}, (r) => PingResult.of({...r! as Map, 'name': name}));
+  }
+
+  @override
+  Future<MeshOp<List<DiscoveredNode>>> discoverNodes({NodeType? type}) async =>
+      _start(EngineCall.discover, {'types': type == null ? 0xFF : 1 << type.code}, DiscoveredNode.listOf);
+
+  @override
+  Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey) async =>
+      _start(EngineCall.telemetry, {'key': publicKey}, lppOf);
+
+  @override
+  Future<CachedTelemetry?> cachedTelemetry(String publicKey) async {
+    final raw = await db.getMeta(telemetryMeta(publicKey));
+    if (raw == null) return null;
+    final m = jsonDecode(raw) as Map;
+    return CachedTelemetry(
+        values: lppOf(m), receivedAt: DateTime.fromMillisecondsSinceEpoch((m['at'] as int) * 1000));
+  }
 
   /// The last reading, or a new one when that is over a minute old: asking the
   /// phone's own radio costs next to nothing. Without a link, what there is.

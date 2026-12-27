@@ -265,6 +265,9 @@ class RadioClient {
             PathUpdatedPush() ||
             ContactDeletedPush() ||
             ContactsFullPush() ||
+            TraceData() ||
+            BinaryReply() ||
+            DiscoverReply() ||
             RxLog():
         onFrame(f);
       default:

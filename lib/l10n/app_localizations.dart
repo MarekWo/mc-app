@@ -2780,6 +2780,12 @@ abstract class AppLocalizations {
   /// **'Read'**
   String get telemetryRead;
 
+  /// No description provided for @telemetryMayBeDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'A contact that does not let you read its telemetry does not answer either.'**
+  String get telemetryMayBeDenied;
+
   /// No description provided for @telemetryRequest.
   ///
   /// In en, this message translates to:
@@ -3241,6 +3247,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server lost the request (restarted?). Try again.'**
   String get opLost;
+
+  /// No description provided for @opTraceTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many hops for one trace over this radio. Use fewer or shorter ones.'**
+  String get opTraceTooLong;
 
   /// No description provided for @opTooMany.
   ///

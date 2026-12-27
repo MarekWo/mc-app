@@ -42,6 +42,12 @@ abstract final class _Kind {
   static const kick = 'kick';
   static const call = 'call';
   static const reply = 'reply';
+
+  /// A call that may take minutes: it can report `progress` before its reply,
+  /// and be cancelled.
+  static const start = 'start';
+  static const progress = 'progress';
+  static const cancel = 'cancel';
 }
 
 /// What the UI can ask an engine for.
@@ -78,6 +84,12 @@ abstract final class EngineCall {
   /// The observer's state now, and: read its settings again.
   static const observer = 'observer';
   static const loadObserver = 'load_observer';
+
+  // Started, not called: these wait for other nodes.
+  static const trace = 'trace';
+  static const ping = 'ping';
+  static const discover = 'discover';
+  static const telemetry = 'telemetry';
 }
 
 /// The service's end: serves the engines it is given.
@@ -93,6 +105,9 @@ class EngineHost {
   final String epoch;
   late final StreamSubscription<Map<String, Object?>> _sub;
   final _engines = <String, RadioEngine>{};
+
+  /// What was started and is not over, by the id of its call.
+  final _works = <Object?, MeshWork>{};
 
   void add(RadioEngine engine) => _engines[engine.publicKey] = engine;
   void remove(String device) => _engines.remove(device);
@@ -112,16 +127,25 @@ class EngineHost {
       case _Kind.kick:
         engine?.kickOutbox();
       case _Kind.call:
-        unawaited(_call(engine, m));
+        unawaited(_call(engine, m, (method, args) => _run(engine!, method, args)));
+      case _Kind.start:
+        final id = m['id'];
+        final work = _works[id] =
+            MeshWork(onProgress: (info) => _port.send({'kind': _Kind.progress, 'id': id, 'info': info}));
+        unawaited(_call(engine, m, (method, args) => _work(engine!, work, method, args))
+            .whenComplete(() => _works.remove(id)));
+      case _Kind.cancel:
+        _works[m['id']]?.cancel();
     }
   }
 
-  Future<void> _call(RadioEngine? engine, Map<String, Object?> m) async {
+  Future<void> _call(RadioEngine? engine, Map<String, Object?> m,
+      Future<Object?> Function(String method, Map<String, Object?> args) run) async {
     ActionFailed? error;
     Object? result;
     try {
       if (engine == null) throw const ActionFailed.radioOffline();
-      result = await _run(engine, '${m['method']}', (m['args'] as Map?)?.cast<String, Object?>() ?? const {});
+      result = await run('${m['method']}', (m['args'] as Map?)?.cast<String, Object?>() ?? const {});
     } catch (e) {
       error = actionFailedOfRadio(e);
     }
@@ -132,6 +156,14 @@ class EngineHost {
       if (error != null) ...{'error': error.code, 'maybeDone': error.maybeDone, 'channel': error.channel},
     });
   }
+
+  static Future<Object?> _work(RadioEngine e, MeshWork w, String method, Map<String, Object?> a) => switch (method) {
+        EngineCall.trace => e.trace(w, [for (final h in a['hops']! as List) '$h']),
+        EngineCall.ping => e.ping(w, a['key']! as String),
+        EngineCall.discover => e.discover(w, a['types']! as int),
+        EngineCall.telemetry => e.askTelemetry(w, a['key']! as String),
+        _ => throw const ActionFailed.notSupported(),
+      };
 
   /// Arguments and results are what the platform channel can carry.
   static Future<Object?> _run(RadioEngine e, String method, Map<String, Object?> a) async {
@@ -220,6 +252,17 @@ ActionFailed actionFailedOfRadio(Object e) => switch (e) {
       CommandFailed() || _ => const ActionFailed('app_internal'),
     };
 
+/// What [EngineClient.start] began.
+class EngineWork {
+  const EngineWork(this.id, this.result, this.steps, this.cancel);
+  final String id;
+  final Future<Object?> result;
+  final Stream<Object?> steps;
+
+  /// The result then fails with `cancelled`, unless it was faster.
+  final Future<void> Function() cancel;
+}
+
 /// The UI's end, for one radio.
 class EngineClient {
   EngineClient(this._port, this.device, {required this.onLink, required this.onChanged}) {
@@ -269,8 +312,41 @@ class EngineClient {
         .whenComplete(() => _open.remove(id));
   }
 
+  /// Starts what waits for other nodes; it ends by itself long before [limit].
+  /// Its result fails like that of a [call]; only a [write] may have been done
+  /// then.
+  EngineWork start(String method,
+      {Map<String, Object?> args = const {}, bool write = false, Duration limit = const Duration(minutes: 3)}) {
+    final id = '$_run.${_next++}';
+    final steps = StreamController<Object?>.broadcast();
+    if (_nobody) {
+      unawaited(steps.close());
+      return EngineWork(id, Future.error(const ActionFailed.radioOffline()), steps.stream, () async {});
+    }
+    final done = _open[id] = Completer<Object?>();
+    _steps[id] = steps;
+    _port.send({'kind': _Kind.start, 'id': id, 'device': device, 'method': method, 'args': args});
+    void cancel() => _port.send({'kind': _Kind.cancel, 'id': id, 'device': device});
+    return EngineWork(
+        id,
+        done.future.timeout(limit, onTimeout: () {
+          cancel();
+          throw ActionFailed('radio_timeout', maybeDone: write);
+        }).catchError((Object e) => throw ActionFailed((e as ActionFailed).code),
+            test: (e) => !write && e is ActionFailed && e.maybeDone).whenComplete(() {
+          _open.remove(id);
+          unawaited(_steps.remove(id)?.close());
+        }),
+        steps.stream,
+        () async => cancel());
+  }
+
+  final _steps = <String, StreamController<Object?>>{};
+
   void _on(Map<String, Object?> m) {
     switch (m['kind']) {
+      case _Kind.progress:
+        _steps[m['id']]?.add(m['info']);
       case _Kind.hello:
         _nobody = false;
         // It has just started: what was asked before it listened is lost.

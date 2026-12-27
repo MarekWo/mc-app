@@ -238,6 +238,8 @@ String opErrorText(AppLocalizations l10n, Object e) {
         return l10n.errPasswordRequired;
       case 'password_unreadable':
         return l10n.errPasswordUnreadable;
+      case 'trace_too_long':
+        return l10n.opTraceTooLong;
       case 'LookupError':
         return l10n.errNotFoundOnRadio;
     }

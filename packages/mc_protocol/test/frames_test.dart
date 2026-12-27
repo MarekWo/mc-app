@@ -94,6 +94,38 @@ void main() {
     expect(s.ack, a.ack);
   });
 
+  group('questions to the mesh', () {
+    test('a trace and its answer, hops of one and of two bytes', () {
+      expect(Commands.trace(0x04030201, [0xA1, 0xB2]).bytes, [36, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0xA1, 0xB2]);
+      expect(Commands.trace(1, [0xA1, 0xB2], hashSize: 2).bytes[9], 1);
+      final one = RadioFrame.parse(f([0x89, 0, 2, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0xA1, 0xB2, 30, 0xF6, 18])) as TraceData;
+      expect((one.tag, one.snr), (0x04030201, 4.5));
+      expect(one.hops, [(hash: 'a1', snr: 7.5), (hash: 'b2', snr: -2.5)]);
+      final two = RadioFrame.parse(f([0x89, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0xA1, 0xB2, 30, 18])) as TraceData;
+      expect((two.hops.single, two.snr), ((hash: 'a1b2', snr: 7.5), 4.5));
+      expect(RadioFrame.parse(f([0x89, 0, 2, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0xA1, 0xB2, 30, 0xF6])), isA<UnknownFrame>());
+      expect([Commands.traceFits(63, 1), Commands.traceFits(64, 1), Commands.traceFits(18, 8), Commands.traceFits(19, 8)],
+          [true, false, true, false]);
+    });
+
+    test('discovery: the start of a key or all of it; other control data is not known', () {
+      expect(Commands.discover(0x04030201, types: 4).bytes, [55, 0x81, 4, 1, 2, 3, 4]);
+      final key = List.generate(32, (i) => i);
+      for (final n in [8, 32]) {
+        final d = RadioFrame.parse(f([0x8E, 20, 0xA6, 0, 0x92, 0xFC, 1, 2, 3, 4, ...key.take(n)])) as DiscoverReply;
+        expect((d.tag, d.type, d.key.length, d.snr, d.rssi, d.snrThere), (0x04030201, 2, n * 2, 5.0, -90, -1.0));
+      }
+      expect(RadioFrame.parse(f([0x8E, 20, 0xA6, 0, 0x81, 4, 1, 2, 3, 4])), isA<UnknownFrame>());
+    });
+
+    test('a question to a contact and its answer', () {
+      expect(Commands.askTelemetry('ab' * 32, [9, 8, 7, 6]).bytes, [50, ...List.filled(32, 0xAB), 3, 0, 0, 0, 0, 9, 8, 7, 6]);
+      final a = RadioFrame.parse(f([0x8C, 0, 1, 2, 3, 4, 5, 6])) as BinaryReply;
+      expect(a.tag, 0x04030201);
+      expect(a.data, [5, 6]);
+    });
+  });
+
   test('commands', () {
     expect(Commands.deviceQuery().bytes, [22, 3]);
     expect(Commands.appStart('mc').bytes, [1, 0, 0, 0, 0, 0, 0, 0, 0x6d, 0x63]);

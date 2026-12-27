@@ -242,6 +242,8 @@ class ContactDetailsPage extends ConsumerWidget {
                 return c == null ? null : (c.values, c.receivedAt);
               },
               resultBuilder: (_, v) => LppView(values: v),
+              failureExtra: (context, e, _) =>
+                  isNoReply(e) ? Text(l10n.telemetryMayBeDenied, style: Theme.of(context).textTheme.bodySmall) : null,
             ),
           ),
         ],

@@ -50,21 +50,6 @@ abstract class UnsupportedBackend implements MeshBackend {
   Future<WebSignOnCode> webSignOnCode() => _no();
 
   @override
-  Future<MeshOp<TraceResult>> trace(String path) => _no();
-
-  @override
-  Future<MeshOp<PingResult>> ping(String publicKey) => _no();
-
-  @override
-  Future<MeshOp<List<DiscoveredNode>>> discoverNodes({NodeType? type}) => _no();
-
-  @override
-  Future<MeshOp<List<LppValue>>> contactTelemetry(String publicKey) => _no();
-
-  @override
-  Future<CachedTelemetry?> cachedTelemetry(String publicKey) => _no();
-
-  @override
   Future<List<RepeaterInfo>> repeaters() => _no();
 
   @override

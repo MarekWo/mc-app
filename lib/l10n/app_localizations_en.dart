@@ -1551,6 +1551,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telemetryRead => 'Read';
 
   @override
+  String get telemetryMayBeDenied =>
+      'A contact that does not let you read its telemetry does not answer either.';
+
+  @override
   String get telemetryRequest => 'Request telemetry';
 
   @override
@@ -1814,6 +1818,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opLost => 'The server lost the request (restarted?). Try again.';
+
+  @override
+  String get opTraceTooLong =>
+      'Too many hops for one trace over this radio. Use fewer or shorter ones.';
 
   @override
   String get opTooMany => 'Another request is running. Try again in a moment.';

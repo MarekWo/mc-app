@@ -2,6 +2,8 @@
 // the outbox. Lives in the foreground service's isolate; in tests, anywhere.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show Random;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:mc_protocol/mc_protocol.dart';
@@ -22,6 +24,7 @@ import 'engine_wake.dart';
 import 'heard_packets.dart';
 
 part 'echo_checks.dart';
+part 'mesh_questions.dart';
 part 'radio_edits.dart';
 part 'radio_settings.dart';
 
@@ -57,7 +60,7 @@ class _ScopeNotSet implements Exception {}
 /// The message was delivered or given up while it waited for its turn.
 class _NotNeeded implements Exception {}
 
-class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
+class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions {
   RadioEngine({
     required this.publicKey,
     required this.db,
@@ -104,6 +107,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   final Duration commandTimeout;
 
   /// Added to the radio's estimate of how long an answer takes.
+  @override
   final Duration answerMargin;
   @override
   final DateTime Function() _clock;
@@ -230,6 +234,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   final _slots = <int, ({String id, String name, List<int> secret})>{};
 
   /// Bytes per hop in the packets the radio sends.
+  @override
   int _hashSize = 1;
   final _earlyAcks = <int, DateTime>{};
   late final _air = HeardPackets(publicKey);
@@ -256,6 +261,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _gen++;
     _ready = false;
     final observed = observer.stop();
+    _loseQuestions();
     deadlines.clear();
     _wake.clear();
     await client.stop();
@@ -349,6 +355,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _drained = _ready = _contactsRead = _identified = false;
     _clockCheckedAt = null;
     observer.radioDown(); // also when the link was only replaced
+    _loseQuestions();
     _heardAt = _clock();
     _setLink(EngineLink.syncing);
     unawaited(_session(gen));
@@ -360,6 +367,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
     _air.linkLost();
     observer.radioDown();
     _loseChecks();
+    _loseQuestions();
     _inOrder(_postHeld); // without the names, better than never
     _log.i('link_down', {'why': reason});
     if (_link != EngineLink.wrongRadio) _setLink(EngineLink.connecting);
@@ -520,6 +528,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   void _onFrame(RadioFrame f) {
     _heardAt = _clock();
     // An answer may be the very thing an overdue deadline waits for.
+    if (_MeshQuestions._isAnswer(f)) _offerAnswer(f);
     if (f is! SendConfirmed) deadlines.tick();
     switch (f) {
       case MessageWaiting():
@@ -652,6 +661,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
 
   Future<void> _store(QueuedMessage q, HeardPacket? heard) async {
     if (q is! TextMessage) return; // binary channel data has no use here yet
+    // The answer of a node's console, never a message: it can hold a password.
+    if (q is DirectMessage && q.txtType == TxtType.cliData) return _log.i('cli_reply_dropped');
     final live = _drained;
     final channel = q is ChannelMessage ? _slots[q.slot] ?? await _unknownSlot(q.slot) : null;
     var hash = heard?.packet.hash;
@@ -1054,6 +1065,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
   ///
   /// [message] is made when its turn comes. [needsDefault]: it has to know the
   /// radio's default region.
+  @override
   Future<T> _transmit<T extends RadioFrame>(RadioCommand<T> Function() message,
       {List<int>? scope, bool needsDefault = false}) {
     final sent = _transmitting.then((_) async {
@@ -1144,6 +1156,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks {
 
   /// How long to wait for an answer: what the radio expects and some more, but
   /// at least what the user set.
+  @override
   Duration _wait(int estimateMs, Duration atLeast) {
     final expected = Duration(milliseconds: estimateMs * 6 ~/ 5) + answerMargin;
     return expected > atLeast ? expected : atLeast;

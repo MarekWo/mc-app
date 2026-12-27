@@ -17,6 +17,9 @@ import 'radio_schema.dart';
 
 part 'radio_db.g.dart';
 
+/// Where the last telemetry of a contact is kept (meta).
+String telemetryMeta(String publicKey) => 'telemetry:$publicKey';
+
 /// Key/value: `public_key`, `self` (name, position, limits as JSON),
 /// `drained_at`, `contacts_since`, `contacts_full_at`, `dm_retry` (JSON),
 /// `auto_ignore`, `channel_resend` (JSON),
@@ -606,7 +609,10 @@ class RadioDb extends _$RadioDb {
   Future<void> deleteContactRow(String publicKey) => transaction(() async {
         final gone =
             await (delete(radioContacts)..where((t) => t.publicKey.equals(publicKey) & t.onDevice.equals(false))).go();
-        if (gone > 0) await (delete(savedPaths)..where((t) => t.publicKey.equals(publicKey))).go();
+        if (gone == 0) return;
+        await (delete(savedPaths)..where((t) => t.publicKey.equals(publicKey))).go();
+        // It may hold a position.
+        await (delete(meta)..where((t) => t.key.equals(telemetryMeta(publicKey)))).go();
       });
 
   /// A node heard that the radio did not take. [autoIgnore]: a new one is

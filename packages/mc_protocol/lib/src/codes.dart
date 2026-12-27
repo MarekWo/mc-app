@@ -48,10 +48,13 @@ abstract final class Cmd {
   static const signStart = 33;
   static const signData = 34;
   static const signFinish = 35;
+  static const sendTracePath = 36;
   static const setDevicePin = 37;
   static const setOtherParams = 38;
   static const sendTelemetryReq = 39;
+  static const sendBinaryReq = 50;
   static const setFloodScope = 54;
+  static const sendControlData = 55;
   static const getStats = 56;
   static const setAutoAdd = 58;
   static const getAutoAdd = 59;
@@ -92,13 +95,28 @@ abstract final class Push {
   static const sendConfirmed = 0x82;
   static const msgWaiting = 0x83;
   static const logRx = 0x88;
+  static const traceData = 0x89;
   static const newAdvert = 0x8A;
   static const telemetry = 0x8B;
+  static const binaryResponse = 0x8C;
+  static const controlData = 0x8E;
   static const contactDeleted = 0x8F;
   static const contactsFull = 0x90;
 
   /// The radio sends these by itself, at any time.
   static bool isPush(int code) => code >= 0x80;
+}
+
+/// Questions to another node (REQ_TYPE_...).
+abstract final class ReqType {
+  static const telemetry = 0x03;
+}
+
+/// The upper half of the first byte of control data; the lower half of an
+/// answer is the type of the node.
+abstract final class ControlType {
+  static const discoverRequest = 0x80;
+  static const discoverResponse = 0x90;
 }
 
 abstract final class ErrCode {

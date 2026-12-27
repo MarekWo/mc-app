@@ -122,6 +122,19 @@ sealed class RadioFrame {
         return NewAdvertPush(RadioContact._of(f, b));
       case Push.telemetry:
         return TelemetryPush(toHex(f.sublist(2, 8)), Uint8List.fromList(f.sublist(8)));
+      case Push.traceData:
+        final size = 1 << (f[3] & 3), hops = f[2] ~/ size, snrs = 12 + f[2];
+        return TraceData(u32(4), [
+          for (var i = 0; i < hops; i++) (hash: toHex(f.sublist(12 + i * size, 12 + (i + 1) * size)), snr: b.getInt8(snrs + i) / 4),
+        ], b.getInt8(snrs + hops) / 4);
+      case Push.binaryResponse:
+        return BinaryReply(u32(2), Uint8List.fromList(f.sublist(6)));
+      case Push.controlData:
+        if (f[4] & 0xF0 != ControlType.discoverResponse) return null;
+        // 8 bytes of the key, or all of it.
+        final key = f.sublist(10, f.length >= 42 ? 42 : 18);
+        return DiscoverReply(u32(6),
+            type: f[4] & 0x0F, key: toHex(key), snr: b.getInt8(1) / 4, rssi: b.getInt8(2), snrThere: b.getInt8(5) / 4);
       case Push.pathUpdated:
         return PathUpdatedPush(key(1));
       case Push.sendConfirmed:
@@ -322,6 +335,38 @@ class TelemetryPush extends RadioFrame {
 
   /// See [decodeLpp].
   final Uint8List lpp;
+}
+
+/// The answer to a trace: how well each hop heard the packet, and how well this
+/// radio heard it come back.
+class TraceData extends RadioFrame {
+  const TraceData(this.tag, this.hops, this.snr);
+  final int tag;
+  final List<({String hash, double snr})> hops;
+  final double snr;
+}
+
+/// The answer of another node to [Commands.ask]. Also one nobody asked for.
+class BinaryReply extends RadioFrame {
+  const BinaryReply(this.tag, this.data);
+  final int tag;
+
+  /// Padded with zeros by the encryption.
+  final Uint8List data;
+}
+
+/// A node in direct range, found by [Commands.discover].
+class DiscoverReply extends RadioFrame {
+  const DiscoverReply(this.tag,
+      {required this.type, required this.key, required this.snr, required this.rssi, required this.snrThere});
+  final int tag, type;
+
+  /// Hex: the first 8 bytes, or the whole key.
+  final String key;
+
+  /// How well we heard it, and it us.
+  final double snr, snrThere;
+  final int rssi;
 }
 
 class ChannelInfo extends RadioFrame {
