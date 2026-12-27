@@ -38,6 +38,7 @@ class _Tried {
 mixin _Rooms on _MeshQuestions, _RadioSettings {
   void kickOutbox();
   Future<void>? get _sending;
+  DateTime? get _upSince;
   Future<void> get _chain;
   Future<void> _giveUp(int message);
   Future<T?> _persist<T>(Future<T> Function() write);
@@ -231,9 +232,15 @@ mixin _Rooms on _MeshQuestions, _RadioSettings {
 
   /// No try of a post was acknowledged. After its own restart a room knows only
   /// its admins: everyone else's posts are dropped without a word until the next
-  /// login. It may also just be out of reach.
-  Future<void> _unheard(String conversation) async {
-    if (await db.staleSession(conversation.substring(2))) _changed({'sessions'});
+  /// login. It may also just be out of reach. Says nothing when the link was away
+  /// meanwhile: the radio does not keep an acknowledgement for us. One may still
+  /// be on its way to a phone that has just woken up.
+  void _unheard(RadioMessageRow m) {
+    final key = m.conversation.substring(2), up = _upSince;
+    if (!_ready || up == null || up.millisecondsSinceEpoch ~/ 1000 > m.ts) return;
+    deadlines.set('unheard:$key', _clock().add(answerMargin), () => _inOrder(() async {
+          if (identical(up, _upSince) && await db.staleSession(key, m.ts)) _changed({'sessions'});
+        }));
   }
 
   /// Something came from the room, so it has us on its list.

@@ -23,6 +23,9 @@ Map<String, num?>? decodeNodeStatus(Uint8List data, {bool room = false}) {
   int u16(int at) => b.getUint16(at, Endian.little);
   int i16(int at) => b.getInt16(at, Endian.little);
   int? u32(int at) => data.length >= at + 4 ? b.getUint32(at, Endian.little) : null;
+  // Older firmware ends sooner, and the encryption fills up with zeros: a repeater
+  // that never received anything is not one that answers.
+  final rxAir = u32(48) == 0 ? null : u32(48);
   return {
     'battery_mv': u16(0),
     'tx_queue_len': u16(2),
@@ -40,8 +43,8 @@ Map<String, num?>? decodeNodeStatus(Uint8List data, {bool room = false}) {
     'last_snr': i16(42) / 4,
     'direct_dups': u16(44),
     'flood_dups': u16(46),
-    // From here on the two differ, and older firmware ends.
+    // From here on the two differ.
     if (room && data.length >= 52) ...{'posts': u16(48), 'post_pushes': u16(50)},
-    if (!room) ...{'rx_air_secs': u32(48), 'recv_errors': u32(52)},
+    if (!room) ...{'rx_air_secs': rxAir, 'recv_errors': rxAir == null ? null : u32(52)},
   };
 }

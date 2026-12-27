@@ -159,6 +159,8 @@ void main() {
       expect((r['posts'], r['post_pushes'], r.containsKey('rx_air_secs')), (2, 3, false));
       expect(decodeNodeStatus(d.buffer.asUint8List(0, 48))!['rx_air_secs'], isNull);
       expect(decodeNodeStatus(d.buffer.asUint8List(0, 40)), isNull);
+      final old = decodeNodeStatus(Uint8List(60))!;
+      expect((old['rx_air_secs'], old['recv_errors']), (null, null));
     });
 
     test('the role on a repeater: old firmware tells only admin or not', () {

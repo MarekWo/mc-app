@@ -311,6 +311,41 @@ void main() {
     expect(radio.logins, hasLength(2));
   });
 
+  test('no answer says nothing of the login when the link was away, or the room was heard', () async {
+    await phone.app.setDmRetry({DmRetryField.directMaxRetries: 0});
+    Future<void> unanswered(Future<void> Function() meanwhile) async {
+      final sent = radio.sent.length;
+      radio.lose = (f) => f[0] == Push.sendConfirmed;
+      await phone.app.send(chat, 'hello $sent');
+      await until(() => radio.sent.length == sent + 1);
+      await pause();
+      phone.later(const Duration(seconds: 2));
+      await meanwhile();
+      Future<String?> status() async =>
+          (await phone.messages(chat, (m) => m.isNotEmpty)).lastWhere((m) => m.own).deliveryStatus;
+      for (var i = 0; i < 20 && await status() != 'failed'; i++) {
+        phone.later(const Duration(seconds: 65));
+        await pause();
+      }
+      expect(await status(), 'failed');
+      phone.later(const Duration(seconds: 5)); // and the wait for a late answer
+      await pause();
+      expect((await info()).stale, isFalse);
+    }
+
+    await phone.app.loginRoom(hill, 'roompass');
+    await unanswered(() async {
+      radio.receiveDirect(hill, 'hello', author: alice);
+      await pause();
+    });
+    radio.upFor = const Duration(days: 1);
+    await unanswered(() async {
+      radio.dropLink();
+      await until(() => phone.service!.engine.link != EngineLink.live);
+      await phone.serviceLive();
+    });
+  });
+
   group('what the room sends', () {
     test('one alert for all the old posts after a login, one for each new one', () async {
       final now = radio.clock();

@@ -868,11 +868,16 @@ class RadioDb extends _$RadioDb {
             coalesce([t.heardAt, t.loginAt]).isSmallerThanValue(time)))
       .write(const SessionsCompanion(stale: Value(true)));
 
-  /// False: there is none, or it was so already.
-  Future<bool> staleSession(String publicKey) async =>
+  /// Nothing came from the room since [sent], when a post went out. False: there
+  /// is no login, something came, or it was marked already.
+  Future<bool> staleSession(String publicKey, int sent) async =>
       await (update(sessions)
                 ..where((t) =>
-                    t.publicKey.equals(publicKey) & t.role.isNotNull() & t.stale.equals(false) & _isRoom(t)))
+                    t.publicKey.equals(publicKey) &
+                    t.role.isNotNull() &
+                    t.stale.equals(false) &
+                    _isRoom(t) &
+                    t.heardAt.isSmallerOrEqualValue(sent)))
               .write(const SessionsCompanion(stale: Value(true))) >
           0;
 

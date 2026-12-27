@@ -220,6 +220,10 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   @override
   bool _ready = false;
 
+  /// The start of this link.
+  @override
+  DateTime? _upSince;
+
   /// It is the right radio.
   bool _identified = false;
 
@@ -359,6 +363,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
     final gen = ++_gen;
     _drained = _ready = _contactsRead = _identified = false;
     _clockCheckedAt = null;
+    _upSince = _clock();
     observer.radioDown(); // also when the link was only replaced
     _loseQuestions();
     _heardAt = _clock();
@@ -1242,7 +1247,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
     final next = d.attempt + 1;
     if (next >= (m.deliveryMaxAttempts ?? 1) || now.difference(due) > retryTooLate) {
       await _giveUp(message);
-      return next >= (m.deliveryMaxAttempts ?? 1) ? _unheard(m.conversation) : null;
+      if (next >= (m.deliveryMaxAttempts ?? 1)) _unheard(m);
+      return;
     }
     if (!_ready) {
       // [_resumeRetries] goes on; this only ends it when the radio stays away.
