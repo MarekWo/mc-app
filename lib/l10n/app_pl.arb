@@ -863,7 +863,7 @@
   "traceMapHint": "Z Twojego radia i z powrotem. SNR: jak każdy węzeł usłyszał pakiet.",
   "discoverTitle": "Wykryj węzły w pobliżu",
   "discoverSubtitle": "Węzły, które słyszą Twoje radio bezpośrednio",
-  "discoverHint": "Twoje radio pyta w eterze; węzły w zasięgu (zero hop) odpowiadają w ciągu 30 sekund. Dalsze węzły nie odpowiadają.",
+  "discoverHint": "Twoje radio pyta w eterze; repeatery i czujniki w bezpośrednim zasięgu odpowiadają w ciągu 30 sekund. Companiony, pokoje i dalsze węzły nie odpowiadają.",
   "discoverStart": "Wykryj",
   "discoverTypeAll": "Wszystkie",
   "discoverNone": "Żaden węzeł nie odpowiedział.",

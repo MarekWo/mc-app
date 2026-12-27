@@ -366,6 +366,7 @@ void main() {
       await t.pumpWidget(app(const DiscoverPage(serverId: 's'),
           overrides: [backendProvider.overrideWith((ref, id) async => b)]));
       await t.pumpAndSettle();
+      expect(find.byType(ChoiceChip), findsNWidgets(3)); // all, and the two types that answer
       await t.tap(find.widgetWithText(ChoiceChip, 'Repeater'));
       await t.pump();
       await t.tap(find.text('Discover'));

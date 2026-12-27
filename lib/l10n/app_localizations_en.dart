@@ -3036,7 +3036,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoverHint =>
-      'Your radio asks on air; nodes in range (zero hop) answer within 30 seconds. Nodes further away do not answer.';
+      'Your radio asks on air; repeaters and sensors in direct range answer within 30 seconds. Companions, rooms and nodes further away do not answer.';
 
   @override
   String get discoverStart => 'Discover';

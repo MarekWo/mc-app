@@ -1565,7 +1565,7 @@
   "traceMapHint": "Out from your radio and back. SNR: how each node heard the packet.",
   "discoverTitle": "Discover nearby nodes",
   "discoverSubtitle": "Nodes that hear your radio directly",
-  "discoverHint": "Your radio asks on air; nodes in range (zero hop) answer within 30 seconds. Nodes further away do not answer.",
+  "discoverHint": "Your radio asks on air; repeaters and sensors in direct range answer within 30 seconds. Companions, rooms and nodes further away do not answer.",
   "discoverStart": "Discover",
   "discoverTypeAll": "All",
   "discoverNone": "No node answered.",

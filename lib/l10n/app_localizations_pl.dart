@@ -3046,7 +3046,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get discoverHint =>
-      'Twoje radio pyta w eterze; węzły w zasięgu (zero hop) odpowiadają w ciągu 30 sekund. Dalsze węzły nie odpowiadają.';
+      'Twoje radio pyta w eterze; repeatery i czujniki w bezpośrednim zasięgu odpowiadają w ciągu 30 sekund. Companiony, pokoje i dalsze węzły nie odpowiadają.';
 
   @override
   String get discoverStart => 'Wykryj';

@@ -5279,7 +5279,7 @@ abstract class AppLocalizations {
   /// No description provided for @discoverHint.
   ///
   /// In en, this message translates to:
-  /// **'Your radio asks on air; nodes in range (zero hop) answer within 30 seconds. Nodes further away do not answer.'**
+  /// **'Your radio asks on air; repeaters and sensors in direct range answer within 30 seconds. Companions, rooms and nodes further away do not answer.'**
   String get discoverHint;
 
   /// No description provided for @discoverStart.

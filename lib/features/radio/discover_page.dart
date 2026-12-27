@@ -56,11 +56,10 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final contacts = ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
+    // No other type answers (firmware 1.19: companions and rooms ignore it).
     final types = <(NodeType?, String)>[
       (null, l10n.discoverTypeAll),
       (NodeType.repeater, l10n.typeRepeater),
-      (NodeType.chat, l10n.typeChat),
-      (NodeType.room, l10n.typeRoom),
       (NodeType.sensor, l10n.typeSensor),
     ];
     return Scaffold(
