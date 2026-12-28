@@ -38,6 +38,7 @@ class RouteCopy {
 /// The copies of [message] with their routes. [own]: our radio's position.
 /// [peer]: the other side of a direct message (placed): a sent one goes
 /// from our radio to it, a received one from it to our radio.
+/// [ownNow]: [own] is where we are now, not where we were then.
 List<RouteCopy> routeCopies(
   ChatMessage message,
   List<EchoInfo> echoes,
@@ -45,6 +46,7 @@ List<RouteCopy> routeCopies(
   GeoPoint? own,
   Map<String, String> picks = const {},
   Contact? peer,
+  bool ownNow = false,
 }) {
   final views = echoViews(message, echoes);
   final peerAt = peer != null && peer.hasPosition ? GeoPoint(peer.lat!, peer.lon!) : null;
@@ -62,7 +64,12 @@ List<RouteCopy> routeCopies(
         view: v,
         route: v.damaged || v.hops == 0
             ? null
-            : buildRoute(resolver, v.segments, origin: origin, end: end, picks: picks, endSnr: v.snr),
+            : buildRoute(resolver, v.segments, origin: origin,
+                end: end,
+                picks: picks,
+                endSnr: v.snr,
+                doubtOrigin: ownNow && message.own,
+                doubtEnd: ownNow && !message.own),
       ),
   ];
 }
@@ -146,7 +153,13 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     super.dispose();
   }
 
-  void _compute(List<Contact> contacts, GeoPoint? own) {
+  /// The phone's place now says nothing of where an older message was heard.
+  static const _ownPlaceHolds = Duration(minutes: 15);
+  bool _isOwnNow(OwnPlace? own) =>
+      (own?.fromPhone ?? false) &&
+      DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(widget.message.ts * 1000)) > _ownPlaceHolds;
+
+  void _compute(List<Contact> contacts, GeoPoint? own, bool ownNow) {
     final d = _details!;
     if (contacts.isEmpty && (_forContacts?.isNotEmpty ?? false)) contacts = _forContacts!;
     if (!identical(contacts, _forContacts)) {
@@ -154,10 +167,10 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       _resolver = HopResolver(contacts);
       _peer = _peerIn(contacts);
     }
-    final key = (_resolver, own, Object.hashAll(_picks.entries.map((e) => '${e.key}=${e.value}')), d);
+    final key = (_resolver, own, Object.hashAll(_picks.entries.map((e) => '${e.key}=${e.value}')), d, ownNow);
     if (key == _computedFor) return;
     _computedFor = key;
-    _copies = routeCopies(d.message, d.echoes, _resolver!, own: own, picks: _picks, peer: _peer);
+    _copies = routeCopies(d.message, d.echoes, _resolver!, own: own, picks: _picks, peer: _peer, ownNow: ownNow);
   }
 
   /// The other side of a direct message, when it is a contact of ours.
@@ -259,7 +272,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
         ]),
       );
     } else {
-      _compute(contacts, own);
+      _compute(contacts, own, _isOwnNow(ownRadio));
       final routed = [for (final c in _copies) if (c.route != null) c];
       if (!_started) {
         _started = true;
@@ -383,6 +396,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final notDrawn = _copies.length - routed.length;
     final ownPlace = ref.watch(ownPlaceProvider(widget.serverId)).value;
     final ownPos = ownPlace?.hasPosition ?? false;
+    final ownNow = _isOwnNow(ownPlace);
     return ListView(padding: EdgeInsets.only(bottom: 8 + MediaQuery.paddingOf(context).bottom), children: [
       // Which message this is; how to read the map is behind the (i)
       // (Marek, 2026-12-15).
@@ -412,13 +426,23 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
                         ? l10n.routeMapHintOwn
                         : l10n.routeMapHint,
                 if (!ownPos) l10n.routeMapOwnNoPosition,
-                if (ownPlace?.fromPhone ?? false) l10n.routeMapOwnPhone,
+                if ((ownPlace?.fromPhone ?? false) && !ownNow) l10n.routeMapOwnPhone,
                 if (_direct && (_peer == null || !_peer!.hasPosition)) l10n.routeMapPeerNoPosition,
               ].join('\n\n'),
               key: const Key('route-map-hint'),
             ),
         ]),
       ),
+      if (ownNow && routed.isNotEmpty)
+        Padding(
+          key: const Key('route-own-now'),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.my_location, size: 16, color: Colors.blue),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.routeMapOwnNow, style: small)),
+          ]),
+        ),
       if (routed.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),

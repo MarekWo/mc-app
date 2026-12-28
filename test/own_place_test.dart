@@ -1,7 +1,7 @@
 // B6: with a radio of the phone's own the maps show where the phone is,
 // read only while a map is looked at; a server's radio stays where it is.
 import 'package:flutter/services.dart';
-import 'package:flutter_map/flutter_map.dart' show PolylineLayer;
+import 'package:flutter_map/flutter_map.dart' show PolylineLayer, StrokePattern;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,14 +177,15 @@ void main() {
     expect(gps.watched, isFalse);
   });
 
-  testWidgets('route map: a dot where the phone is, and the line ends there', (t) async {
+  for (final (what, own, minutes) in [('new', false, 1), ('old', false, 60), ('old, sent by us', true, 60)]) {
+  testWidgets('route map ($what): a dot where the phone is, and the line to it', (t) async {
     gps = PhoneGps()..install();
     t.view.physicalSize = const Size(900, 2400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    const msg = ChatMessage(
-        id: 'cm:7', conversationId: 'c:1', text: 'hello', ts: 1, own: false, hops: 1, snr: 6.0, hashSize: 1, sender: 'Alice', echoes: 1);
-    final b = RouteBackend(const MessageDetails(message: msg, echoes: [EchoInfo(path: 'b2', snr: 6.0, hashSize: 1, ts: 1)]),
+    final msg = ChatMessage(
+        id: 'cm:7', conversationId: 'c:1', text: 'hello', ts: DateTime.now().millisecondsSinceEpoch ~/ 1000 - minutes * 60, own: own, hops: 1, snr: 6.0, hashSize: 1, sender: 'Alice', echoes: 1);
+    final b = RouteBackend(MessageDetails(message: msg, echoes: const [EchoInfo(path: 'b2', snr: 6.0, hashSize: 1, ts: 1)]),
         [Contact(publicKey: 'b2${'0' * 62}', name: 'Rep', type: NodeType.repeater, lat: 50.1, lon: 20.1)]);
     await t.pumpWidget(ProviderScope(
       overrides: [
@@ -210,9 +211,17 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('own-radio')), findsNothing);
     expect(find.byKey(const Key('own-phone')), findsOneWidget);
-    final ends = t.widgetList<PolylineLayer>(find.byType(PolylineLayer)).expand((l) => l.polylines).map((p) => p.points.last);
-    expect(ends.map((p) => (p.latitude, p.longitude)), contains((50.2, 20.2)));
+    // Drawn as a white line under a coloured one, or as one: all to the phone.
+    final lines = [
+      for (final l in t.widgetList<PolylineLayer>(find.byType(PolylineLayer)))
+        for (final p in l.polylines)
+          if (p.points.any((x) => x.latitude == 50.2 && x.longitude == 20.2)) p,
+    ];
+    expect(lines, isNotEmpty);
+    expect(lines.any((p) => p.pattern != const StrokePattern.solid()), minutes > 15);
+    expect(find.byKey(const Key('route-own-now')), minutes > 15 ? findsOneWidget : findsNothing);
   });
+  }
 
   test('kept with the radio, also when it is added again', () {
     final d = DeviceConfig(publicKey: radioId, name: 'Me', addresses: const [TcpAddress('h', 1)]);

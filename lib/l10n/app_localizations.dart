@@ -2000,6 +2000,12 @@ abstract class AppLocalizations {
   /// **'The blue dot is where the phone is now, not where the message was received.'**
   String get routeMapOwnPhone;
 
+  /// No description provided for @routeMapOwnNow.
+  ///
+  /// In en, this message translates to:
+  /// **'The blue dot is where you are now. This message is older and may have been received or sent elsewhere, so the line to you is dashed.'**
+  String get routeMapOwnNow;
+
   /// No description provided for @themeTitle.
   ///
   /// In en, this message translates to:

@@ -646,7 +646,8 @@ masked in both, also where the node repeats it.
   radio, which goes about with the user. Read only while a map is in front and the app on the
   screen; not stored, logged, sent or written to the radio. A map asks for the permission once.
   Without a position the radio's is used and the map does not wait. Switched off per radio on its
-  page, for one that stays in one place. A server's radio is always where its position says.
+  page, for one that stays in one place. On the route map of a message older than 15 minutes the
+  line to it is dashed and a text says that it is the present place. A server's radio is always where its position says.
 
 **Live RX log.** The engine sends packets to the UI only while the screen is open, by a
 lease of 45 s the screen renews every 20 s, so a killed UI costs nothing. A screen that is

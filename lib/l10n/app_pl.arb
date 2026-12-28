@@ -317,6 +317,7 @@
   "mapFromPhone": "Pozycja telefonu na mapach",
   "mapFromPhoneHint": "Mapy pokazują Cię tam, gdzie jest telefon, a nie w pozycji zapisanej w radiu. Pozycja telefonu jest odczytywana tylko wtedy, gdy mapa jest na ekranie; nie jest zapisywana, wysyłana ani wpisywana do radia. Wyłącz to dla radia, które stoi w jednym miejscu. Bez zgody na lokalizację albo bez pozycji mapy używają pozycji radia.",
   "routeMapOwnPhone": "Niebieska kropka to miejsce, w którym telefon jest teraz, a nie to, w którym wiadomość została odebrana.",
+  "routeMapOwnNow": "Niebieska kropka to Twoje obecne miejsce. Ta wiadomość jest starsza i mogła być odebrana lub wysłana gdzie indziej, więc linia do Ciebie jest przerywana.",
   "themeTitle": "Motyw",
   "typeChat": "Czat",
   "typeRepeater": "Repeater",

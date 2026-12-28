@@ -1107,6 +1107,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The blue dot is where the phone is now, not where the message was received.';
 
   @override
+  String get routeMapOwnNow =>
+      'The blue dot is where you are now. This message is older and may have been received or sent elsewhere, so the line to you is dashed.';
+
+  @override
   String get themeTitle => 'Theme';
 
   @override

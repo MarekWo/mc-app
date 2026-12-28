@@ -647,6 +647,7 @@
   "mapFromPhone": "Phone's position on maps",
   "mapFromPhoneHint": "The maps show you where the phone is, not at the position stored in the radio. The phone's position is read only while a map is on the screen; it is not saved, sent or written to the radio. Switch it off for a radio that stays in one place. Without the location permission or a position the maps use the radio's.",
   "routeMapOwnPhone": "The blue dot is where the phone is now, not where the message was received.",
+  "routeMapOwnNow": "The blue dot is where you are now. This message is older and may have been received or sent elsewhere, so the line to you is dashed.",
   "themeTitle": "Theme",
   "typeChat": "Chat",
   "typeRepeater": "Repeater",

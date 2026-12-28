@@ -1111,6 +1111,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Niebieska kropka to miejsce, w którym telefon jest teraz, a nie to, w którym wiadomość została odebrana.';
 
   @override
+  String get routeMapOwnNow =>
+      'Niebieska kropka to Twoje obecne miejsce. Ta wiadomość jest starsza i mogła być odebrana lub wysłana gdzie indziej, więc linia do Ciebie jest przerywana.';
+
+  @override
   String get themeTitle => 'Motyw';
 
   @override
