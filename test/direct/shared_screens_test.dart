@@ -187,6 +187,10 @@ class _Radio extends FakeBackend {
   @override
   Future<MessageDetails> messageDetails(String messageId) async => details!;
 
+  final deletedContacts = <(String, String)>[];
+  @override
+  Future<void> deleteContact(String publicKey, String scope) async => deletedContacts.add((publicKey, scope));
+
   Capabilities can = DirectBackend.capabilitiesOfRadio;
   @override
   Capabilities get capabilities => can;
@@ -518,6 +522,30 @@ void main() {
       b.roomNow = RoomInfo(publicKey: carol, name: 'Hill', conversationId: 'd:$carol', canPost: true, loggedIn: true);
       await show(t, ContactDetailsPage(serverId: radioId, publicKey: carol), b, locale: locale);
       expect(find.widgetWithText(OutlinedButton, l10n.logout), findsOneWidget);
+    });
+
+    testWidgets('${locale.languageCode}: a room is deleted from its settings', (t) async {
+      final b = _Radio();
+      await show(t, RoomsPage(serverId: radioId), b, locale: locale);
+      Future<void> choose(String what) async {
+        await t.tap(find.byTooltip(l10n.roomSettings));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('room-delete')));
+        await t.pumpAndSettle();
+        expect(find.text(l10n.deleteContactTitle('Hill')), findsOneWidget);
+        noServer(t);
+        await t.tap(find.text(what));
+        await t.pumpAndSettle();
+      }
+
+      await choose(l10n.cancel);
+      expect(b.deletedContacts, isEmpty);
+      expect(find.byType(RoomSettingsPage), findsOneWidget);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      await choose(l10n.deleteEverywhere);
+      expect(b.deletedContacts, [(carol, 'all')]);
+      expect(find.byType(RoomSettingsPage), findsNothing);
     });
 
     testWidgets('${locale.languageCode}: rooms, their login and settings speak of the phone', (t) async {

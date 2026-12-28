@@ -136,6 +136,29 @@ List<ContactAction> contactActions(BuildContext context, WidgetRef ref, String s
   ];
 }
 
+/// Asks from where, and deletes. What was deleted: `device` (off the radio only),
+/// `cache` or `all`; null: nothing. [radio]: over a radio of the phone's own.
+Future<String?> askDeleteContact(BuildContext context, MeshBackend b, String publicKey, String name,
+    {required bool onDevice, required bool radio}) async {
+  final l10n = AppLocalizations.of(context);
+  final scope = await showDialog<String>(
+    context: context,
+    builder: (d) => SimpleDialog(
+      title: Text(l10n.deleteContactTitle(name)),
+      children: [
+        if (onDevice)
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(d, 'device'),
+              child: Text(radio ? l10n.deleteFromRadioPhone : l10n.deleteFromRadio)),
+        SimpleDialogOption(onPressed: () => Navigator.pop(d, onDevice ? 'all' : 'cache'), child: Text(l10n.deleteEverywhere)),
+        SimpleDialogOption(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),
+      ],
+    ),
+  );
+  if (scope == null || !context.mounted) return null;
+  return await runAction(context, () => b.deleteContact(publicKey, scope), done: l10n.contactDeleted) ? scope : null;
+}
+
 class ContactDetailsPage extends ConsumerWidget {
   const ContactDetailsPage({super.key, required this.serverId, required this.publicKey});
   final String serverId;
@@ -320,23 +343,8 @@ class ContactDetailsPage extends ConsumerWidget {
       case 'push':
         await pushContactToRadio(context, b, c, radio: radio);
       case 'delete':
-        final scope = await showDialog<String>(
-          context: context,
-          builder: (d) => SimpleDialog(
-            title: Text(l10n.deleteContactTitle(c.name)),
-            children: [
-              if (c.onDevice)
-                SimpleDialogOption(onPressed: () => Navigator.pop(d, 'device'), 
-                    child: Text(radio ? l10n.deleteFromRadioPhone : l10n.deleteFromRadio)),
-              SimpleDialogOption(
-                  onPressed: () => Navigator.pop(d, c.onDevice ? 'all' : 'cache'), child: Text(l10n.deleteEverywhere)),
-              SimpleDialogOption(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),
-            ],
-          ),
-        );
-        if (scope == null || !context.mounted) return;
-        final ok = await runAction(context, () => b.deleteContact(publicKey, scope), done: l10n.contactDeleted);
-        if (ok && scope != 'device' && context.mounted) Navigator.of(context).pop();
+        final scope = await askDeleteContact(context, b, publicKey, c.name, onDevice: c.onDevice, radio: radio);
+        if (scope != null && scope != 'device' && context.mounted) Navigator.of(context).pop();
     }
   }
 }

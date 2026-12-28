@@ -9,6 +9,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show disposeLater;
+import '../contacts/contact_details_page.dart' show askDeleteContact;
 import 'rooms_page.dart' show roomStateText;
 
 final roomProvider = FutureProvider.autoDispose.family<RoomInfo, (String, String)>((ref, key) async {
@@ -125,10 +126,30 @@ class _RoomSettingsPageState extends ConsumerState<RoomSettingsPage> {
                 ]),
               ),
             ],
+            const Divider(),
+            ListTile(
+              key: const Key('room-delete'),
+              leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
+              title: Text(l10n.deleteContact, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              enabled: !_busy,
+              onTap: () => _delete(r),
+            ),
           ]),
         ),
       ),
     );
+  }
+
+  /// The same as from its card in the contacts. Off the radio it is no room here.
+  Future<void> _delete(RoomInfo r) async {
+    final container = ProviderScope.containerOf(context);
+    final radio = ref.read(deviceProvider(widget.serverId)) != null;
+    final b = await ref.read(backendProvider(widget.serverId).future);
+    if (!mounted) return;
+    final gone = await askDeleteContact(context, b, widget.publicKey, r.name, onDevice: true, radio: radio);
+    if (gone == null) return;
+    container.invalidate(roomsProvider(widget.serverId));
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _forget(RoomInfo r) async {
