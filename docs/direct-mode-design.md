@@ -647,6 +647,18 @@ channels this radio has. It says that packets over 173 bytes are missing.
 done, or listed as an exception with a reason. Rows marked "later" stay for D6 and are
 listed too.
 
+The rows were gone through in the code on 2026-12-28. Not in direct mode, and why:
+- *The server's own*: Path Analyzer (it needs days of listening around the clock; a small one over the
+  phone's history may come in D6), archives by date, nightly cleanup, backups, devices signed in
+  together, read state on several clients, delivery while the phone is away.
+- *Position that follows the phone*: background location, see above.
+- *Buzzer*: `set buzzer on|off` in the radio's console (firmware 1.19), no switch of its own.
+- *Not in server mode either*, so both get them together, after the first beta: settings and
+  console of a room server, alerts for a new contact and a full radio, search and map in the
+  waiting list, telemetry that repeats by itself, a login by flood on demand, a channel that sends
+  into no region while the radio has a default one, copying the own signed advert, setting up a
+  new radio step by step, date dividers in chats.
+
 **Parts**
 1. The slot, operations over the port, `cliData` kept out of chats; trace, ping,
    discovery, telemetry of contacts. SimRadio learns to answer all of it, late and never.

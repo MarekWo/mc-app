@@ -399,6 +399,7 @@ int? shownBattery(RadioStatsInfo? s, {DateTime? now, Duration maxAge = const Dur
 /// The server's last read of the radio's counters (nothing is sent to the
 /// radio), read again every 5 minutes while the chats list is on screen.
 final chatsBatteryProvider = StreamProvider.autoDispose.family<RadioStatsInfo?, String>((ref, serverId) {
+  afterRadioSession(ref, serverId);
   final out = StreamController<RadioStatsInfo?>();
   Future<void> read() async {
     try {
@@ -452,7 +453,6 @@ class _StatusBar extends ConsumerWidget {
     final err = status.lastSyncError;
     final small = Theme.of(context).textTheme.bodySmall;
     final radio = ref.watch(ownRadioProvider(serverId)).value?.name;
-    final battery = shownBattery(ref.watch(chatsBatteryProvider(serverId)).value);
     final width = MediaQuery.sizeOf(context).width;
     return Container(
       width: double.infinity,
@@ -485,13 +485,28 @@ class _StatusBar extends ConsumerWidget {
                   child: Text(radio, style: small, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
                 ),
         ),
-        if (battery != null) ...[
-          const SizedBox(width: 8),
-          Icon(_batteryIcon(battery), size: 14, color: _batteryColor(battery, small?.color)),
-          Text('$battery%', style: small?.copyWith(color: _batteryColor(battery, small.color))),
-        ],
+        RadioBattery(serverId: serverId),
       ]),
     );
+  }
+}
+
+/// The battery of the radio in the line over the chats; nothing when there is
+/// nothing to say ([shownBattery]).
+class RadioBattery extends ConsumerWidget {
+  const RadioBattery({super.key, required this.serverId});
+  final String serverId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final battery = shownBattery(ref.watch(chatsBatteryProvider(serverId)).value);
+    if (battery == null) return const SizedBox.shrink();
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      const SizedBox(width: 8),
+      Icon(_batteryIcon(battery), size: 14, color: _batteryColor(battery, small?.color)),
+      Text('$battery%', style: small?.copyWith(color: _batteryColor(battery, small.color))),
+    ]);
   }
 
   static IconData _batteryIcon(int p) => p < 15

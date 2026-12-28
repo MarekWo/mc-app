@@ -6211,4 +6211,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errKeyUnsure =>
       'It is not certain whether the radio took the key. If this entry says that another radio answers, add the radio to the app again.';
+
+  @override
+  String get alertsOfferTitle => 'Alerts for new messages?';
+
+  @override
+  String get alertsOfferBody =>
+      'The app can alert you while it is in the background. You can change this in Settings, and per channel.';
+
+  @override
+  String get alertsOfferBodyServers =>
+      'The app can alert you while it is in the background: for this radio and for your servers. You can change this in Settings, and per channel.';
+
+  @override
+  String get alertsOfferNo => 'Not now';
+
+  @override
+  String get alertsOfferYes => 'Turn on';
 }

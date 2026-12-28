@@ -112,6 +112,9 @@ class _Config extends ConfigNotifier {
   }
 
   @override
+  Future<void> setNotifications(bool on) async => _set((c) => c.copyWith(notificationsEnabled: on));
+
+  @override
   Future<void> resumeDevice() async => _set((c) => c.resumed());
   @override
   Future<void> renameDevice(String id, String name) async => _device(id, (d) => d.copyWith(name: name.trim()));
@@ -323,6 +326,32 @@ void main() {
       expect(phone.probed, [const BleAddress('22')]);
       expect((added.single as DeviceConfig).publicKey, keyA);
     });
+
+    for (final (yes, servers) in [(true, false), (false, true)]) {
+      testWidgets('a first radio: alerts are offered, ${yes ? 'taken' : 'left off'}', (t) async {
+        final en = lookupAppLocalizations(const Locale('en'));
+        t.view
+          ..physicalSize = const Size(400, 1400)
+          ..devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        phone
+          ..answer = ((a) async => radio(keyA, 'Pocket', at: [a]))
+          ..exempt = false;
+        final c = await show(
+            t,
+            AppConfig(servers: [if (servers) const ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example')]),
+            button(addDevice));
+        await t.tap(find.text('go'));
+        await t.pumpAndSettle();
+        await t.enterText(find.byType(TextField).first, '192.168.1.5');
+        await t.tap(find.widgetWithText(FilledButton, 'Connect'));
+        await t.pumpAndSettle();
+        expect(find.text(servers ? en.alertsOfferBodyServers : en.alertsOfferBody), findsOneWidget);
+        await t.tap(find.text(yes ? en.alertsOfferYes : en.alertsOfferNo));
+        await t.pumpAndSettle();
+        expect(c.read(configProvider).requireValue.notificationsEnabled, yes);
+      });
+    }
 
     testWidgets('nothing found says why it may be so', (t) async {
       await open(t);

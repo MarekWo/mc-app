@@ -1731,5 +1731,10 @@
   "resetUnsureTitle": "Radio prawdopodobnie wyczyszczone",
   "resetUnsureBody": "Radio dostało polecenie, ale jeszcze nie wróciło, więc nie ma pewności. Jeśli znów połączy się pod tym wpisem, nie zostało wyczyszczone. W przeciwnym razie dodaj je do aplikacji ponownie: ma nowy klucz. Przy Bluetooth najpierw usuń je z urządzeń sparowanych w ustawieniach Bluetooth telefonu.",
   "errNotWiped": "Radio wróciło ze starym kluczem: nie zostało wyczyszczone.",
-  "errKeyUnsure": "Nie ma pewności, czy radio przyjęło klucz. Jeśli ten wpis pokaże, że odpowiada inne radio, dodaj radio do aplikacji ponownie."
+  "errKeyUnsure": "Nie ma pewności, czy radio przyjęło klucz. Jeśli ten wpis pokaże, że odpowiada inne radio, dodaj radio do aplikacji ponownie.",
+  "alertsOfferTitle": "Powiadamiać o nowych wiadomościach?",
+  "alertsOfferBody": "Aplikacja może powiadamiać, gdy działa w tle. Zmienisz to w Ustawieniach, a dla kanałów osobno.",
+  "alertsOfferBodyServers": "Aplikacja może powiadamiać, gdy działa w tle: o wiadomościach z tego radia i z Twoich serwerów. Zmienisz to w Ustawieniach, a dla kanałów osobno.",
+  "alertsOfferNo": "Nie teraz",
+  "alertsOfferYes": "Włącz"
 }

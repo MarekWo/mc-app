@@ -10489,6 +10489,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is not certain whether the radio took the key. If this entry says that another radio answers, add the radio to the app again.'**
   String get errKeyUnsure;
+
+  /// No description provided for @alertsOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts for new messages?'**
+  String get alertsOfferTitle;
+
+  /// No description provided for @alertsOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can alert you while it is in the background. You can change this in Settings, and per channel.'**
+  String get alertsOfferBody;
+
+  /// No description provided for @alertsOfferBodyServers.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can alert you while it is in the background: for this radio and for your servers. You can change this in Settings, and per channel.'**
+  String get alertsOfferBodyServers;
+
+  /// No description provided for @alertsOfferNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get alertsOfferNo;
+
+  /// No description provided for @alertsOfferYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get alertsOfferYes;
 }
 
 class _AppLocalizationsDelegate

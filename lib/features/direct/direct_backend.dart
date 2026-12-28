@@ -1750,6 +1750,7 @@ class DirectBackend extends UnsupportedBackend {
     return RadioStatsInfo(
       readAt: s['at'] as int?,
       batteryMv: n('batteryMv'),
+      batteryReadAt: n('batteryMv') == null ? null : s['at'] as int?,
       uptimeSecs: n('uptime'),
       queueLen: n('queue'),
       errors: n('errors'),

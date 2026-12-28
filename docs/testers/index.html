@@ -121,7 +121,7 @@
       <li>Pełnego Analizatora ścieżek (analiza z wielu dni, statystyki repeaterów): jest w interfejsie WWW.</li>
       <li>Pobierania i wysyłania plików w widoku WWW (np. kopii zapasowych): użyj przeglądarki.</li>
       <li>Wersji na iPhone'a i komputery.</li>
-      <li>Przy połączeniu wprost z radiem: części narzędzi, lista w <a href="#radio">punkcie 7</a>.</li>
+      <li>Przy połączeniu wprost z radiem: kilku rzeczy, lista w <a href="#radio">punkcie 7</a>.</li>
     </ul>
     <p>Te rzeczy przyjdą w kolejnych wersjach. Do tego czasu: <span class="ui">menu serwera → Pełny interfejs WWW</span>.</p>
   </div>
@@ -316,14 +316,30 @@ git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker 
   <li>Kanały i wiadomości prywatne ze stanem doręczenia, ponawianiem i zapisanymi ścieżkami; ponowne nadanie na kanale.</li>
   <li>Kontakty, ich ścieżki i uprawnienia, blokowanie, mapa, udostępnianie kodem QR i linkiem.</li>
   <li>Trasy i kopie wiadomości na mapie, regiony, wyszukiwanie, profile powiadomień, analizatory.</li>
-  <li>Zakładka <span class="ui">Radio</span>: nazwa, pozycja, parametry, moc, PIN Bluetooth, adverty, zegar, bateria, restart.</li>
+  <li>Pokoje (room servery): logowanie, posty, wyciszenie, na życzenie samoczynne ponowne logowanie.</li>
+  <li>Repeatery: logowanie, stan, telemetria, właściciel, zegar, sąsiedzi, wiersz poleceń, ustawienia, regiony, adverty.
+    Zmiany wymagają logowania administratora.</li>
+  <li>Trace, ping, wykrywanie węzłów w pobliżu, telemetria kontaktów, porządki w kontaktach (z radia do pamięci telefonu).</li>
+  <li>Observer (MQTT): przekazywanie usłyszanych pakietów do wybranych brokerów. Domyślnie wyłączony.</li>
+  <li>Zakładka <span class="ui">Radio</span>: nazwa, pozycja, parametry, moc, PIN Bluetooth, adverty, zegar, bateria, restart,
+    a także <span class="ui">Pakiety na żywo</span>, czyli wszystko, co radio właśnie słyszy.</li>
+  <li><span class="ui">Radio → Moje radio → Zaawansowane</span>: wiersz poleceń samego radia (firmware od 1.18), jego Wi-Fi,
+    klucz tożsamości i przywracanie ustawień fabrycznych.</li>
   <li>Gdy masz też sparowany serwer: <span class="ui">Radio → Ustawienia z serwera</span> kopiuje analizatory, profile i regiony,
     a jednorazowo także kanały i kontakty do radia.</li>
 </ul>
+<div class="warn">
+  <strong>Uważaj na dwie rzeczy:</strong>
+  <ul>
+    <li><strong>Klucz tożsamości i ustawienia fabryczne.</strong> Bez kopii klucza po wgraniu innego albo po wyczyszczeniu radia
+      dotychczasowa tożsamość przepada na zawsze. Klucza nie wysyłaj nikomu, także nam w zgłoszeniu.</li>
+    <li><strong>Cudze repeatery i pokoje.</strong> Testuj na własnych albo za zgodą właściciela.</li>
+  </ul>
+</div>
 <h3>Czego jeszcze nie ma</h3>
 <ul>
-  <li>Pokoi (room serverów), repeaterów i ich narzędzi, trace, ping i wykrywania węzłów, telemetrii kontaktów.</li>
-  <li>Porządków w kontaktach, observera (MQTT) i pełnego interfejsu WWW (ten jest tylko na serwerze).</li>
+  <li>Analizatora ścieżek, kopii zapasowych i pełnego interfejsu WWW (są tylko na serwerze).</li>
+  <li>Eksportu i importu konfiguracji radia.</li>
   <li>Dwóch radii połączonych jednocześnie.</li>
 </ul>
 
@@ -346,7 +362,8 @@ git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker 
 <h3>Zapomniałem hasła właściciela.</h3>
 <pre><code>docker exec -it mc-webui python -m app.auth reset-password</code></pre>
 <h3>Czy aplikacja wysyła gdzieś moje dane?</h3>
-<p>Nie. Łączy się tylko z Twoim serwerem i Twoim radiem. Wyjątki: obrazki z linków w wiadomościach (podgląd można wyłączyć w Ustawieniach), kafelki mapy pobierane z OpenStreetMap (bez danych o kontaktach) przy otwartej mapie
+<p>Nie. Łączy się tylko z Twoim serwerem i Twoim radiem. Wyjątki: obrazki z linków w wiadomościach (podgląd można wyłączyć w Ustawieniach), kafelki mapy pobierane z OpenStreetMap (bez danych o kontaktach) przy otwartej mapie,
+observer (tylko gdy go włączysz: wysyła usłyszane pakiety do wybranych brokerów MQTT)
 oraz serwer demo: ekran <span class="ui">Dodaj serwer</span> pyta go, czy przyjmuje gości, a po dotknięciu
 <span class="ui">Wypróbuj demo</span> dostaje nazwę urządzenia z pola <span class="ui">Nazwa urządzenia</span>.</p>
 <h3>Czy mogę mieć jednocześnie demo i własny serwer?</h3>

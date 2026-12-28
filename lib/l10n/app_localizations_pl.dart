@@ -6240,4 +6240,21 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get errKeyUnsure =>
       'Nie ma pewności, czy radio przyjęło klucz. Jeśli ten wpis pokaże, że odpowiada inne radio, dodaj radio do aplikacji ponownie.';
+
+  @override
+  String get alertsOfferTitle => 'Powiadamiać o nowych wiadomościach?';
+
+  @override
+  String get alertsOfferBody =>
+      'Aplikacja może powiadamiać, gdy działa w tle. Zmienisz to w Ustawieniach, a dla kanałów osobno.';
+
+  @override
+  String get alertsOfferBodyServers =>
+      'Aplikacja może powiadamiać, gdy działa w tle: o wiadomościach z tego radia i z Twoich serwerów. Zmienisz to w Ustawieniach, a dla kanałów osobno.';
+
+  @override
+  String get alertsOfferNo => 'Nie teraz';
+
+  @override
+  String get alertsOfferYes => 'Włącz';
 }

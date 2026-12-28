@@ -2652,5 +2652,10 @@
   "resetUnsureTitle": "The radio is probably wiped",
   "resetUnsureBody": "The radio took the command but has not come back, so this is not certain. If it connects again under this entry, it was not wiped. Otherwise add it to the app again: it has a new key. For Bluetooth, first remove it from the paired devices in the phone's Bluetooth settings.",
   "errNotWiped": "The radio came back with its old key: it was not wiped.",
-  "errKeyUnsure": "It is not certain whether the radio took the key. If this entry says that another radio answers, add the radio to the app again."
+  "errKeyUnsure": "It is not certain whether the radio took the key. If this entry says that another radio answers, add the radio to the app again.",
+  "alertsOfferTitle": "Alerts for new messages?",
+  "alertsOfferBody": "The app can alert you while it is in the background. You can change this in Settings, and per channel.",
+  "alertsOfferBodyServers": "The app can alert you while it is in the background: for this radio and for your servers. You can change this in Settings, and per channel.",
+  "alertsOfferNo": "Not now",
+  "alertsOfferYes": "Turn on"
 }

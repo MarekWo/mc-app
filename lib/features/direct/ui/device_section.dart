@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/backend/mesh_backend.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../common/status_colors.dart';
+import '../../conversations/conversations_page.dart' show RadioBattery;
 import '../../home/server_home_page.dart';
 import '../device_config.dart';
 import '../engine/radio_engine.dart' show EngineLink;
@@ -172,6 +173,7 @@ class RadioStatusBar extends ConsumerWidget {
             child: SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
         Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
+        if (live) RadioBattery(serverId: device.id),
         if (!device.active && device.addresses.isNotEmpty)
           TextButton(onPressed: () => connectDevice(context, ref, device, true), child: Text(l10n.deviceConnect))
         else if (why != null)

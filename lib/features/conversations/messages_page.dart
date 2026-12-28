@@ -21,6 +21,7 @@ import '../notifications/notification_ui.dart';
 import 'chat_bubble.dart';
 import 'chat_colors.dart';
 import '../map/route_map_page.dart';
+import '../radio/radio_providers.dart' show regionsProvider;
 import 'chat_format.dart';
 import 'conversation_title.dart';
 import 'message_actions.dart';
@@ -1217,6 +1218,10 @@ class _ComposerState2 extends ConsumerWidget {
     };
     final region = channel && !capabilitiesNow(ref, serverId).lacks(Cap.regions) ? ref.watch(channelRegionProvider((serverId, conversationId))) : null;
     final regionName = region?.value;
+    // A radio of the phone's own then sends into its default region.
+    final byDefault = region != null && regionName == null && isRadioNow(ref, serverId)
+        ? ref.watch(regionsProvider(serverId)).value?.where((r) => r.isDefault).firstOrNull?.name
+        : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
       child: Row(children: [
@@ -1232,7 +1237,7 @@ class _ComposerState2 extends ConsumerWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.place_outlined, size: 14, color: regionName == null ? colors.meta : scheme.primary),
               const SizedBox(width: 3),
-              Text(regionName ?? l10n.regionNone,
+              Text(regionName ?? byDefault ?? l10n.regionNone,
                   style: style?.copyWith(color: regionName == null ? colors.meta : scheme.primary)),
               ]),
             ),

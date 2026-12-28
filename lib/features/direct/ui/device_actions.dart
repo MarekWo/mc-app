@@ -42,12 +42,34 @@ Future<bool> ensureBluetoothAllowed(BuildContext context, WidgetRef ref) async {
 /// What a connection held in the background needs: the notice and, where the
 /// phone would put the app to sleep, the battery exemption. Neither stops the
 /// connection.
-Future<void> _prepareBackground(BuildContext context, WidgetRef ref) async {
+Future<void> _prepareBackground(BuildContext context, WidgetRef ref, {bool added = false}) async {
   final phone = ref.read(radioPhoneProvider);
-  await phone.askNotifications();
+  final allowed = await phone.askNotifications();
+  if (added && allowed && context.mounted) await _offerAlerts(context, ref);
   if (await phone.batteryExempt() || !context.mounted) return;
   await showBatteryExplanation(context, radio: true);
   ref.invalidate(batteryExemptProvider);
+}
+
+/// Alerts are off until the user wants them, and nothing else says so to someone who
+/// has just added a first radio.
+Future<void> _offerAlerts(BuildContext context, WidgetRef ref) async {
+  final cfg = await ref.read(configProvider.future);
+  if (cfg.notificationsEnabled || !context.mounted) return;
+  final l10n = AppLocalizations.of(context);
+  final body = cfg.servers.isEmpty ? l10n.alertsOfferBody : l10n.alertsOfferBodyServers;
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l10n.alertsOfferTitle),
+      content: Text(body),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.alertsOfferNo)),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l10n.alertsOfferYes)),
+      ],
+    ),
+  );
+  if (yes == true) await ref.read(configProvider.notifier).setNotifications(true);
 }
 
 /// Switches a radio on or off. Another one that is connected is let go.
@@ -110,7 +132,7 @@ Future<void> addDevice(BuildContext context, WidgetRef ref, {DeviceConfig? forDe
     await notifier.resumeDevice();
   }
   if (added == null || forDevice != null || !context.mounted) return;
-  await _prepareBackground(context, ref);
+  await _prepareBackground(context, ref, added: true);
   if (!nav.mounted) return;
   await nav.push(MaterialPageRoute<void>(builder: (_) => ServerHomePage(serverId: added!.id)));
 }
