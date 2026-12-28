@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/login_drafts.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show disposeLater;
 import '../conversations/messages_page.dart';
@@ -157,13 +158,16 @@ String roomStateText(AppLocalizations l10n, RoomInfo r, {bool radio = false}) {
 
 /// The login dialog. With a server the password goes there only (never stored on
 /// the phone), and "save" asks it to keep it for re-logins. With a radio of the
-/// phone's own "save" keeps it in the phone's secure storage.
+/// phone's own "save" keeps it in the phone's secure storage. After a try that
+/// failed it comes filled in ([LoginDrafts]).
 Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, RoomInfo r) async {
   final l10n = AppLocalizations.of(context);
   final radio = ref.read(deviceProvider(serverId)) != null;
-  final pass = TextEditingController();
-  var save = false;
-  var useSaved = r.hasPassword;
+  final drafts = ref.read(loginDraftsProvider);
+  final last = drafts.of(serverId, r.publicKey);
+  final pass = TextEditingController(text: last?.password);
+  var save = last?.save ?? false;
+  var useSaved = r.hasPassword && (last?.useSaved ?? true);
   var hide = true;
   final go = await showDialog<bool>(
     context: context,
@@ -212,9 +216,10 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
       ),
     ),
   );
-  final password = useSaved ? null : pass.text;
+  final draft = LoginDraft(password: pass.text, save: save, useSaved: useSaved);
   disposeLater(pass);
   if (go != true || !context.mounted) return;
+  drafts.keep(serverId, r.publicKey, draft);
   // The login can take a minute: the page may be gone by then.
   final container = ProviderScope.containerOf(context);
   final b = await ref.read(backendProvider(serverId).future);
@@ -222,7 +227,8 @@ Future<void> roomLogin(BuildContext context, WidgetRef ref, String serverId, Roo
   final messenger = ScaffoldMessenger.of(context);
   messenger.showSnackBar(SnackBar(content: Text(l10n.loggingIn), duration: const Duration(seconds: 30)));
   try {
-    final asWished = await b.loginRoom(r.publicKey, password, save: save && !useSaved);
+    final asWished = await b.loginRoom(r.publicKey, useSaved ? null : draft.password, save: save && !useSaved);
+    drafts.worked(serverId, r.publicKey, draft);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(asWished ? l10n.loggedIn : l10n.loginNotSaved)));
   } catch (e) {
