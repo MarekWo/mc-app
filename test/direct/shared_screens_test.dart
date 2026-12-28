@@ -1059,10 +1059,10 @@ void main() {
     }
 
     await open();
-    expect(find.text(en.autoIgnore), findsNothing);
+    expect(find.text(en.autoIgnoreRadio), findsNothing);
     b.policy = const AutoAddPolicy(manual: false, supported: true, types: {'chat': true, 'repeater': false}, autoIgnore: true);
     await open();
-    expect(find.text(en.autoIgnore), findsOneWidget);
+    expect(find.text(en.autoIgnoreRadio), findsOneWidget);
     // No type left is manual approval; the types stay to be picked again.
     b.policy = const AutoAddPolicy(manual: true, supported: true, types: {'chat': false, 'repeater': false});
     await open();

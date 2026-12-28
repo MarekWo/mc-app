@@ -174,6 +174,9 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   /// Whose position the maps show as the own one: the phone's or the radio's.
   Future<void> setMapFromPhone(String id, bool on) => _changeDevice(id, (d) => d.copyWith(mapFromPhone: on));
 
+  /// The question about new nodes was answered, or put aside.
+  Future<void> newNodesAsked(String id) => _changeDevice(id, (d) => d.copyWith(askNewNodes: false));
+
   /// The first one is used. A radio without an address could not be reached
   /// again, so an empty list changes nothing.
   Future<void> setDeviceAddresses(String id, List<RadioAddress> addresses) =>

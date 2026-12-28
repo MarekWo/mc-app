@@ -10621,6 +10621,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New: {added}. Updated: {updated}. There already: {same}.'**
   String takeDone(int added, int updated, int same);
+
+  /// No description provided for @newNodesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New nodes'**
+  String get newNodesTitle;
+
+  /// No description provided for @newNodesPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep them on the phone only'**
+  String get newNodesPhone;
+
+  /// No description provided for @newNodesPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New nodes go to the contacts of the phone: you see them in the list, on the map and in routes. They take no room on the radio.'**
+  String get newNodesPhoneHint;
+
+  /// No description provided for @newNodesAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Let them wait for my approval'**
+  String get newNodesAsk;
+
+  /// No description provided for @newNodesAskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You decide on each of them: to the phone, to the radio, or reject.'**
+  String get newNodesAskHint;
+
+  /// No description provided for @newNodesRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Add them to the radio'**
+  String get newNodesRadio;
+
+  /// No description provided for @newNodesRadioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio adds each node it hears, until its list is full.'**
+  String get newNodesRadioHint;
+
+  /// No description provided for @newNodesFirstMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio can only read direct messages of its own contacts. Someone who is not on it cannot write to you first: the message is lost, and neither the radio nor the app says so. Put the people you want to hear from on the radio.'**
+  String get newNodesFirstMessage;
+
+  /// No description provided for @newNodesWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether the radio adds nodes by itself is stored in the radio and counts in other apps too. You can change this later: Contacts, Waiting for approval.'**
+  String get newNodesWhere;
+
+  /// No description provided for @newNodesLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave as it is'**
+  String get newNodesLeave;
+
+  /// No description provided for @manualApprovalHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio does not add new nodes by itself'**
+  String get manualApprovalHintRadio;
+
+  /// No description provided for @autoIgnoreRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'New nodes on the phone only'**
+  String get autoIgnoreRadio;
 }
 
 class _AppLocalizationsDelegate

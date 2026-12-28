@@ -1753,5 +1753,17 @@
   "takeSubtitle": "Wszystkie naraz, dla nazw i tras. Nie do radia.",
   "takeIntro": "Zapisuje w telefonie, dla tego radia, kontakty znane serwerowi {server}, także ignorowane: nazwy w czatach, pozycje na mapach i trasy. Do radia nie trafiają. To jednorazowa kopia: aby dostać nowe, zrób ją jeszcze raz.",
   "takeStart": "{count, plural, =0{Zapisz w telefonie} other{Zapisz w telefonie ({count})}}",
-  "takeDone": "Nowe: {added}. Zaktualizowane: {updated}. Już były: {same}."
+  "takeDone": "Nowe: {added}. Zaktualizowane: {updated}. Już były: {same}.",
+  "newNodesTitle": "Nowe węzły",
+  "newNodesPhone": "Zapisuj tylko w telefonie",
+  "newNodesPhoneHint": "Nowe węzły trafiają do kontaktów w telefonie: widzisz je na liście, na mapie i w trasach. Nie zajmują miejsca w radiu.",
+  "newNodesAsk": "Niech czekają na zatwierdzenie",
+  "newNodesAskHint": "O każdym decydujesz sam: do telefonu, do radia albo odrzuć.",
+  "newNodesRadio": "Dodawaj do radia",
+  "newNodesRadioHint": "Radio dodaje każdy usłyszany węzeł, aż jego lista się zapełni.",
+  "newNodesFirstMessage": "Radio odczyta wiadomości prywatne tylko od własnych kontaktów. Kto nie jest w radiu, nie napisze do Ciebie pierwszy: wiadomość przepadnie, a radio ani aplikacja o tym nie powie. Osoby, od których chcesz dostawać wiadomości, wgraj do radia.",
+  "newNodesWhere": "To, czy radio samo dodaje węzły, jest zapisane w radiu i działa też w innych aplikacjach. Zmienisz to później: Kontakty, Czekające na zatwierdzenie.",
+  "newNodesLeave": "Zostaw, jak jest",
+  "manualApprovalHintRadio": "Radio nie dodaje samo nowych węzłów",
+  "autoIgnoreRadio": "Nowe węzły tylko w telefonie"
 }

@@ -227,7 +227,12 @@ class _AutoAddCardState extends ConsumerState<_AutoAddCard> {
       child: ExpansionTile(
         leading: const Icon(Icons.rule),
         title: Text(l10n.autoAddTitle),
-        subtitle: Text(p == null ? l10n.autoAddTap : (p.manual ? l10n.autoAddManual : l10n.autoAddAuto)),
+        subtitle: Text(switch (p) {
+          null => l10n.autoAddTap,
+          AutoAddPolicy(manual: true, autoIgnore: true) when radio => l10n.newNodesPhone,
+          AutoAddPolicy(manual: true) => l10n.autoAddManual,
+          _ => l10n.autoAddAuto,
+        }),
         onExpansionChanged: (open) {
           if (open && _p == null && !_busy) _load();
         },
@@ -237,16 +242,21 @@ class _AutoAddCardState extends ConsumerState<_AutoAddCard> {
           if (p != null) ...[
             SwitchListTile(
               title: Text(l10n.manualApproval),
-              subtitle: Text(l10n.manualApprovalHint),
+              subtitle: Text(radio ? l10n.manualApprovalHintRadio : l10n.manualApprovalHint),
               value: p.manual,
               onChanged: _busy ? null : (v) => _set(manual: v),
             ),
             if (leavesOut)
               SwitchListTile(
-                title: Text(l10n.autoIgnore),
-                subtitle: Text(l10n.autoIgnoreHint),
+                title: Text(radio ? l10n.autoIgnoreRadio : l10n.autoIgnore),
+                subtitle: Text(radio ? l10n.newNodesPhoneHint : l10n.autoIgnoreHint),
                 value: p.autoIgnore,
                 onChanged: _busy ? null : (v) => _set(ignore: v),
+              ),
+            if (leavesOut && radio)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(l10n.newNodesFirstMessage, style: Theme.of(context).textTheme.bodySmall),
               ),
             if (p.supported && (radio || !p.manual)) ...[
               ListTile(title: Text(l10n.autoAddTypes)),

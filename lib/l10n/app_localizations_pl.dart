@@ -6331,4 +6331,45 @@ class AppLocalizationsPl extends AppLocalizations {
   String takeDone(int added, int updated, int same) {
     return 'Nowe: $added. Zaktualizowane: $updated. Już były: $same.';
   }
+
+  @override
+  String get newNodesTitle => 'Nowe węzły';
+
+  @override
+  String get newNodesPhone => 'Zapisuj tylko w telefonie';
+
+  @override
+  String get newNodesPhoneHint =>
+      'Nowe węzły trafiają do kontaktów w telefonie: widzisz je na liście, na mapie i w trasach. Nie zajmują miejsca w radiu.';
+
+  @override
+  String get newNodesAsk => 'Niech czekają na zatwierdzenie';
+
+  @override
+  String get newNodesAskHint =>
+      'O każdym decydujesz sam: do telefonu, do radia albo odrzuć.';
+
+  @override
+  String get newNodesRadio => 'Dodawaj do radia';
+
+  @override
+  String get newNodesRadioHint =>
+      'Radio dodaje każdy usłyszany węzeł, aż jego lista się zapełni.';
+
+  @override
+  String get newNodesFirstMessage =>
+      'Radio odczyta wiadomości prywatne tylko od własnych kontaktów. Kto nie jest w radiu, nie napisze do Ciebie pierwszy: wiadomość przepadnie, a radio ani aplikacja o tym nie powie. Osoby, od których chcesz dostawać wiadomości, wgraj do radia.';
+
+  @override
+  String get newNodesWhere =>
+      'To, czy radio samo dodaje węzły, jest zapisane w radiu i działa też w innych aplikacjach. Zmienisz to później: Kontakty, Czekające na zatwierdzenie.';
+
+  @override
+  String get newNodesLeave => 'Zostaw, jak jest';
+
+  @override
+  String get manualApprovalHintRadio => 'Radio nie dodaje samo nowych węzłów';
+
+  @override
+  String get autoIgnoreRadio => 'Nowe węzły tylko w telefonie';
 }

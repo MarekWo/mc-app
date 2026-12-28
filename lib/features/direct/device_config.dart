@@ -64,6 +64,7 @@ class DeviceConfig {
     required this.addresses,
     this.connect = false,
     this.mapFromPhone = true,
+    this.askNewNodes = false,
   });
 
   /// 64 hex, lower case. Also the id of its session.
@@ -81,17 +82,22 @@ class DeviceConfig {
   /// the radio (B6). Off for a radio that stays in one place.
   final bool mapFromPhone;
 
+  /// Just added: what to do with new nodes is to be asked once it is linked (B8).
+  final bool askNewNodes;
+
   String get id => publicKey;
 
   /// The service holds a link for it.
   bool get active => connect && addresses.isNotEmpty;
 
-  DeviceConfig copyWith({String? name, List<RadioAddress>? addresses, bool? connect, bool? mapFromPhone}) => DeviceConfig(
+  DeviceConfig copyWith({String? name, List<RadioAddress>? addresses, bool? connect, bool? mapFromPhone, bool? askNewNodes}) =>
+      DeviceConfig(
         publicKey: publicKey,
         name: name ?? this.name,
         addresses: addresses ?? this.addresses,
         connect: connect ?? this.connect,
         mapFromPhone: mapFromPhone ?? this.mapFromPhone,
+        askNewNodes: askNewNodes ?? this.askNewNodes,
       );
 
   Map<String, Object?> toJson() => {
@@ -100,6 +106,7 @@ class DeviceConfig {
         'addresses': [for (final a in addresses) a.toJson()],
         'connect': connect,
         'mapFromPhone': mapFromPhone,
+        if (askNewNodes) 'askNewNodes': true,
       };
 
   /// Null for an entry that cannot be read: it must never cost the user
@@ -119,6 +126,7 @@ class DeviceConfig {
       ],
       connect: j['connect'] == true,
       mapFromPhone: j['mapFromPhone'] != false,
+      askNewNodes: j['askNewNodes'] == true,
     );
   }
 
@@ -126,7 +134,7 @@ class DeviceConfig {
   /// addresses are joined, the one used now first. The name the user sees stays.
   static List<DeviceConfig> put(List<DeviceConfig> devices, DeviceConfig device) {
     final old = devices.where((d) => d.id == device.id).firstOrNull;
-    final merged = device.copyWith(name: old?.name, mapFromPhone: old?.mapFromPhone, connect: device.connect || (old?.connect ?? false), addresses: {...device.addresses, ...?old?.addresses}.toList());
+    final merged = device.copyWith(name: old?.name, mapFromPhone: old?.mapFromPhone, askNewNodes: old?.askNewNodes, connect: device.connect || (old?.connect ?? false), addresses: {...device.addresses, ...?old?.addresses}.toList());
     return only([for (final d in devices) d.id == device.id ? merged : d, if (old == null) merged],
         device.connect ? device.id : null);
   }

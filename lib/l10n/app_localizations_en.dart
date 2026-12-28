@@ -6303,4 +6303,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String takeDone(int added, int updated, int same) {
     return 'New: $added. Updated: $updated. There already: $same.';
   }
+
+  @override
+  String get newNodesTitle => 'New nodes';
+
+  @override
+  String get newNodesPhone => 'Keep them on the phone only';
+
+  @override
+  String get newNodesPhoneHint =>
+      'New nodes go to the contacts of the phone: you see them in the list, on the map and in routes. They take no room on the radio.';
+
+  @override
+  String get newNodesAsk => 'Let them wait for my approval';
+
+  @override
+  String get newNodesAskHint =>
+      'You decide on each of them: to the phone, to the radio, or reject.';
+
+  @override
+  String get newNodesRadio => 'Add them to the radio';
+
+  @override
+  String get newNodesRadioHint =>
+      'The radio adds each node it hears, until its list is full.';
+
+  @override
+  String get newNodesFirstMessage =>
+      'The radio can only read direct messages of its own contacts. Someone who is not on it cannot write to you first: the message is lost, and neither the radio nor the app says so. Put the people you want to hear from on the radio.';
+
+  @override
+  String get newNodesWhere =>
+      'Whether the radio adds nodes by itself is stored in the radio and counts in other apps too. You can change this later: Contacts, Waiting for approval.';
+
+  @override
+  String get newNodesLeave => 'Leave as it is';
+
+  @override
+  String get manualApprovalHintRadio =>
+      'The radio does not add new nodes by itself';
+
+  @override
+  String get autoIgnoreRadio => 'New nodes on the phone only';
 }

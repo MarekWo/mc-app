@@ -248,7 +248,11 @@ the engine keeps the last reason until the link is up, and both the start screen
   type bits do nothing; with it on the bits let types through. The app shows what
   the radio does. `NEW_ADVERT` means "heard but not added": such a node waits for
   approval, or is ignored by itself. An approved one goes on the radio or stays a
-  contact of the phone only, which needs no radio.
+  contact of the phone only, which needs no radio. A radio just added is asked about
+  once it is linked (`new_nodes.dart`): the phone only (preselected), approval, or the
+  radio. A companion decrypts direct messages only with the keys of its own contacts
+  (`searchPeersByHash` in the firmware) and drops others in silence, so somebody who is
+  not on the radio cannot write first; the texts say so.
 - **Channels** are written to a free slot only after the queue was emptied (a
   queued message names its channel by slot) and after the slot was read again
   (another app may have used it). Slot 0 is left to the Public channel, which is
