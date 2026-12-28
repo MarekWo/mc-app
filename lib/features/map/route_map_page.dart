@@ -433,17 +433,6 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             ),
         ]),
       ),
-      // Only with a line to speak of: often no hop has a known position.
-      if (ownNow && routed.any((c) => c.route!.drawable))
-        Padding(
-          key: const Key('route-own-now'),
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.my_location, size: 16, color: Colors.blue),
-            const SizedBox(width: 8),
-            Expanded(child: Text(l10n.routeMapOwnNow, style: small)),
-          ]),
-        ),
       if (routed.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
@@ -483,6 +472,18 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       ],
       if (notDrawn > 0) ListTile(dense: true, title: Text(l10n.routeMapNotDrawn(notDrawn), style: small)),
       if (_details!.hasMore) ListTile(dense: true, title: Text(l10n.detailsMore, style: small)),
+      // A help, so under the paths (Marek, 2026-12-28). Only with a line to
+      // speak of: often no hop has a known position.
+      if (ownNow && routed.any((c) => c.route!.drawable))
+        Padding(
+          key: const Key('route-own-now'),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.my_location, size: 16, color: Colors.blue),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.routeMapOwnNow, style: small)),
+          ]),
+        ),
     ]);
   }
 

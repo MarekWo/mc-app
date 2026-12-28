@@ -124,24 +124,39 @@ Marker labelledMarker(GeoPoint at, Widget dot, Widget? label, {double dotSize = 
     );
 
 /// Our radio: a house where a radio stands, the usual blue dot where the
-/// phone is ([phone]).
+/// phone is ([phone]). The ring around the dot is wider than a hop's circle:
+/// it shows from under a repeater next door on a map zoomed out.
 Marker ownRadioMarker(GeoPoint at, String name, {bool phone = false}) => Marker(
       key: Key(phone ? 'own-phone' : 'own-radio'),
       point: latLngOf(at),
-      width: phone ? 22 : 32,
-      height: phone ? 22 : 32,
-      child: Tooltip(
-        message: name,
-        child: phone
-            ? Container(
-                decoration: BoxDecoration(
-                  color: Colors.blue,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 3),
+      width: phone ? 48 : 32,
+      height: phone ? 48 : 32,
+      child: phone
+          ? Stack(alignment: Alignment.center, children: [
+              // Not in the way of a tap on what lies under it.
+              IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withValues(alpha: 0.25),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.blue, width: 2),
+                  ),
                 ),
-              )
-            : const Icon(Icons.home, color: Colors.red, size: 30),
-      ),
+              ),
+              Tooltip(
+                message: name,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: Colors.blue,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3),
+                  ),
+                ),
+              ),
+            ])
+          : Tooltip(message: name, child: const Icon(Icons.home, color: Colors.red, size: 30)),
     );
 
 /// A point of the shown route that was tapped: a hop (its number) or the

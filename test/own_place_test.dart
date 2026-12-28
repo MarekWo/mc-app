@@ -224,7 +224,13 @@ void main() {
     }
     expect(lines, isNotEmpty);
     expect(lines.any((p) => p.pattern != const StrokePattern.solid()), minutes > 15);
-    expect(find.byKey(const Key('route-own-now')), minutes > 15 ? findsOneWidget : findsNothing);
+    final note = find.byKey(const Key('route-own-now'));
+    expect(note, minutes > 15 ? findsOneWidget : findsNothing);
+    if (minutes > 15) {
+      expect(t.getTopLeft(note).dy, greaterThan(t.getBottomLeft(find.textContaining('SNR:').first).dy), reason: 'under the paths');
+    }
+    // The ring shows around the circle of a hop on the same spot.
+    expect(t.getSize(find.byKey(const Key('own-phone'))).width, greaterThan(t.getSize(find.byKey(const Key('route-hop-0'))).width));
   });
   }
 
