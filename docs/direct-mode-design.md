@@ -489,7 +489,8 @@ it to Wi-Fi: on another network the connections are closed.
 admin, the rest as a guest.
 **Part 4 is done** (`repeater_changes.dart`), tried on air 2026-12-28 zero hops away: settings,
 regions and a zero-hop advert; not the password, radio, reboot, power off and neighbours.
-**Part 5 is written** (`own_radio.dart`), not tried with a real radio yet.
+**Part 5 is written** (`own_radio.dart`), tried on a radio 2026-12-28: packets, console and Wi-Fi
+read; not writing the Wi-Fi, showing or importing the key, nor the factory reset.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
