@@ -177,7 +177,7 @@ void main() {
     expect(gps.watched, isFalse);
   });
 
-  for (final (what, own, minutes) in [('new', false, 1), ('old', false, 60), ('old, sent by us', true, 60)]) {
+  for (final (what, own, minutes) in [('new', false, 1), ('old', false, 60), ('old, sent by us', true, 60), ('old, no hop placed', false, 60)]) {
   testWidgets('route map ($what): a dot where the phone is, and the line to it', (t) async {
     gps = PhoneGps()..install();
     t.view.physicalSize = const Size(900, 2400);
@@ -185,7 +185,7 @@ void main() {
     addTearDown(t.view.reset);
     final msg = ChatMessage(
         id: 'cm:7', conversationId: 'c:1', text: 'hello', ts: DateTime.now().millisecondsSinceEpoch ~/ 1000 - minutes * 60, own: own, hops: 1, snr: 6.0, hashSize: 1, sender: 'Alice', echoes: 1);
-    final b = RouteBackend(MessageDetails(message: msg, echoes: const [EchoInfo(path: 'b2', snr: 6.0, hashSize: 1, ts: 1)]),
+    final b = RouteBackend(MessageDetails(message: msg, echoes: [EchoInfo(path: what.contains('no hop') ? 'c3' : 'b2', snr: 6.0, hashSize: 1, ts: 1)]),
         [Contact(publicKey: 'b2${'0' * 62}', name: 'Rep', type: NodeType.repeater, lat: 50.1, lon: 20.1)]);
     await t.pumpWidget(ProviderScope(
       overrides: [
@@ -217,6 +217,11 @@ void main() {
         for (final p in l.polylines)
           if (p.points.any((x) => x.latitude == 50.2 && x.longitude == 20.2)) p,
     ];
+    if (what.contains('no hop')) {
+      expect(lines, isEmpty);
+      expect(find.byKey(const Key('route-own-now')), findsNothing);
+      return;
+    }
     expect(lines, isNotEmpty);
     expect(lines.any((p) => p.pattern != const StrokePattern.solid()), minutes > 15);
     expect(find.byKey(const Key('route-own-now')), minutes > 15 ? findsOneWidget : findsNothing);

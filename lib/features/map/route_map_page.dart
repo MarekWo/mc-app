@@ -433,7 +433,8 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             ),
         ]),
       ),
-      if (ownNow && routed.isNotEmpty)
+      // Only with a line to speak of: often no hop has a known position.
+      if (ownNow && routed.any((c) => c.route!.drawable))
         Padding(
           key: const Key('route-own-now'),
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
