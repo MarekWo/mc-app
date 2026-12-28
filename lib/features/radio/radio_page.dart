@@ -348,6 +348,8 @@ class _RadioPageState extends ConsumerState<RadioPage> {
           await ref.read(radioDetailsProvider(_id).future).catchError((_) => null);
         },
         child: details.when(
+          // A new session reads them again: the spinner would lose the place in the list.
+          skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(children: [
             ListTile(

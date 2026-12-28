@@ -48,10 +48,22 @@ class _Radio extends FakeBackend {
   @override
   Future<WebUiSupport> webUiSupport() async => WebUiSupport.none;
   @override
-  Stream<BackendStatus> watchStatus() => Stream.value(BackendStatus(link: LinkState.live, radio: id));
+  Stream<BackendStatus> watchStatus() async* {
+    yield BackendStatus(link: LinkState.live, radio: id);
+    yield* sessions.stream;
+  }
+
+  /// Further states of the link, and how long the radio takes to answer.
+  late final sessions = StreamController<BackendStatus>.broadcast();
+  Duration answersIn = Duration.zero;
+  int asked = 0;
   @override
-  Future<RadioDetails?> radioDetails() async =>
-      RadioDetails(publicKey: id, name: 'Marek', connected: true, hasConsole: hasConsole);
+  Future<RadioDetails?> radioDetails() async {
+    asked++;
+    if (answersIn > Duration.zero) await Future<void>.delayed(answersIn);
+    return RadioDetails(publicKey: id, name: 'Marek', connected: true, hasConsole: hasConsole);
+  }
+
   @override
   Future<RadioStatsInfo?> radioStats({bool fresh = false}) async => null;
   @override
@@ -279,6 +291,39 @@ void main() {
       Navigator.of(t.element(find.byType(PacketLogPage))).pop();
       await t.pumpAndSettle();
       expect(b.packets.hasListener, isFalse);
+    });
+  }
+
+  for (final newSession in const [false, true]) {
+    testWidgets('back from a tool the page is where it was${newSession ? ', also after a new session with the radio' : ''}', (t) async {
+      final b = _Radio();
+      await show(t, RadioPage(serverId: id), b);
+      t.view.physicalSize = const Size(400 * 3, 800 * 3);
+      await t.pumpAndSettle();
+      b.answersIn = const Duration(milliseconds: 300);
+      final tool = find.byKey(const Key('radio-console'));
+      await t.scrollUntilVisible(tool, 300, scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+      double offset() => t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+      final was = offset(), asked = b.asked;
+      expect(was, greaterThan(0));
+
+      await t.tap(tool);
+      await t.pumpAndSettle();
+      expect(find.byType(RepeaterConsolePage), findsOneWidget);
+      if (newSession) {
+        b.sessions.add(BackendStatus(link: LinkState.connecting, radio: id));
+        await t.pump(const Duration(seconds: 1));
+        b.sessions.add(BackendStatus(link: LinkState.live, radio: id));
+        await t.pump();
+      }
+      await t.pageBack();
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await t.pumpAndSettle();
+      expect(b.asked, greaterThan(asked), reason: 'read again');
+      expect(offset(), was);
     });
   }
 
