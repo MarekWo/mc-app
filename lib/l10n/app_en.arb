@@ -2043,7 +2043,7 @@
   "rgRemoved": "Region {name} deleted.",
   "@rgRemoved": {"placeholders": {"name": {"type": "String"}}},
   "rgDefaultTitle": "Default scope",
-  "rgDefaultInfo": "The region this repeater puts on the flood packets it sends itself: only repeaters that allow that region pass them on. Saved on the repeater at once, without Save.",
+  "rgDefaultInfo": "The region this repeater puts on the flood packets it sends itself: only repeaters that allow that region pass them on. Saved on the repeater at once, without Save. If its flood was denied, the repeater allows it.",
   "rgDefaultNone": "None (unscoped)",
   "rgDefaultUnknown": "Could not be read: refresh",
   "rgDefaultSet": "Default scope: {name}.",
@@ -2560,5 +2560,11 @@
   "repeatersListedRadio": "My repeaters",
   "repeaterPasswordHintRadio": "Admin or guest password, at most 15 characters. Empty: the role the repeater keeps for this radio, else a guest login when the guest password is the default blank one.",
   "repeaterClockBehindRadio": "Its clock is {d} behind.",
-  "@repeaterClockBehindRadio": {"placeholders": {"d": {}}}
+  "@repeaterClockBehindRadio": {"placeholders": {"d": {}}},
+  "rsApplyPasswordWarningRadio": "From now on you log in to this repeater with the new admin password. A password saved on this phone follows it.",
+  "rsApplyNameNoteRadio": "Others, and this phone too, see the new name after the repeater's next advert.",
+  "rsSavedPasswordUpdatedRadio": "The password saved on this phone is now the new one.",
+  "rsSavedPasswordNotStoredRadio": "The password saved on this phone could not be changed. Log in with the new password and save it.",
+  "rsActClockSyncRadio": "Set its clock by this phone",
+  "errFloodUnsure": "No reply. The region may have been moved, and may let flood through now, which was denied before."
 }

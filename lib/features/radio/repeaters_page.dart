@@ -224,8 +224,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
           ? (a == RepeaterAction.floodAdvert ? l10n.rpFloodAdvertSent : l10n.rpAdvertSent)
           : repeaterOutcomeText(l10n, o);
     } catch (e) {
-      final t = opErrorText(l10n, e);
-      text = e is ActionFailed && e.maybeDone && !t.contains(l10n.maybeDone) ? '$t ${l10n.maybeDone}' : t;
+      text = withMaybeDone(l10n, e, opErrorText(l10n, e));
     } finally {
       if (mounted) setState(() => _advert = null);
     }

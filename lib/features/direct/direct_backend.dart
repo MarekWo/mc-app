@@ -192,6 +192,8 @@ class DirectBackend extends UnsupportedBackend {
     Cap.repeaterConsole,
     Cap.repeaterOwnerInfo,
     Cap.repeaterClockAnonymous,
+    Cap.repeaterAdmin,
+    Cap.repeaterRegionsAnonymous,
   });
 
   /// The same for every radio, so screens need not wait for the backend.
@@ -1543,11 +1545,60 @@ class DirectBackend extends UnsupportedBackend {
     }
     if (cliRefused(line)) throw const ActionFailed('region_load');
     if (cliNeedsName(line)) {
-      final name = (await db.contact(publicKey))?.name.trim().toLowerCase() ?? '';
-      if (name.isEmpty || confirmName?.trim().toLowerCase() != name) throw const ActionFailed('invalid_input');
+      if (!nodeNameConfirmed(confirmName, (await db.contact(publicKey))?.name)) throw const ActionFailed('invalid_input');
     }
     return _start(EngineCall.console, {'key': publicKey, 'line': line}, RepeaterCliReply.of, write: true);
   }
+
+  // Changing them: the engine checks what is asked before it sends anything.
+
+  @override
+  Future<MeshOp<Map<String, RepeaterSettingRead>>> readRepeaterSettings(String publicKey, List<String> fields) async =>
+      _start(EngineCall.readNodeSettings, {'key': publicKey, 'fields': fields}, repeaterSettingsReadOf,
+          limit: _lines(fields.length));
+
+  @override
+  Future<MeshOp<RepeaterSettingsWritten>> writeRepeaterSettings(String publicKey, Map<String, String> values) async =>
+      _start(EngineCall.writeNodeSettings, {'key': publicKey, 'values': values}, RepeaterSettingsWritten.of,
+          write: true, limit: _lines(values.length));
+
+  /// More than so many lines can take: the wait for the slot, for the answer, and
+  /// for a late one.
+  static Duration _lines(int n) => Duration(minutes: 3 * n + 1);
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> repeaterAction(String publicKey, RepeaterAction action, {String? confirmName}) async =>
+      _start(EngineCall.nodeAction, {'key': publicKey, 'action': action.name, 'name': confirmName}, RepeaterOutcome.of,
+          write: true);
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> discoverRepeaterNeighbours(String publicKey) =>
+      repeaterAction(publicKey, RepeaterAction.discoverNeighbours);
+
+  MeshOp<RepeaterOutcome> _removeNeighbours(String publicKey, String prefix) =>
+      _start(EngineCall.removeNodeNeighbours, {'key': publicKey, 'prefix': prefix}, RepeaterOutcome.of, write: true);
+
+  /// '' would remove them all.
+  @override
+  Future<MeshOp<RepeaterOutcome>> removeRepeaterNeighbour(String publicKey, String prefix) async =>
+      prefix.isEmpty ? throw const ActionFailed('invalid_input') : _removeNeighbours(publicKey, prefix);
+
+  @override
+  Future<MeshOp<RepeaterOutcome>> removeAllRepeaterNeighbours(String publicKey) async => _removeNeighbours(publicKey, '');
+
+  @override
+  Future<MeshOp<RepeaterRegions>> repeaterRegions(String publicKey) async =>
+      _start(EngineCall.nodeRegions, {'key': publicKey}, RepeaterRegions.of, limit: _lines(2));
+
+  @override
+  Future<MeshOp<RepeaterRegionNames>> repeaterRegionsAnonymous(String publicKey) async =>
+      _start(EngineCall.nodeRegionNames, {'key': publicKey}, RepeaterRegionNames.of);
+
+  @override
+  Future<MeshOp<RegionEditResult>> editRepeaterRegion(String publicKey, RegionEdit action, {String? name, String? parent}) async =>
+      _start(EngineCall.editNodeRegion, {'key': publicKey, 'edit': action.name, 'name': name ?? '', 'parent': parent ?? ''},
+          RegionEditResult.of,
+          write: true, limit: _lines(3));
 
   @override
   Future<CachedTelemetry?> cachedTelemetry(String publicKey) async {

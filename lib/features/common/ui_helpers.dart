@@ -66,7 +66,8 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     'no_path' => l10n.errNoPath,
     'answer_open' => l10n.errAnswerOpen,
     'region_load' => l10n.errRegionLoad,
-    'bad_answer' => l10n.errBadAnswer,
+    'bad_answer' || 'unexpected_reply' => l10n.errBadAnswer,
+    'flood_unsure' => l10n.errFloodUnsure,
     'login_refused' => l10n.errLoginRefused,
     'not_known' => l10n.errNotKnown,
     'duplicate_path' => l10n.errDuplicatePath,
@@ -86,7 +87,13 @@ String actionErrorText(AppLocalizations l10n, Object e) {
     _ => null,
   };
   final text = known ?? l10n.actionFailed(e.code);
-  return e.maybeDone ? '$text ${l10n.maybeDone}' : text;
+  return withMaybeDone(l10n, e, text);
+}
+
+/// [text] of a failure, and that it may have been done all the same, when so.
+String withMaybeDone(AppLocalizations l10n, Object? e, String text) {
+  if (e is! ActionFailed || !e.maybeDone || text.contains(l10n.maybeDone)) return text;
+  return '$text${RegExp(r'[.!?…]$').hasMatch(text) ? '' : '.'} ${l10n.maybeDone}';
 }
 
 /// Runs [action], shows [done] or the error in a snack bar. Returns whether it worked.

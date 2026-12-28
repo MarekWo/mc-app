@@ -1,5 +1,10 @@
 part of 'radio_engine.dart';
 
+/// The radio sent a line, and the node said nothing.
+class _NoReply extends ActionFailed {
+  const _NoReply() : super('radio_timeout', maybeDone: true);
+}
+
 /// How long the answer to a console line may still come after we gave it up. Until
 /// then it would be taken for that of the next line.
 const lateLine = Duration(seconds: 30);
@@ -74,44 +79,85 @@ mixin _Repeaters on _Rooms {
     };
   }
 
+  /// The names of the regions it floods for. No login.
+  Future<Map<String, Object?>> nodeRegionNames(MeshWork work, String key) async {
+    final data = await _askAnonymous('regions', work, key, AnonType.regions);
+    return {
+      'regions': decodeRegionNames(data.sublist(4)),
+      'repeater_time': ByteData.sublistView(data).getUint32(0, Endian.little),
+    };
+  }
+
+  /// One line for the console of a repeater, as the user typed it.
+  Future<Map<String, Object?>> console(MeshWork work, String key, String line) async {
+    final r = await _line(work, key, () => line);
+    return {'reply': r.reply, 'elapsed_ms': r.ms};
+  }
+
+  /// Whether the frames of the radio hold [line]. Older firmware has shorter ones,
+  /// and cuts the rest off without a word.
+  bool _lineFits(String line) => cliBytes(line) < maxCliBytes + (_protocol < 13 ? 0 : 1);
+
   /// One line for the console of a repeater, and its answer. Neither is stored
   /// or logged: they can hold a password. The answer names no line, so it is told
   /// by its sender only, and the next line has to wait for a late one. (Firmware
   /// repeats a prefix `XX|`, but before 1.19 it writes past its buffer when the
-  /// answer is long.)
-  Future<Map<String, Object?>> console(MeshWork work, String key, String line) async {
+  /// answer is long.) [line] is made when it goes out. [toTheEnd]: once the radio
+  /// has it, a cancel does not end the wait. `cut`: the end of the answer is missing.
+  Future<({String reply, bool cut, int ms})> _line(MeshWork work, String key, String Function() line, {bool toTheEnd = false}) async {
     _needReady('console');
     final role = (await db.session(key))?.role;
     // The firmware says nothing to anyone else.
     if (role != NodeRole.admin) throw ActionFailed(role == null ? 'login_required' : 'admin_required');
-    // Older firmware has shorter frames, and cuts the rest off without a word.
-    if (_protocol < 13 && utf8.encode(line).length >= maxTextBytes) throw const ActionFailed('invalid_input');
-    var handed = false;
+    if (!_lineFits(line())) throw const ActionFailed('invalid_input');
+    var handed = false, taken = false;
+    final wait = toTheEnd ? MeshWork() : work;
+    if (toTheEnd) {
+      unawaited(work.whenCancelled.then((_) {
+        if (!handed) wait.cancel();
+      }));
+    }
     final time = Stopwatch();
     try {
       final reply = await _toNode(
           'console',
-          work,
+          wait,
           key,
           _Question((f) =>
-              f is DirectMessage && f.txtType == TxtType.cliData && key.startsWith(f.senderPrefix) ? f.text : null),
+              f is DirectMessage && f.txtType == TxtType.cliData && key.startsWith(f.senderPrefix) ? f : null),
           () {
             // An answer to a line of before may be in the radio's queue.
             if (!_drained) throw const ActionFailed('radio_starting');
             if (_openLines[key]?.isAfter(_clock()) ?? false) throw const ActionFailed('answer_open');
             handed = true;
             time.start();
-            return Commands.consoleLine(key, line);
+            return Commands.consoleLine(key, line());
           },
-          onSent: (_) {},
+          onSent: (_) => taken = true,
           atLeast: consoleAtLeast);
       await db.sessionHeard(key, _now);
-      return {'reply': reply, 'elapsed_ms': time.elapsedMilliseconds};
+      return (reply: reply.text, cut: reply.cut, ms: time.elapsedMilliseconds);
     } on ActionFailed catch (e) {
       if (!handed || e.code == 'not_on_device') rethrow;
-      _openLines[key] = _clock().add(lateLine);
-      throw ActionFailed(e.code, maybeDone: true);
+      _answerOpen(key);
+      throw taken && e.code == 'radio_timeout' ? const _NoReply() : ActionFailed(e.code, maybeDone: true);
     }
+  }
+
+  /// The answer to a line that went out may still come.
+  void _answerOpen(String key) => _openLines[key] = _clock().add(lateLine);
+
+  /// Waits until the answer to a line given up came, or cannot come any more.
+  Future<void> _lineFree(MeshWork work, String key) async {
+    final rest = _openLines[key]?.difference(_clock()) ?? Duration.zero;
+    if (rest <= Duration.zero) return;
+    final came = await _question<bool>(
+        'late_line',
+        work,
+        _Question((f) => f is DirectMessage && f.txtType == TxtType.cliData && key.startsWith(f.senderPrefix) ? true : null,
+            atEnd: () => false),
+        (_) async => rest);
+    if (came) _openLines.remove(key);
   }
 
   /// Lines given up, and until when their answers may come.

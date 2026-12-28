@@ -487,6 +487,7 @@ it to Wi-Fi: on another network the connections are closed.
 **Part 1 is done** (`mesh_questions.dart`, started calls in `engine_port.dart`), tried on air 2026-12-27.
 **Part 3 is done** (`repeaters.dart`), tried on air 2026-12-27 zero hops away: the console as an
 admin, the rest as a guest.
+**Part 4 is written** (`repeater_changes.dart`), **not tried on air**.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
@@ -577,6 +578,24 @@ need no login, but a known path: the question says how the answer comes back. Se
 A region is moved only after the tree was read (the firmware lets a branch cut itself off,
 and forgets "no flood"). Power off wants the node's name typed. The clock is set with
 `time <epoch>`, not `clock sync`, which would send the radio's clock.
+
+*Changing one* (`repeater_changes.dart`, rules in `cli_rules.dart`) goes over the console, so
+it needs an admin. The node's answer decides, nothing is read back; one nobody knows is no
+success. All values are checked before the first goes out. What differs in a batch:
+- *Writing* ends at the first line without an answer: that field may be written, the rest is
+  "not tried". A cancel waits for the answer to the line that went out.
+- *Reading* goes on after a silence once the late answer came or 30 s passed (on air about a
+  third of the first tries got none), and ends after two silences in a row. The server ends
+  at the first.
+- `reboot` and `poweroff` get no answer: they count as sent when the radio took the line.
+- A saved password follows a new admin password only when the node repeated it.
+- A move is refused below itself, and where the tree was cut off: neither the name nor the
+  flags of the last region are sure then. "No flood" is put back also after a cancel, and
+  after a silence, as the region may have been moved all the same.
+- A tree without a line break at its end was cut, by the node or by the radio's frames.
+- An answer that can only be that of another line counts as a silence.
+- Numbers the firmware would wrap into one byte (`flood.max 300` becomes 44, with an `OK`)
+  and an owner's text over 119 bytes are not sent. The server lets them through.
 
 *Neighbours* come 14 to an answer, the one heard last first. A lost page ends the reading and
 the screen says how many are missing. They carry four bytes of a key and are named after

@@ -1274,7 +1274,7 @@
   "rgRemoveBody": "Regionu, w którym są zagnieżdżone inne, nie da się usunąć.",
   "rgRemoved": "Usunięto region {name}.",
   "rgDefaultTitle": "Domyślny zakres",
-  "rgDefaultInfo": "Region, którym ten repeater oznacza wysyłane przez siebie pakiety flood: przekażą je tylko repeatery, które ten region przepuszczają. Zapisywany na repeaterze od razu, bez Zapisz.",
+  "rgDefaultInfo": "Region, którym ten repeater oznacza wysyłane przez siebie pakiety flood: przekażą je tylko repeatery, które ten region przepuszczają. Zapisywany na repeaterze od razu, bez Zapisz. Jeśli flood był dla niego zablokowany, repeater go odblokuje.",
   "rgDefaultNone": "Brak (bez zakresu)",
   "rgDefaultUnknown": "Nie udało się odczytać: odśwież",
   "rgDefaultSet": "Domyślny zakres: {name}.",
@@ -1648,5 +1648,11 @@
   "repeatersNoneRadio": "Brak repeaterów w radiu.",
   "repeatersListedRadio": "Moje repeatery",
   "repeaterPasswordHintRadio": "Hasło administratora albo gościa, najwyżej 15 znaków. Puste: rola, którą repeater pamięta dla tego radia, a jeśli jej nie ma, logowanie jako gość, gdy hasło gościa jest domyślne (puste).",
-  "repeaterClockBehindRadio": "Jego zegar spóźnia się o {d}."
+  "repeaterClockBehindRadio": "Jego zegar spóźnia się o {d}.",
+  "rsApplyPasswordWarningRadio": "Od teraz logujesz się do tego repeatera nowym hasłem administratora. Hasło zapisane w tym telefonie zostanie zmienione razem z nim.",
+  "rsApplyNameNoteRadio": "Inni, a także ten telefon, zobaczą nową nazwę po następnym advercie repeatera.",
+  "rsSavedPasswordUpdatedRadio": "Hasło zapisane w tym telefonie zostało zmienione na nowe.",
+  "rsSavedPasswordNotStoredRadio": "Nie udało się zmienić hasła zapisanego w tym telefonie. Zaloguj się nowym hasłem i zapisz je.",
+  "rsActClockSyncRadio": "Ustaw zegar według tego telefonu",
+  "errFloodUnsure": "Brak odpowiedzi. Region mógł zostać przeniesiony i może teraz przepuszczać flood, który był zablokowany."
 }

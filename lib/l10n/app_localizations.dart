@@ -7745,7 +7745,7 @@ abstract class AppLocalizations {
   /// No description provided for @rgDefaultInfo.
   ///
   /// In en, this message translates to:
-  /// **'The region this repeater puts on the flood packets it sends itself: only repeaters that allow that region pass them on. Saved on the repeater at once, without Save.'**
+  /// **'The region this repeater puts on the flood packets it sends itself: only repeaters that allow that region pass them on. Saved on the repeater at once, without Save. If its flood was denied, the repeater allows it.'**
   String get rgDefaultInfo;
 
   /// No description provided for @rgDefaultNone.
@@ -9991,6 +9991,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Its clock is {d} behind.'**
   String repeaterClockBehindRadio(Object d);
+
+  /// No description provided for @rsApplyPasswordWarningRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on you log in to this repeater with the new admin password. A password saved on this phone follows it.'**
+  String get rsApplyPasswordWarningRadio;
+
+  /// No description provided for @rsApplyNameNoteRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Others, and this phone too, see the new name after the repeater\'s next advert.'**
+  String get rsApplyNameNoteRadio;
+
+  /// No description provided for @rsSavedPasswordUpdatedRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The password saved on this phone is now the new one.'**
+  String get rsSavedPasswordUpdatedRadio;
+
+  /// No description provided for @rsSavedPasswordNotStoredRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The password saved on this phone could not be changed. Log in with the new password and save it.'**
+  String get rsSavedPasswordNotStoredRadio;
+
+  /// No description provided for @rsActClockSyncRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Set its clock by this phone'**
+  String get rsActClockSyncRadio;
+
+  /// No description provided for @errFloodUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply. The region may have been moved, and may let flood through now, which was denied before.'**
+  String get errFloodUnsure;
 }
 
 class _AppLocalizationsDelegate

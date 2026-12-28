@@ -475,5 +475,5 @@ String _errorText(AppLocalizations l10n, CliEntry e) {
   final a = ActionFailed(e.errorCode!, maybeDone: e.maybeDone, message: e.errorMessage);
   // A refusal of the server (length, region load, unknown kind) says why.
   final text = a.code == 'invalid_request' && a.message != null ? a.message! : opErrorText(l10n, a);
-  return e.maybeDone && !text.contains(l10n.maybeDone) ? '$text ${l10n.maybeDone}' : text;
+  return withMaybeDone(l10n, a, text);
 }

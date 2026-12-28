@@ -203,8 +203,8 @@ class _RepeaterRegionsPageState extends ConsumerState<RepeaterRegionsPage> {
         unsaved.set(true);
       }
       if (mounted) {
-        var text = opErrorText(l10n, e);
-        if (maybe) text = '$text ${l10n.maybeDone} ${l10n.rgReadAgain}';
+        var text = withMaybeDone(l10n, e, opErrorText(l10n, e));
+        if (maybe) text = '$text ${l10n.rgReadAgain}';
         setState(() => _note = (text, _NoteKind.failed));
       }
     } finally {
@@ -322,7 +322,11 @@ class _RepeaterRegionsPageState extends ConsumerState<RepeaterRegionsPage> {
       name: to.isEmpty ? null : to,
       busy: l10n.rgWorking,
       done: to.isEmpty ? l10n.rgDefaultCleared : l10n.rgDefaultSet(to),
-      local: (t) => t.copyWith(defaultKnown: true, defaultScope: () => to.isEmpty ? null : to),
+      // The firmware allows flood for it as well.
+      local: (t) => t.copyWith(
+          entries: [for (final e in t.entries) e.name == to ? e.copyWith(floodAllowed: true) : e],
+          defaultKnown: true,
+          defaultScope: () => to.isEmpty ? null : to),
     );
   }
 

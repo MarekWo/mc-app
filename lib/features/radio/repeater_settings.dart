@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
-import 'repeater_console.dart' show maxCliBytes;
+import '../../core/backend/cli_rules.dart' show maxCliBytes, maxOwnerInfoBytes, settingNumberFits;
 
 enum SettingKind {
   /// One line of text.
@@ -106,8 +106,8 @@ const settingGroups = <SettingGroup, List<SettingSpec>>{
     SettingSpec('rxdelay', SettingKind.number, min: 0, max: 20),
     SettingSpec('txdelay', SettingKind.number, min: 0, max: 2),
     SettingSpec('direct.txdelay', SettingKind.number, min: 0, max: 2),
-    SettingSpec('int.thresh', SettingKind.number, integer: true),
-    SettingSpec('agc.reset.interval', SettingKind.number, min: 0, integer: true, step: 4),
+    SettingSpec('int.thresh', SettingKind.number, min: 0, max: 255, integer: true),
+    SettingSpec('agc.reset.interval', SettingKind.number, min: 0, max: 1020, integer: true, step: 4),
     SettingSpec('cad', SettingKind.onOff),
   ],
 };
@@ -184,10 +184,11 @@ String? settingError(SettingSpec s, String value) {
     if (value != value.trim()) return 'blank';
   }
   if (s.key == 'name' && utf8.encode(value.trim()).length > maxNodeNameBytes) return 'long';
+  if (s.key == 'owner.info' && utf8.encode(value.trim()).length > maxOwnerInfoBytes) return 'long';
   if (s.kind == SettingKind.number) {
     final n = num.tryParse(value.trim());
     if (n == null || !n.isFinite) return 'number';
-    if (s.hardRange && _outOfRange(s, n)) return 'range';
+    if (s.hardRange && _outOfRange(s, n) || !settingNumberFits(s.key, value)) return 'range';
   }
   if (s.kind == SettingKind.radio && radioParts(value) == null) return 'radio';
   if (utf8.encode(settingCommand(s.key, value.trim())).length > maxCliBytes) return 'command';
@@ -215,7 +216,9 @@ int? settingMaxBytes(SettingSpec s) => s.kind == SettingKind.secret
     ? maxSecretBytes
     : s.key == 'name'
         ? maxNodeNameBytes
-        : null;
+        : s.key == 'owner.info'
+            ? maxOwnerInfoBytes
+            : null;
 
 /// freq, bw, sf, cr of a radio value within the firmware's limits; null: not one.
 (double, double, int, int)? radioParts(String value) {

@@ -8,7 +8,9 @@ import 'dart:typed_data' show ByteData, Endian, Uint8List;
 import 'package:drift/drift.dart' show Value;
 import 'package:mc_protocol/mc_protocol.dart';
 
-import '../../../core/backend/mesh_backend.dart' show ActionFailed, ChannelResendSettings, DmRetryField, NodeType, NotifyProfile;
+import '../../../core/backend/cli_rules.dart';
+import '../../../core/backend/mesh_backend.dart'
+    show ActionFailed, ChannelResendSettings, DmRetryField, NodeType, NotifyProfile, RegionEdit, RepeaterAction, RepeaterRegion, RepeaterRegions;
 import '../../../core/log.dart';
 import '../../notifications/message_alert.dart';
 import '../../notifications/notify_rules.dart';
@@ -21,6 +23,7 @@ import '../observer/radio_observer.dart';
 import '../settings_library.dart' show LibraryData;
 import 'deadlines.dart';
 import 'dm_retry.dart';
+import 'engine_port.dart' show actionFailedOfRadio;
 import 'engine_wake.dart';
 import 'heard_packets.dart';
 
@@ -28,6 +31,7 @@ part 'echo_checks.dart';
 part 'mesh_questions.dart';
 part 'radio_edits.dart';
 part 'radio_settings.dart';
+part 'repeater_changes.dart';
 part 'repeaters.dart';
 part 'rooms.dart';
 
@@ -63,7 +67,7 @@ class _ScopeNotSet implements Exception {}
 /// The message was delivered or given up while it waited for its turn.
 class _NotNeeded implements Exception {}
 
-class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions, _Rooms, _Repeaters {
+class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions, _Rooms, _Repeaters, _RepeaterChanges {
   RadioEngine({
     required this.publicKey,
     required this.db,

@@ -48,11 +48,7 @@ String repeaterOutcomeText(AppLocalizations l10n, RepeaterOutcome o) => switch (
     };
 
 /// A failed request, with "may have been done" for a write that got no answer.
-String _failText(AppLocalizations l10n, Object e) {
-  final text = opErrorText(l10n, e);
-  if (e is ActionFailed && e.maybeDone && !text.contains(l10n.maybeDone)) return '$text ${l10n.maybeDone}';
-  return text;
-}
+String _failText(AppLocalizations l10n, Object e) => withMaybeDone(l10n, e, opErrorText(l10n, e));
 
 /// The neighbours as CSV (comma, quoted where needed, a UTF-8 BOM so a
 /// spreadsheet reads the names right), [at] the time of the answer: `heard_at`

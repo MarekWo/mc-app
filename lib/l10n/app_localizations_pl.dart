@@ -4549,7 +4549,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rgDefaultInfo =>
-      'Region, którym ten repeater oznacza wysyłane przez siebie pakiety flood: przekażą je tylko repeatery, które ten region przepuszczają. Zapisywany na repeaterze od razu, bez Zapisz.';
+      'Region, którym ten repeater oznacza wysyłane przez siebie pakiety flood: przekażą je tylko repeatery, które ten region przepuszczają. Zapisywany na repeaterze od razu, bez Zapisz. Jeśli flood był dla niego zablokowany, repeater go odblokuje.';
 
   @override
   String get rgDefaultNone => 'Brak (bez zakresu)';
@@ -5943,4 +5943,27 @@ class AppLocalizationsPl extends AppLocalizations {
   String repeaterClockBehindRadio(Object d) {
     return 'Jego zegar spóźnia się o $d.';
   }
+
+  @override
+  String get rsApplyPasswordWarningRadio =>
+      'Od teraz logujesz się do tego repeatera nowym hasłem administratora. Hasło zapisane w tym telefonie zostanie zmienione razem z nim.';
+
+  @override
+  String get rsApplyNameNoteRadio =>
+      'Inni, a także ten telefon, zobaczą nową nazwę po następnym advercie repeatera.';
+
+  @override
+  String get rsSavedPasswordUpdatedRadio =>
+      'Hasło zapisane w tym telefonie zostało zmienione na nowe.';
+
+  @override
+  String get rsSavedPasswordNotStoredRadio =>
+      'Nie udało się zmienić hasła zapisanego w tym telefonie. Zaloguj się nowym hasłem i zapisz je.';
+
+  @override
+  String get rsActClockSyncRadio => 'Ustaw zegar według tego telefonu';
+
+  @override
+  String get errFloodUnsure =>
+      'Brak odpowiedzi. Region mógł zostać przeniesiony i może teraz przepuszczać flood, który był zablokowany.';
 }

@@ -4529,7 +4529,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rgDefaultInfo =>
-      'The region this repeater puts on the flood packets it sends itself: only repeaters that allow that region pass them on. Saved on the repeater at once, without Save.';
+      'The region this repeater puts on the flood packets it sends itself: only repeaters that allow that region pass them on. Saved on the repeater at once, without Save. If its flood was denied, the repeater allows it.';
 
   @override
   String get rgDefaultNone => 'None (unscoped)';
@@ -5916,4 +5916,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String repeaterClockBehindRadio(Object d) {
     return 'Its clock is $d behind.';
   }
+
+  @override
+  String get rsApplyPasswordWarningRadio =>
+      'From now on you log in to this repeater with the new admin password. A password saved on this phone follows it.';
+
+  @override
+  String get rsApplyNameNoteRadio =>
+      'Others, and this phone too, see the new name after the repeater\'s next advert.';
+
+  @override
+  String get rsSavedPasswordUpdatedRadio =>
+      'The password saved on this phone is now the new one.';
+
+  @override
+  String get rsSavedPasswordNotStoredRadio =>
+      'The password saved on this phone could not be changed. Log in with the new password and save it.';
+
+  @override
+  String get rsActClockSyncRadio => 'Set its clock by this phone';
+
+  @override
+  String get errFloodUnsure =>
+      'No reply. The region may have been moved, and may let flood through now, which was denied before.';
 }

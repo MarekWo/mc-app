@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
@@ -130,12 +131,18 @@ String settingShown(AppLocalizations l10n, SettingSpec s, String value, {bool re
   }
 }
 
+/// A code in words, for the brackets behind "not read"; one without words as it is.
+String _reason(AppLocalizations l10n, String code) {
+  final text = opErrorText(l10n, ActionFailed(code));
+  return text == l10n.actionFailed(code) ? code : text.replaceFirst(RegExp(r'\.$'), '');
+}
+
 /// Why a field was not read.
 String settingReadErrorText(AppLocalizations l10n, String code) => switch (code) {
       'radio_timeout' => l10n.rsReadNoReply,
       'not_tried' => l10n.rsReadNotTried,
       'cancelled' => l10n.rsReadCancelled,
-      _ => l10n.rsReadFailed(code),
+      _ => l10n.rsReadFailed(_reason(l10n, code)),
     };
 
 /// How a write of the field went.
@@ -147,7 +154,7 @@ String settingWrittenText(AppLocalizations l10n, String key, RepeaterSettingWrit
           'radio_timeout' => key == 'password' ? l10n.rsWriteNoReplyPassword : l10n.rsWriteNoReply,
           'refused' => l10n.rsWriteRefused(w.message ?? '—'),
           'not_tried' || 'cancelled' => l10n.rsWriteNotTried,
-          _ => l10n.rsWriteFailed(w.error ?? '—'),
+          _ => l10n.rsWriteFailed(_reason(l10n, w.error ?? '—')),
         },
     };
 
@@ -322,9 +329,10 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
       }
     }
     if (values.isEmpty) return;
+    final radio = ref.read(deviceProvider(widget.serverId)) != null;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => _ApplyDialog(name: widget.name, values: values, known: st),
+      builder: (_) => _ApplyDialog(name: widget.name, values: values, known: st, onRadio: radio),
     );
     if (ok != true || !mounted) return;
     _ctl.clearWritten();
@@ -333,7 +341,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
     if (res == null) {
       final e = ref.read(repeaterSettingsProvider(_key)).error;
       final text = e == null ? l10n.rsWriteAllFailed : opErrorText(l10n, e);
-      _snack(e is ActionFailed && e.maybeDone ? '$text ${l10n.maybeDone}' : text);
+      _snack(withMaybeDone(l10n, e, text));
       return;
     }
     var done = 0, failed = 0, unsupported = 0;
@@ -394,7 +402,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
     if (out == null) {
       final e = ref.read(repeaterSettingsProvider(_key)).error;
       final text = e == null ? l10n.rsWriteAllFailed : opErrorText(l10n, e);
-      _snack(e is ActionFailed && e.maybeDone ? '$text ${l10n.maybeDone}' : text);
+      _snack(withMaybeDone(l10n, e, text));
       return;
     }
     _snack(switch (out.outcome) {
@@ -411,6 +419,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final st = ref.watch(repeaterSettingsProvider(_key));
+    final radio = isRadioNow(ref, widget.serverId);
     final admin = _admin(ref.watch(repeatersProvider(widget.serverId)).value) ?? true;
     final can = admin && !st.busy;
     final failedReads = [
@@ -463,7 +472,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
               itemBuilder: (_) => [
                 PopupMenuItem(value: RepeaterAction.zerohopAdvert, child: Text(l10n.rsActZerohop)),
                 PopupMenuItem(value: RepeaterAction.floodAdvert, child: Text(l10n.rsActFlood)),
-                PopupMenuItem(value: RepeaterAction.clockSync, child: Text(l10n.rsActClockSync)),
+                PopupMenuItem(value: RepeaterAction.clockSync, child: Text(radio ? l10n.rsActClockSyncRadio : l10n.rsActClockSync)),
                 const PopupMenuDivider(),
                 PopupMenuItem(value: RepeaterAction.reboot, child: Text(l10n.rsActReboot)),
                 PopupMenuItem(
@@ -503,8 +512,7 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
             _Banner(
               icon: Icons.error_outline,
               color: theme.colorScheme.error,
-              text: opErrorText(l10n, st.error!) +
-                  (st.error is ActionFailed && (st.error as ActionFailed).maybeDone ? ' ${l10n.maybeDone}' : ''),
+              text: withMaybeDone(l10n, st.error, opErrorText(l10n, st.error!)),
             ),
           if (st.rebootNeeded)
             _Banner(
@@ -599,9 +607,9 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
   }
 
   List<Widget> _passwordNotes(AppLocalizations l10n, RepeaterSettingsWritten w) => [
-        if (w.savedPassword == 'updated') _Banner(icon: Icons.key, text: l10n.rsSavedPasswordUpdated),
+        if (w.savedPassword == 'updated') _Banner(icon: Icons.key, text: isRadioNow(ref, widget.serverId) ? l10n.rsSavedPasswordUpdatedRadio : l10n.rsSavedPasswordUpdated),
         if (w.savedPassword == 'not_stored')
-          _Banner(icon: Icons.key_off, text: l10n.rsSavedPasswordNotStored, color: Theme.of(context).colorScheme.error),
+          _Banner(icon: Icons.key_off, text: isRadioNow(ref, widget.serverId) ? l10n.rsSavedPasswordNotStoredRadio : l10n.rsSavedPasswordNotStored, color: Theme.of(context).colorScheme.error),
         if (w.roomPassword == 'updated') _Banner(icon: Icons.key, text: l10n.rsRoomPasswordUpdated),
         if (w.warning == 'auto_login_off') _Banner(icon: Icons.key_off, text: l10n.rsAutoLoginOff),
         if (w.warning == 'auto_login_left_on')
@@ -912,7 +920,10 @@ class _RadioEditorState extends State<_RadioEditor> {
 /// A change of the radio asks for the repeater's name, as the console does
 /// for `set radio`.
 class _ApplyDialog extends StatefulWidget {
-  const _ApplyDialog({required this.name, required this.values, required this.known});
+  const _ApplyDialog({required this.name, required this.values, required this.known, required this.onRadio});
+
+  /// Over a radio of the phone's own, without a server.
+  final bool onRadio;
   final String name;
   final Map<String, String> values;
   final RepeaterSettingsState known;
@@ -970,8 +981,8 @@ class _ApplyDialogState extends State<_ApplyDialog> {
               }()),
             ),
           if (_radio) warn(l10n.rsApplyRadioWarning),
-          if (v.containsKey('password')) warn(l10n.rsApplyPasswordWarning),
-          if (v.containsKey('name')) warn(l10n.rsApplyNameNote),
+          if (v.containsKey('password')) warn(widget.onRadio ? l10n.rsApplyPasswordWarningRadio : l10n.rsApplyPasswordWarning),
+          if (v.containsKey('name')) warn(widget.onRadio ? l10n.rsApplyNameNoteRadio : l10n.rsApplyNameNote),
           if (v['repeat'] == 'off') warn(l10n.rsApplyRepeatOffWarning),
           if (v.containsKey('lat') || v.containsKey('lon')) warn(l10n.rsApplyPositionNote),
           if (_nameNeeded) ...[

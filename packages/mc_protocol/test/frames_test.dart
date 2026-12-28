@@ -179,6 +179,12 @@ void main() {
       expect(decodeNeighbours(Uint8List(12))!.page, isEmpty);
     });
 
+    test('the names of regions: with zeros after them, and none', () {
+      expect(decodeRegionNames([...'*,pl,kra'.codeUnits, 0, 0]), ['*', 'pl', 'kra']);
+      expect(decodeRegionNames(utf8.encode('pl,małopolska')), ['pl', 'małopolska']);
+      expect([decodeRegionNames(const []), decodeRegionNames(const [0, 0, 0])], [isEmpty, isEmpty]);
+    });
+
     test('a line for the console', () {
       expect(Commands.consoleLine('ab' * 32, 'ver').bytes, [2, 1, 0, 0, 0, 0, 0, ...List.filled(6, 0xAB), ...'ver'.codeUnits]);
     });

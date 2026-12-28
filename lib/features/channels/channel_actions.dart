@@ -478,7 +478,7 @@ String channelErrorText(AppLocalizations l10n, Object e) {
       'invalid_request' => l10n.errInvalidRequest(e.message ?? e.code),
       _ => null,
     };
-    if (known != null) return e.maybeDone ? '$known ${l10n.maybeDone}' : known;
+    if (known != null) return withMaybeDone(l10n, e, known);
   }
   return actionErrorText(l10n, e);
 }

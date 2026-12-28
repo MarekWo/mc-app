@@ -19,6 +19,16 @@ import 'hex.dart';
   );
 }
 
+/// The regions a repeater floods for, `*` for packets without one. [data]: names
+/// with commas, padded with zeros. Those that do not fit are left out in silence.
+List<String> decodeRegionNames(List<int> data) {
+  final end = data.indexOf(0);
+  return [
+    for (final n in utf8.decode(end < 0 ? data : data.sublist(0, end), allowMalformed: true).split(','))
+      if (n.trim().isNotEmpty) n.trim(),
+  ];
+}
+
 /// A node a repeater hears directly: the start of its key.
 typedef Neighbour = ({String prefix, int? secsAgo, double snr});
 

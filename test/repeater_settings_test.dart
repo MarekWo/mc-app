@@ -647,7 +647,7 @@ void main() {
       expect(settingError(s('radio'), '869.525,250,11,5'), isNull);
       expect(settingError(s('radio'), '869.525,250,11'), 'radio');
       expect(settingError(s('radio'), '100,250,11,5'), 'radio');
-      expect(settingError(s('owner.info'), 'x' * 150), 'command');
+      expect(settingError(s('owner.info'), 'x' * 150), 'long');
     });
 
     test('never a password in the file', () {

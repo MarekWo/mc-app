@@ -127,7 +127,7 @@ abstract final class ReqType {
 /// Questions a repeater answers without a login: only by a direct route, and
 /// four in three minutes from everyone together.
 abstract final class AnonType {
-  static const owner = 0x02, clock = 0x03;
+  static const regions = 0x01, owner = 0x02, clock = 0x03;
 }
 
 /// The upper half of the first byte of control data; the lower half of an

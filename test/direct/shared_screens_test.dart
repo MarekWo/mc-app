@@ -44,6 +44,9 @@ import 'package:mc_app/features/radio/regions_page.dart';
 import 'package:mc_app/features/radio/repeater_console.dart';
 import 'package:mc_app/features/radio/repeater_console_page.dart';
 import 'package:mc_app/features/radio/repeater_neighbours_page.dart';
+import 'package:mc_app/features/radio/repeater_regions_page.dart';
+import 'package:mc_app/features/radio/repeater_settings.dart';
+import 'package:mc_app/features/radio/repeater_settings_page.dart';
 import 'package:mc_app/features/radio/repeaters_page.dart';
 import 'package:mc_app/features/rooms/room_settings_page.dart';
 import 'package:mc_app/features/rooms/rooms_page.dart';
@@ -53,6 +56,7 @@ import 'package:mc_app/l10n/app_localizations.dart';
 
 import '../chat_widgets_test.dart' show FakeBackend;
 import '../repeater_console_test.dart' show MemoryCliStore;
+import '../repeater_settings_test.dart' show MemorySettingsStore;
 
 final radioId = 'ab' * 32, bob = 'b0' * 32, carol = 'c0' * 32;
 const chan = 'c:kaaaaaaaaaaaaaaaa';
@@ -146,6 +150,17 @@ class _Radio extends FakeBackend {
   @override
   Future<MeshOp<RepeaterCliReply>> repeaterCli(String publicKey, String command, {String? confirmName}) async =>
       throw const ActionFailed('region_load');
+
+  @override
+  Future<MeshOp<RepeaterSettingsWritten>> writeRepeaterSettings(String publicKey, Map<String, String> values) async =>
+      _done(RepeaterSettingsWritten(
+          fields: {for (final k in values.keys) k: const RepeaterSettingWritten(status: 'applied')}, savedPassword: 'updated'));
+  @override
+  Future<MeshOp<RepeaterRegions>> repeaterRegions(String publicKey) async => _done(const RepeaterRegions(
+      entries: [RepeaterRegion(name: '*', isRoot: true), RepeaterRegion(name: 'pl', depth: 1, parent: '*')], defaultScope: 'pl'));
+  @override
+  Future<MeshOp<RepeaterRegionNames>> repeaterRegionsAnonymous(String publicKey) async =>
+      _done(const RepeaterRegionNames(regions: ['pl']));
 
   RepeaterInfo repeaterNow = RepeaterInfo(publicKey: carol, name: 'Carol', listed: true, sessionKnown: true);
   @override
@@ -342,6 +357,7 @@ void main() {
               LibrarySync(library: library!, servers: () async => serverConfig.servers, open: (_) async => server)),
         configProvider.overrideWith(() => _Config(config ?? radioConfig)),
         cliMemoryStoreProvider.overrideWithValue(MemoryCliStore()),
+        settingsMemoryStoreProvider.overrideWithValue(MemorySettingsStore()),
       ],
       child: MaterialApp(
         locale: locale,
@@ -370,7 +386,7 @@ void main() {
         for (final w in t.widgetList<Tooltip>(find.byType(Tooltip))) w.message ?? '',
         for (final w in t.widgetList<InfoHint>(find.byType(InfoHint))) w.message,
       ];
-  final ofServer = RegExp(r'(?<!ob)server|serwer|cache|w pamięci', caseSensitive: false);
+  final ofServer = RegExp(r'(?<!ob)server|serwer|cache|w pamięci(?! repeatera)', caseSensitive: false);
   void noServer(WidgetTester t) {
     final all = words(t);
     expect(all.where((s) => s.isNotEmpty), isNotEmpty);
@@ -396,12 +412,10 @@ void main() {
       noServer(t);
       await show(t, RepeaterPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
       noServer(t);
-      for (final k in ['neighbours', 'console']) {
+      for (final k in ['neighbours', 'console', 'settings', 'regions', 'advert', 'flood-advert']) {
         expect(find.byKey(Key('repeater-$k')), findsOneWidget, reason: k);
       }
-      for (final k in ['settings', 'regions', 'advert', 'flood-advert', 'web']) {
-        expect(find.byKey(Key('repeater-$k')), findsNothing, reason: k);
-      }
+      expect(find.byKey(const Key('repeater-web')), findsNothing);
       await t.tap(find.text(l10n.login));
       await t.pumpAndSettle();
       noServer(t);
@@ -418,17 +432,16 @@ void main() {
       await show(t, RepeaterNeighboursPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
       expect(find.text('[d1d2d3d4]'), findsOneWidget);
       noServer(t);
-      // Nothing that writes, also for an admin.
       await t.tap(find.byKey(const Key('neighbours-menu')));
       await t.pumpAndSettle();
       expect(find.text(l10n.neighboursExport), findsOneWidget);
-      expect(find.text(l10n.neighboursDiscover), findsNothing);
-      expect(find.text(l10n.neighboursRemoveAll), findsNothing);
+      expect(find.text(l10n.neighboursDiscover), findsOneWidget);
+      expect(find.text(l10n.neighboursRemoveAll), findsOneWidget);
       await t.tapAt(const Offset(5, 5));
       await t.pumpAndSettle();
       await t.tap(find.text('[d1d2d3d4]'));
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('neighbour-remove')), findsNothing);
+      expect(find.byKey(const Key('neighbour-remove')), findsOneWidget);
       noServer(t);
 
       await show(t, RepeaterConsolePage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
@@ -436,6 +449,30 @@ void main() {
       await t.tap(find.byKey(const Key('cli-send')));
       await t.pumpAndSettle();
       expect(find.text(l10n.errRegionLoad), findsOneWidget);
+      noServer(t);
+    });
+
+    testWidgets('${locale.languageCode}: settings and regions of a repeater, nothing of a server', (t) async {
+      final b = _Radio()
+        ..repeaterNow = RepeaterInfo(publicKey: carol, name: 'Carol', listed: true, sessionKnown: true, loggedIn: true, isAdmin: true, permissions: 3);
+      final c = await show(t, RepeaterSettingsPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
+      noServer(t);
+      await t.tap(find.byType(PopupMenuButton<RepeaterAction>));
+      await t.pumpAndSettle();
+      expect(find.text(l10n.rsActClockSyncRadio), findsOneWidget);
+      noServer(t);
+      await t.tapAt(const Offset(5, 5));
+      await t.pumpAndSettle();
+      await c.read(repeaterSettingsProvider((radioId, carol)).notifier).write({'name': 'New', 'password': 'n3w'});
+      await t.pumpAndSettle();
+      expect(find.text(l10n.rsSavedPasswordUpdatedRadio), findsOneWidget);
+      noServer(t);
+
+      await show(t, RepeaterRegionsPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
+      expect(find.text('pl'), findsWidgets);
+      noServer(t);
+      await show(t, RepeaterRegionNamesPage(serverId: radioId, publicKey: carol, name: 'Carol'), b, locale: locale);
+      expect(find.text('pl'), findsOneWidget);
       noServer(t);
     });
 
@@ -694,7 +731,7 @@ void main() {
       for (final code in const [
         'radio_offline', 'radio_timeout', 'refused_by_radio', 'app_internal', 'not_supported', 'contacts_full', 'own_key',
         'protected', 'not_on_device', 'invalid_advert', 'no_advert', 'invalid_input', 'not_known', 'channel_key_missing',
-        'no_free_slot', 'channel_exists', 'channel_changed', 'phone_clock', 'radio_starting',
+        'no_free_slot', 'channel_exists', 'channel_changed', 'phone_clock', 'radio_starting', 'flood_unsure', 'unexpected_reply', 'answer_open',
       ]) {
         final text = channelErrorText(l10n, ActionFailed(code));
         expect(text, isNot(contains(code)));

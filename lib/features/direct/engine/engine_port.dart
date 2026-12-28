@@ -99,6 +99,15 @@ abstract final class EngineCall {
   static const nodeClock = 'node_clock';
   static const nodeNeighbours = 'node_neighbours';
   static const console = 'console';
+  static const nodeRegionNames = 'node_region_names';
+  static const nodeRegions = 'node_regions';
+  static const readNodeSettings = 'read_node_settings';
+
+  // Started, and they change another node.
+  static const writeNodeSettings = 'write_node_settings';
+  static const nodeAction = 'node_action';
+  static const removeNodeNeighbours = 'remove_node_neighbours';
+  static const editNodeRegion = 'edit_node_region';
 
   /// Started too: many contacts off the radio.
   static const moveOff = 'move_off';
@@ -179,6 +188,16 @@ class EngineHost {
         EngineCall.nodeClock => e.nodeClock(w, a['key']! as String),
         EngineCall.nodeNeighbours => e.nodeNeighbours(w, a['key']! as String),
         EngineCall.console => e.console(w, a['key']! as String, a['line']! as String),
+        EngineCall.nodeRegionNames => e.nodeRegionNames(w, a['key']! as String),
+        EngineCall.nodeRegions => e.nodeRegions(w, a['key']! as String),
+        EngineCall.readNodeSettings => e.readNodeSettings(w, a['key']! as String, [for (final f in a['fields']! as List) '$f']),
+        EngineCall.writeNodeSettings =>
+          e.writeNodeSettings(w, a['key']! as String, (a['values']! as Map).cast<String, String>()),
+        EngineCall.nodeAction => e.nodeAction(w, a['key']! as String, RepeaterAction.values.byName(a['action']! as String),
+            confirmName: a['name'] as String?),
+        EngineCall.removeNodeNeighbours => e.removeNodeNeighbours(w, a['key']! as String, a['prefix']! as String),
+        EngineCall.editNodeRegion => e.editNodeRegion(w, a['key']! as String, RegionEdit.values.byName(a['edit']! as String),
+            a['name']! as String, a['parent']! as String),
         EngineCall.moveOff => e.moveOffRadio(w, [for (final k in a['keys']! as List) '$k']),
         EngineCall.login =>
           e.login(w, a['key']! as String, NodeType.of(a['type']! as int), password: a['password'] as String?, save: a['save'] == true),
