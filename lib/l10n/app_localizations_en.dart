@@ -1096,6 +1096,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Radio battery: tap to switch between percent and volts';
 
   @override
+  String get mapFromPhone => 'Phone\'s position on maps';
+
+  @override
+  String get mapFromPhoneHint =>
+      'The maps show you where the phone is, not at the position stored in the radio. The phone\'s position is read only while a map is on the screen; it is not saved, sent or written to the radio. Switch it off for a radio that stays in one place. Without the location permission or a position the maps use the radio\'s.';
+
+  @override
+  String get routeMapOwnPhone =>
+      'The blue dot is where the phone is now, not where the message was received.';
+
+  @override
   String get themeTitle => 'Theme';
 
   @override

@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
 import android.os.PersistableBundle
+import android.os.SystemClock
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -42,10 +43,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCATION_CHANNEL)
-            .setMethodCallHandler { call, result ->
-                if (call.method == "current") currentLocation(result) else result.notImplemented()
+        val location = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCATION_CHANNEL)
+        locationChannel = location
+        location.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "current" -> currentLocation(result)
+                "watch" -> watchLocation(call.argument<Boolean>("ask") == true, result)
+                "unwatch" -> {
+                    watchWanted = false
+                    stopWatching()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
             }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREEN_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -132,22 +143,29 @@ class MainActivity : FlutterActivity() {
 
     // ---- phone position (LocationManager, no Google Play services)
 
-    private var pendingLocation: MethodChannel.Result? = null
+    private var locationChannel: MethodChannel? = null
+
+    /** Who waits for the answer to the permission question. */
+    private val pendingLocation = mutableListOf<() -> Unit>()
 
     private fun hasLocationPermission(): Boolean =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     private fun currentLocation(result: MethodChannel.Result) {
+        askLocation {
+            if (hasLocationPermission()) readLocation(result) else result.success(mapOf("error" to "denied"))
+        }
+    }
+
+    /** Runs [then] after the user's answer; at once when there is nothing to ask. */
+    private fun askLocation(then: () -> Unit) {
         if (hasLocationPermission()) {
-            readLocation(result)
+            then()
             return
         }
-        if (pendingLocation != null) {
-            result.error("busy", "a request is open", null)
-            return
-        }
-        pendingLocation = result
+        pendingLocation.add(then)
+        if (pendingLocation.size > 1) return
         requestPermissions(
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
             LOCATION_REQUEST,
@@ -157,9 +175,72 @@ class MainActivity : FlutterActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != LOCATION_REQUEST) return
-        val r = pendingLocation ?: return
-        pendingLocation = null
-        if (hasLocationPermission()) readLocation(r) else r.success(mapOf("error" to "denied"))
+        val waiting = pendingLocation.toList()
+        pendingLocation.clear()
+        waiting.forEach { it() }
+    }
+
+    // The own place on a map: every new position while Dart watches (a map in
+    // front). GPS and network both; the network's is left out for a while
+    // after one of the GPS, or the marker would jump between the two.
+
+    private var watchWanted = false
+    private var watcher: LocationListener? = null
+    private var lastGps = 0L
+
+    private fun watchLocation(ask: Boolean, result: MethodChannel.Result) {
+        watchWanted = true
+        val go = { result.success(watchWanted && hasLocationPermission() && startWatching()) }
+        if (ask) askLocation(go) else go()
+    }
+
+    @Suppress("MissingPermission", "DEPRECATION")
+    private fun startWatching(): Boolean {
+        stopWatching()
+        val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+        // Every method overridden: see readLocation.
+        val l = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                if (watcher !== this) return
+                val now = SystemClock.elapsedRealtime()
+                if (location.provider == LocationManager.GPS_PROVIDER) lastGps = now
+                else if (lastGps != 0L && now - lastGps < 20_000) return
+                sendPosition(location)
+            }
+            override fun onProviderEnabled(p: String) {}
+            override fun onProviderDisabled(p: String) {}
+            @Deprecated("API < 29")
+            override fun onStatusChanged(p: String?, status: Int, extras: android.os.Bundle?) {}
+        }
+        watcher = l
+        lastGps = 0L
+        // A provider that is off now reports once it is switched on.
+        val on = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter {
+            runCatching { lm.requestLocationUpdates(it, 2_000L, 5f, l, Looper.getMainLooper()) }.isSuccess
+        }
+        on.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time < 120_000 }
+            .maxByOrNull { it.time }
+            ?.let { sendPosition(it) }
+        if (on.isEmpty()) stopWatching()
+        return on.isNotEmpty()
+    }
+
+    private fun sendPosition(l: Location) {
+        locationChannel?.invokeMethod("position", mapOf("lat" to l.latitude, "lon" to l.longitude))
+    }
+
+    private fun stopWatching() {
+        val l = watcher ?: return
+        watcher = null
+        val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        runCatching { lm?.removeUpdates(l) }
+    }
+
+    override fun onDestroy() {
+        watchWanted = false
+        stopWatching()
+        super.onDestroy()
     }
 
     @Suppress("MissingPermission", "DEPRECATION")

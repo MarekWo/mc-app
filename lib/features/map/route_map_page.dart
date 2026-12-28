@@ -20,6 +20,7 @@ import '../conversations/chat_format.dart';
 import '../conversations/message_actions.dart' show chatTimeShort, noCopiesText;
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
+import 'own_place.dart';
 import 'route_map.dart';
 
 /// One heard copy with its route.
@@ -101,6 +102,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   final Map<String, String> _picks = {};
   CameraFit? _start;
   bool _started = false;
+
+  /// The user moved the map: a first position of the phone leaves it there.
+  bool _touched = false, _onPhone = false;
 
   /// The point whose bubble is open.
   RouteTap? _tap;
@@ -235,9 +239,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final l10n = AppLocalizations.of(context);
     final contactsState = ref.watch(contactsProvider(widget.serverId));
     final contacts = contactsState.value ?? const <Contact>[];
-    final ownState = ref.watch(ownRadioProvider(widget.serverId));
+    final ownState = ref.watch(ownPlaceProvider(widget.serverId));
     final ownRadio = ownState.value;
-    final own = ownRadio != null && ownRadio.hasPosition ? GeoPoint(ownRadio.lat!, ownRadio.lon!) : null;
+    final own = ownRadio?.at;
     // Hops are not declared unknown before the contacts were read once.
     final contactsReady = contactsState.hasError || (contactsState.hasValue && (contacts.isNotEmpty || _refreshed));
     final ready = _details != null && contactsReady && !ownState.isLoading;
@@ -267,6 +271,10 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             : defaultCopy(hopsList, decoded: decoded < 0 ? null : decoded);
         // The shown copy fills the map (the others may run past its edges).
         _start = fitPoints(_pointsOf(_fitted(routed)), right: 28);
+        _onPhone = ownRadio?.fromPhone ?? false;
+      } else if (!_onPhone && (ownRadio?.fromPhone ?? false)) {
+        _onPhone = true;
+        if (!_touched && routed.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _refit() : null);
       }
       body = routed.isEmpty
           ? Column(children: [
@@ -301,7 +309,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   }
 
   Widget _mapAndList(BuildContext context, AppLocalizations l10n, List<Contact> contacts, GeoPoint? own,
-      OwnRadio? ownRadio, List<RouteCopy> routed) {
+      OwnPlace? ownRadio, List<RouteCopy> routed) {
     final routes = [for (final c in routed) c.route!];
     final primary = routed.indexWhere((c) => c.index == _selected);
     final m = _details!.message;
@@ -322,6 +330,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             initialZoom: 6,
             initialCameraFit: _start,
             minZoom: 2,
+            onPositionChanged: (_, gesture) => gesture ? _touched = true : null,
             onTap: (_, _) {
               if (_tap != null) setState(() => _tap = null);
             },
@@ -337,6 +346,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
               nameOf: (c) => c.name,
               own: own,
               ownName: ownRadio?.name,
+              ownIsPhone: ownRadio?.fromPhone ?? false,
               originName: originName,
               originContact: originContact,
               endName: _direct && m.own ? peerName : null,
@@ -371,7 +381,8 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final small = theme.textTheme.bodySmall?.copyWith(color: colors.meta);
     final m = _details!.message;
     final notDrawn = _copies.length - routed.length;
-    final ownPos = ref.watch(ownRadioProvider(widget.serverId)).value?.hasPosition ?? false;
+    final ownPlace = ref.watch(ownPlaceProvider(widget.serverId)).value;
+    final ownPos = ownPlace?.hasPosition ?? false;
     return ListView(padding: EdgeInsets.only(bottom: 8 + MediaQuery.paddingOf(context).bottom), children: [
       // Which message this is; how to read the map is behind the (i)
       // (Marek, 2026-12-15).
@@ -401,6 +412,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
                         ? l10n.routeMapHintOwn
                         : l10n.routeMapHint,
                 if (!ownPos) l10n.routeMapOwnNoPosition,
+                if (ownPlace?.fromPhone ?? false) l10n.routeMapOwnPhone,
                 if (_direct && (_peer == null || !_peer!.hasPosition)) l10n.routeMapPeerNoPosition,
               ].join('\n\n'),
               key: const Key('route-map-hint'),

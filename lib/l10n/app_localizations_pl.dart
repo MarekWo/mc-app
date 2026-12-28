@@ -1100,6 +1100,17 @@ class AppLocalizationsPl extends AppLocalizations {
       'Bateria radia: dotknij, żeby przełączyć procenty i wolty';
 
   @override
+  String get mapFromPhone => 'Pozycja telefonu na mapach';
+
+  @override
+  String get mapFromPhoneHint =>
+      'Mapy pokazują Cię tam, gdzie jest telefon, a nie w pozycji zapisanej w radiu. Pozycja telefonu jest odczytywana tylko wtedy, gdy mapa jest na ekranie; nie jest zapisywana, wysyłana ani wpisywana do radia. Wyłącz to dla radia, które stoi w jednym miejscu. Bez zgody na lokalizację albo bez pozycji mapy używają pozycji radia.';
+
+  @override
+  String get routeMapOwnPhone =>
+      'Niebieska kropka to miejsce, w którym telefon jest teraz, a nie to, w którym wiadomość została odebrana.';
+
+  @override
   String get themeTitle => 'Motyw';
 
   @override

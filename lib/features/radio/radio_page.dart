@@ -434,6 +434,16 @@ class _RadioPageState extends ConsumerState<RadioPage> {
             onTap: edit ? () => _editPin(r) : null),
       header(l10n.radioPositionSection),
       row(l10n.radioPosition, pos, onTap: edit ? () => _editPosition(r) : null),
+      if (direct)
+        SwitchListTile(
+          key: const Key('map-from-phone'),
+          title: Row(children: [
+            Flexible(child: Text(l10n.mapFromPhone)),
+            InfoHint(l10n.mapFromPhoneHint),
+          ]),
+          value: ref.watch(deviceProvider(_id).select((d) => d?.mapFromPhone ?? true)),
+          onChanged: (v) => ref.read(configProvider.notifier).setMapFromPhone(_id, v),
+        ),
       row(l10n.radioAdvertLocation, r.advertLocation == null ? '—' : advertLocationLabel(l10n, r.advertLocation!),
           onTap: edit ? () => _editAdvertLocation(r) : null),
       header(l10n.radioAdverts),

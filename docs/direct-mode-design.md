@@ -640,8 +640,13 @@ masked in both, also where the node repeats it.
   the radio's name; history on the phone stays. The user has to add the radio again: an ESP32 forgets
   its Bluetooth pairings as well.
 - *Position from the phone's GPS*: exists in the position picker (one reading, on a tap).
-  Following the phone all the time is left out: it needs background location, which Play
+  Writing a position that follows the phone into the radio is left out: it needs background location, which Play
   restricts.
+- *The own place on the maps* (`own_place.dart`, B6) is the phone's, not the one stored in the
+  radio, which goes about with the user. Read only while a map is in front and the app on the
+  screen; not stored, logged, sent or written to the radio. A map asks for the permission once.
+  Without a position the radio's is used and the map does not wait. Switched off per radio on its
+  page, for one that stays in one place. A server's radio is always where its position says.
 
 **Live RX log.** The engine sends packets to the UI only while the screen is open, by a
 lease of 45 s the screen renews every 20 s, so a killed UI costs nothing. A screen that is

@@ -123,12 +123,25 @@ Marker labelledMarker(GeoPoint at, Widget dot, Widget? label, {double dotSize = 
       ),
     );
 
-/// Our radio (the home marker of the contact map).
-Marker ownRadioMarker(GeoPoint at, String name) => Marker(
+/// Our radio: a house where a radio stands, the usual blue dot where the
+/// phone is ([phone]).
+Marker ownRadioMarker(GeoPoint at, String name, {bool phone = false}) => Marker(
+      key: Key(phone ? 'own-phone' : 'own-radio'),
       point: latLngOf(at),
-      width: 32,
-      height: 32,
-      child: Tooltip(message: name, child: const Icon(Icons.home, color: Colors.red, size: 30)),
+      width: phone ? 22 : 32,
+      height: phone ? 22 : 32,
+      child: Tooltip(
+        message: name,
+        child: phone
+            ? Container(
+                decoration: BoxDecoration(
+                  color: Colors.blue,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                ),
+              )
+            : const Icon(Icons.home, color: Colors.red, size: 30),
+      ),
     );
 
 /// A point of the shown route that was tapped: a hop (its number) or the
@@ -250,6 +263,7 @@ List<Widget> routeLayers(
   required String Function(Contact c) nameOf,
   GeoPoint? own,
   String? ownName,
+  bool ownIsPhone = false,
   String? originName,
   Contact? originContact,
   String? endName,
@@ -431,7 +445,7 @@ List<Widget> routeLayers(
     PolylineLayer(polylines: lines),
     // Our radio under the hops: a repeater next door would hide under it.
     MarkerLayer(markers: [
-      if (own != null) ownRadioMarker(own, ownName ?? AppLocalizations.of(context).ownRadio),
+      if (own != null) ownRadioMarker(own, ownName ?? AppLocalizations.of(context).ownRadio, phone: ownIsPhone),
       ...markers,
     ]),
     if (bubble != null) MarkerLayer(markers: [bubble]),

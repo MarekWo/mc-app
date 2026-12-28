@@ -47,7 +47,14 @@ class _ServerHomePageState extends ConsumerState<ServerHomePage> {
       body: IndexedStack(
         index: shown,
         children: [
-          for (var i = 0; i < 5; i++) _built.contains(i) || i == shown ? _page(i) : const SizedBox.shrink(),
+          for (var i = 0; i < 5; i++)
+            if (!_built.contains(i) && i != shown)
+              const SizedBox.shrink()
+            else if (i == ServerHomePage.map)
+              // Behind another tab it rests: nobody looks, so no position is read.
+              TickerMode(enabled: i == shown, child: _page(i))
+            else
+              _page(i),
         ],
       ),
       bottomNavigationBar: NavigationBar(

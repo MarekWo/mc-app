@@ -1982,6 +1982,24 @@ abstract class AppLocalizations {
   /// **'Radio battery: tap to switch between percent and volts'**
   String get batteryUnitHint;
 
+  /// No description provided for @mapFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone\'s position on maps'**
+  String get mapFromPhone;
+
+  /// No description provided for @mapFromPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The maps show you where the phone is, not at the position stored in the radio. The phone\'s position is read only while a map is on the screen; it is not saved, sent or written to the radio. Switch it off for a radio that stays in one place. Without the location permission or a position the maps use the radio\'s.'**
+  String get mapFromPhoneHint;
+
+  /// No description provided for @routeMapOwnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The blue dot is where the phone is now, not where the message was received.'**
+  String get routeMapOwnPhone;
+
   /// No description provided for @themeTitle.
   ///
   /// In en, this message translates to:

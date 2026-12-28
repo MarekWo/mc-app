@@ -23,6 +23,7 @@ class AppConfig {
     this.routeMapAllPaths = true,
     this.batteryLinear = true,
     this.batteryVolts = false,
+    this.mapLocationAsked = false,
     this.language = 'system',
     this.systemLanguage,
   });
@@ -72,6 +73,9 @@ class AppConfig {
   /// last choice is kept).
   final bool batteryVolts;
 
+  /// A map asked for the location permission by itself: it does so once (B6).
+  final bool mapLocationAsked;
+
   /// The app's language: system (the phone's), en or pl (T15).
   final String language;
 
@@ -93,6 +97,7 @@ class AppConfig {
     bool? routeMapAllPaths,
     bool? batteryLinear,
     bool? batteryVolts,
+    bool? mapLocationAsked,
     String? language,
     String? systemLanguage,
   }) =>
@@ -109,6 +114,7 @@ class AppConfig {
         routeMapAllPaths: routeMapAllPaths ?? this.routeMapAllPaths,
         batteryLinear: batteryLinear ?? this.batteryLinear,
         batteryVolts: batteryVolts ?? this.batteryVolts,
+        mapLocationAsked: mapLocationAsked ?? this.mapLocationAsked,
         language: language ?? this.language,
         systemLanguage: systemLanguage ?? this.systemLanguage,
       );
@@ -156,6 +162,7 @@ class AppConfig {
         'routeMapAllPaths': routeMapAllPaths,
         'batteryLinear': batteryLinear,
         'batteryVolts': batteryVolts,
+        'mapLocationAsked': mapLocationAsked,
         'language': language,
         'systemLanguage': systemLanguage,
       };
@@ -180,6 +187,7 @@ class AppConfig {
         routeMapAllPaths: j['routeMapAllPaths'] != false,
         batteryLinear: j['batteryLinear'] != false,
         batteryVolts: j['batteryVolts'] == true,
+        mapLocationAsked: j['mapLocationAsked'] == true,
         language: normalLanguage(j['language']),
         systemLanguage: j['systemLanguage'] == null ? null : normalLanguage(j['systemLanguage']),
       );

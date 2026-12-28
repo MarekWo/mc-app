@@ -171,6 +171,9 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   /// The name shown on this phone; the radio keeps its own.
   Future<void> renameDevice(String id, String name) => _changeDevice(id, (d) => d.copyWith(name: name.trim()));
 
+  /// Whose position the maps show as the own one: the phone's or the radio's.
+  Future<void> setMapFromPhone(String id, bool on) => _changeDevice(id, (d) => d.copyWith(mapFromPhone: on));
+
   /// The first one is used. A radio without an address could not be reached
   /// again, so an empty list changes nothing.
   Future<void> setDeviceAddresses(String id, List<RadioAddress> addresses) =>
@@ -200,6 +203,7 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   Future<void> setChatSort(String sort) => _update((c) => c.copyWith(chatSort: sort));
   Future<void> setRouteMapAllPaths(bool on) => _update((c) => c.copyWith(routeMapAllPaths: on));
   Future<void> setBatteryLinear(bool on) => _update((c) => c.copyWith(batteryLinear: on));
+  Future<void> setMapLocationAsked() => _update((c) => c.copyWith(mapLocationAsked: true));
   Future<void> setBatteryVolts(bool on) => _update((c) => c.copyWith(batteryVolts: on));
 
   /// The app's language, also written to the system's per-app language
