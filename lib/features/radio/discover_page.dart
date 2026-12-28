@@ -64,7 +64,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     ];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.discoverTitle)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         Text(l10n.discoverHint, style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
         Wrap(spacing: 8, children: [

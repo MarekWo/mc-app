@@ -150,7 +150,7 @@ class _RadioParamsPageState extends ConsumerState<RadioParamsPage> {
     final input = _input(l10n);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.radioParams)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         Card(
           color: theme.colorScheme.errorContainer,
           child: Padding(

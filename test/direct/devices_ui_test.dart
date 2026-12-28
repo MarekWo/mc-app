@@ -327,6 +327,19 @@ void main() {
       expect((added.single as DeviceConfig).publicKey, keyA);
     });
 
+    testWidgets('the last button is clear of the navigation bar', (t) async {
+      await open(t);
+      t.view.physicalSize = const Size(400 * 3, 500 * 3);
+      t.view.devicePixelRatio = 3;
+      t.view.padding = const FakeViewPadding(bottom: 48 * 3);
+      t.view.viewPadding = const FakeViewPadding(bottom: 48 * 3);
+      addTearDown(t.view.reset);
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView), const Offset(0, -3000));
+      await t.pumpAndSettle();
+      expect(t.getBottomLeft(find.widgetWithText(FilledButton, 'Connect')).dy, lessThanOrEqualTo(500 - 48));
+    });
+
     for (final (yes, servers) in [(true, false), (false, true)]) {
       testWidgets('a first radio: alerts are offered, ${yes ? 'taken' : 'left off'}', (t) async {
         final en = lookupAppLocalizations(const Locale('en'));

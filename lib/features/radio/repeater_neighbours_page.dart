@@ -548,7 +548,7 @@ class _RepeaterNeighboursPageState extends ConsumerState<RepeaterNeighboursPage>
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: listPadding(context, const EdgeInsets.only(bottom: 32)),
           children: children,
         ),
       ),

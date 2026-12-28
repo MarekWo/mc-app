@@ -186,7 +186,7 @@ class NotifyProfilesPage extends ConsumerWidget {
           error: (e, _) => ListView(children: [
             ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e))),
           ]),
-          data: (list) => ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+          data: (list) => ListView(padding: listPadding(context, const EdgeInsets.only(bottom: 88)), children: [
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(radio ? l10n.notifyProfilesIntroRadio : l10n.notifyProfilesIntro, style: Theme.of(context).textTheme.bodySmall),
@@ -350,7 +350,7 @@ class _NotifyProfileEditPageState extends ConsumerState<NotifyProfileEditPage> {
           TextButton(onPressed: _saving ? null : _save, child: Text(l10n.save)),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         TextField(
           controller: _name,
           maxLength: notifyProfileNameMax,

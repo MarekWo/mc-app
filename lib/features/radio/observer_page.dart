@@ -201,7 +201,7 @@ class _ObserverPageState extends ConsumerState<ObserverPage> {
                 ]))
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+              child: ListView(padding: listPadding(context, const EdgeInsets.only(bottom: 88)), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Text(radio ? l10n.observerIntroRadio : l10n.observerIntro, style: theme.textTheme.bodySmall),
@@ -544,7 +544,7 @@ class _ObserverBrokerPageState extends ConsumerState<ObserverBrokerPage> {
             IconButton(tooltip: l10n.delete, icon: const Icon(Icons.delete_outline), onPressed: _busy ? null : _delete),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         if (was != null && !was.connected && was.lastError != null && !was.isDisabled)
           Card(
             color: theme.colorScheme.errorContainer,

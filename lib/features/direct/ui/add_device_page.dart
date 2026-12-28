@@ -8,7 +8,7 @@ import '../../../app_providers.dart';
 import '../../../core/backend/mesh_backend.dart' show ActionFailed;
 import '../../../core/log.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../common/ui_helpers.dart' show actionErrorText;
+import '../../common/ui_helpers.dart' show actionErrorText, listPadding;
 import '../device_config.dart';
 import '../link_trouble.dart';
 import '../radio_phone.dart';
@@ -155,7 +155,7 @@ class _AddDevicePageState extends ConsumerState<AddDevicePage> {
     final found = _found.values.toList()..sort((a, b) => (b.rssi ?? -999).compareTo(a.rssi ?? -999));
     return Scaffold(
       appBar: AppBar(title: Text(widget.forDevice == null ? l10n.addDevice : l10n.deviceAddAddress)),
-      body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.only(bottom: 24)), children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Text(l10n.deviceAddIntro, style: theme.textTheme.bodyMedium),

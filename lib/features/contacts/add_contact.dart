@@ -192,7 +192,7 @@ class _ManualAddPageState extends ConsumerState<ManualAddPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.addByKey)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         TextField(
           controller: _key,
           decoration: InputDecoration(
