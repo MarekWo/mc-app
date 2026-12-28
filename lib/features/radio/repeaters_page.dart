@@ -160,13 +160,17 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
 
   Future<void> _doLogin(RepeaterInfo? r) async {
     final l10n = AppLocalizations.of(context);
-    final drafts = ref.read(loginDraftsProvider);
     final input = await _askPassword(context, l10n, widget.name,
         hasSaved: r?.hasPassword ?? false,
         radio: ref.read(deviceProvider(_id)) != null,
-        last: drafts.of(_id, widget.publicKey));
-    if (input == null || !mounted) return;
-    drafts.keep(_id, widget.publicKey, input);
+        last: ref.read(loginDraftsProvider).of(_id, widget.publicKey));
+    if (input != null && mounted) await _logInWith(input);
+  }
+
+  /// Also the last try once more, without the dialog.
+  Future<void> _logInWith(LoginDraft input) async {
+    if (_loggingIn) return;
+    final drafts = ref.read(loginDraftsProvider)..keep(_id, widget.publicKey, input);
     setState(() {
       _loggingIn = true;
       _loginError = null;
@@ -365,6 +369,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
       );
     }
     const gap = SizedBox(height: 12);
+    final lastTry = ref.watch(loginDraftsProvider).of(_id, widget.publicKey);
     return Scaffold(
       appBar: AppBar(title: Text(widget.name.isEmpty ? l10n.typeRepeater : widget.name), actions: [
         IconButton(
@@ -400,6 +405,13 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 8, children: [
+            if (_loginError != null && !_loggingIn && lastTry != null)
+              FilledButton.icon(
+                key: const Key('repeater-login-retry'),
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n.opTryAgain),
+                onPressed: owner && (contact == null || contact.onDevice) ? () => _logInWith(lastTry) : null,
+              ),
             FilledButton.tonalIcon(
               icon: _loggingIn
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))

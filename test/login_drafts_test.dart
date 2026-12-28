@@ -156,6 +156,29 @@ void main() {
         expect(within(find.byType(TextField)), findsNothing);
         expect(b.logins, [('other', false), (null, false)]);
       });
+
+      if (what == 'room') continue;
+      testWidgets('$mode, repeater: the last try once more without the dialog', (t) async {
+        final b = _Backend();
+        final again = find.byKey(const Key('repeater-login-retry'));
+        await start(t, b);
+        expect(again, findsNothing);
+        await dialog(t);
+        await t.enterText(within(find.byType(TextField)), 'secret');
+        await t.pump();
+        await t.tap(within(find.text(saveText)));
+        await t.pump();
+        await send(t);
+        await t.tap(again);
+        await t.pumpAndSettle();
+        expect(inDialog, findsNothing);
+        expect(find.textContaining(l10n.opFailedTimes(2)), findsOneWidget);
+        b.answers = true;
+        await t.tap(again);
+        await t.pumpAndSettle();
+        expect(b.logins, List.filled(3, ('secret', true)));
+        expect(again, findsNothing);
+      });
     }
   }
 }
