@@ -163,6 +163,7 @@ class McTaskHandler extends TaskHandler {
       }
       _updateNotice();
     });
+    _started = true;
     await _reload();
   }
 
@@ -178,11 +179,15 @@ class McTaskHandler extends TaskHandler {
   /// One reload at a time: two interleaved ones would build two links for
   /// one server, and the newer notify socket would close the older with
   /// 4010 for good.
-  Future<void> _reload() {
+  Future<void> _reload() async {
+    // Asked for while the service is still starting: [onStart] does it.
+    if (!_started) return;
     final next = _reloads.then((_) => _doReload());
     _reloads = next.catchError((Object e) => _log.i('reload_failed', {'err': e.runtimeType}));
-    return next;
+    await next;
   }
+
+  bool _started = false;
 
   Future<void> _doReload() async {
     final cfg = await _config.load();
