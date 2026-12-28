@@ -89,6 +89,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
         // Changed in the system's per-app language settings meanwhile?
         ref.read(configProvider.notifier).syncSystemLanguage();
         _refreshLibrary();
+        unawaited(_reviveService());
       },
       onPause: () => ref.read(sessionsProvider).setForeground(false),
     );
@@ -104,6 +105,13 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
       final link = await ContactLinks.instance.initial();
       if (link != null) await _openLink(link);
     });
+  }
+
+  /// Android may have refused to start the service in the background, or killed it.
+  Future<void> _reviveService() async {
+    final cfg = await ref.read(configProvider.future);
+    if (!mounted || !serviceNeedsOf(cfg).any || await ServiceControl.isRunning || !mounted) return;
+    _applyService(cfg);
   }
 
   /// Settings the phone's radios take from a server.

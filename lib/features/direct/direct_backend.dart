@@ -3,7 +3,7 @@
 // radio itself. See docs/direct-mode-design.md.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' show Random;
+import 'dart:math' show Random, max, min;
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:mc_protocol/mc_protocol.dart'
@@ -279,9 +279,50 @@ class DirectBackend extends UnsupportedBackend {
         .length;
   }
 
+  /// Messages of a chat read at first, and added each time the user goes further
+  /// back. All unread ones are among them, up to [_mostUnread].
+  static const messagePage = 300, _mostUnread = 3000;
+
+  /// How many of the newest are read now, by conversation.
+  final _windows = <String, int>{};
+  final _grown = StreamController<String>.broadcast(sync: true);
+
+  void _grow(String conversationId, int to) {
+    if (to <= (_windows[conversationId] ?? 0) || _disposed) return;
+    _windows[conversationId] = to;
+    _grown.add(conversationId);
+  }
+
   @override
-  Stream<List<ChatMessage>> watchMessages(String conversationId) =>
-      db.watchMessageRows(conversationId).map((rows) => [for (final (r, heard) in rows) _message(r, heard)]);
+  Stream<List<ChatMessage>> watchMessages(String conversationId) => Stream.multi((c) {
+        StreamSubscription<void>? rows;
+        void open() {
+          final before = rows;
+          rows = db
+              .watchMessageRows(conversationId, limit: _windows[conversationId]!)
+              .map((rows) => [for (final (r, heard) in rows) _message(r, heard)])
+              .listen(c.add, onError: c.addError, onDone: c.close);
+          if (c.isPaused) rows!.pause();
+          unawaited(before?.cancel());
+        }
+
+        final grown = _grown.stream.where((id) => id == conversationId).listen((_) => open());
+        c
+          ..onPause = (() => rows?.pause())
+          ..onResume = (() => rows?.resume())
+          ..onCancel = () async {
+            await grown.cancel();
+            await rows?.cancel();
+          };
+        unawaited(db.unreadCount(conversationId).then((unread) {
+          if (!c.hasListener) return;
+          final want = max(messagePage, min(unread + 50, _mostUnread));
+          // Growing opens it, unless it is large enough already.
+          (_windows[conversationId] ?? 0) < want ? _grow(conversationId, want) : open();
+        }).catchError((Object e, StackTrace st) {
+          if (c.hasListener) c.addError(e, st);
+        }));
+      });
 
   /// [heard]: copies of it. A direct message says so only when there are any,
   /// as most come with none (it is not known then, not zero).
@@ -348,14 +389,23 @@ class DirectBackend extends UnsupportedBackend {
     return r.own && known ? null : NoCopies.missed;
   }
 
-  /// Everything is on the phone already.
   @override
   Future<void> loadConversation(String conversationId) async {}
   @override
-  Future<bool> loadOlder(String conversationId) async => false;
+  Future<bool> loadOlder(String conversationId) async {
+    final now = _windows[conversationId] ?? messagePage, all = await db.messageCount(conversationId);
+    if (now >= all) return false;
+    _grow(conversationId, now + messagePage);
+    return now + messagePage < all;
+  }
+
   @override
-  Future<bool> loadUntil(String conversationId, String messageId, {int maxMessages = 3000}) async =>
-      await _rowOf(messageId) != null;
+  Future<bool> loadUntil(String conversationId, String messageId, {int maxMessages = 3000}) async {
+    final r = await _rowOf(messageId);
+    if (r == null) return false;
+    _grow(conversationId, await db.messageCount(conversationId, from: r.n) + 50);
+    return true;
+  }
 
   Future<RadioMessageRow?> _rowOf(String messageId) async {
     final n = int.tryParse(messageId.substring(messageId.indexOf(':') + 1));
@@ -1781,6 +1831,7 @@ class DirectBackend extends UnsupportedBackend {
     _packetLease?.cancel();
     _packetLease = null;
     unawaited(_packets.close());
+    unawaited(_grown.close());
     await _librarySub.cancel();
     await _regionWork;
     await _engine.dispose();

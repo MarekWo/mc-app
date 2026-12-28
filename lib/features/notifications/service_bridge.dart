@@ -37,8 +37,8 @@ class ServiceBridge {
   }
 
   /// Done when a service that was told to stop has closed its radio. At once
-  /// when it had none.
-  Future<void> radiosClosed({Duration timeout = const Duration(seconds: 10)}) async {
+  /// when it had none. An engine may take 13 s, and its database is closed after it.
+  Future<void> radiosClosed({Duration timeout = const Duration(seconds: 20)}) async {
     for (final id in heldRadios.toList()) {
       if (heldRadios.contains(id)) await released.firstWhere((r) => r == id).timeout(timeout, onTimeout: () => id);
     }

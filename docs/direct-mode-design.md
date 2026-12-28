@@ -125,8 +125,10 @@ wanted = (notifications on and an active server) or (a device set to connected)
   Alerts of the radio follow the same switch.
 - Types: `remoteMessaging` for servers, `connectedDevice` for a radio, both for
   both. Android fixes them when the service starts and the plugin cannot change
-  them later, so a change of the set stops and starts the service. Server links
-  then reconnect and catch up from their cursor.
+  them later, so a type that is missing stops and starts the service. Server links
+  then reconnect and catch up from their cursor. A type too many stays: Android refuses a
+  start from the background, and the radio would be lost for a server that is gone. The UI
+  looks for a missing service each time it comes to the front.
 - `connectedDevice` is asked for only with a radio, so a phone with servers alone
   runs the service as before. On Android 14+ it also needs a Bluetooth grant or
   `CHANGE_NETWORK_STATE` before the start; the manifest has the latter.
@@ -189,6 +191,9 @@ A message is stored, in a transaction, before the next is asked for.
   queued one came, so it gets the sender's time, kept between the last moment
   the queue was empty and now.
 - **Unread** counts by the local id, not by time.
+- **An open chat** reads its newest 300 messages, or all unread ones, at every change, and more
+  when the user goes back. Nothing is deleted by age yet: `copies` and packets of old messages
+  grow by the traffic of the user's channels.
 - A DM from an unknown key is stored under `d:<12 hex>` as the server does, and
   moves to `d:<public key>` when the contact appears.
 - An alert for a direct message from a key not known yet waits until the

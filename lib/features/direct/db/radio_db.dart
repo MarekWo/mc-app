@@ -932,13 +932,36 @@ class RadioDb extends _$RadioDb {
 
   /// Oldest first.
   /// Without those of blocked senders; they come back when unblocked.
-  /// With the number of copies heard of each.
-  Stream<List<(RadioMessageRow, int)>> watchMessageRows(String conversation) => customSelect(
-        'SELECT m.*, (SELECT COUNT(*) FROM copies c WHERE c.message = m.n) AS heard '
-        'FROM messages m WHERE conversation = ? AND NOT ($_hidden) ORDER BY ts, n',
-        variables: [Variable.withString(conversation)],
+  /// With the number of copies heard of each. The newest [limit]: it is read
+  /// again at every change. The packets of others stay out.
+  Stream<List<(RadioMessageRow, int)>> watchMessageRows(String conversation, {required int limit}) => customSelect(
+        'SELECT $_listColumns, (SELECT COUNT(*) FROM copies c WHERE c.message = m.n) AS heard '
+        'FROM messages m WHERE conversation = ? AND NOT ($_hidden) ORDER BY ts DESC, n DESC LIMIT ?',
+        variables: [Variable.withString(conversation), Variable.withInt(limit)],
         readsFrom: {radioMessages, radioContacts, blockedNames, copies},
-      ).watch().map((rows) => [for (final r in rows) (radioMessages.map(r.data), r.read<int>('heard'))]);
+      ).watch().map((rows) => [for (final r in rows.reversed) (radioMessages.map(r.data), r.read<int>('heard'))]);
+
+  late final _listColumns = [
+    for (final c in radioMessages.$columns)
+      c.name == radioMessages.rawPacket.name
+          ? 'CASE WHEN m.own = 1 THEN m.raw_packet END AS raw_packet'
+          : 'm."${c.name}"',
+  ].join(', ');
+
+  /// How many messages a conversation has, from message [n] on when given.
+  Future<int> messageCount(String conversation, {int? from}) async => (await customSelect(
+        'SELECT COUNT(*) AS c FROM messages m WHERE conversation = ?'
+        '${from == null ? '' : ' AND (ts, n) >= (SELECT ts, n FROM messages WHERE n = ?)'}',
+        variables: [Variable.withString(conversation), if (from != null) Variable.withInt(from)],
+      ).getSingle())
+          .read<int>('c');
+
+  Future<int> unreadCount(String conversation) async => (await customSelect(
+        'SELECT COUNT(*) AS c FROM messages m WHERE conversation = ? AND own = 0 '
+        'AND n > COALESCE((SELECT r.n FROM read_markers r WHERE r.conversation = m.conversation), 0)',
+        variables: [Variable.withString(conversation)],
+      ).getSingle())
+          .read<int>('c');
 
   /// A conversation the chats list does not show either.
   static const _hiddenChat =

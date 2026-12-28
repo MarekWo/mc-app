@@ -77,6 +77,9 @@ class ServiceControl {
 
   static Future<void> _last = Future.value();
 
+  /// Told to stop by this UI since the last start.
+  static bool _stopped = false;
+
   static Future<void> _apply({
     required ServiceNeeds needs,
     required AppLocalizations l10n,
@@ -87,15 +90,20 @@ class ServiceControl {
     if (wanted && running) {
       // Nothing saved: started by a build that had servers only.
       final types = await FlutterForegroundTask.getData<String>(key: _typesKey) ?? const ServiceNeeds(servers: true).types;
-      if (types != needs.types) {
+      // One type too many does no harm, and a service started from the background is
+      // refused: the radio would be lost for a server that is gone.
+      if (!types.split('+').toSet().containsAll(needs.types.split('+'))) {
         await FlutterForegroundTask.stopService();
-        // The old one may still be closing a radio; two would fight over it.
-        await ServiceBridge.instance.radiosClosed();
+        _stopped = true;
         running = false;
         _log.i('types_changed', {'to': needs.types});
       }
     }
     if (wanted && !running) {
+      // The old one may still be closing a radio; two would fight over it. One that
+      // the system killed says nothing more, and holds nothing.
+      _stopped ? await ServiceBridge.instance.radiosClosed() : ServiceBridge.instance.heldRadios.clear();
+      _stopped = false;
       _init(l10n);
       if (userSwitchedOn) {
         await FlutterForegroundTask.saveData(key: ServiceMsg.freshStartKey, value: true);
@@ -115,6 +123,7 @@ class ServiceControl {
       _log.i('start', {'result': r.runtimeType});
     } else if (!wanted && running) {
       final r = await FlutterForegroundTask.stopService();
+      _stopped = true;
       _log.i('stop', {'result': r.runtimeType});
     } else if (wanted && running) {
       FlutterForegroundTask.sendDataToTask(ServiceMsg.reload);

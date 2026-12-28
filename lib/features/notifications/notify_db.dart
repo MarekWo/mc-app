@@ -1,4 +1,5 @@
-// State of the background service, written only by the service isolate:
+// State of the background service, written by the service isolate (the UI only
+// forgets what was removed):
 // which alerts were shown (de-duplication across live frames and the
 // /notifications catch-up) and the cursor each server was last live at.
 import 'dart:io';
@@ -60,7 +61,9 @@ class NotifyDb extends _$NotifyDb {
   factory NotifyDb.memory() => NotifyDb(NativeDatabase.memory());
 
   factory NotifyDb.open(Directory dir) =>
-      NotifyDb(NativeDatabase(File(p.join(dir.path, 'notify.sqlite'))));
+      NotifyDb(NativeDatabase(File(p.join(dir.path, 'notify.sqlite')),
+          // The UI opens it too, for a moment, when a server or a radio is removed.
+          setup: (db) => db.execute('PRAGMA busy_timeout = 10000')));
 
   @override
   int get schemaVersion => 2;

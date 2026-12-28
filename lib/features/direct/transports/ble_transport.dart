@@ -158,7 +158,9 @@ class BleTransport extends RadioTransport {
       // connection does not need.
       _allowed = await UniversalBle.hasPermissions();
       if (await UniversalBle.getBluetoothAvailabilityState() == AvailabilityState.poweredOff) {
-        _stuck(LinkTrouble.bluetoothOff); // [_onAdapter] goes on
+        // [_onAdapter] goes on; it may be told of nothing but the "on".
+        _adapter = AvailabilityState.poweredOff;
+        _stuck(LinkTrouble.bluetoothOff);
         return true;
       }
       // A second app on the same phone would share the link, and each would

@@ -10,6 +10,7 @@
 // server without the mode streams everything (the 4.3 behaviour).
 import 'dart:async';
 import 'dart:io' show Directory;
+import 'dart:math' show min;
 import 'dart:ui' show Locale;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -33,6 +34,7 @@ import '../direct/platform_wake.dart';
 import '../direct/service_ports.dart';
 import '../direct/settings_library.dart';
 import '../realtime/ws_client.dart';
+import '../servers/server_config.dart';
 import 'alert_poster.dart';
 import 'notify_db.dart';
 import 'notify_inbox.dart';
@@ -144,9 +146,12 @@ class McTaskHandler extends TaskHandler {
     _onWifi = _isWifi(net);
     _net = Connectivity().onConnectivityChanged.listen((r) {
       if (_isUp(r)) {
+        final wasOnWifi = _onWifi;
         _onWifi = _isWifi(r);
         for (final l in _links.values.whereType<DeviceLink>()) {
           l.setOnWifi(_onWifi);
+          // A radio in the home network can be reached now.
+          if (_onWifi && !wasOnWifi && _networkUp) l.setNetworkAvailable(true);
         }
       }
       final up = _isUp(r);
@@ -214,87 +219,108 @@ class McTaskHandler extends TaskHandler {
         await _poster.clearServer(id);
       }
     }
-    for (final s in wanted.values) {
-      final secrets = await _secrets.read(s.id);
-      final token = secrets.token;
-      // A re-paired server (new token, address or proxy login) gets a new link.
-      final key = Object.hash(token, s.baseUrl, s.proxyUser, secrets.proxyPassword);
-      if (_links[s.id] != null) {
-        if (_linkKeys[s.id] == key) continue;
-        await _links.close(s.id);
-      }
-      if (token == null) continue;
-      _linkKeys[s.id] = key;
-      _switchChecked.remove(s.id); // a new link (re-pair) is checked again
-      final endpoint = Endpoint(
-        baseUrl: s.baseUrl,
-        token: token,
-        proxyUser: s.proxyUser,
-        proxyPassword: secrets.proxyPassword,
-      );
-      final api = buildApi(endpoint);
-      final inbox = NotifyInbox(
-        serverId: s.id,
-        store: DbNotifyStore(_db),
-        fetch: (since) async => (await api
-                .getNotificationsApi()
-                .listMissedNotifications(since: since, limit: 50))
-            .data!,
-        post: (alert, {required live}) async {
-          if (_visible.isNotEmpty && _visible == notificationPayload(s.id, alert.conversation)) {
-            _log.i('alert_skipped_visible');
-            return;
-          }
-          // Lines of this conversation read elsewhere since its last alert
-          // go first (notify mode sends no read markers).
-          final conv = alert.conversation;
-          // Live frames only (a catch-up page would pay one request per item),
-          // and never let it stop the alert.
-          try {
-            if (live && conv != null && (await _poster.shownConversations(s.id)).contains(conv)) {
-              final c = (await api.getConversationsApi().getConversation(conversationId: conv)
-                      .timeout(const Duration(seconds: 3)))
-                  .data!
-                  .conversation;
-              if (c.readTs > 0) await _poster.dropRead(s.id, conv, c.readTs);
-            }
-          } catch (e) {
-            _log.i('read_ts_failed', {'err': e.runtimeType});
-          }
-          await _poster.show(s.id, _names[s.id] ?? s.name, alert, live: live);
-          // Awake anyway: drop the alerts of conversations read elsewhere
-          // (notify mode does not send read markers).
-          if (live) _reconcileSoon(s.id, api);
-        },
-      );
-      await inbox.init(owesNothing: _freshStart);
-      final link = ServerLink(
-        serverId: s.id,
-        inbox: inbox,
-        buildClient: (l) => WsClient(
-          uri: endpoint.wsUri,
-          headers: endpoint.headers(),
-          token: token,
-          cursor: () => l.inbox.resumeCursor,
-          listener: l,
-          notifyMode: true,
-          serverPingInterval: serverPing,
-        ),
-        onSyncHint: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.hint: id}),
-        onAuthRevoked: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.revoked: id}),
-        onStateChanged: _updateNotice,
-        onRead: (id, conv) => _poster.clear(id, conv),
-        onLogRestart: (id) => _reconcileRead(id, api),
-        onLiveAgain: (id) {
-          _reconcileSoon(id, api);
-          _checkServerSwitch(id, api);
-        },
-      );
-      link.setNetworkAvailable(_networkUp);
-      _links.add(link);
+    if (!_tidied) {
+      _tidied = true;
+      await _poster.keepOnly({for (final s in cfg.servers) s.id, for (final d in cfg.devices) d.id});
     }
+    // The radio first, and no server in the way of another.
     if (device != null) await _reloadDevice(device);
+    _failed = false;
+    for (final s in wanted.values) {
+      try {
+        await _reloadServer(s);
+      } catch (e) {
+        _failed = true; // again at the next minute's event
+        _log.i('server_not_set_up', {'server': s.id.substring(0, min(8, s.id.length)), 'err': e.runtimeType});
+      }
+    }
     _updateNotice();
+  }
+
+  /// Alerts of what was removed while no service ran are gone.
+  bool _tidied = false;
+
+  /// A server could not be set up.
+  bool _failed = false;
+
+  Future<void> _reloadServer(ServerConfig s) async {
+    final secrets = await _secrets.read(s.id);
+    final token = secrets.token;
+    // A re-paired server (new token, address or proxy login) gets a new link.
+    final key = Object.hash(token, s.baseUrl, s.proxyUser, secrets.proxyPassword);
+    if (_links[s.id] != null) {
+      if (_linkKeys[s.id] == key) return;
+      await _links.close(s.id);
+    }
+    if (token == null) return;
+    _linkKeys[s.id] = key;
+    _switchChecked.remove(s.id); // a new link (re-pair) is checked again
+    final endpoint = Endpoint(
+      baseUrl: s.baseUrl,
+      token: token,
+      proxyUser: s.proxyUser,
+      proxyPassword: secrets.proxyPassword,
+    );
+    final api = buildApi(endpoint);
+    final inbox = NotifyInbox(
+      serverId: s.id,
+      store: DbNotifyStore(_db),
+      fetch: (since) async => (await api
+              .getNotificationsApi()
+              .listMissedNotifications(since: since, limit: 50))
+          .data!,
+      post: (alert, {required live}) async {
+        if (_visible.isNotEmpty && _visible == notificationPayload(s.id, alert.conversation)) {
+          _log.i('alert_skipped_visible');
+          return;
+        }
+        // Lines of this conversation read elsewhere since its last alert
+        // go first (notify mode sends no read markers).
+        final conv = alert.conversation;
+        // Live frames only (a catch-up page would pay one request per item),
+        // and never let it stop the alert.
+        try {
+          if (live && conv != null && (await _poster.shownConversations(s.id)).contains(conv)) {
+            final c = (await api.getConversationsApi().getConversation(conversationId: conv)
+                    .timeout(const Duration(seconds: 3)))
+                .data!
+                .conversation;
+            if (c.readTs > 0) await _poster.dropRead(s.id, conv, c.readTs);
+          }
+        } catch (e) {
+          _log.i('read_ts_failed', {'err': e.runtimeType});
+        }
+        await _poster.show(s.id, _names[s.id] ?? s.name, alert, live: live);
+        // Awake anyway: drop the alerts of conversations read elsewhere
+        // (notify mode does not send read markers).
+        if (live) _reconcileSoon(s.id, api);
+      },
+    );
+    await inbox.init(owesNothing: _freshStart);
+    final link = ServerLink(
+      serverId: s.id,
+      inbox: inbox,
+      buildClient: (l) => WsClient(
+        uri: endpoint.wsUri,
+        headers: endpoint.headers(),
+        token: token,
+        cursor: () => l.inbox.resumeCursor,
+        listener: l,
+        notifyMode: true,
+        serverPingInterval: serverPing,
+      ),
+      onSyncHint: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.hint: id}),
+      onAuthRevoked: (id) => FlutterForegroundTask.sendDataToMain({ServiceMsg.revoked: id}),
+      onStateChanged: _updateNotice,
+      onRead: (id, conv) => _poster.clear(id, conv),
+      onLogRestart: (id) => _reconcileRead(id, api),
+      onLiveAgain: (id) {
+        _reconcileSoon(id, api);
+        _checkServerSwitch(id, api);
+      },
+    );
+    link.setNetworkAvailable(_networkUp);
+    _links.add(link);
   }
 
   Future<void> _reloadDevice(DeviceConfig d) async {
@@ -374,6 +400,7 @@ class McTaskHandler extends TaskHandler {
 
   @override
   void onRepeatEvent(DateTime timestamp) {
+    if (_failed) _reload();
     for (final l in _links.values) {
       l.heartbeat();
     }

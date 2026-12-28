@@ -19,6 +19,8 @@ mixin _OwnRadio on _RadioSettings {
   Future<void> _otherRadio();
   Future<T> _untransmitted<T>(Future<T> Function() work);
   void kickOutbox();
+  void _resumeRetries();
+  void _putPathsBack();
   void Function(Map<String, Object?> packet)? get onPacket;
 
   /// The answer to [line]; null when it is one that gets none. Neither is
@@ -139,6 +141,8 @@ mixin _OwnRadio on _RadioSettings {
     _ready = true;
     unawaited(_drain().then((_) => kickOutbox()));
     unawaited(_planAdvert());
+    _resumeRetries(); // one that was due meanwhile was put off for long
+    _putPathsBack();
   }
 
   /// Gives the radio another key; the result is its new public key. It is another

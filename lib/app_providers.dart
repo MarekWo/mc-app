@@ -21,6 +21,7 @@ import 'features/direct/direct_backend.dart';
 import 'features/direct/service_ports.dart';
 import 'features/direct/library_sync.dart';
 import 'features/direct/settings_library.dart';
+import 'features/notifications/alert_poster.dart' show LocalAlertPoster;
 import 'features/notifications/notification_ui.dart';
 import 'features/notifications/service_control.dart';
 import 'features/servers/server_config.dart';
@@ -136,6 +137,7 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
         await f.delete();
       }
     }
+    await LocalAlertPoster.forget(dir, id);
   }
 
   /// The in-app notifications switch. Also asks the server to send (or stop
@@ -183,7 +185,9 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
           for (final d in c.devices)
             if (d.id != id) d,
         ]));
-    await RadioDb.deleteFiles(await ref.read(appDirProvider.future), id);
+    final dir = await ref.read(appDirProvider.future);
+    await RadioDb.deleteFiles(dir, id);
+    await LocalAlertPoster.forget(dir, id);
   }
 
   Future<void> setDiagnosticLog(bool on) => _update((c) => c.copyWith(diagnosticLog: on));

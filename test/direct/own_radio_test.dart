@@ -200,6 +200,27 @@ void main() {
       await phone.messages('d:$alice', (m) => texts(m).toSet().containsAll({'meanwhile', 'mine'}));
     });
 
+    test('a direct message being retried goes on after a refusal', () async {
+      radio.answers = false;
+      await begin();
+      await phone.app.send('d:$alice', 'mine');
+      await phone.messages('d:$alice', (m) => m.isNotEmpty);
+      // The next try falls due while the import is under way.
+      radio.ignore = (f) {
+        if (f[0] == Cmd.importPrivateKey) {
+          phone.later(const Duration(minutes: 1));
+        }
+        return false;
+      };
+      await expectLater(phone.app.importIdentity('5e' * 32 + '00' * 32), failsWith('invalid_key'));
+      radio.ignore = null;
+      final before = radio.sent.length;
+      await until(() {
+        phone.service!.heartbeat();
+        return radio.sent.length > before;
+      });
+    });
+
     test('nothing is sent under the new key for the old one', () async {
       await begin();
       await phone.app.addRegion('pl');

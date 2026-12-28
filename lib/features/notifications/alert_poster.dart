@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Directory;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -20,6 +21,9 @@ abstract interface class AlertPoster {
 
   /// The server was removed or re-paired: remove all of its notifications.
   Future<void> clearServer(String serverId);
+
+  /// Clears the alerts of everything but [ids].
+  Future<void> keepOnly(Set<String> ids);
 
   /// Conversations of [serverId] with a notification shown.
   Future<List<String>> shownConversations(String serverId);
@@ -185,6 +189,42 @@ class LocalAlertPoster implements AlertPoster {
             ..where(_db.recentAlerts.serverId.equals(serverId)))
           .map((r) => r.read(_db.recentAlerts.conversation)!)
           .get();
+
+  @override
+  Future<void> keepOnly(Set<String> ids) async {
+    try {
+      final known = await (_db.selectOnly(_db.recentAlerts, distinct: true)..addColumns([_db.recentAlerts.serverId]))
+          .map((r) => r.read(_db.recentAlerts.serverId)!)
+          .get();
+      for (final id in known) {
+        if (!ids.contains(id)) await clearServer(id);
+      }
+    } catch (e) {
+      _log.i('tidy_failed', {'err': e.runtimeType});
+    }
+  }
+
+  /// The same from the UI, for a server or a radio that was just removed: the
+  /// service may be gone already.
+  static Future<void> forget(Directory dir, String id) async {
+    NotifyDb? db;
+    try {
+      db = NotifyDb.open(dir);
+      final places = await (db.selectOnly(db.recentAlerts, distinct: true)
+            ..addColumns([db.recentAlerts.conversation])
+            ..where(db.recentAlerts.serverId.equals(id)))
+          .map((r) => r.read(db!.recentAlerts.conversation)!)
+          .get();
+      await db.clearRecentOfServer(id);
+      for (final c in places) {
+        await FlutterLocalNotificationsPlugin().cancel(id: notificationIdFor(id, c));
+      }
+    } catch (e) {
+      Log('alerts').i('forget_failed', {'err': e.runtimeType});
+    } finally {
+      await db?.close();
+    }
+  }
 
   @override
   Future<void> clearServer(String serverId) async {
