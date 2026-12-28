@@ -133,6 +133,7 @@ class RadioDetails {
     this.channelsMax,
     this.ownPin,
     this.unlistedScope,
+    this.hasConsole = false,
   });
 
   final String? publicKey;
@@ -166,6 +167,62 @@ class RadioDetails {
   /// The radio's default region, set by another app, when it cannot be in the
   /// list of regions (only over a direct connection).
   final String? unlistedScope;
+
+  /// Its firmware has a console of its own (only over a direct connection).
+  final bool hasConsole;
+}
+
+/// The Wi-Fi of the phone's own radio. The password is never read.
+class RadioWifi {
+  const RadioWifi({this.ssid = '', this.enabled = false, this.connected = false, this.ip});
+
+  /// '': not set.
+  final String ssid;
+  final bool enabled, connected;
+  final String? ip;
+}
+
+/// A packet the radio heard, whatever it was.
+class HeardPacketInfo {
+  const HeardPacketInfo({
+    required this.at,
+    required this.snr,
+    required this.rssi,
+    required this.size,
+    this.type,
+    this.flood = false,
+    this.hops = 0,
+    this.path = const [],
+    this.scoped = false,
+    this.region,
+    this.channel,
+    this.text,
+    this.cut = false,
+  });
+  final DateTime at;
+  final double snr;
+  final int rssi;
+
+  /// Bytes on air.
+  final int size;
+
+  /// The payload type of the firmware; null: it could not be read.
+  final int? type;
+  final bool flood;
+  final int hops;
+
+  /// Hashes of the hops: those behind it in a flood, else those ahead.
+  final List<String> path;
+
+  /// Sent into a region. [region] is its name, when it is one the phone knows.
+  final bool scoped;
+  final String? region;
+
+  /// Of a channel of this radio, with its text. [text] alone: the name in an advert.
+  final String? channel, text;
+
+  /// Its end was lost on the way to the phone.
+  final bool cut;
 }
 
 /// Counters of the radio (device.stats / GET /device/stats).
@@ -503,13 +560,16 @@ enum RepeaterRole {
 /// The reply of a repeater to one CLI command (`repeater.cli`). The server
 /// masks a changed admin password in it.
 class RepeaterCliReply {
-  const RepeaterCliReply({required this.reply, this.elapsedMs});
+  const RepeaterCliReply({required this.reply, this.elapsedMs, this.silent = false});
   final String reply;
+
+  /// It was done, and there is nothing to say to it (`reboot`).
+  final bool silent;
   final int? elapsedMs;
 
   factory RepeaterCliReply.of(Object? res) {
     final m = res is Map ? res : const {};
-    return RepeaterCliReply(reply: (m['reply'] as String?) ?? '', elapsedMs: (m['elapsed_ms'] as num?)?.toInt());
+    return RepeaterCliReply(reply: (m['reply'] as String?) ?? '', elapsedMs: (m['elapsed_ms'] as num?)?.toInt(), silent: m['silent'] == true);
   }
 }
 

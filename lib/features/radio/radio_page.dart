@@ -16,9 +16,11 @@ import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show showContactShare, disposeLater;
 import 'lpp_view.dart';
 import 'op_runner.dart';
+import 'own_radio_pages.dart';
 import 'position_picker.dart';
 import 'radio_params_page.dart';
 import 'radio_providers.dart';
+import 'repeater_console_page.dart';
 
 class RadioPage extends ConsumerStatefulWidget {
   const RadioPage({super.key, required this.serverId});
@@ -381,6 +383,18 @@ class _RadioPageState extends ConsumerState<RadioPage> {
           trailing: onTap == null ? null : const Icon(Icons.edit_outlined, size: 20),
           onTap: onTap,
         );
+    ListTile tool(String key, IconData icon, String title, String hint, Widget Function() page) => ListTile(
+          key: Key('radio-$key'),
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: Text(hint),
+          trailing: const Icon(Icons.chevron_right),
+          enabled: owner && r.connected,
+          onTap: () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page()));
+            if (mounted) _reload();
+          },
+        );
     final key = r.publicKey ?? '';
     final pos = validPosition(r.lat, r.lon)
         ? '${r.lat!.toStringAsFixed(6)}, ${r.lon!.toStringAsFixed(6)}'
@@ -529,6 +543,23 @@ class _RadioPageState extends ConsumerState<RadioPage> {
           ),
         ]),
       ),
+      if (caps.has(Cap.radioConsole) && r.hasConsole || caps.has(Cap.radioIdentity)) header(l10n.radioAdvanced),
+      if (caps.has(Cap.radioConsole) && r.hasConsole) ...[
+        tool('console', Icons.terminal, l10n.consoleTitle, l10n.ownConsoleHint,
+            () => RepeaterConsolePage.own(serverId: _id, name: r.name ?? '')),
+        tool('wifi', Icons.wifi, l10n.wifiTitle, l10n.wifiHint, () => RadioWifiPage(deviceId: _id)),
+      ],
+      if (caps.has(Cap.radioIdentity)) ...[
+        tool('identity', Icons.key, l10n.identityTitle, l10n.identityHint, () => IdentityPage(deviceId: _id)),
+        ListTile(
+          key: const Key('radio-reset'),
+          leading: Icon(Icons.delete_forever_outlined, color: theme.colorScheme.error),
+          title: Text(l10n.resetTitle),
+          subtitle: Text(l10n.resetHint),
+          enabled: edit && (r.name ?? '').trim().isNotEmpty,
+          onTap: () => factoryResetRadio(context, ref, _id, r.name!.trim()),
+        ),
+      ],
       header(l10n.rebootTitle),
       ListTile(
         title: Text(l10n.rebootHint),

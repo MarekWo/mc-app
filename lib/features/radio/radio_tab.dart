@@ -16,6 +16,7 @@ import 'discover_page.dart';
 import 'message_settings_page.dart';
 import 'observer_page.dart';
 import 'op_runner.dart';
+import 'packet_log_page.dart';
 import 'probe_pages.dart';
 import 'radio_page.dart';
 import 'radio_providers.dart';
@@ -91,6 +92,13 @@ class RadioTab extends ConsumerWidget {
               subtitle: Text(l10n.discoverSubtitle),
               enabled: owner,
               onTap: () => push(DiscoverPage(serverId: serverId)),
+            ),
+          if (now.has(Cap.packetLog))
+            ListTile(
+              leading: const Icon(Icons.graphic_eq),
+              title: Text(l10n.packetsTitle),
+              subtitle: Text(l10n.packetsSubtitle),
+              onTap: () => push(PacketLogPage(deviceId: serverId)),
             ),
           // DM retries (T24), today in the web UI's Settings > Messages.
           if (!now.lacks(Cap.dmRetrySettings))

@@ -55,7 +55,7 @@ bool cliNeedsName(String command) {
 }
 
 // Commands that carry a secret after their words.
-const _secretWords = ['password', 'set guest.password', 'set ro.password', 'set prv.key'];
+const _secretWords = ['password', 'set guest.password', 'set ro.password', 'set prv.key', 'set wifi.pwd', 'set pin'];
 
 /// The command with its secret replaced, or null when it carries none. Such
 /// commands are never kept in the history; the transcript keeps them masked.
@@ -73,8 +73,10 @@ String? cliMasked(String command) {
 String cliReplyMasked(String command, String reply) {
   final shown = reply.replaceFirstMapped(
       RegExp(r'^(\s*(?:..\|)?\s*password now:).*$', caseSensitive: false, dotAll: true), (m) => '${m[1]} ••••');
+  // The radio of the phone tells its Wi-Fi password when asked.
+  if (cliFirmwareText(command) == 'get wifi.pwd') return '> ••••';
   if (cliMasked(command) == null) return shown;
-  final secret = RegExp(r'(?:password|prv\.key)\s+(.+)$', caseSensitive: false).firstMatch(command.trim())?.group(1);
+  final secret = RegExp(r'(?:password|prv\.key|wifi\.pwd|pin)\s+(.+)$', caseSensitive: false).firstMatch(command.trim())?.group(1);
   return secret == null ? shown : shown.replaceAll(secret, '••••');
 }
 
@@ -91,6 +93,27 @@ bool nodeNameConfirmed(String? given, String? name) {
   final n = name?.trim().toLowerCase() ?? '';
   return n.isNotEmpty && given?.trim().toLowerCase() == n;
 }
+
+// ------------------------------------------------------- the phone's own radio
+
+/// The radio acts at once and says nothing.
+bool ownLineIsSilent(String line) => const {'reboot', 'poweroff', 'shutdown'}.contains(cliFirmwareText(line));
+
+/// What the phone may lose its own radio by: it is off, or gone from the Wi-Fi.
+bool ownLineNeedsName(String line) =>
+    const {'poweroff', 'shutdown'}.contains(cliFirmwareText(line)) || cliFirmwareText(line).startsWith('set wifi.');
+
+final _control = RegExp(r'[\x00-\x1f\x7f]');
+
+/// The firmware cuts the rest off without a word.
+bool wifiNameFits(String ssid) => ssid.trim().isNotEmpty && utf8.encode(ssid).length <= 32 && !_control.hasMatch(ssid);
+
+/// '': a network without a password.
+bool wifiPasswordFits(String password) =>
+    password.isEmpty || password.length >= 8 && utf8.encode(password).length <= 63 && !_control.hasMatch(password);
+
+/// A private key as the firmware keeps it: 64 bytes.
+bool isPrivateKeyHex(String hex) => RegExp(r'^[0-9a-fA-F]{128}$').hasMatch(hex);
 
 // ------------------------------------------------------------------ settings
 

@@ -15,11 +15,19 @@ abstract final class RouteType {
 }
 
 abstract final class PayloadType {
+  static const req = 0x00;
+  static const response = 0x01;
   static const txtMsg = 0x02;
   static const ack = 0x03;
   static const advert = 0x04;
   static const grpTxt = 0x05;
+  static const grpData = 0x06;
+  static const anonReq = 0x07;
+  static const path = 0x08;
   static const trace = 0x09;
+  static const multipart = 0x0A;
+  static const control = 0x0B;
+  static const rawCustom = 0x0F;
 }
 
 const _maxPathBytes = 64;

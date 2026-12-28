@@ -3,6 +3,9 @@ package it.wojtaszek.mcapp
 import android.Manifest
 import android.app.LocaleManager
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +17,8 @@ import android.os.CancellationSignal
 import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
+import android.os.PersistableBundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -40,6 +45,22 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCATION_CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "current") currentLocation(result) else result.notImplemented()
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREEN_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // No screenshots, no recording, no picture in Recents.
+                    "secure" -> {
+                        if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(null)
+                    }
+                    "copySecret" -> {
+                        copySecret(call.arguments as? String ?: "")
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
             }
         linkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINK_CHANNEL).also {
             it.setMethodCallHandler { call, result ->
@@ -78,6 +99,15 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Android 13+ does not show what is copied this way. */
+    private fun copySecret(text: String) {
+        val clip = ClipData.newPlainText("", text)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        }
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
     }
 
     // ---- meshcore:// links (contacts shared from other apps or the camera)
@@ -249,6 +279,7 @@ class MainActivity : FlutterActivity() {
         private const val LOCATION_CHANNEL = "mc_app/location"
         private const val LINK_CHANNEL = "mc_app/links"
         private const val LANGUAGE_CHANNEL = "mc_app/language"
+        private const val SCREEN_CHANNEL = "mc_app/screen"
         private const val LOCATION_REQUEST = 4401
         // Keys of mc-webui android/src MainActivity (branch dev).
         private const val WRAPPER_PREFS = "MC_PREFS"

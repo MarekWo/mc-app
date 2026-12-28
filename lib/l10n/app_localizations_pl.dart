@@ -5966,4 +5966,278 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get errFloodUnsure =>
       'Brak odpowiedzi. Region mógł zostać przeniesiony i może teraz przepuszczać flood, który był zablokowany.';
+
+  @override
+  String get radioAdvanced => 'Zaawansowane';
+
+  @override
+  String get ownConsoleHint => 'Polecenia dla samego radia';
+
+  @override
+  String ownConsoleIntro(String name) {
+    return 'Polecenia trafiają do Twojego radia $name dokładnie tak, jak je wpiszesz. Nic nie idzie w eter. Dotknij polecenia, żeby je znów edytować.';
+  }
+
+  @override
+  String get ownConsoleSilent =>
+      'Wykonano. Na to polecenie radio nie odpowiada.';
+
+  @override
+  String ownConsoleConfirmBody(String name) {
+    return 'Po tym poleceniu telefon może stracić radio: wyłączy się albo zniknie z sieci Wi-Fi. Żeby je wysłać, wpisz nazwę radia: $name';
+  }
+
+  @override
+  String get ownConsoleClearHistoryBody =>
+      'Polecenia zapisane na tym telefonie dla tego radia zostaną usunięte. Okno konsoli zostaje.';
+
+  @override
+  String get wifiTitle => 'Wi-Fi radia';
+
+  @override
+  String get wifiHint => 'Sieć, do której łączy się radio';
+
+  @override
+  String get wifiNone => 'To radio albo jego oprogramowanie nie ma Wi-Fi.';
+
+  @override
+  String get wifiEnabled => 'Wi-Fi włączone';
+
+  @override
+  String get wifiNetwork => 'Nazwa sieci (SSID)';
+
+  @override
+  String get wifiNetworkBad => 'Od 1 do 32 bajtów';
+
+  @override
+  String get wifiPassword => 'Hasło';
+
+  @override
+  String get wifiPasswordKept =>
+      'Puste: hasło zostaje bez zmian. Aplikacja nie odczytuje go z radia.';
+
+  @override
+  String get wifiPasswordNew => 'Inna sieć wymaga podania hasła.';
+
+  @override
+  String get wifiPasswordBad => 'Od 8 do 63 znaków';
+
+  @override
+  String get wifiOpen => 'Sieć bez hasła';
+
+  @override
+  String wifiConnectedAs(String ip) {
+    return 'Połączone, adres $ip';
+  }
+
+  @override
+  String get wifiNotConnected => 'Niepołączone';
+
+  @override
+  String get wifiSaved => 'Zapisano. Zadziała po restarcie radia.';
+
+  @override
+  String get wifiLoseTitle => 'Zmienić Wi-Fi?';
+
+  @override
+  String get wifiLoseBody =>
+      'Telefon łączy się z tym radiem przez Wi-Fi. Jeśli nowe ustawienia będą błędne, po restarcie nie da się z nim połączyć inaczej niż przez Bluetooth albo USB.';
+
+  @override
+  String get identityTitle => 'Klucz tożsamości';
+
+  @override
+  String get identityHint => 'Kopia klucza albo wgranie innego';
+
+  @override
+  String get identityExport => 'Pokaż klucz prywatny';
+
+  @override
+  String get identityExportHint =>
+      'Kopia pozwala przywrócić tożsamość tego radia, także na innym sprzęcie.';
+
+  @override
+  String get identityExportConfirm =>
+      'Kto ma ten klucz, może się pod Ciebie podszywać i czytać Twoje wiadomości prywatne. Klucza nie da się unieważnić. Pokaż go tylko tam, gdzie nikt inny nie widzi ekranu.';
+
+  @override
+  String get identityShow => 'Pokaż';
+
+  @override
+  String get identityCopyHint =>
+      'Przechowuj go w menedżerze haseł. Skopiowaną treść mogą odczytać inne aplikacje.';
+
+  @override
+  String get identityImport => 'Wgraj inny klucz';
+
+  @override
+  String get identityImportHint =>
+      'Radio staje się innym węzłem: ma inny klucz i nowy, pusty wpis w aplikacji. Dotychczasowa historia zostaje pod starym wpisem.';
+
+  @override
+  String get identityField => 'Klucz prywatny (128 cyfr szesnastkowych)';
+
+  @override
+  String get identityImportConfirm =>
+      'Obecny klucz radia zostanie nadpisany. Bez kopii przepadnie na zawsze, a Twoje kontakty będą znać radio tylko z nowego klucza.';
+
+  @override
+  String get identityImportButton => 'Nadpisz klucz';
+
+  @override
+  String get identitySame => 'Radio ma już ten klucz.';
+
+  @override
+  String identityChanged(String key) {
+    return 'Radio ma nowy klucz: $key';
+  }
+
+  @override
+  String get resetTitle => 'Przywracanie ustawień fabrycznych';
+
+  @override
+  String get resetHint => 'Czyści radio: ustawienia, kontakty, kanały i klucz';
+
+  @override
+  String resetBody(String name) {
+    return 'Z radia zniknie wszystko: ustawienia, kontakty, kanały, czekające wiadomości i klucz tożsamości. Bez kopii klucza ta tożsamość przepadnie na zawsze. Historia w telefonie zostaje.\n\nŻeby kontynuować, wpisz nazwę radia: $name';
+  }
+
+  @override
+  String get resetButton => 'Wyczyść';
+
+  @override
+  String get resetDoneTitle => 'Radio wyczyszczone';
+
+  @override
+  String get resetDoneBody =>
+      'Uruchamia się z nowym kluczem, więc dodaj je do aplikacji ponownie. Jeśli nie połączy się przez Bluetooth, najpierw usuń je z urządzeń sparowanych w ustawieniach Bluetooth telefonu.';
+
+  @override
+  String get radioNameLabel => 'Nazwa radia';
+
+  @override
+  String get errKeyDisabled =>
+      'Oprogramowanie tego radia nie wydaje klucza i nie przyjmuje innego.';
+
+  @override
+  String get errInvalidKey =>
+      'To nie jest klucz prywatny, którego radio może użyć.';
+
+  @override
+  String get packetsTitle => 'Pakiety na żywo';
+
+  @override
+  String get packetsSubtitle => 'Wszystko, co słyszy radio, na bieżąco';
+
+  @override
+  String packetsHint(int max, int bytes) {
+    return 'Ostatnie $max pakietów, tylko dopóki ten ekran jest otwarty. Brakuje pakietów dłuższych niż $bytes bajtów: radio ich nie zgłasza.';
+  }
+
+  @override
+  String get packetsWaiting =>
+      'Nasłuch. Pakiety pojawią się tu, gdy radio je usłyszy.';
+
+  @override
+  String get packetsPause => 'Wstrzymaj';
+
+  @override
+  String get packetsResume => 'Wznów';
+
+  @override
+  String get packetsClear => 'Wyczyść listę';
+
+  @override
+  String packetsBytes(int n) {
+    return '$n B';
+  }
+
+  @override
+  String packetsRegion(String name) {
+    return 'region $name';
+  }
+
+  @override
+  String get packetsRegionUnknown => 'nieznany region';
+
+  @override
+  String get packetsFlood => 'flood';
+
+  @override
+  String get packetsDirect => 'direct';
+
+  @override
+  String packetsHops(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n skoku',
+      many: '$n skoków',
+      few: '$n skoki',
+      one: '1 skok',
+      zero: 'bez skoków',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get packetsCut => 'niepełny';
+
+  @override
+  String get packetReq => 'Zapytanie';
+
+  @override
+  String get packetResponse => 'Odpowiedź';
+
+  @override
+  String get packetText => 'Wiadomość prywatna';
+
+  @override
+  String get packetAck => 'Potwierdzenie';
+
+  @override
+  String get packetAdvert => 'Advert';
+
+  @override
+  String get packetChannel => 'Wiadomość na kanale';
+
+  @override
+  String get packetChannelData => 'Dane na kanale';
+
+  @override
+  String get packetAnonReq => 'Zapytanie bez logowania';
+
+  @override
+  String get packetPath => 'Ścieżka';
+
+  @override
+  String get packetTrace => 'Trace';
+
+  @override
+  String get packetMultipart => 'Część serii';
+
+  @override
+  String get packetControl => 'Sterowanie';
+
+  @override
+  String get packetCustom => 'Niestandardowy';
+
+  @override
+  String get packetUnknown => 'Nieczytelny';
+
+  @override
+  String get resetUnsureTitle => 'Radio prawdopodobnie wyczyszczone';
+
+  @override
+  String get resetUnsureBody =>
+      'Radio dostało polecenie, ale jeszcze nie wróciło, więc nie ma pewności. Jeśli znów połączy się pod tym wpisem, nie zostało wyczyszczone. W przeciwnym razie dodaj je do aplikacji ponownie: ma nowy klucz. Przy Bluetooth najpierw usuń je z urządzeń sparowanych w ustawieniach Bluetooth telefonu.';
+
+  @override
+  String get errNotWiped =>
+      'Radio wróciło ze starym kluczem: nie zostało wyczyszczone.';
+
+  @override
+  String get errKeyUnsure =>
+      'Nie ma pewności, czy radio przyjęło klucz. Jeśli ten wpis pokaże, że odpowiada inne radio, dodaj radio do aplikacji ponownie.';
 }

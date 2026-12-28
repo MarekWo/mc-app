@@ -677,6 +677,32 @@ abstract interface class MeshBackend {
   /// Six digits, or null for the radio's own. Counts after its next start
   /// ([Cap.bluetoothPin]).
   Future<void> setBluetoothPin(int? pin);
+
+  // ---- the phone's own radio ([Cap.radioConsole], [Cap.radioIdentity], [Cap.packetLog])
+
+  /// A line for the console of the radio itself, as typed. [confirmName]: see
+  /// [ownLineNeedsName].
+  Future<MeshOp<RepeaterCliReply>> radioCli(String command, {String? confirmName});
+
+  /// Null: this radio has no Wi-Fi.
+  Future<RadioWifi?> radioWifi();
+
+  /// What is null stays. Counts after a reboot. [password] '': none.
+  Future<void> setRadioWifi({String? ssid, String? password, bool? enabled});
+
+  /// The private key, 128 hex digits. Whoever has it is this radio.
+  Future<String> exportIdentity();
+
+  /// Gives the radio another private key, and answers its new public key. With
+  /// another one it is another radio, and this backend has none any more.
+  Future<String> importIdentity(String privateKey);
+
+  /// Wipes the radio, which gets a new key too. [confirmName]: its name. False: it
+  /// was told to, but has not come back to show that it did.
+  Future<bool> factoryReset(String confirmName);
+
+  /// What the radio hears, while someone listens.
+  Stream<HeardPacketInfo> watchPackets();
   Future<ClockState> radioClock();
   Future<ClockState> syncRadioClock();
 

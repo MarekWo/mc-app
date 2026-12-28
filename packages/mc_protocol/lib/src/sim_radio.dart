@@ -125,10 +125,36 @@ class SimRadio {
     this.maxContacts = 350,
     int Function()? clock,
   })  : publicKey = publicKey ?? 'ab' * 32,
+        privateKey = Uint8List.fromList([...List.filled(32, 0x5e), ...fromHex(publicKey ?? 'ab' * 32)]),
         clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch ~/ 1000);
 
-  final String publicKey;
+  String publicKey;
   String name;
+
+  /// No real one: its second half is the public key.
+  Uint8List privateKey;
+
+  /// Whether this build gives its key out and takes another.
+  bool keyEnabled = true;
+
+  /// What the console says to a line it does not know itself; null: nothing to
+  /// add to `ver`, the name, `reboot`, `poweroff` and the Wi-Fi.
+  String? Function(String line)? cli;
+
+  /// Lines given to its console.
+  final cliLines = <String>[];
+
+  /// Its Wi-Fi: network, password, on. Null: a build without.
+  (String, String, bool)? wifi;
+  bool poweredOff = false;
+  int factoryResets = 0;
+
+  /// A reset over Wi-Fi: the link stays, and nobody is at its other end.
+  bool resetKeepsLink = false;
+  bool _gone = false;
+
+  /// The version it says it speaks.
+  int protocol = 14;
 
   /// OFFLINE_QUEUE_SIZE of the build: 256, 128 or 16.
   final int queueSize;
@@ -362,7 +388,7 @@ class SimRadio {
 
   void _handle(Uint8List f) {
     commands.add(f[0]);
-    if (ignore?.call(f) ?? false) return;
+    if (_gone || (ignore?.call(f) ?? false)) return;
     if (unsupported.contains(f[0])) return _err(ErrCode.unsupportedCmd);
     final b = ByteData.sublistView(f);
     switch (f[0]) {
@@ -379,7 +405,7 @@ class SimRadio {
       case Cmd.deviceQuery when f.length >= 2:
         _appVersion = f[1];
         _write([
-          Resp.deviceInfo, 14, maxContacts ~/ 2, maxChannels,
+          Resp.deviceInfo, protocol, maxContacts ~/ 2, maxChannels,
           ..._u32(pin),
           ..._pad('01 Dec 2026', 12), ..._pad('Simulated', 40), ..._pad('v1.19.0', 20),
           clientRepeat ? 1 : 0, hashMode,
@@ -448,6 +474,26 @@ class SimRadio {
       case Cmd.reboot when f.length == 7:
         reboots++;
         reboot();
+      case Cmd.runCli when f.length >= 3 && protocol >= consoleProtocol:
+        final line = utf8.decode(f.sublist(1), allowMalformed: true);
+        cliLines.add(line);
+        final said = _console(line);
+        if (said != null) _write([Resp.cliReply, ...utf8.encode(said)]);
+      case Cmd.exportPrivateKey:
+        _write(keyEnabled ? [Resp.privateKey, ...privateKey] : [Resp.disabled]);
+      case Cmd.importPrivateKey when f.length >= 65:
+        if (!keyEnabled) return _write([Resp.disabled]);
+        if (f[33] == 0 || f[33] == 0xFF) return _err(ErrCode.illegalArg);
+        privateKey = f.sublist(1, 65);
+        publicKey = toHex(f.sublist(33, 65));
+        _write([Resp.ok]);
+      case Cmd.factoryReset when f.length >= 6 && utf8.decode(f.sublist(1, 6)) == 'reset':
+        factoryResets++;
+        channels.clear();
+        contacts.clear();
+        publicKey = 'cd' * 32;
+        name = 'cdcdcdcd';
+        resetKeepsLink ? _gone = true : reboot();
       case Cmd.syncNextMessage:
         // Out of the queue before anyone knows whether the frame arrives.
         _write(queue.isEmpty ? [Resp.noMoreMessages] : queue.removeAt(0));
@@ -612,6 +658,49 @@ class SimRadio {
     }
   }
 
+  /// As `MyMesh::handleCommand`; null: it never answers.
+  String? _console(String line) {
+    if (line == 'reboot') {
+      reboots++;
+      reboot();
+      return null;
+    }
+    if (line == 'poweroff' || line == 'shutdown') {
+      poweredOff = true;
+      reachable = false;
+      reboot();
+      return null;
+    }
+    if (line == 'ver') return 'v1.19.0 (Build: 01 Dec 2026)';
+    if (line == 'get name') return '> $name';
+    if (line.startsWith('set name ')) {
+      name = line.substring(9);
+      return 'OK';
+    }
+    final w = wifi;
+    if (w != null) {
+      if (line == 'get wifi.ssid') return '> ${w.$1.isEmpty ? '(not set)' : w.$1}';
+      if (line == 'get wifi.pwd') return '> ${w.$2}';
+      if (line == 'get wifi.enabled') return '> ${w.$3 ? 1 : 0}';
+      if (line == 'get wifi.status') return '> disconnected';
+      if (line == 'get wifi.ip') return '> (not connected)';
+      if (line.startsWith('set wifi.ssid ')) {
+        wifi = (line.substring(14), w.$2, w.$3);
+        return '> wifi.ssid is now ${line.substring(14)} (set wifi.pwd too, then reboot)';
+      }
+      if (line.startsWith('set wifi.pwd ')) {
+        wifi = (w.$1, line.substring(13), w.$3);
+        return '> wifi.pwd updated (reboot to apply)';
+      }
+      if (line.startsWith('set wifi.enabled ')) {
+        final on = line.substring(17) == '1';
+        wifi = (w.$1, w.$2, on);
+        return '> wifi.enabled is now ${on ? 1 : 0} (reboot to apply)';
+      }
+    }
+    return cli?.call(line) ?? 'Unknown command';
+  }
+
   /// The answer to a login.
   void loggedIn(SimRoom n) => _loggedIn(n.key, n.acl!, (n.clock ?? clock)(), room: true);
 
@@ -765,6 +854,7 @@ class SimTransport extends RadioTransport {
     // A new client replaces the old one.
     radio._client?._drop('replaced');
     radio._client = this;
+    radio._gone = false;
     _up = true;
     onEvent?.call(const TransportUp());
   }

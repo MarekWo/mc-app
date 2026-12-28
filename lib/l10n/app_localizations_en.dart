@@ -5939,4 +5939,276 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errFloodUnsure =>
       'No reply. The region may have been moved, and may let flood through now, which was denied before.';
+
+  @override
+  String get radioAdvanced => 'Advanced';
+
+  @override
+  String get ownConsoleHint => 'Commands for this radio itself';
+
+  @override
+  String ownConsoleIntro(String name) {
+    return 'Commands go to your radio $name exactly as typed. Nothing goes on air. Tap a command to edit it again.';
+  }
+
+  @override
+  String get ownConsoleSilent =>
+      'Done. The radio does not answer this command.';
+
+  @override
+  String ownConsoleConfirmBody(String name) {
+    return 'The phone may lose the radio after this command: it switches off, or leaves the Wi-Fi. To send it, type the radio\'s name: $name';
+  }
+
+  @override
+  String get ownConsoleClearHistoryBody =>
+      'The commands saved on this phone for this radio are removed. The console window stays.';
+
+  @override
+  String get wifiTitle => 'Wi-Fi of the radio';
+
+  @override
+  String get wifiHint => 'The network the radio joins';
+
+  @override
+  String get wifiNone => 'This radio, or its firmware, has no Wi-Fi.';
+
+  @override
+  String get wifiEnabled => 'Wi-Fi on';
+
+  @override
+  String get wifiNetwork => 'Network name (SSID)';
+
+  @override
+  String get wifiNetworkBad => '1 to 32 bytes';
+
+  @override
+  String get wifiPassword => 'Password';
+
+  @override
+  String get wifiPasswordKept =>
+      'Empty: the password stays as it is. The app does not read it from the radio.';
+
+  @override
+  String get wifiPasswordNew => 'Another network needs its password.';
+
+  @override
+  String get wifiPasswordBad => '8 to 63 characters';
+
+  @override
+  String get wifiOpen => 'Network without a password';
+
+  @override
+  String wifiConnectedAs(String ip) {
+    return 'Connected, address $ip';
+  }
+
+  @override
+  String get wifiNotConnected => 'Not connected';
+
+  @override
+  String get wifiSaved => 'Saved. It counts after a reboot of the radio.';
+
+  @override
+  String get wifiLoseTitle => 'Change the Wi-Fi?';
+
+  @override
+  String get wifiLoseBody =>
+      'The phone reaches this radio over Wi-Fi. If the new settings are wrong, it is out of reach after a reboot, until you connect over Bluetooth or USB.';
+
+  @override
+  String get identityTitle => 'Identity key';
+
+  @override
+  String get identityHint => 'Copy it, or give the radio another one';
+
+  @override
+  String get identityExport => 'Show the private key';
+
+  @override
+  String get identityExportHint =>
+      'A copy lets you bring this radio\'s identity back, also on other hardware.';
+
+  @override
+  String get identityExportConfirm =>
+      'Whoever has this key can pose as you and read your direct messages. It cannot be revoked. Show it only where nobody else can see the screen.';
+
+  @override
+  String get identityShow => 'Show';
+
+  @override
+  String get identityCopyHint =>
+      'Keep it in a password manager. What you copy may be read by other apps.';
+
+  @override
+  String get identityImport => 'Give the radio another key';
+
+  @override
+  String get identityImportHint =>
+      'The radio becomes another node: with another key, and a new, empty entry in the app. The history so far stays under the old entry.';
+
+  @override
+  String get identityField => 'Private key (128 hex digits)';
+
+  @override
+  String get identityImportConfirm =>
+      'The key the radio has now is overwritten. Without a copy it is gone for good, and your contacts will know the radio only by the new one.';
+
+  @override
+  String get identityImportButton => 'Overwrite the key';
+
+  @override
+  String get identitySame => 'The radio already has this key.';
+
+  @override
+  String identityChanged(String key) {
+    return 'The radio has a new key: $key';
+  }
+
+  @override
+  String get resetTitle => 'Factory reset';
+
+  @override
+  String get resetHint =>
+      'Wipes the radio: settings, contacts, channels and the key';
+
+  @override
+  String resetBody(String name) {
+    return 'Everything on the radio is wiped: settings, contacts, channels, waiting messages and the identity key. Without a copy of the key this identity is gone for good. The history on the phone stays.\n\nTo go on, type the radio\'s name: $name';
+  }
+
+  @override
+  String get resetButton => 'Wipe';
+
+  @override
+  String get resetDoneTitle => 'The radio is wiped';
+
+  @override
+  String get resetDoneBody =>
+      'It starts with a new key, so add it to the app again. If it does not connect over Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings.';
+
+  @override
+  String get radioNameLabel => 'Radio name';
+
+  @override
+  String get errKeyDisabled =>
+      'This radio\'s firmware does not give its key out or take another.';
+
+  @override
+  String get errInvalidKey => 'This is not a private key the radio can use.';
+
+  @override
+  String get packetsTitle => 'Live packet log';
+
+  @override
+  String get packetsSubtitle => 'Everything the radio hears, as it comes';
+
+  @override
+  String packetsHint(int max, int bytes) {
+    return 'The last $max packets, kept only while this screen is open. Packets over $bytes bytes are missing: the radio does not report them.';
+  }
+
+  @override
+  String get packetsWaiting =>
+      'Listening. Packets show up here as the radio hears them.';
+
+  @override
+  String get packetsPause => 'Pause';
+
+  @override
+  String get packetsResume => 'Go on';
+
+  @override
+  String get packetsClear => 'Clear the list';
+
+  @override
+  String packetsBytes(int n) {
+    return '$n B';
+  }
+
+  @override
+  String packetsRegion(String name) {
+    return 'region $name';
+  }
+
+  @override
+  String get packetsRegionUnknown => 'unknown region';
+
+  @override
+  String get packetsFlood => 'flood';
+
+  @override
+  String get packetsDirect => 'direct';
+
+  @override
+  String packetsHops(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hops',
+      one: '1 hop',
+      zero: 'no hops',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get packetsCut => 'incomplete';
+
+  @override
+  String get packetReq => 'Request';
+
+  @override
+  String get packetResponse => 'Response';
+
+  @override
+  String get packetText => 'Direct message';
+
+  @override
+  String get packetAck => 'Acknowledgement';
+
+  @override
+  String get packetAdvert => 'Advert';
+
+  @override
+  String get packetChannel => 'Channel message';
+
+  @override
+  String get packetChannelData => 'Channel data';
+
+  @override
+  String get packetAnonReq => 'Request without a login';
+
+  @override
+  String get packetPath => 'Path';
+
+  @override
+  String get packetTrace => 'Trace';
+
+  @override
+  String get packetMultipart => 'Part of a series';
+
+  @override
+  String get packetControl => 'Control';
+
+  @override
+  String get packetCustom => 'Custom';
+
+  @override
+  String get packetUnknown => 'Unreadable';
+
+  @override
+  String get resetUnsureTitle => 'The radio is probably wiped';
+
+  @override
+  String get resetUnsureBody =>
+      'The radio took the command but has not come back, so this is not certain. If it connects again under this entry, it was not wiped. Otherwise add it to the app again: it has a new key. For Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings.';
+
+  @override
+  String get errNotWiped =>
+      'The radio came back with its old key: it was not wiped.';
+
+  @override
+  String get errKeyUnsure =>
+      'It is not certain whether the radio took the key. If this entry says that another radio answers, add the radio to the app again.';
 }

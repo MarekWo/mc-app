@@ -21,6 +21,9 @@ const maxTextBytes = 160;
 /// queued messages carry the SNR.
 const appProtocolVersion = 3;
 
+/// The version of the protocol (firmware 1.18) with a console of the radio itself.
+const consoleProtocol = 14;
+
 abstract final class Cmd {
   static const appStart = 1;
   static const sendTxtMsg = 2;
@@ -41,6 +44,8 @@ abstract final class Cmd {
   static const importContact = 18;
   static const reboot = 19;
   static const getBattAndStorage = 20;
+  static const exportPrivateKey = 23;
+  static const importPrivateKey = 24;
   static const deviceQuery = 22;
   static const sendLogin = 26;
   static const logout = 29;
@@ -55,6 +60,7 @@ abstract final class Cmd {
   static const setOtherParams = 38;
   static const sendTelemetryReq = 39;
   static const sendBinaryReq = 50;
+  static const factoryReset = 51;
   static const setFloodScope = 54;
   static const sendAnonReq = 57;
   static const sendControlData = 55;
@@ -65,6 +71,9 @@ abstract final class Cmd {
   static const setDefaultFloodScope = 63;
   static const getDefaultFloodScope = 64;
   static const sendRawPacket = 65;
+
+  /// A line for the radio's own console, from [consoleProtocol] on.
+  static const runCli = 66;
 }
 
 abstract final class Resp {
@@ -81,6 +90,10 @@ abstract final class Resp {
   static const noMoreMessages = 10;
   static const battAndStorage = 12;
   static const deviceInfo = 13;
+  static const privateKey = 14;
+
+  /// This build does not give its key out, or take another.
+  static const disabled = 15;
   static const contactMsgV3 = 16;
   static const channelMsgV3 = 17;
   static const channelInfo = 18;
@@ -90,6 +103,7 @@ abstract final class Resp {
   static const autoAddConfig = 25;
   static const channelData = 27;
   static const defaultFloodScope = 28;
+  static const cliReply = 29;
 }
 
 abstract final class Push {
@@ -144,6 +158,9 @@ abstract final class ErrCode {
   static const badState = 4;
   static const fileIo = 5;
   static const illegalArg = 6;
+
+  /// Not of the firmware: it said [Resp.disabled].
+  static const disabled = -1;
 }
 
 /// Bits of the auto-add byte. The types count only while manual approval is on

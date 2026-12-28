@@ -28,6 +28,12 @@ sealed class RadioFrame {
         return const OkReply();
       case Resp.err:
         return ErrReply(f.length > 1 ? f[1] : 0);
+      case Resp.disabled:
+        return const ErrReply(ErrCode.disabled);
+      case Resp.privateKey:
+        return PrivateKey(f.sublist(1, 65));
+      case Resp.cliReply:
+        return CliReply(_text(f, 1, cut: cut), cut: cut);
       case Resp.contactsStart:
         return ContactsStart(u32(1));
       case Resp.contact:
@@ -466,6 +472,29 @@ class Signature extends RadioFrame {
 
   @override
   String toString() => 'Signature(<redacted>)';
+}
+
+/// The radio's identity.
+class PrivateKey extends RadioFrame {
+  const PrivateKey(this.bytes);
+
+  /// 64 bytes, as the firmware keeps it.
+  final Uint8List bytes;
+
+  @override
+  String toString() => 'PrivateKey(<redacted>)';
+}
+
+/// What the radio's own console says to a line.
+class CliReply extends RadioFrame {
+  const CliReply(this.text, {this.cut = false});
+  final String text;
+
+  /// The end was lost on the way to the app.
+  final bool cut;
+
+  @override
+  String toString() => 'CliReply(<redacted>)';
 }
 
 class SentReply extends RadioFrame {

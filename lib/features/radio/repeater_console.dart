@@ -30,6 +30,7 @@ class CliEntry {
     this.errorMessage,
     this.maybeDone = false,
     this.elapsedMs,
+    this.silent = false,
   });
 
   /// Unique in its transcript.
@@ -48,6 +49,9 @@ class CliEntry {
   final bool maybeDone;
   final int? elapsedMs;
 
+  /// Done, and no reply belongs to it.
+  final bool silent;
+
   bool get failed => errorCode != null;
 
   /// Neither a reply nor an error yet.
@@ -65,6 +69,7 @@ class CliEntry {
         'message': ?errorMessage,
         if (maybeDone) 'maybe_done': true,
         'elapsed_ms': ?elapsedMs,
+        if (silent) 'silent': true,
       };
 
   static CliEntry? fromJson(Object? j) {
@@ -78,6 +83,7 @@ class CliEntry {
       errorMessage: j['message'] as String?,
       maybeDone: j['maybe_done'] == true,
       elapsedMs: (j['elapsed_ms'] as num?)?.toInt(),
+      silent: j['silent'] == true,
     );
   }
 }
@@ -283,10 +289,13 @@ class CliConsole extends Notifier<CliConsoleState> {
     CliEntry done;
     try {
       final b = await ref.read(backendProvider(key.$1).future);
-      final op = await b.repeaterCli(key.$2, command, confirmName: confirmName);
+      // Of the phone's own radio, whose key is the id of its connection.
+      final op = key.$1 == key.$2
+          ? await b.radioCli(command, confirmName: confirmName)
+          : await b.repeaterCli(key.$2, command, confirmName: confirmName);
       state = state.copyWith(op: op);
       final r = await op.result;
-      done = CliEntry(id: id, command: entry.command, at: now, reply: cliReplyMasked(command, r.reply), elapsedMs: r.elapsedMs);
+      done = CliEntry(id: id, command: entry.command, at: now, reply: cliReplyMasked(command, r.reply), elapsedMs: r.elapsedMs, silent: r.silent);
     } catch (e) {
       final a = e is ActionFailed ? e : ActionFailed('$e');
       done = CliEntry(
@@ -318,6 +327,9 @@ final cliConsoleProvider =
 /// The quick commands under the console window until the user changes them
 /// (as the web pane).
 const defaultCliFavorites = ['ver', 'clock', 'get name', 'get radio', 'get tx', 'neighbors'];
+
+/// The same for the console of the phone's own radio, which knows other ones.
+const ownCliCommands = ['ver', 'board', 'get name', 'get radio', 'get tx', 'get tz.offset'];
 
 /// At most this many favourites.
 const maxCliFavorites = 30;

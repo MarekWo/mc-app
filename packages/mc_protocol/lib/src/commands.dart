@@ -193,6 +193,25 @@ abstract final class Commands {
       'reboot', Uint8List.fromList([Cmd.reboot, ...ascii.encode('reboot')]),
       timeout: const Duration(seconds: 2));
 
+  /// A line for the radio's own console ([consoleProtocol]); at least two bytes.
+  /// [silent]: it acts at once and says nothing (`reboot`, `poweroff`).
+  static RadioCommand<CliReply> cliLine(String line, {bool silent = false}) =>
+      RadioCommand('cli_line', Uint8List.fromList([Cmd.runCli, ...utf8.encode(line)]),
+          timeout: silent ? const Duration(seconds: 2) : null);
+
+  static RadioCommand<PrivateKey> exportKey() =>
+      RadioCommand('export_key', Uint8List.fromList([Cmd.exportPrivateKey]));
+
+  /// Another identity, in effect at once. [key]: 64 bytes, see [PrivateKey].
+  static RadioCommand<OkReply> importKey(List<int> key) =>
+      // It reads all its contacts again before the next command.
+      RadioCommand('import_key', Uint8List.fromList([Cmd.importPrivateKey, ...key]), timeout: const Duration(seconds: 10));
+
+  /// Wipes the radio and starts it anew. It shuts its interfaces first, so no answer
+  /// comes, and only over Bluetooth does the link go at once.
+  static RadioCommand<OkReply> factoryReset() =>
+      RadioCommand('factory_reset', Uint8List.fromList([Cmd.factoryReset, ...ascii.encode('reset')]));
+
   static RadioCommand<TelemetryPush> ownTelemetry() =>
       RadioCommand('own_telemetry', Uint8List.fromList([Cmd.sendTelemetryReq, 0, 0, 0]));
 

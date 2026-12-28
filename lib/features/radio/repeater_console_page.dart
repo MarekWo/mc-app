@@ -14,7 +14,13 @@ import 'op_runner.dart' show answerTime, opErrorText;
 import 'repeater_console.dart';
 
 class RepeaterConsolePage extends ConsumerStatefulWidget {
-  const RepeaterConsolePage({super.key, required this.serverId, required this.publicKey, required this.name});
+  const RepeaterConsolePage({super.key, required this.serverId, required this.publicKey, required this.name}) : own = false;
+
+  /// The console of the phone's own radio.
+  const RepeaterConsolePage.own({super.key, required this.serverId, required this.name})
+      : publicKey = serverId,
+        own = true;
+  final bool own;
   final String serverId;
   final String publicKey;
   final String name;
@@ -54,6 +60,16 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     return n.isNotEmpty ? n : widget.name.trim();
   }
 
+  /// As it is now: a command may have changed it.
+  Future<String> _ownName() async {
+    try {
+      final b = await ref.read(backendProvider(widget.serverId).future);
+      return (await b.radioDetails())?.name?.trim() ?? widget.name.trim();
+    } catch (_) {
+      return widget.name.trim();
+    }
+  }
+
   Future<void> _send() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -66,8 +82,9 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
       return;
     }
     String? confirmName;
-    if (cliNeedsName(command)) {
-      final name = _name(ref.read(contactProvider(_key)).value);
+    if (widget.own ? ownLineNeedsName(command) : cliNeedsName(command)) {
+      final name = widget.own ? await _ownName() : _name(ref.read(contactProvider(_key)).value);
+      if (!mounted) return;
       if (name.isEmpty) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.consoleConfirmNoName)));
         return;
@@ -80,7 +97,17 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
   }
 
   Future<String?> _askName(String name) =>
-      showDialog<String>(context: context, builder: (_) => _ConfirmNameDialog(name: name));
+      showDialog<String>(
+          context: context,
+          builder: (c) {
+            final l10n = AppLocalizations.of(c);
+            return ConfirmNameDialog(
+              name: name,
+              body: widget.own ? l10n.ownConsoleConfirmBody(name) : l10n.consoleConfirmBody(name),
+              label: widget.own ? l10n.radioNameLabel : l10n.consoleNameLabel,
+              action: l10n.send,
+            );
+          });
 
   void _put(String command) {
     _input.text = command;
@@ -94,7 +121,8 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
 
   Future<void> _clearHistory() async {
     final l10n = AppLocalizations.of(context);
-    if (!await confirm(context, l10n.consoleClearHistory, l10n.consoleClearHistoryBody, l10n.clear)) return;
+    final body = widget.own ? l10n.ownConsoleClearHistoryBody : l10n.consoleClearHistoryBody;
+    if (!await confirm(context, l10n.consoleClearHistory, body, l10n.clear)) return;
     if (!mounted) return;
     ref.read(cliConsoleProvider(_key).notifier).clearHistory();
   }
@@ -103,9 +131,9 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final name = widget.name.isEmpty ? l10n.typeRepeater : widget.name;
+    final name = widget.name.isEmpty ? (widget.own ? l10n.radioTitle : l10n.typeRepeater) : widget.name;
     // Watched so the name to confirm with is there before the first send.
-    ref.watch(contactProvider(_key));
+    if (!widget.own) ref.watch(contactProvider(_key));
     ref.listen(cliConsoleProvider(_key), (was, now) {
       if (was?.memory.transcript.length != now.memory.transcript.length ||
           (was?.loaded != now.loaded) ||
@@ -124,7 +152,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
     }
     final older = ((_olderEnd ?? 0) - st.dropped).clamp(0, t.length);
     final op = st.op;
-    final favorites = ref.watch(cliFavoritesProvider);
+    final favorites = widget.own ? ownCliCommands : ref.watch(cliFavoritesProvider);
     final history = st.memory.history.reversed.toList();
     return Scaffold(
       appBar: AppBar(
@@ -138,7 +166,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
               _ => ref.read(cliConsoleProvider(_key).notifier).clearOutput(),
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'favorites', child: Text(l10n.consoleFavorites)),
+              if (!widget.own) PopupMenuItem(value: 'favorites', child: Text(l10n.consoleFavorites)),
               PopupMenuItem(
                 value: 'history',
                 enabled: st.memory.history.isNotEmpty,
@@ -166,7 +194,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
                       controller: _scroll,
                       padding: const EdgeInsets.all(12),
                       children: [
-                        Text(l10n.consoleIntro(name), style: theme.textTheme.bodySmall),
+                        Text(widget.own ? l10n.ownConsoleIntro(name) : l10n.consoleIntro(name), style: theme.textTheme.bodySmall),
                         const SizedBox(height: 8),
                         for (final (i, e) in t.indexed) ...[
                           if (i == older && older > 0) const Divider(height: 24),
@@ -174,6 +202,7 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
                             opacity: i < older ? 0.6 : 1,
                             child: _EntryView(
                               entry: e,
+                              own: widget.own,
                               waiting: e.id == st.pending,
                               onCommandTap: () => _put(e.retype),
                               onCancel: op != null && op.cancellable && e.id == st.pending ? op.cancel : null,
@@ -375,17 +404,21 @@ class _CliFavoritesPageState extends ConsumerState<CliFavoritesPage> {
   }
 }
 
-/// The repeater's name typed again, for commands it may not come back from
-/// (as the web UI's power-off).
-class _ConfirmNameDialog extends StatefulWidget {
-  const _ConfirmNameDialog({required this.name});
-  final String name;
+/// The name of a node typed again, for what it may not come back from (as the
+/// web UI's power-off). Gives what was typed.
+class ConfirmNameDialog extends StatefulWidget {
+  const ConfirmNameDialog(
+      {super.key, required this.name, required this.body, required this.label, required this.action, this.title});
+  final String name, body, label, action;
+
+  /// Null: "Confirm with the name".
+  final String? title;
 
   @override
-  State<_ConfirmNameDialog> createState() => _ConfirmNameDialogState();
+  State<ConfirmNameDialog> createState() => _ConfirmNameDialogState();
 }
 
-class _ConfirmNameDialogState extends State<_ConfirmNameDialog> {
+class _ConfirmNameDialogState extends State<ConfirmNameDialog> {
   final _field = TextEditingController();
 
   @override
@@ -400,10 +433,10 @@ class _ConfirmNameDialogState extends State<_ConfirmNameDialog> {
     final name = widget.name;
     final ok = _field.text.trim().toLowerCase() == name.toLowerCase();
     return AlertDialog(
-      title: Text(l10n.consoleConfirmTitle),
+      title: Text(widget.title ?? l10n.consoleConfirmTitle),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l10n.consoleConfirmBody(name)),
+          Text(widget.body),
           const SizedBox(height: 12),
           TextField(
             key: const Key('cli-confirm-name'),
@@ -411,23 +444,23 @@ class _ConfirmNameDialogState extends State<_ConfirmNameDialog> {
             autofocus: true,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: InputDecoration(labelText: l10n.consoleNameLabel, hintText: name),
+            decoration: InputDecoration(labelText: widget.label, hintText: name),
             onChanged: (_) => setState(() {}),
           ),
         ]),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: ok ? () => Navigator.pop(context, _field.text.trim()) : null, child: Text(l10n.send)),
+        FilledButton(onPressed: ok ? () => Navigator.pop(context, _field.text.trim()) : null, child: Text(widget.action)),
       ],
     );
   }
 }
 
 class _EntryView extends StatelessWidget {
-  const _EntryView({required this.entry, required this.waiting, required this.onCommandTap, this.onCancel});
+  const _EntryView({required this.entry, required this.own, required this.waiting, required this.onCommandTap, this.onCancel});
   final CliEntry entry;
-  final bool waiting;
+  final bool own, waiting;
   final VoidCallback onCommandTap;
   final Future<void> Function()? onCancel;
 
@@ -448,13 +481,13 @@ class _EntryView extends StatelessWidget {
               style: mono.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
         ),
         if (e.reply != null) ...[
-          SelectableText(e.reply!.isEmpty ? l10n.consoleEmptyReply : e.reply!, style: mono),
+          SelectableText(e.silent ? l10n.ownConsoleSilent : (e.reply!.isEmpty ? l10n.consoleEmptyReply : e.reply!), style: mono),
           Text(
             [when, if (e.elapsedMs != null) l10n.consoleElapsed((e.elapsedMs! / 1000).toStringAsFixed(1))].join(' · '),
             style: meta,
           ),
         ] else if (e.failed) ...[
-          Text(_errorText(l10n, e), style: TextStyle(color: theme.colorScheme.error)),
+          Text(_errorText(l10n, e, own: own), style: TextStyle(color: theme.colorScheme.error)),
           Text(when, style: meta),
         ] else if (waiting)
           Row(children: [
@@ -471,8 +504,9 @@ class _EntryView extends StatelessWidget {
   }
 }
 
-String _errorText(AppLocalizations l10n, CliEntry e) {
+String _errorText(AppLocalizations l10n, CliEntry e, {required bool own}) {
   final a = ActionFailed(e.errorCode!, maybeDone: e.maybeDone, message: e.errorMessage);
+  if (own) return actionErrorText(l10n, a); // nothing went on air
   // A refusal of the server (length, region load, unknown kind) says why.
   final text = a.code == 'invalid_request' && a.message != null ? a.message! : opErrorText(l10n, a);
   return withMaybeDone(l10n, a, text);

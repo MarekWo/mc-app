@@ -489,6 +489,7 @@ it to Wi-Fi: on another network the connections are closed.
 admin, the rest as a guest.
 **Part 4 is done** (`repeater_changes.dart`), tried on air 2026-12-28 zero hops away: settings,
 regions and a zero-hop advert; not the password, radio, reboot, power off and neighbours.
+**Part 5 is written** (`own_radio.dart`), not tried with a real radio yet.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
@@ -610,23 +611,34 @@ and the window are kept in a file on the phone, as in server mode; a new passwor
 masked in both, also where the node repeats it.
 
 **The own radio.**
-- *Console* (command 66, firmware 1.18+): hidden where the radio does not know it.
-  `reboot` and `poweroff` never answer.
+- *Console* (command 66, firmware 1.18+, protocol 14): hidden where the radio does not know it.
+  `reboot` and `poweroff` never answer: that is no failure, and the queue is read before them.
+  Its answer has a frame of its own, so none is taken for another's. After a `set` the
+  settings are read back, as the engine needs the name. What the phone may lose its radio by
+  (`poweroff`, `set wifi.`) wants the name typed. `get wifi.pwd` is masked.
 - *Wi-Fi*: `set wifi.ssid`, `wifi.pwd`, `wifi.enabled` over that console, only in builds
   that know them. The password is written, never read (`get wifi.pwd` would show it).
+  All of it counts after a reboot; another network wants its password said.
 - *Identity key*: export and import. A radio with another key is another radio for the
   app: its history starts anew and the old one stays under the old entry. The key is shown
   after a warning, never stored, logged or put in the clipboard by itself; the screen
-  forbids screenshots.
-- *Factory reset*: the radio cuts the link before it answers, so a lost link is the good
-  answer. It gets a new key too. The user types the radio's name; history on the phone
-  stays.
+  forbids screenshots. A copy made on a tap is marked as a secret for Android.
+  The queue is emptied first, or the import is refused. The import and the question for the new
+  public key go as one unit, and nothing is sent, listed or renamed meanwhile: no message of the new identity comes under the old one. Then the
+  engine lets go of the radio, and the UI adds an entry with the same addresses.
+- *Factory reset*: the radio shuts its interfaces before it wipes itself, so it never
+  answers: over Bluetooth the link goes, over Wi-Fi it stays and is silent. Neither proves
+  anything. It gets a new key, so the engine waits for it to come back: another key is "wiped",
+  the old one is a failure, and after 30 s without it the app says "probably". The user types
+  the radio's name; history on the phone stays. The user has to add the radio again: an ESP32 forgets
+  its Bluetooth pairings as well.
 - *Position from the phone's GPS*: exists in the position picker (one reading, on a tap).
   Following the phone all the time is left out: it needs background location, which Play
   restricts.
 
 **Live RX log.** The engine sends packets to the UI only while the screen is open, by a
-lease the screen renews every 20 s, so a killed UI costs nothing. The last 300 in memory,
+lease of 45 s the screen renews every 20 s, so a killed UI costs nothing. A screen that is
+paused or in the background does not renew it. The last 300 in memory,
 nothing stored. Shown: time, type, route, SNR, RSSI, size, region, and the text for
 channels this radio has. It says that packets over 173 bytes are missing.
 

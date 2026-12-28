@@ -30,6 +30,18 @@ void main() {
     });
   });
 
+  test('the key and the console of the radio: read, and never printed', () {
+    final key = RadioFrame.parse(f([14, ...List.filled(64, 0x5e)])) as PrivateKey;
+    expect((key.bytes.length, '$key'), (64, 'PrivateKey(<redacted>)'));
+    final said = RadioFrame.parse(f([29, ...utf8.encode('> tajne')])) as CliReply;
+    expect((said.text, said.cut, '$said'), ('> tajne', false, 'CliReply(<redacted>)'));
+    expect((RadioFrame.parse(f([15])) as ErrReply).code, ErrCode.disabled);
+    expect(RadioFrame.parse(f([14, 1, 2])), isA<UnknownFrame>());
+    expect(Commands.cliLine('ver').bytes, [66, ...ascii.encode('ver')]);
+    expect(Commands.factoryReset().bytes, [51, ...ascii.encode('reset')]);
+    expect(Commands.importKey(List.filled(64, 1)).bytes, [24, ...List.filled(64, 1)]);
+  });
+
   group('messages', () {
     final ts = [0x10, 0x20, 0x30, 0x40];
     const tsValue = 0x40302010;

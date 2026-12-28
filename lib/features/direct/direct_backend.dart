@@ -7,7 +7,20 @@ import 'dart:math' show Random;
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:mc_protocol/mc_protocol.dart'
-    show AutoAddBit, LinkTrouble, NodeRole, channelPacketLength, isValidRegionName, maxLoggedPacket, maxTextBytes;
+    show
+        AdvertInfo,
+        AutoAddBit,
+        LinkTrouble,
+        MeshPacket,
+        NodeRole,
+        PayloadType,
+        channelPacketLength,
+        consoleProtocol,
+        fromHex,
+        isValidRegionName,
+        maxLoggedPacket,
+        maxTextBytes,
+        regionKey;
 import 'package:uuid/uuid.dart';
 
 import '../../core/backend/cli_rules.dart';
@@ -36,7 +49,7 @@ class DirectBackend extends UnsupportedBackend {
     this.onQuiet,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
-    _engine = EngineClient(port, publicKey, onLink: _onLink, onChanged: db.changedElsewhere);
+    _engine = EngineClient(port, publicKey, onLink: _onLink, onChanged: db.changedElsewhere, onPacket: _onPacket);
     // The chats list shows what a profile lets through.
     _librarySub = library.changes.listen((_) {
       db.changedElsewhere(const ['channels']);
@@ -80,7 +93,10 @@ class DirectBackend extends UnsupportedBackend {
       radio: publicKey,
     ));
     // An engine that has just come may have missed the kick of a send.
-    if (link != null && before == LinkState.offline) _engine.kick();
+    if (link != null && before == LinkState.offline) {
+      _engine.kick();
+      if (_packetLease != null) _leasePackets();
+    }
   }
 
   /// No service runs, so no engine either.
@@ -175,6 +191,9 @@ class DirectBackend extends UnsupportedBackend {
     Cap.contactMute,
     Cap.radioSettings,
     Cap.bluetoothPin,
+    Cap.radioConsole,
+    Cap.radioIdentity,
+    Cap.packetLog,
     Cap.regions,
     Cap.resend,
     Cap.echoState,
@@ -1254,6 +1273,7 @@ class DirectBackend extends UnsupportedBackend {
       multiAcks: s['multiAcks'] == null ? null : s['multiAcks'] != 0,
       ownPin: s['ownPin'] as bool?,
       unlistedScope: await db.getMeta('unlisted_scope'),
+      hasConsole: (s['protocol'] as int? ?? 0) >= consoleProtocol,
       contactsUsed: (await db.keysOnDevice()).length,
       contactsMax: s['maxContacts'] as int?,
       channelsUsed: channels.where((c) => c.slot != null).length,
@@ -1307,6 +1327,109 @@ class DirectBackend extends UnsupportedBackend {
   Future<void> sendAdvert({required bool flood}) => _write(EngineCall.sendAdvert, {'flood': flood});
   @override
   Future<void> rebootRadio() => _write(EngineCall.reboot);
+
+  @override
+  Future<MeshOp<RepeaterCliReply>> radioCli(String command, {String? confirmName}) async {
+    final line = command.trim();
+    if (cliBytes(line) < 2 || cliBytes(line) > maxCliBytes || RegExp(r'[\x00-\x1f\x7f]').hasMatch(line)) {
+      throw const ActionFailed('invalid_input');
+    }
+    if (ownLineNeedsName(line)) await _ownNameGiven(confirmName);
+    return MeshOp(
+        id: '',
+        result: _write(EngineCall.ownConsole, {'line': line}).then(RepeaterCliReply.of),
+        cancellable: false,
+        cancel: () async {});
+  }
+
+  Future<void> _ownNameGiven(String? given) async {
+    if (!nodeNameConfirmed(given, (await _self())?['name'] as String?)) throw const ActionFailed('invalid_input');
+  }
+
+  @override
+  Future<RadioWifi?> radioWifi() async => switch (await _engine.call(EngineCall.wifi)) {
+        final Map m => RadioWifi(
+            ssid: m['ssid'] as String? ?? '',
+            enabled: m['enabled'] == true,
+            connected: m['connected'] == true,
+            ip: m['ip'] as String?),
+        _ => null,
+      };
+
+  @override
+  Future<void> setRadioWifi({String? ssid, String? password, bool? enabled}) =>
+      _write(EngineCall.setWifi, {'ssid': ssid, 'password': password, 'enabled': enabled});
+
+  @override
+  Future<String> exportIdentity() async => await _engine.call(EngineCall.exportKey) as String;
+
+  @override
+  Future<String> importIdentity(String privateKey) async {
+    if (!isPrivateKeyHex(privateKey)) throw const ActionFailed('invalid_key');
+    return await _write(EngineCall.importKey, {'hex': privateKey.toLowerCase()}) as String;
+  }
+
+  @override
+  Future<bool> factoryReset(String confirmName) async {
+    await _ownNameGiven(confirmName);
+    return await _engine.call(EngineCall.factoryReset, write: true, timeout: const Duration(seconds: 90)) == true;
+  }
+
+  // ---- what the radio hears
+
+  Timer? _packetLease;
+  List<(String, List<int>)> _packetRegions = const [];
+  late final _packets = StreamController<HeardPacketInfo>.broadcast(
+    onListen: () async {
+      _packetLease = Timer.periodic(const Duration(seconds: 20), (_) => _leasePackets());
+      _leasePackets();
+      final rows = await db.regionRows();
+      _packetRegions = [for (final r in rows) (r.name, regionKey(r.name))];
+    },
+    onCancel: () {
+      _packetLease?.cancel();
+      _packetLease = null;
+      _leasePackets(on: false);
+    },
+  );
+
+  /// Without a radio there is nothing to hear; it is asked again.
+  void _leasePackets({bool on = true}) => _engine
+      .call(EngineCall.watchPackets, args: {'on': on}, timeout: const Duration(seconds: 5))
+      .ignore();
+
+  void _onPacket(Map<Object?, Object?> m) {
+    if (_disposed || !_packets.hasListener) return;
+    final raw = fromHex(m['raw']! as String), cut = m['cut'] == true;
+    final p = MeshPacket.parse(raw), codes = p?.transportCodes;
+    // A trace keeps what it measured there, not hops.
+    final len = p == null || p.payloadType == PayloadType.trace ? null : p.pathLen;
+    final hex = len == null ? '' : m['raw']! as String;
+    final from = codes == null ? 2 : 6;
+    _packets.add(HeardPacketInfo(
+      at: DateTime.fromMillisecondsSinceEpoch(m['at']! as int),
+      snr: (m['snr']! as num).toDouble(),
+      rssi: m['rssi']! as int,
+      size: raw.length,
+      type: p?.payloadType,
+      flood: p?.isFlood ?? false,
+      hops: len?.hops ?? 0,
+      path: [
+        if (len != null)
+          for (var i = 0; i < len.hops; i++)
+            hex.substring((from + i * len.hashSize) * 2, (from + (i + 1) * len.hashSize) * 2),
+      ],
+      // Codes of zeros: no region.
+      scoped: codes != null && (codes[0] != 0 || codes[1] != 0),
+      region: codes == null || cut ? null : _packetRegions.where((r) => p!.isScopedTo(r.$2)).firstOrNull?.$1,
+      channel: m['channel'] as String?,
+      text: m['text'] as String? ?? (cut || p == null ? null : AdvertInfo.parse(raw)?.name),
+      cut: cut,
+    ));
+  }
+
+  @override
+  Stream<HeardPacketInfo> watchPackets() => _packets.stream;
 
   static ClockState _clockOf(Object? c) => switch (c) {
         final Map m => ClockState(
@@ -1654,6 +1777,9 @@ class DirectBackend extends UnsupportedBackend {
     for (final t in _timers) {
       t.cancel();
     }
+    _packetLease?.cancel();
+    _packetLease = null;
+    unawaited(_packets.close());
     await _librarySub.cancel();
     await _regionWork;
     await _engine.dispose();

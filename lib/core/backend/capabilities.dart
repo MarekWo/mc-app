@@ -61,6 +61,15 @@ enum Cap {
   contactMute,
   bluetoothPin,
 
+  /// The console of the radio itself, if its firmware has one, and its Wi-Fi.
+  radioConsole,
+
+  /// Giving out and changing the radio's key, and wiping the radio.
+  radioIdentity,
+
+  /// Every packet the radio hears, as it comes.
+  packetLog,
+
   /// Rules for which channel messages alert.
   notifyProfiles,
 

@@ -10027,6 +10027,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No reply. The region may have been moved, and may let flood through now, which was denied before.'**
   String get errFloodUnsure;
+
+  /// No description provided for @radioAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get radioAdvanced;
+
+  /// No description provided for @ownConsoleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands for this radio itself'**
+  String get ownConsoleHint;
+
+  /// No description provided for @ownConsoleIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands go to your radio {name} exactly as typed. Nothing goes on air. Tap a command to edit it again.'**
+  String ownConsoleIntro(String name);
+
+  /// No description provided for @ownConsoleSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. The radio does not answer this command.'**
+  String get ownConsoleSilent;
+
+  /// No description provided for @ownConsoleConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone may lose the radio after this command: it switches off, or leaves the Wi-Fi. To send it, type the radio\'s name: {name}'**
+  String ownConsoleConfirmBody(String name);
+
+  /// No description provided for @ownConsoleClearHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The commands saved on this phone for this radio are removed. The console window stays.'**
+  String get ownConsoleClearHistoryBody;
+
+  /// No description provided for @wifiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi of the radio'**
+  String get wifiTitle;
+
+  /// No description provided for @wifiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The network the radio joins'**
+  String get wifiHint;
+
+  /// No description provided for @wifiNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio, or its firmware, has no Wi-Fi.'**
+  String get wifiNone;
+
+  /// No description provided for @wifiEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi on'**
+  String get wifiEnabled;
+
+  /// No description provided for @wifiNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network name (SSID)'**
+  String get wifiNetwork;
+
+  /// No description provided for @wifiNetworkBad.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 32 bytes'**
+  String get wifiNetworkBad;
+
+  /// No description provided for @wifiPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get wifiPassword;
+
+  /// No description provided for @wifiPasswordKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: the password stays as it is. The app does not read it from the radio.'**
+  String get wifiPasswordKept;
+
+  /// No description provided for @wifiPasswordNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Another network needs its password.'**
+  String get wifiPasswordNew;
+
+  /// No description provided for @wifiPasswordBad.
+  ///
+  /// In en, this message translates to:
+  /// **'8 to 63 characters'**
+  String get wifiPasswordBad;
+
+  /// No description provided for @wifiOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Network without a password'**
+  String get wifiOpen;
+
+  /// No description provided for @wifiConnectedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, address {ip}'**
+  String wifiConnectedAs(String ip);
+
+  /// No description provided for @wifiNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get wifiNotConnected;
+
+  /// No description provided for @wifiSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It counts after a reboot of the radio.'**
+  String get wifiSaved;
+
+  /// No description provided for @wifiLoseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the Wi-Fi?'**
+  String get wifiLoseTitle;
+
+  /// No description provided for @wifiLoseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone reaches this radio over Wi-Fi. If the new settings are wrong, it is out of reach after a reboot, until you connect over Bluetooth or USB.'**
+  String get wifiLoseBody;
+
+  /// No description provided for @identityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity key'**
+  String get identityTitle;
+
+  /// No description provided for @identityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy it, or give the radio another one'**
+  String get identityHint;
+
+  /// No description provided for @identityExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the private key'**
+  String get identityExport;
+
+  /// No description provided for @identityExportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy lets you bring this radio\'s identity back, also on other hardware.'**
+  String get identityExportHint;
+
+  /// No description provided for @identityExportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever has this key can pose as you and read your direct messages. It cannot be revoked. Show it only where nobody else can see the screen.'**
+  String get identityExportConfirm;
+
+  /// No description provided for @identityShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get identityShow;
+
+  /// No description provided for @identityCopyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it in a password manager. What you copy may be read by other apps.'**
+  String get identityCopyHint;
+
+  /// No description provided for @identityImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the radio another key'**
+  String get identityImport;
+
+  /// No description provided for @identityImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio becomes another node: with another key, and a new, empty entry in the app. The history so far stays under the old entry.'**
+  String get identityImportHint;
+
+  /// No description provided for @identityField.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key (128 hex digits)'**
+  String get identityField;
+
+  /// No description provided for @identityImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The key the radio has now is overwritten. Without a copy it is gone for good, and your contacts will know the radio only by the new one.'**
+  String get identityImportConfirm;
+
+  /// No description provided for @identityImportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite the key'**
+  String get identityImportButton;
+
+  /// No description provided for @identitySame.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio already has this key.'**
+  String get identitySame;
+
+  /// No description provided for @identityChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio has a new key: {key}'**
+  String identityChanged(String key);
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory reset'**
+  String get resetTitle;
+
+  /// No description provided for @resetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipes the radio: settings, contacts, channels and the key'**
+  String get resetHint;
+
+  /// No description provided for @resetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on the radio is wiped: settings, contacts, channels, waiting messages and the identity key. Without a copy of the key this identity is gone for good. The history on the phone stays.\n\nTo go on, type the radio\'s name: {name}'**
+  String resetBody(String name);
+
+  /// No description provided for @resetButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe'**
+  String get resetButton;
+
+  /// No description provided for @resetDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio is wiped'**
+  String get resetDoneTitle;
+
+  /// No description provided for @resetDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It starts with a new key, so add it to the app again. If it does not connect over Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings.'**
+  String get resetDoneBody;
+
+  /// No description provided for @radioNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio name'**
+  String get radioNameLabel;
+
+  /// No description provided for @errKeyDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware does not give its key out or take another.'**
+  String get errKeyDisabled;
+
+  /// No description provided for @errInvalidKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a private key the radio can use.'**
+  String get errInvalidKey;
+
+  /// No description provided for @packetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live packet log'**
+  String get packetsTitle;
+
+  /// No description provided for @packetsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything the radio hears, as it comes'**
+  String get packetsSubtitle;
+
+  /// No description provided for @packetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The last {max} packets, kept only while this screen is open. Packets over {bytes} bytes are missing: the radio does not report them.'**
+  String packetsHint(int max, int bytes);
+
+  /// No description provided for @packetsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening. Packets show up here as the radio hears them.'**
+  String get packetsWaiting;
+
+  /// No description provided for @packetsPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get packetsPause;
+
+  /// No description provided for @packetsResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on'**
+  String get packetsResume;
+
+  /// No description provided for @packetsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the list'**
+  String get packetsClear;
+
+  /// No description provided for @packetsBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} B'**
+  String packetsBytes(int n);
+
+  /// No description provided for @packetsRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'region {name}'**
+  String packetsRegion(String name);
+
+  /// No description provided for @packetsRegionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown region'**
+  String get packetsRegionUnknown;
+
+  /// No description provided for @packetsFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'flood'**
+  String get packetsFlood;
+
+  /// No description provided for @packetsDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'direct'**
+  String get packetsDirect;
+
+  /// No description provided for @packetsHops.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{no hops} one{1 hop} other{{n} hops}}'**
+  String packetsHops(int n);
+
+  /// No description provided for @packetsCut.
+  ///
+  /// In en, this message translates to:
+  /// **'incomplete'**
+  String get packetsCut;
+
+  /// No description provided for @packetReq.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get packetReq;
+
+  /// No description provided for @packetResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Response'**
+  String get packetResponse;
+
+  /// No description provided for @packetText.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct message'**
+  String get packetText;
+
+  /// No description provided for @packetAck.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledgement'**
+  String get packetAck;
+
+  /// No description provided for @packetAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert'**
+  String get packetAdvert;
+
+  /// No description provided for @packetChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel message'**
+  String get packetChannel;
+
+  /// No description provided for @packetChannelData.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel data'**
+  String get packetChannelData;
+
+  /// No description provided for @packetAnonReq.
+  ///
+  /// In en, this message translates to:
+  /// **'Request without a login'**
+  String get packetAnonReq;
+
+  /// No description provided for @packetPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get packetPath;
+
+  /// No description provided for @packetTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace'**
+  String get packetTrace;
+
+  /// No description provided for @packetMultipart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of a series'**
+  String get packetMultipart;
+
+  /// No description provided for @packetControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Control'**
+  String get packetControl;
+
+  /// No description provided for @packetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get packetCustom;
+
+  /// No description provided for @packetUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreadable'**
+  String get packetUnknown;
+
+  /// No description provided for @resetUnsureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio is probably wiped'**
+  String get resetUnsureTitle;
+
+  /// No description provided for @resetUnsureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio took the command but has not come back, so this is not certain. If it connects again under this entry, it was not wiped. Otherwise add it to the app again: it has a new key. For Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings.'**
+  String get resetUnsureBody;
+
+  /// No description provided for @errNotWiped.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio came back with its old key: it was not wiped.'**
+  String get errNotWiped;
+
+  /// No description provided for @errKeyUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not certain whether the radio took the key. If this entry says that another radio answers, add the radio to the app again.'**
+  String get errKeyUnsure;
 }
 
 class _AppLocalizationsDelegate

@@ -46,6 +46,7 @@ class DeviceLink implements ServiceLink {
       },
       onChanged: (t) => host.changed(id, t),
       onAlert: onAlert,
+      onPacket: (p) => host.packet(id, p),
       profile: profile,
       library: library,
     );

@@ -17,7 +17,7 @@ mixin _RadioEdits {
   RadioContactsCompanion _row(RadioContact c, {bool edited});
   Future<({String id, String name, List<int> secret})?> _channel(int slot);
   Future<void> _keepKey(String channelId, String hex);
-  Future<void> _drain();
+  Future<bool> _drain();
   Future<void> _offDevice(String key);
   Future<void> _pathGone(String key);
   Future<void> _pathByUser(String key);

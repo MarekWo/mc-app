@@ -29,6 +29,7 @@ import 'heard_packets.dart';
 
 part 'echo_checks.dart';
 part 'mesh_questions.dart';
+part 'own_radio.dart';
 part 'radio_edits.dart';
 part 'radio_settings.dart';
 part 'repeater_changes.dart';
@@ -67,7 +68,7 @@ class _ScopeNotSet implements Exception {}
 /// The message was delivered or given up while it waited for its turn.
 class _NotNeeded implements Exception {}
 
-class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions, _Rooms, _Repeaters, _RepeaterChanges {
+class RadioEngine with _RadioEdits, _RadioSettings, _OwnRadio, _EchoChecks, _MeshQuestions, _Rooms, _Repeaters, _RepeaterChanges {
   RadioEngine({
     required this.publicKey,
     required this.db,
@@ -76,6 +77,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
     this.onLink,
     this.onChanged,
     this.onAlert,
+    this.onPacket,
     this.profile,
     this.notifyDelay = const Duration(milliseconds: 50),
     this.commandTimeout = const Duration(seconds: 5),
@@ -109,8 +111,13 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
 
   /// [live]: it came just now, not out of the queue at a connection.
   final AlertFn? onAlert;
+
+  /// A packet heard, while someone watches ([watchPackets]).
+  @override
+  final void Function(Map<String, Object?> packet)? onPacket;
   final ProfileFn? profile;
   final Duration notifyDelay;
+  @override
   final Duration commandTimeout;
 
   /// Added to the radio's estimate of how long an answer takes.
@@ -208,6 +215,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   }
 
   EngineLink _link = EngineLink.connecting;
+  @override
   EngineLink get link => _link;
 
   /// Why it does not connect, as far as known.
@@ -229,6 +237,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   DateTime? _upSince;
 
   /// It is the right radio.
+  @override
   bool _identified = false;
 
   /// The queue was empty once in this session: what comes now is live.
@@ -396,10 +405,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
       final self = await _hello(gen);
       if (self == null || gen != _gen) return;
       if (self.publicKey != publicKey) {
-        _log.i('wrong_radio');
-        _wrongAt = _clock();
-        _setLink(EngineLink.wrongRadio);
-        await client.stop();
+        await _otherRadio();
         return;
       }
       _identified = true;
@@ -441,6 +447,16 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
     }
   }
 
+  /// The radio at this address has another key: its link is let go.
+  @override
+  Future<void> _otherRadio() async {
+    _log.i('wrong_radio');
+    _wrongAt = _clock();
+    _setLink(EngineLink.wrongRadio);
+    _onDown('other radio');
+    await client.stop();
+  }
+
   /// What the radio says of itself, for the engine and for the screens.
   @override
   Future<void> _adopt(SelfInfo self, DeviceInfo device) async {
@@ -470,6 +486,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
       'manualAdd': self.manualAdd,
       'multiAcks': self.multiAcks,
       'ownPin': device.hasOwnPin,
+      'protocol': device.protocol,
     }));
     _changed({'meta'});
   }
@@ -582,6 +599,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
     if (!_identified) return;
     observer.heard(f);
     final p = MeshPacket.parse(f.raw);
+    _showPacket(f, p);
     if (p == null) return;
     if (f.cut) return _heardCut(p);
     if (_ready && p.payloadType == PayloadType.grpTxt && !_ourChannel(p.payload.first)) return;
@@ -624,18 +642,19 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   @override
   final _heardNew = <String, RadioContact>{};
 
-  Future<void>? _draining;
+  Future<bool>? _draining;
   bool _drainAgain = false;
 
   /// Takes messages out of the radio's queue until it is empty. Each is
-  /// stored before the next is asked for: the radio has forgotten it.
+  /// stored before the next is asked for: the radio has forgotten it. False: some
+  /// may still be there.
   @override
-  Future<void> _drain() {
+  Future<bool> _drain() {
     _drainAgain = true;
     return _draining ??= _drainLoop().whenComplete(() => _draining = null);
   }
 
-  Future<void> _drainLoop() async {
+  Future<bool> _drainLoop() async {
     final gen = _gen;
     var lost = 0;
     try {
@@ -648,7 +667,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
           } on CommandTimeout {
             // Its answer, and the message in it, may be lost for good.
             _log.i('sync_next_lost');
-            if (++lost > 3) return;
+            if (++lost > 3) return false;
             // Behind the client's barrier: a late answer is here by now, and
             // is stored before the next message is asked for.
             await client.run(Commands.getTime());
@@ -659,16 +678,18 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
           final QueuedMessage m = r;
           await _keep(m);
         }
-        if (gen != _gen) return;
+        if (gen != _gen) return false;
         _drained = true;
         // In the loop: a push during this write asks for another round.
         await db.setMeta('drained_at', _now);
       }
+      return gen == _gen;
     } on CommandFailed catch (e) {
       _log.i('drain_stopped', {'err': e.runtimeType});
     } catch (e) {
       _log.i('drain_failed', {'err': e.runtimeType});
     }
+    return false;
   }
 
   /// Its packet is looked for once, before the write that may be repeated. Not
@@ -1112,6 +1133,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
         _scopeLeft = true;
         await _beforeSend(() => client.run(Commands.setFloodScope(scope)));
       }
+      // It may have changed its key, or be about to, while this waited.
+      if (!_ready) throw const LinkDown('send', maybeDone: false);
       return client.run(message());
     });
     _transmitting = sent.then<void>((_) {}, onError: (_) {}).then((_) async {
@@ -1172,10 +1195,16 @@ class RadioEngine with _RadioEdits, _RadioSettings, _EchoChecks, _MeshQuestions,
   /// Makes region [name] the radio's default; null: none. No message is sent
   /// meanwhile: its packet is remembered with the region it went into.
   Future<void> setDefaultRegion(String? name) => _edit(() {
-        final set = _transmitting.then((_) => _setDefault(name));
-        _transmitting = set.then<void>((_) {}, onError: (_) {});
-        return set;
+        return _untransmitted(() => _setDefault(name));
       });
+
+  /// Runs [work] while nothing is being sent.
+  @override
+  Future<T> _untransmitted<T>(Future<T> Function() work) {
+    final run = _transmitting.then((_) => work());
+    _transmitting = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
 
   Future<void> _setDefault(String? name) async {
     _defaultKnown = false;

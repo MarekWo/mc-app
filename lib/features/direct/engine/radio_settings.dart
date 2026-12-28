@@ -42,8 +42,10 @@ mixin _RadioSettings on _RadioEdits {
 
   /// Asks the radio for its settings. The command would end a listing of
   /// contacts under way, so it waits for that and holds the next one off.
-  Future<SelfInfo> _readSelf() {
-    final run = _reading.then((_) => client.run(Commands.appStart('mc-app')));
+  Future<SelfInfo> _readSelf() => _afterReading(() => client.run(Commands.appStart('mc-app')));
+
+  Future<T> _afterReading<T>(Future<T> Function() work) {
+    final run = _reading.then((_) => work());
     _reading = run.then<void>((_) {}, onError: (_) {});
     return run;
   }

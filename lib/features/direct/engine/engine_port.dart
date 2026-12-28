@@ -39,6 +39,9 @@ abstract final class _Kind {
   static const attach = 'attach';
   static const link = 'link';
   static const changed = 'changed';
+
+  /// A packet heard, for a UI that watches.
+  static const packet = 'packet';
   static const kick = 'kick';
   static const call = 'call';
   static const reply = 'reply';
@@ -80,6 +83,17 @@ abstract final class EngineCall {
   static const syncClock = 'sync_clock';
   static const stats = 'stats';
   static const ownTelemetry = 'own_telemetry';
+
+  /// The radio's own console, Wi-Fi and key.
+  static const ownConsole = 'own_console';
+  static const wifi = 'wifi';
+  static const setWifi = 'set_wifi';
+  static const exportKey = 'export_key';
+  static const importKey = 'import_key';
+  static const factoryReset = 'factory_reset';
+
+  /// The packets heard, for [packetLease].
+  static const watchPackets = 'watch_packets';
 
   /// The observer's state now, and: read its settings again.
   static const observer = 'observer';
@@ -138,6 +152,9 @@ class EngineHost {
 
   void changed(String device, Set<String> tables) =>
       _port.send({'kind': _Kind.changed, 'device': device, 'tables': tables.toList()});
+
+  void packet(String device, Map<String, Object?> packet) =>
+      _port.send({'kind': _Kind.packet, 'device': device, 'packet': packet});
 
   void _on(Map<String, Object?> m) {
     final device = m['device'];
@@ -256,6 +273,20 @@ class EngineHost {
         return e.stats();
       case EngineCall.ownTelemetry:
         return e.ownTelemetry();
+      case EngineCall.ownConsole:
+        return e.ownConsole(a['line']! as String);
+      case EngineCall.wifi:
+        return e.wifi();
+      case EngineCall.setWifi:
+        await e.setWifi(ssid: a['ssid'] as String?, password: a['password'] as String?, enabled: a['enabled'] as bool?);
+      case EngineCall.exportKey:
+        return e.exportKey();
+      case EngineCall.importKey:
+        return e.importKey(a['hex']! as String);
+      case EngineCall.factoryReset:
+        return e.factoryReset();
+      case EngineCall.watchPackets:
+        e.watchPackets(a['on'] == true);
       case EngineCall.observer:
         final o = e.observer;
         return {
@@ -306,7 +337,7 @@ class EngineWork {
 
 /// The UI's end, for one radio.
 class EngineClient {
-  EngineClient(this._port, this.device, {required this.onLink, required this.onChanged}) {
+  EngineClient(this._port, this.device, {required this.onLink, required this.onChanged, this.onPacket}) {
     _sub = _port.incoming.listen(_on);
   }
 
@@ -316,6 +347,7 @@ class EngineClient {
   /// Null: no engine runs for this radio.
   final void Function(EngineLink? link, LinkTrouble? trouble) onLink;
   final void Function(Set<String> tables) onChanged;
+  final void Function(Map<Object?, Object?> packet)? onPacket;
 
   late final StreamSubscription<Map<String, Object?>> _sub;
   String? _epoch;
@@ -401,6 +433,8 @@ class EngineClient {
         onLink(EngineLink.values.asNameMap()[m['link']], LinkTrouble.values.asNameMap()[m['trouble']]);
       case _Kind.changed when m['device'] == device:
         onChanged({for (final t in m['tables'] as List) '$t'});
+      case _Kind.packet when m['device'] == device:
+        onPacket?.call(m['packet']! as Map);
       case _Kind.reply:
         final c = _open[m['id']];
         if (c == null || c.isCompleted) return;

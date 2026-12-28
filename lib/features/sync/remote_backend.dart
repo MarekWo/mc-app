@@ -1246,6 +1246,20 @@ class RemoteBackend implements MeshBackend {
   @override
   Future<void> setBluetoothPin(int? pin) => Future.error(const ActionFailed.notSupported());
   @override
+  Future<MeshOp<RepeaterCliReply>> radioCli(String command, {String? confirmName}) => Future.error(const ActionFailed.notSupported());
+  @override
+  Future<RadioWifi?> radioWifi() => Future.error(const ActionFailed.notSupported());
+  @override
+  Future<void> setRadioWifi({String? ssid, String? password, bool? enabled}) => Future.error(const ActionFailed.notSupported());
+  @override
+  Future<String> exportIdentity() => Future.error(const ActionFailed.notSupported());
+  @override
+  Future<String> importIdentity(String privateKey) => Future.error(const ActionFailed.notSupported());
+  @override
+  Future<bool> factoryReset(String confirmName) => Future.error(const ActionFailed.notSupported());
+  @override
+  Stream<HeardPacketInfo> watchPackets() => Stream.error(const ActionFailed.notSupported());
+  @override
   Future<void> setContactMuted(String publicKey, bool on) => Future.error(const ActionFailed.notSupported());
 
   @override
