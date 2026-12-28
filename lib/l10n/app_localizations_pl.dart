@@ -1083,6 +1083,23 @@ class AppLocalizationsPl extends AppLocalizations {
   String get themeSystem => 'Systemowy';
 
   @override
+  String get batteryScaleTitle => 'Procent baterii radia';
+
+  @override
+  String get batteryScaleLinear => 'Liniowo';
+
+  @override
+  String get batteryScaleCurve => 'Krzywa rozładowania';
+
+  @override
+  String get batteryScaleHint =>
+      'Jak z napięcia liczony jest procent baterii nad czatami. Liniowo: 3,0 V to 0%, a 4,2 V to 100%, podobnie jak w aplikacji MeshCore. Krzywa rozładowania: bliżej tego, ile energii zostało w baterii litowej, więc w środku skali pokazuje mniej. Kolory ostrzeżeń są w obu takie same.';
+
+  @override
+  String get batteryUnitHint =>
+      'Bateria radia: dotknij, żeby przełączyć procenty i wolty';
+
+  @override
   String get themeTitle => 'Motyw';
 
   @override

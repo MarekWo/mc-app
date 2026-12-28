@@ -199,6 +199,8 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
   /// recent or name.
   Future<void> setChatSort(String sort) => _update((c) => c.copyWith(chatSort: sort));
   Future<void> setRouteMapAllPaths(bool on) => _update((c) => c.copyWith(routeMapAllPaths: on));
+  Future<void> setBatteryLinear(bool on) => _update((c) => c.copyWith(batteryLinear: on));
+  Future<void> setBatteryVolts(bool on) => _update((c) => c.copyWith(batteryVolts: on));
 
   /// The app's language, also written to the system's per-app language
   /// (Android 13+) so the two say the same.

@@ -1079,6 +1079,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeSystem => 'System';
 
   @override
+  String get batteryScaleTitle => 'Radio battery in percent';
+
+  @override
+  String get batteryScaleLinear => 'Linear';
+
+  @override
+  String get batteryScaleCurve => 'Discharge curve';
+
+  @override
+  String get batteryScaleHint =>
+      'How the battery percentage over the chats is worked out from the voltage. Linear: 3.0 V is 0% and 4.2 V is 100%, close to what the MeshCore app shows. Discharge curve: closer to the charge that is left in a lithium battery, so it reads lower in the middle. The warning colours are the same in both.';
+
+  @override
+  String get batteryUnitHint =>
+      'Radio battery: tap to switch between percent and volts';
+
+  @override
   String get themeTitle => 'Theme';
 
   @override

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mc_app/app.dart';
 import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
+import 'package:mc_app/core/storage/config_store.dart';
 import 'package:mc_app/core/storage/secret_store.dart';
 import 'package:mc_app/features/channels/channel_info_page.dart';
 import 'package:mc_app/features/conversations/chat_filter.dart';
@@ -105,17 +106,23 @@ void main() {
       expect(batteryPercent(3000), 0);
     });
 
+    test('linear percent, close to the MeshCore app (B4)', () {
+      int? p(num? mv) => batteryPercent(mv, linear: true);
+      expect([p(4300), p(4200), p(3950), p(3710), p(3000), p(2600)], [100, 100, 79, 59, 0, 0]);
+      expect([p(null), p(0)], [null, null]);
+    });
+
     test('battery_read_at is read from the stats', () {
       final s = radioStatsOf({'read_at': 10, 'battery_mv': 3900, 'battery_read_at': 1700000000});
       expect(s!.batteryReadAt, 1700000000);
       expect(radioStatsOf({'battery_mv': 3900})!.batteryReadAt, isNull);
     });
 
-    test('shown only below 90 % and from a recent reading', () {
+    test('shown only from a recent reading, also when full', () {
       final now = DateTime.now();
       final at = now.millisecondsSinceEpoch ~/ 1000;
-      expect(shownBattery(RadioStatsInfo(batteryMv: 4150, batteryReadAt: at), now: now), isNull);
-      expect(shownBattery(RadioStatsInfo(batteryMv: 3840, batteryReadAt: at), now: now), 50);
+      expect(shownBattery(RadioStatsInfo(batteryMv: 4150, batteryReadAt: at), now: now), 4150);
+      expect(shownBattery(RadioStatsInfo(batteryMv: 3840, batteryReadAt: at), now: now), 3840);
       expect(shownBattery(RadioStatsInfo(batteryMv: 3840, batteryReadAt: at - 16 * 60), now: now), isNull);
       // A server without battery_read_at (older than the beta.14 change): none.
       expect(shownBattery(RadioStatsInfo(batteryMv: 3840, readAt: at), now: now), isNull);
@@ -220,22 +227,48 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('status bar: green dot, radio name, battery below 90 % only', (tester) async {
+    testWidgets('status bar: green dot, radio name, battery', (tester) async {
       final b = _Backend(stats: RadioStatsInfo(batteryMv: 3840, batteryReadAt: nowSecs()));
       await pump(tester, b);
       expect(find.text(l10n.statusLive), findsOneWidget);
       final dot = tester.widget<Container>(find.byKey(const ValueKey('link-dot')));
       expect((dot.decoration! as BoxDecoration).color, statusGreen);
       expect(find.text('MarWoj 💡 Mobile'), findsOneWidget);
-      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('70%'), findsOneWidget);
       // The favourite channel has a star.
       expect(find.byIcon(Icons.star), findsOneWidget);
     });
 
-    testWidgets('status bar: no battery on mains power; red dot offline', (tester) async {
+    testWidgets('a tap on the battery: volts and back; the curve warns the same (B4)', (tester) async {
+      final b = _Backend(stats: RadioStatsInfo(batteryMv: 3710, batteryReadAt: nowSecs()));
+      await pump(tester, b);
+      final config = ProviderScope.containerOf(tester.element(find.byType(ConversationsPage))).read(configProvider.notifier);
+      Color? color(String t) => tester.widget<Text>(find.text(t)).style?.color;
+      // The choice is written to a file: real time and frames by turns.
+      Future<void> settle() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      expect(color('59%'), statusAmber);
+      await tester.tap(find.byKey(const Key('radio-battery')));
+      await settle();
+      expect(color('3.71 V'), statusAmber);
+      await tester.runAsync(() async => expect((await ConfigStore(dir).load()).batteryVolts, isTrue));
+      await tester.tap(find.byKey(const Key('radio-battery')));
+      await settle();
+      expect(find.text('59%'), findsOneWidget);
+      await tester.runAsync(() => config.setBatteryLinear(false));
+      await settle();
+      expect(color('15%'), statusAmber);
+    });
+
+    testWidgets('status bar: a full battery is shown; red dot offline', (tester) async {
       final b = _Backend(stats: RadioStatsInfo(batteryMv: 4190, batteryReadAt: nowSecs()), link: LinkState.offline);
       await pump(tester, b);
-      expect(find.textContaining('%'), findsNothing);
+      expect(find.text('99%'), findsOneWidget);
       final dot = tester.widget<Container>(find.byKey(const ValueKey('link-dot')));
       expect((dot.decoration! as BoxDecoration).color, statusRed);
     });

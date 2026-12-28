@@ -9,6 +9,7 @@ import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../notifications/battery_banner.dart';
 import '../notifications/notify_profiles_page.dart';
+import '../radio/op_runner.dart' show voltsText;
 import '../search/message_search.dart';
 import '../search/search_page.dart';
 import '../servers/devices_page.dart';
@@ -365,9 +366,11 @@ class _SectionHeader extends StatelessWidget {
 }
 
 /// How full a lithium battery is at [mv] millivolts, roughly (no load, room
-/// temperature): 4.20 V full, 3.30 V empty. Null without a usable reading.
-int? batteryPercent(num? mv) {
+/// temperature): 4.20 V full, 3.30 V empty. [linear]: 3.0 to 4.2 V in a
+/// straight line, which reads higher in the middle. Null without a usable reading.
+int? batteryPercent(num? mv, {bool linear = false}) {
   if (mv == null || mv < 2500 || mv > 6000) return null;
+  if (linear) return ((mv - 3000) / 12).round().clamp(0, 100);
   const curve = [
     (4200, 100), (4150, 95), (4110, 90), (4080, 85), (4020, 80), (3980, 75), (3950, 70), (3910, 65),
     (3870, 60), (3850, 55), (3840, 50), (3820, 45), (3800, 40), (3790, 35), (3770, 30), (3750, 25),
@@ -384,16 +387,14 @@ int? batteryPercent(num? mv) {
   return 0;
 }
 
-/// The battery as the chats list shows it: only below 90 % (a radio on
-/// mains power reads full), only from a battery reading of the last
-/// [maxAge] (`battery_read_at`; a server without it shows none).
-int? shownBattery(RadioStatsInfo? s, {DateTime? now, Duration maxAge = const Duration(minutes: 15)}) {
+/// The battery the chats list shows, in millivolts: only from a reading of the
+/// last [maxAge] (`battery_read_at`; a server without it shows none).
+num? shownBattery(RadioStatsInfo? s, {DateTime? now, Duration maxAge = const Duration(minutes: 15)}) {
   final at = s?.batteryReadAt;
   if (at == null) return null;
   final t = DateTime.fromMillisecondsSinceEpoch(at * 1000);
   if ((now ?? DateTime.now()).difference(t) > maxAge) return null;
-  final p = batteryPercent(s?.batteryMv);
-  return p == null || p >= 90 ? null : p;
+  return batteryPercent(s?.batteryMv) == null ? null : s?.batteryMv;
 }
 
 /// The server's last read of the radio's counters (nothing is sent to the
@@ -457,7 +458,7 @@ class _StatusBar extends ConsumerWidget {
     return Container(
       width: double.infinity,
       color: status.link == LinkState.live ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.only(left: 16),
       child: Row(children: [
         Container(
           key: const ValueKey('link-dot'),
@@ -475,7 +476,10 @@ class _StatusBar extends ConsumerWidget {
         // name takes the rest, at the right edge.
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: width * 0.6),
-          child: Text(err == null ? text : '$text · ${l10n.syncFailed(err)}', style: small),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(err == null ? text : '$text · ${l10n.syncFailed(err)}', style: small),
+          ),
         ),
         Expanded(
           child: radio == null || radio.isEmpty
@@ -492,34 +496,46 @@ class _StatusBar extends ConsumerWidget {
 }
 
 /// The battery of the radio in the line over the chats; nothing when there is
-/// nothing to say ([shownBattery]).
+/// nothing to say ([shownBattery]). A tap switches percent and volts.
 class RadioBattery extends ConsumerWidget {
   const RadioBattery({super.key, required this.serverId});
   final String serverId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final battery = shownBattery(ref.watch(chatsBatteryProvider(serverId)).value);
-    if (battery == null) return const SizedBox.shrink();
+    final mv = shownBattery(ref.watch(chatsBatteryProvider(serverId)).value);
+    if (mv == null) return const SizedBox(width: 16);
+    final (linear, volts) = ref.watch(configProvider.select((c) => (c.value?.batteryLinear ?? true, c.value?.batteryVolts ?? false)));
     final small = Theme.of(context).textTheme.bodySmall;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      const SizedBox(width: 8),
-      Icon(_batteryIcon(battery), size: 14, color: _batteryColor(battery, small?.color)),
-      Text('$battery%', style: small?.copyWith(color: _batteryColor(battery, small.color))),
-    ]);
+    // The warning follows the charge that is left, however it is counted.
+    final left = batteryPercent(mv)!;
+    final shown = batteryPercent(mv, linear: linear)!;
+    final color = left < 15 ? statusRed : (left < 30 ? statusAmber : small?.color);
+    return Tooltip(
+      message: AppLocalizations.of(context).batteryUnitHint,
+      child: InkWell(
+        key: const Key('radio-battery'),
+        onTap: () => ref.read(configProvider.notifier).setBatteryVolts(!volts),
+        // The tap reaches the edge of the screen and the whole height of the line.
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 16, 6),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(left < 15 ? Icons.battery_alert : _batteryIcon(shown), size: 14, color: color),
+            Text(volts ? voltsText(mv) : '$shown%', style: small?.copyWith(color: color)),
+          ]),
+        ),
+      ),
+    );
   }
 
-  static IconData _batteryIcon(int p) => p < 15
-      ? Icons.battery_alert
-      : p < 30
-          ? Icons.battery_2_bar
-          : p < 60
-              ? Icons.battery_4_bar
-              : Icons.battery_6_bar;
-
-  static Color? _batteryColor(int p, Color? normal) => p < 15 ? statusRed : (p < 30 ? statusAmber : normal);
+  static IconData _batteryIcon(int p) => p < 30
+      ? Icons.battery_2_bar
+      : p < 60
+          ? Icons.battery_4_bar
+          : p < 90
+              ? Icons.battery_6_bar
+              : Icons.battery_full;
 }
-
 
 class _ConversationTile extends ConsumerWidget {
   const _ConversationTile(
