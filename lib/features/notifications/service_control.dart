@@ -99,15 +99,16 @@ class ServiceControl {
         _log.i('types_changed', {'to': needs.types});
       }
     }
+    // Also for a service that already runs for a radio.
+    if (wanted && userSwitchedOn) {
+      await FlutterForegroundTask.saveData(key: ServiceMsg.freshStartKey, value: true);
+    }
     if (wanted && !running) {
       // The old one may still be closing a radio; two would fight over it. One that
       // the system killed says nothing more, and holds nothing.
       _stopped ? await ServiceBridge.instance.radiosClosed() : ServiceBridge.instance.heldRadios.clear();
       _stopped = false;
       _init(l10n);
-      if (userSwitchedOn) {
-        await FlutterForegroundTask.saveData(key: ServiceMsg.freshStartKey, value: true);
-      }
       await FlutterForegroundTask.saveData(key: _typesKey, value: needs.types);
       final r = await FlutterForegroundTask.startService(
         serviceId: 4201,

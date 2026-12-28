@@ -163,11 +163,7 @@ class McTaskHandler extends TaskHandler {
       }
       _updateNotice();
     });
-    _freshStart = (await FlutterForegroundTask.getData<bool>(key: ServiceMsg.freshStartKey)) ?? false;
-    await FlutterForegroundTask.removeData(key: ServiceMsg.freshStartKey);
-    _log.i('start_state', {'fresh': _freshStart});
     await _reload();
-    _freshStart = false;
   }
 
   static bool _isUp(List<ConnectivityResult> r) =>
@@ -226,6 +222,11 @@ class McTaskHandler extends TaskHandler {
     // The radio first, and no server in the way of another.
     if (device != null) await _reloadDevice(device);
     _failed = false;
+    if (wanted.isNotEmpty && await FlutterForegroundTask.getData<bool>(key: ServiceMsg.freshStartKey) == true) {
+      _freshStart = true;
+      await FlutterForegroundTask.removeData(key: ServiceMsg.freshStartKey);
+      _log.i('switched_on');
+    }
     for (final s in wanted.values) {
       try {
         await _reloadServer(s);
@@ -234,6 +235,7 @@ class McTaskHandler extends TaskHandler {
         _log.i('server_not_set_up', {'server': s.id.substring(0, min(8, s.id.length)), 'err': e.runtimeType});
       }
     }
+    if (!_failed) _freshStart = false;
     _updateNotice();
   }
 
