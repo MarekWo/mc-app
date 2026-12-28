@@ -487,7 +487,8 @@ it to Wi-Fi: on another network the connections are closed.
 **Part 1 is done** (`mesh_questions.dart`, started calls in `engine_port.dart`), tried on air 2026-12-27.
 **Part 3 is done** (`repeaters.dart`), tried on air 2026-12-27 zero hops away: the console as an
 admin, the rest as a guest.
-**Part 4 is written** (`repeater_changes.dart`), **not tried on air**.
+**Part 4 is done** (`repeater_changes.dart`), tried on air 2026-12-28 zero hops away: settings,
+regions and a zero-hop advert; not the password, radio, reboot, power off and neighbours.
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's

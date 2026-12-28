@@ -436,6 +436,22 @@ void main() {
     expect(b.reads.last, ['tx', 'radio.rxgain']);
   });
 
+  testWidgets('reading a field answers a write that failed', (tester) async {
+    final b = SetBackend()..writeStatus = (_) => 'failed';
+    final c = await pump(tester, b, page());
+    final n = c.read(repeaterSettingsProvider(('s1', rptKey)).notifier);
+    RepeaterSettingWritten? written() => c.read(repeaterSettingsProvider(('s1', rptKey))).field('tx').written;
+    await n.write({'tx': '5'});
+    expect(written()!.done, isFalse);
+    await n.read(['tx']);
+    expect(written(), isNull);
+    b.writeStatus = (_) => 'applied';
+    await n.write({'tx': '5'});
+    await n.read(['tx']);
+    expect(written()!.done, isTrue);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('outcomes of a write are not shown again on the next visit', (tester) async {
     final b = SetBackend();
     final c = await pump(tester, b, page());

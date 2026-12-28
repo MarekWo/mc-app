@@ -498,7 +498,8 @@ class RepeaterSettings extends Notifier<RepeaterSettingsState> {
         final v = settingFromWire(spec, r.value!);
         next[f] = v == null
             ? SettingState(unsupported: true, at: now, fresh: true)
-            : SettingState(value: v, at: now, fresh: true, written: old.written);
+            // It answers a write that got no reply.
+            : SettingState(value: v, at: now, fresh: true, written: old.written?.done ?? false ? old.written : null);
       } else if (r.status == 'unsupported') {
         next[f] = SettingState(unsupported: true, at: now, fresh: true);
       } else {

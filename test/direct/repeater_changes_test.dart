@@ -277,9 +277,13 @@ void main() {
     await silence(4);
     r = await op.result;
     expect((r.defaultKnown, r.entries.length), (false, 4));
-    phone.later(const Duration(seconds: 31));
+    // Asked again at once: it waits for the late answer.
     says['region'] = 'Err - ??';
-    await expectLater((await phone.app.repeaterRegions(hill)).result, failsWith('bad_answer'));
+    final again = expectLater((await phone.app.repeaterRegions(hill)).result, failsWith('bad_answer'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(rpt.lines, hasLength(4));
+    phone.later(const Duration(seconds: 31));
+    await again;
   });
 
   test('the names of regions need no login', () async {

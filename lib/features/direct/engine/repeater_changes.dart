@@ -109,6 +109,7 @@ mixin _RepeaterChanges on _Repeaters {
   // ------------------------------------------------------------- regions
 
   Future<Map<String, Object?>> nodeRegions(MeshWork work, String key) async {
+    await _lineFree(work, key);
     final answer = await _line(work, key, () => 'region'), raw = answer.reply;
     // Every tree begins with it.
     if (!raw.trimLeft().startsWith('*')) throw const ActionFailed('bad_answer');
