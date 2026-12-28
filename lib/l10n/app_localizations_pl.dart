@@ -6289,4 +6289,19 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get alertsOfferYes => 'Włącz';
+
+  @override
+  String toPhoneN(int n) {
+    return 'Do telefonu ($n)';
+  }
+
+  @override
+  String toRadioN(int n) {
+    return 'Do radia ($n)';
+  }
+
+  @override
+  String keptOnPhoneCount(int n) {
+    return 'Zapisano tylko w telefonie: $n.';
+  }
 }

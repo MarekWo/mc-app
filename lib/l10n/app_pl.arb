@@ -1745,5 +1745,8 @@
   "alertsOfferBody": "Aplikacja może powiadamiać, gdy działa w tle. Zmienisz to w Ustawieniach, a dla kanałów osobno.",
   "alertsOfferBodyServers": "Aplikacja może powiadamiać, gdy działa w tle: o wiadomościach z tego radia i z Twoich serwerów. Zmienisz to w Ustawieniach, a dla kanałów osobno.",
   "alertsOfferNo": "Nie teraz",
-  "alertsOfferYes": "Włącz"
+  "alertsOfferYes": "Włącz",
+  "toPhoneN": "Do telefonu ({n})",
+  "toRadioN": "Do radia ({n})",
+  "keptOnPhoneCount": "Zapisano tylko w telefonie: {n}."
 }

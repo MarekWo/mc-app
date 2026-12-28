@@ -257,6 +257,25 @@ void main() {
       await pending(1);
     });
 
+    test('kept on the phone: a contact there, not on the radio, and not asked about again', () async {
+      radio.manualAdd = 1;
+      await begin();
+      radio.hear(node(bob, 'Bob'));
+      radio.hear(node(carol, 'Carol', type: 2));
+      await pending(2);
+      await phone.app.keepPending([bob, alice, 'ee' * 32]); // the others do not wait
+      expect((await pending(1)).single.publicKey, carol);
+      final c = (await phone.app.watchContact(bob).first)!;
+      expect((c.pending, c.onDevice, c.ignored), (false, false, false));
+      expect((await phone.app.watchContact(alice).first)!.onDevice, isTrue);
+      expect(radio.contacts, isNot(contains(bob)));
+      radio.hear(node(bob, 'Bob 2'));
+      expect((await contact(bob, (c) => c!.name == 'Bob 2'))!.pending, isFalse);
+      await pending(1);
+      await phone.app.pushToRadio(bob); // later, if wanted
+      expect(radio.contacts, contains(bob));
+    });
+
     test('ignored by itself; an ignored or blocked one never waits', () async {
       radio.manualAdd = 1;
       await begin();

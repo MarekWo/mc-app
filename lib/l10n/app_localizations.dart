@@ -10573,6 +10573,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on'**
   String get alertsOfferYes;
+
+  /// No description provided for @toPhoneN.
+  ///
+  /// In en, this message translates to:
+  /// **'To the phone ({n})'**
+  String toPhoneN(int n);
+
+  /// No description provided for @toRadioN.
+  ///
+  /// In en, this message translates to:
+  /// **'To the radio ({n})'**
+  String toRadioN(int n);
+
+  /// No description provided for @keptOnPhoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} kept on this phone only.'**
+  String keptOnPhoneCount(int n);
 }
 
 class _AppLocalizationsDelegate

@@ -2666,5 +2666,11 @@
   "alertsOfferBody": "The app can alert you while it is in the background. You can change this in Settings, and per channel.",
   "alertsOfferBodyServers": "The app can alert you while it is in the background: for this radio and for your servers. You can change this in Settings, and per channel.",
   "alertsOfferNo": "Not now",
-  "alertsOfferYes": "Turn on"
+  "alertsOfferYes": "Turn on",
+  "toPhoneN": "To the phone ({n})",
+  "@toPhoneN": {"placeholders": {"n": {"type": "int"}}},
+  "toRadioN": "To the radio ({n})",
+  "@toRadioN": {"placeholders": {"n": {"type": "int"}}},
+  "keptOnPhoneCount": "{n} kept on this phone only.",
+  "@keptOnPhoneCount": {"placeholders": {"n": {"type": "int"}}}
 }

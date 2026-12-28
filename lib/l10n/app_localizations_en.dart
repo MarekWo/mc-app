@@ -6260,4 +6260,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertsOfferYes => 'Turn on';
+
+  @override
+  String toPhoneN(int n) {
+    return 'To the phone ($n)';
+  }
+
+  @override
+  String toRadioN(int n) {
+    return 'To the radio ($n)';
+  }
+
+  @override
+  String keptOnPhoneCount(int n) {
+    return '$n kept on this phone only.';
+  }
 }

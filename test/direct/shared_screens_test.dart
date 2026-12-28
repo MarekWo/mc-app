@@ -208,6 +208,9 @@ class _Radio extends FakeBackend {
       [PendingContact(publicKey: 'dd' * 32, name: 'Dan', type: NodeType.chat)];
   @override
   Future<Map<String, String>> approvePending(List<String> keys) async => {for (final k in keys) k: 'contacts_full'};
+  final kept = <String>[];
+  @override
+  Future<void> keepPending(List<String> keys) async => kept.addAll(keys);
   @override
   Future<AutoAddPolicy> autoAddPolicy() async => policy;
   AutoAddPolicy policy = const AutoAddPolicy(
@@ -1042,9 +1045,30 @@ void main() {
     await show(t, PendingPage(serverId: radioId), _Radio());
     await t.tap(find.text('Dan'));
     await t.pump();
-    await t.tap(find.text(en.approveN(1)));
+    await t.tap(find.text(en.toRadioN(1)));
     await t.pumpAndSettle();
     expect(find.textContaining(en.errContactsFull), findsOneWidget);
+  });
+
+  testWidgets('a waiting node goes to the phone or to the radio', (t) async {
+    final b = _Radio();
+    await show(t, PendingPage(serverId: radioId), b);
+    await t.tap(find.text('Dan'));
+    await t.pump();
+    expect(find.text(en.rejectN(1)), findsOneWidget);
+    expect(find.text(en.approveN(1)), findsNothing);
+    await t.tap(find.text(en.toPhoneN(1)));
+    await t.pumpAndSettle();
+    expect(b.kept, ['dd' * 32]);
+    expect(find.text(en.keptOnPhoneCount(1)), findsOneWidget);
+  });
+
+  testWidgets('a server has no such choice', (t) async {
+    await show(t, const PendingPage(serverId: 's'), _Radio(), config: serverConfig);
+    await t.tap(find.text('Dan'));
+    await t.pump();
+    expect(find.text(en.approveN(1)), findsOneWidget);
+    expect(find.text(en.toPhoneN(1)), findsNothing);
   });
 
   testWidgets('saved paths are offered for a radio too', (t) async {

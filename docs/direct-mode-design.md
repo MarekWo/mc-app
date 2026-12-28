@@ -247,7 +247,8 @@ the engine keeps the last reason until the link is up, and both the start screen
 - **New nodes.** With manual approval off the firmware adds every node and its
   type bits do nothing; with it on the bits let types through. The app shows what
   the radio does. `NEW_ADVERT` means "heard but not added": such a node waits for
-  approval, or is ignored by itself.
+  approval, or is ignored by itself. An approved one goes on the radio or stays a
+  contact of the phone only, which needs no radio.
 - **Channels** are written to a free slot only after the queue was emptied (a
   queued message names its channel by slot) and after the slot was read again
   (another app may have used it). Slot 0 is left to the Public channel, which is

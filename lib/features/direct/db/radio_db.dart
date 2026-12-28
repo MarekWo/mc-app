@@ -640,6 +640,15 @@ class RadioDb extends _$RadioDb {
         }
       });
 
+  /// Waiting nodes become contacts of the phone; the radio does not have them.
+  Future<void> keepPending(List<String> keys) => transaction(() async {
+        for (final k in keys) {
+          await (update(radioContacts)
+                ..where((t) => t.publicKey.equals(k) & t.pending.equals(true) & t.onDevice.equals(false)))
+              .write(const RadioContactsCompanion(pending: Value(false)));
+        }
+      });
+
   Future<void> deleteContactRow(String publicKey) => transaction(() async {
         final gone =
             await (delete(radioContacts)..where((t) => t.publicKey.equals(publicKey) & t.onDevice.equals(false))).go();

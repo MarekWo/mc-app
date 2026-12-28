@@ -814,6 +814,10 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<void> rejectPending(List<String> keys) => db.dropPending(keys);
 
+  /// Needs no radio.
+  @override
+  Future<void> keepPending(List<String> keys) => db.keepPending(keys);
+
   // ------------------------------------------------------------ new nodes
 
   static const _typeBits = {

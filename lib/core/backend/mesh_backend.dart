@@ -494,6 +494,9 @@ abstract interface class MeshBackend {
   /// Outcome per key: approved, on_device, contacts_full, ...
   Future<Map<String, String>> approvePending(List<String> keys);
   Future<void> rejectPending(List<String> keys);
+
+  /// Direct mode only: kept as contacts on the phone, not on the radio.
+  Future<void> keepPending(List<String> keys);
   Future<AutoAddPolicy> autoAddPolicy();
 
   /// The server's DM retry settings (GET /settings, dm_retry; T24).
