@@ -406,6 +406,11 @@ the engine keeps the last reason until the link is up, and both the start screen
   never removes; a contact that is there gets only the paths, and the user's own primary
   path stays. One thing at a time, each with its own result; it ends when the radio or
   the server is gone.
+- **"Contacts of a server to the phone"** (`take_contacts_page.dart`) keeps all contacts of
+  the chosen types in the radio's database, not on the radio: names, types, positions and
+  times, no paths. Ignored ones of the server come too, as ordinary contacts; blocked and
+  waiting ones do not. One that is there keeps its place and marks and only takes what a
+  later advert says. No link to the radio is needed.
 
 ## 15. The mobile observer (D4, planned)
 

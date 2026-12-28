@@ -1748,5 +1748,10 @@
   "alertsOfferYes": "Włącz",
   "toPhoneN": "Do telefonu ({n})",
   "toRadioN": "Do radia ({n})",
-  "keptOnPhoneCount": "Zapisano tylko w telefonie: {n}."
+  "keptOnPhoneCount": "Zapisano tylko w telefonie: {n}.",
+  "takeTitle": "Kontakty serwera do telefonu",
+  "takeSubtitle": "Wszystkie naraz, dla nazw i tras. Nie do radia.",
+  "takeIntro": "Zapisuje w telefonie, dla tego radia, kontakty znane serwerowi {server}, także ignorowane: nazwy w czatach, pozycje na mapach i trasy. Do radia nie trafiają. To jednorazowa kopia: aby dostać nowe, zrób ją jeszcze raz.",
+  "takeStart": "{count, plural, =0{Zapisz w telefonie} other{Zapisz w telefonie ({count})}}",
+  "takeDone": "Nowe: {added}. Zaktualizowane: {updated}. Już były: {same}."
 }

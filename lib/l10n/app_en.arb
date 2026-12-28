@@ -2672,5 +2672,13 @@
   "toRadioN": "To the radio ({n})",
   "@toRadioN": {"placeholders": {"n": {"type": "int"}}},
   "keptOnPhoneCount": "{n} kept on this phone only.",
-  "@keptOnPhoneCount": {"placeholders": {"n": {"type": "int"}}}
+  "@keptOnPhoneCount": {"placeholders": {"n": {"type": "int"}}},
+  "takeTitle": "Contacts of a server to the phone",
+  "takeSubtitle": "All of them at once, for names and routes. Not onto the radio.",
+  "takeIntro": "Keeps the contacts that {server} knows, also the ignored ones, on this phone for this radio: names in chats, positions on the maps and routes. They do not go onto the radio. It is done once; do it again to get the new ones.",
+  "@takeIntro": {"placeholders": {"server": {"type": "String"}}},
+  "takeStart": "{count, plural, =0{Keep on the phone} other{Keep on the phone ({count})}}",
+  "@takeStart": {"placeholders": {"count": {"type": "int"}}},
+  "takeDone": "New: {added}. Updated: {updated}. There already: {same}.",
+  "@takeDone": {"placeholders": {"added": {"type": "int"}, "updated": {"type": "int"}, "same": {"type": "int"}}}
 }

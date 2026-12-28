@@ -222,6 +222,15 @@ void main() {
       expect(await db.storeMessage(incoming('d:$alice', 'hej', 5)), isNull);
     });
 
+    test('and when it comes with the contacts of a server', () async {
+      final prefix = 'd:${alice.substring(0, 12)}';
+      await db.storeMessage(incoming(prefix, 'hej', 5));
+      RadioContactsCompanion of(String key) =>
+          RadioContactsCompanion.insert(publicKey: key, name: 'Alice', type: 1, onDevice: const Value(false), lat: const Value(null), lon: const Value(null), lastAdvert: const Value(null), lastSeen: const Value(null));
+      expect(await db.takeContacts([of(alice), of('b2' * 32)]), (added: 2, updated: 0));
+      expect((await db.conversationInfos().get()).map((c) => (c.id, c.name)), [('d:$alice', 'Alice')]);
+    });
+
     test('conversations: unread by number, order by time, channels without messages', () async {
       await db.replaceChannelSlots({0: (id: 'k1', name: 'Public'), 1: (id: 'k2', name: '#test'), 3: (id: 'k1', name: 'Public')});
       await db.storeMessage(incoming('c:k2', 'one', 100, sender: 'Ala'));

@@ -10591,6 +10591,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} kept on this phone only.'**
   String keptOnPhoneCount(int n);
+
+  /// No description provided for @takeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts of a server to the phone'**
+  String get takeTitle;
+
+  /// No description provided for @takeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All of them at once, for names and routes. Not onto the radio.'**
+  String get takeSubtitle;
+
+  /// No description provided for @takeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the contacts that {server} knows, also the ignored ones, on this phone for this radio: names in chats, positions on the maps and routes. They do not go onto the radio. It is done once; do it again to get the new ones.'**
+  String takeIntro(String server);
+
+  /// No description provided for @takeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Keep on the phone} other{Keep on the phone ({count})}}'**
+  String takeStart(int count);
+
+  /// No description provided for @takeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {added}. Updated: {updated}. There already: {same}.'**
+  String takeDone(int added, int updated, int same);
 }
 
 class _AppLocalizationsDelegate

@@ -497,6 +497,10 @@ abstract interface class MeshBackend {
 
   /// Direct mode only: kept as contacts on the phone, not on the radio.
   Future<void> keepPending(List<String> keys);
+
+  /// Direct mode only: contacts of a server kept on the phone, not on the
+  /// radio. Those there already only learn what is newer.
+  Future<TakenContacts> takeContacts(List<Contact> contacts);
   Future<AutoAddPolicy> autoAddPolicy();
 
   /// The server's DM retry settings (GET /settings, dm_retry; T24).

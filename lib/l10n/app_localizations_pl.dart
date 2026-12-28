@@ -6304,4 +6304,31 @@ class AppLocalizationsPl extends AppLocalizations {
   String keptOnPhoneCount(int n) {
     return 'Zapisano tylko w telefonie: $n.';
   }
+
+  @override
+  String get takeTitle => 'Kontakty serwera do telefonu';
+
+  @override
+  String get takeSubtitle => 'Wszystkie naraz, dla nazw i tras. Nie do radia.';
+
+  @override
+  String takeIntro(String server) {
+    return 'Zapisuje w telefonie, dla tego radia, kontakty znane serwerowi $server, także ignorowane: nazwy w czatach, pozycje na mapach i trasy. Do radia nie trafiają. To jednorazowa kopia: aby dostać nowe, zrób ją jeszcze raz.';
+  }
+
+  @override
+  String takeStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zapisz w telefonie ($count)',
+      zero: 'Zapisz w telefonie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String takeDone(int added, int updated, int same) {
+    return 'Nowe: $added. Zaktualizowane: $updated. Już były: $same.';
+  }
 }

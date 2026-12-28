@@ -640,6 +640,57 @@ class RadioDb extends _$RadioDb {
         }
       });
 
+  /// Contacts from elsewhere, for the phone. One that is there keeps its place
+  /// and its marks; it takes a name and a position from a later advert (both
+  /// times are the node's own clock), or a position it had none of.
+  Future<({int added, int updated})> takeContacts(List<RadioContactsCompanion> rows) => transaction(() async {
+        final old = {
+          for (final r in await (select(radioContacts)..where((t) => t.publicKey.isIn([for (final c in rows) c.publicKey.value]))).get())
+            r.publicKey: r,
+        };
+        final fresh = <RadioContactsCompanion>[];
+        final changes = <String, RadioContactsCompanion>{};
+        for (final c in rows) {
+          final o = old[c.publicKey.value];
+          if (o == null) {
+            fresh.add(c.name.value.isEmpty ? c.copyWith(name: Value(c.publicKey.value.substring(0, 12))) : c);
+            continue;
+          }
+          final later = (c.lastAdvert.value ?? 0) > (o.lastAdvert ?? 0);
+          final placed = c.lat.value != null && (later || o.lat == null || (o.lat == 0 && o.lon == 0));
+          final name = later && c.name.value.isNotEmpty ? c.name.value : o.name;
+          // When this radio heard one it has stays its own word.
+          final seen = !o.onDevice && (c.lastSeen.value ?? 0) > (o.lastSeen ?? 0) ? c.lastSeen.value : o.lastSeen;
+          final lat = placed ? c.lat.value : o.lat, lon = placed ? c.lon.value : o.lon;
+          if (name == o.name && lat == o.lat && lon == o.lon && seen == o.lastSeen && !later) continue;
+          changes[o.publicKey] = RadioContactsCompanion(
+            name: Value(name),
+            lat: Value(lat),
+            lon: Value(lon),
+            lastSeen: Value(seen),
+            lastAdvert: later ? c.lastAdvert : const Value.absent(),
+          );
+        }
+        await batch((b) {
+          b.insertAll(radioContacts, fresh);
+          for (final e in changes.entries) {
+            b.update(radioContacts, e.value, where: (t) => t.publicKey.equals(e.key));
+          }
+        });
+        // Messages of a sender not known until now stand under a piece of its key.
+        final unknown = {
+          for (final r in await customSelect('''
+            SELECT conversation AS c FROM messages WHERE conversation >= 'd:' AND conversation < 'd;' AND length(conversation) = 14
+            UNION SELECT conversation FROM outbox WHERE conversation >= 'd:' AND conversation < 'd;' AND length(conversation) = 14
+          ''', readsFrom: {radioMessages, radioOutbox}).get())
+            r.read<String>('c').substring(2),
+        };
+        for (final c in fresh) {
+          if (unknown.contains(c.publicKey.value.substring(0, 12))) await _relink(c.publicKey.value);
+        }
+        return (added: fresh.length, updated: changes.length);
+      });
+
   /// Waiting nodes become contacts of the phone; the radio does not have them.
   Future<void> keepPending(List<String> keys) => transaction(() async {
         for (final k in keys) {

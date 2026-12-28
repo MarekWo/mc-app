@@ -6275,4 +6275,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String keptOnPhoneCount(int n) {
     return '$n kept on this phone only.';
   }
+
+  @override
+  String get takeTitle => 'Contacts of a server to the phone';
+
+  @override
+  String get takeSubtitle =>
+      'All of them at once, for names and routes. Not onto the radio.';
+
+  @override
+  String takeIntro(String server) {
+    return 'Keeps the contacts that $server knows, also the ignored ones, on this phone for this radio: names in chats, positions on the maps and routes. They do not go onto the radio. It is done once; do it again to get the new ones.';
+  }
+
+  @override
+  String takeStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Keep on the phone ($count)',
+      zero: 'Keep on the phone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String takeDone(int added, int updated, int same) {
+    return 'New: $added. Updated: $updated. There already: $same.';
+  }
 }
