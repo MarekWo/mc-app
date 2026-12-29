@@ -89,30 +89,37 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
         messenger.showSnackBar(SnackBar(content: Text(l10n.consoleConfirmNoName)));
         return;
       }
-      if (!widget.own && cliStartsOta(command)) {
-        if (!await confirm(context, l10n.consoleOtaTitle, l10n.consoleOtaBody(name), l10n.consoleOtaStart)) return;
-        confirmName = name;
-      } else {
-        confirmName = await _askName(name);
-      }
+      confirmName = await _askName(name, widget.own ? null : cliByButton(command));
       if (confirmName == null || !mounted) return;
     }
     _input.clear();
     await console.send(command, confirmName: confirmName);
   }
 
-  Future<String?> _askName(String name) =>
-      showDialog<String>(
-          context: context,
-          builder: (c) {
-            final l10n = AppLocalizations.of(c);
-            return ConfirmNameDialog(
-              name: name,
-              body: widget.own ? l10n.ownConsoleConfirmBody(name) : l10n.consoleConfirmBody(name),
-              label: widget.own ? l10n.radioNameLabel : l10n.consoleNameLabel,
-              action: l10n.send,
-            );
-          });
+  /// The name to send along; null: not confirmed.
+  Future<String?> _askName(String name, CliByButton? byButton) async {
+    final l10n = AppLocalizations.of(context);
+    final (title, body, ok) = switch (byButton) {
+      CliByButton.ota => (l10n.consoleOtaTitle, l10n.consoleOtaBody(name), l10n.consoleOtaStart),
+      CliByButton.tempRadio => (l10n.consoleTempRadioTitle, l10n.consoleTempRadioBody(name), l10n.send),
+      CliByButton.clockReboot => (l10n.consoleClockRebootTitle, l10n.consoleClockRebootBody(name), l10n.send),
+      null when !widget.own && !nameCanBeTyped(name) => (l10n.consoleRiskTitle, l10n.consoleRiskBody(name), l10n.send),
+      null => (null, '', ''),
+    };
+    if (title != null) return await confirm(context, title, body, ok) ? name : null;
+    return showDialog<String>(
+      context: context,
+      builder: (c) {
+        final l10n = AppLocalizations.of(c);
+        return ConfirmNameDialog(
+          name: name,
+          lenient: !widget.own,
+          body: widget.own ? l10n.ownConsoleConfirmBody(name) : l10n.consoleConfirmBody(name),
+          label: widget.own ? l10n.radioNameLabel : l10n.consoleNameLabel,
+          action: l10n.send,
+        );
+      });
+  }
 
   void _put(String command) {
     _input.text = command;
@@ -413,8 +420,11 @@ class _CliFavoritesPageState extends ConsumerState<CliFavoritesPage> {
 /// web UI's power-off). Gives what was typed.
 class ConfirmNameDialog extends StatefulWidget {
   const ConfirmNameDialog(
-      {super.key, required this.name, required this.body, required this.label, required this.action, this.title});
+      {super.key, required this.name, required this.body, required this.label, required this.action, this.title, this.lenient = false});
   final String name, body, label, action;
+
+  /// Letters and digits are enough ([nameTyped]).
+  final bool lenient;
 
   /// Null: "Confirm with the name".
   final String? title;
@@ -436,7 +446,7 @@ class _ConfirmNameDialogState extends State<ConfirmNameDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final name = widget.name;
-    final ok = _field.text.trim().toLowerCase() == name.toLowerCase();
+    final ok = widget.lenient ? nameTyped(_field.text, name) : _field.text.trim().toLowerCase() == name.toLowerCase();
     return AlertDialog(
       title: Text(widget.title ?? l10n.consoleConfirmTitle),
       content: SingleChildScrollView(
@@ -449,14 +459,18 @@ class _ConfirmNameDialogState extends State<ConfirmNameDialog> {
             autofocus: true,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: InputDecoration(labelText: widget.label, hintText: name),
+            decoration: InputDecoration(
+                labelText: widget.label,
+                hintText: name,
+                helperText: widget.lenient ? l10n.confirmNameLenient : null,
+                helperMaxLines: 3),
             onChanged: (_) => setState(() {}),
           ),
         ]),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: ok ? () => Navigator.pop(context, _field.text.trim()) : null, child: Text(widget.action)),
+        FilledButton(onPressed: ok ? () => Navigator.pop(context, widget.lenient ? name : _field.text.trim()) : null, child: Text(widget.action)),
       ],
     );
   }

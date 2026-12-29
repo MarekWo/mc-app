@@ -573,8 +573,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-name-ok')));
     await tester.pumpAndSettle();
-    expect(b.actions.single, (RepeaterAction.poweroff, 'HILL'));
+    expect(b.actions.single, (RepeaterAction.poweroff, 'Hill'));
     expect(find.text(l10n.rsPoweroffSent), findsOneWidget);
+  });
+
+  testWidgets('power off: a name without letters and digits gets a button (B11)', (tester) async {
+    final b = SetBackend()..outcome = const RepeaterOutcome(outcome: 'sent');
+    await pump(tester, b, RepeaterSettingsPage(serverId: 's1', publicKey: rptKey, name: '☀️'));
+    await tester.tap(find.byKey(const Key('settings-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.rsActPoweroff));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('confirm-name')), findsNothing);
+    expect(b.actions, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, l10n.rsActPoweroffButton));
+    await tester.pumpAndSettle();
+    expect(b.actions.single, (RepeaterAction.poweroff, '☀️'));
   });
 
   testWidgets('a zero-hop advert goes at once, a flood one is asked first', (tester) async {

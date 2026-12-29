@@ -278,13 +278,54 @@ void main() {
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, l10n.send));
     await tester.pumpAndSettle();
-    expect(b.sent.single, ('poweroff', 'hill'));
+    expect(b.sent.single, ('poweroff', 'Hill')); // the name itself, not what was typed
 
     // Cancelled: nothing goes out.
     await send(tester, 'set freq 869.525');
     await tester.tap(find.widgetWithText(TextButton, l10n.cancel));
     await tester.pumpAndSettle();
     expect(b.sent.length, 1);
+  });
+
+  for (final (command, body) in [
+    ('tempradio 869 250 11 5 10', l10n.consoleTempRadioBody('Hill')),
+    ('clkreboot', l10n.consoleClockRebootBody('Hill')),
+  ]) {
+    testWidgets('$command asks with a button, and says what it does (B11)', (tester) async {
+      final b = CliBackend();
+      await pumpPage(tester, b, MemoryCliStore(), console());
+      await send(tester, command);
+      expect(find.text(body), findsOneWidget);
+      expect(find.byKey(const Key('cli-confirm-name')), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, l10n.send));
+      await tester.pumpAndSettle();
+      expect(b.sent.single, (command, 'Hill'));
+    });
+  }
+
+  testWidgets('a name of symbols: letters are enough, without any a button (B11)', (tester) async {
+    final b = CliBackend();
+    b.contacts[0] = Contact(publicKey: rptKey, name: '☀️ Góra-1 ⁵🌐', type: NodeType.repeater, onDevice: true);
+    await pumpPage(tester, b, MemoryCliStore(), console());
+    await send(tester, 'poweroff');
+    expect(find.text(l10n.confirmNameLenient), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('cli-confirm-name')), 'góra1');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, l10n.send));
+    await tester.pumpAndSettle();
+    expect(b.sent.single, ('poweroff', '☀️ Góra-1 ⁵🌐'));
+  });
+
+  testWidgets('a name without letters and digits gets a button (B11)', (tester) async {
+    final b = CliBackend();
+    b.contacts[0] = Contact(publicKey: rptKey, name: '☀️🌳', type: NodeType.repeater, onDevice: true);
+    await pumpPage(tester, b, MemoryCliStore(), console());
+    await send(tester, 'erase');
+    expect(find.text(l10n.consoleRiskBody('☀️🌳')), findsOneWidget);
+    expect(b.sent, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, l10n.send));
+    await tester.pumpAndSettle();
+    expect(b.sent.single, ('erase', '☀️🌳'));
   });
 
   testWidgets('start ota asks with a button only; the name goes along by itself (B11)', (tester) async {

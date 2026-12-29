@@ -54,11 +54,31 @@ bool cliNeedsName(String command) {
   return _lockOut.any(t.startsWith);
 }
 
-/// One of those, but a button is enough for the app, which then sends the name by
-/// itself (B11): the node goes on working and a restart ends it. It is often
-/// started outdoors, and a name with a symbol cannot be typed. The list above
+/// Of those, the ones a node comes back from by itself or by a restart. For them
+/// a button is enough, and the app sends the name along (B11). The list above
 /// stays as the server's.
-bool cliStartsOta(String command) => cliFirmwareText(command).startsWith('start ota');
+enum CliByButton { ota, tempRadio, clockReboot }
+
+CliByButton? cliByButton(String command) {
+  final t = cliFirmwareText(command);
+  if (t.startsWith('start ota')) return CliByButton.ota;
+  if (t.startsWith('tempradio')) return CliByButton.tempRadio;
+  if (t.startsWith('clkreboot')) return CliByButton.clockReboot;
+  return null;
+}
+
+/// What of a name any keyboard has: letters and the digits 0 to 9. Without symbols,
+/// emoji, raised digits and the letters of mathematics that look like others.
+String _typeable(String name) => name
+    .toLowerCase()
+    .replaceAll(RegExp(r'[^\p{L}0-9]|\p{Lm}|[\u{1D400}-\u{1D7FF}]', unicode: true), '');
+
+/// Whether a name can be asked for at all; else a button has to do.
+bool nameCanBeTyped(String name) => _typeable(name).isNotEmpty;
+
+/// Whether [typed] stands for [name]: only letters and digits count, not their case.
+/// The name itself goes to the server, not what was typed.
+bool nameTyped(String typed, String name) => nameCanBeTyped(name) && _typeable(typed) == _typeable(name);
 
 // Commands that carry a secret after their words.
 const _secretWords = ['password', 'set guest.password', 'set ro.password', 'set prv.key', 'set wifi.pwd', 'set pin'];

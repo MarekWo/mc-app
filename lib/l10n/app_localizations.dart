@@ -10711,6 +10711,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start'**
   String get consoleOtaStart;
+
+  /// No description provided for @confirmNameLenient.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters and digits are enough. Case, symbols and emoji do not count.'**
+  String get confirmNameLenient;
+
+  /// No description provided for @consoleTempRadioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the radio settings for a while?'**
+  String get consoleTempRadioTitle;
+
+  /// No description provided for @consoleTempRadioBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} switches to these radio settings and cannot be reached with yours until the time you gave in minutes is over. Then it goes back by itself.'**
+  String consoleTempRadioBody(String name);
+
+  /// No description provided for @consoleClockRebootTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the clock and restart?'**
+  String get consoleClockRebootTitle;
+
+  /// No description provided for @consoleClockRebootBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sets its clock back to 15 May 2024 and restarts. It does not answer this command. Set its clock afterwards, or other nodes may ignore its adverts.'**
+  String consoleClockRebootBody(String name);
+
+  /// No description provided for @consoleRiskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this command?'**
+  String get consoleRiskTitle;
+
+  /// No description provided for @consoleRiskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} may not come back from this command: it may switch off, become unreachable or get another key.'**
+  String consoleRiskBody(String name);
 }
 
 class _AppLocalizationsDelegate

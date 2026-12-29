@@ -2696,5 +2696,15 @@
   "consoleOtaTitle": "Start the firmware update?",
   "consoleOtaBody": "{name} goes on working and waits for new firmware, over a Wi-Fi network of its own (MeshCore-OTA) or over Bluetooth, depending on the board. You have to be near it to upload the file. A restart of the repeater ends the waiting.",
   "@consoleOtaBody": {"placeholders": {"name": {"type": "String"}}},
-  "consoleOtaStart": "Start"
+  "consoleOtaStart": "Start",
+  "confirmNameLenient": "Letters and digits are enough. Case, symbols and emoji do not count.",
+  "consoleTempRadioTitle": "Change the radio settings for a while?",
+  "consoleTempRadioBody": "{name} switches to these radio settings and cannot be reached with yours until the time you gave in minutes is over. Then it goes back by itself.",
+  "@consoleTempRadioBody": {"placeholders": {"name": {"type": "String"}}},
+  "consoleClockRebootTitle": "Reset the clock and restart?",
+  "consoleClockRebootBody": "{name} sets its clock back to 15 May 2024 and restarts. It does not answer this command. Set its clock afterwards, or other nodes may ignore its adverts.",
+  "@consoleClockRebootBody": {"placeholders": {"name": {"type": "String"}}},
+  "consoleRiskTitle": "Send this command?",
+  "consoleRiskBody": "{name} may not come back from this command: it may switch off, become unreachable or get another key.",
+  "@consoleRiskBody": {"placeholders": {"name": {"type": "String"}}}
 }

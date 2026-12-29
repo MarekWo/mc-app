@@ -6383,4 +6383,32 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get consoleOtaStart => 'Uruchom';
+
+  @override
+  String get confirmNameLenient =>
+      'Wystarczą litery i cyfry. Wielkość liter, symbole i emoji nie mają znaczenia.';
+
+  @override
+  String get consoleTempRadioTitle => 'Zmienić na chwilę parametry radia?';
+
+  @override
+  String consoleTempRadioBody(String name) {
+    return '$name przełączy się na te parametry i na Twoich będzie nieosiągalny, dopóki nie minie podany czas w minutach. Potem sam wróci do poprzednich.';
+  }
+
+  @override
+  String get consoleClockRebootTitle => 'Cofnąć zegar i zrestartować?';
+
+  @override
+  String consoleClockRebootBody(String name) {
+    return '$name cofnie zegar do 15 maja 2024 i się zrestartuje. Na to polecenie nie odpowiada. Potem ustaw mu zegar, bo inaczej inne węzły mogą pomijać jego ogłoszenia.';
+  }
+
+  @override
+  String get consoleRiskTitle => 'Wysłać to polecenie?';
+
+  @override
+  String consoleRiskBody(String name) {
+    return '$name może po tym poleceniu nie wrócić: wyłączyć się, stać się nieosiągalny albo dostać inny klucz.';
+  }
 }
