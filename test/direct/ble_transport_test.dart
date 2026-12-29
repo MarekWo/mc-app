@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mc_app/features/direct/transports/ble_transport.dart';
+import 'package:mc_app/features/direct/transports/shown_name.dart';
 import 'package:mc_protocol/mc_protocol.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -23,13 +24,14 @@ class PlayedBle extends UniversalBlePlatform {
   int connects = 0, disconnects = 0;
 
   /// Unpaired radios are searched for first; [seen]: this one answers.
-  bool paired = true, seen = true, scanning = false;
+  bool paired = true, seen = true, scanning = false, scanFails = false;
 
   @override
   Future<bool> isPaired(String deviceId) async => paired;
   @override
   Future<void> startScan({ScanFilter? scanFilter, PlatformConfig? platformConfig}) async {
     scanning = true;
+    if (scanFails) throw StateError('no scan');
     if (seen) updateScanResult(BleDevice(deviceId: id.toUpperCase(), name: 'x'));
   }
 
@@ -332,6 +334,68 @@ void main() {
       ble.updateConnection(id, false);
       time.elapse(const Duration(minutes: 2));
       expect(events.last, LinkTrouble.bluetoothOff);
+    });
+  });
+
+  group('the name of a radio that was wiped (B3)', () {
+    const key = 'e8439b19';
+    bool wiped(String name) => nameProvesWipe(name, publicKey: '$key${'0' * 56}', nameBefore: 'ABCDEF01');
+    void shows(String name) => ble.updateScanResult(BleDevice(deviceId: id.toUpperCase(), name: name));
+
+    test('what proves it', () {
+      expect(wiped('MeshCore-5B5A3DDC'), isTrue);
+      for (final no in ['MeshCore-E8439B19', 'MeshCore-ABCDEF01', 'MeshCore-Marek', '5B5A3DDC', 'MeshCore-5B5A3DDC2', '']) {
+        expect(wiped(no), isFalse, reason: no);
+      }
+    });
+
+    /// A started link whose radio is watched; [then] gets the answer.
+    void watch(void Function(FakeAsync time, bool? Function() answer) then, {void Function()? before}) => play((time) {
+          bool? answer;
+          link.watchName('test', wiped, limit: const Duration(seconds: 30)).then((v) => answer = v);
+          time.elapse(const Duration(seconds: 1));
+          then(time, () => answer);
+        }, before: () {
+          ble.seen = false;
+          before?.call();
+        });
+
+    test('proven: no link is made any more', () {
+      watch((time, answer) {
+        expect((link.isUp, ble.scanning, answer()), (false, true, null));
+        ble.updateConnection(id, true); // Android's own attempt
+        shows('MeshCore-Marek'); // remembered by Android
+        time.elapse(const Duration(seconds: 2));
+        shows('MeshCore-5B5A3DDC');
+        time.elapse(const Duration(minutes: 3));
+        expect((answer(), link.isUp, ble.scanning, ble.connects), (true, false, false, 1));
+      });
+    });
+
+    test('another name, or none: the link comes back, and the key decides', () {
+      watch((time, answer) {
+        shows('MeshCore-Marek');
+        time.elapse(const Duration(seconds: 6));
+        expect((answer(), link.isUp, ble.scanning), (false, true, false));
+      });
+      watch((time, answer) {
+        time.elapse(const Duration(seconds: 28));
+        expect(answer(), isNull);
+        time.elapse(const Duration(seconds: 3));
+        expect((answer(), link.isUp), (false, true));
+      });
+    });
+
+    test('no scan possible: as without it', () {
+      watch((time, answer) => expect((answer(), link.isUp), (false, true)), before: () => ble.scanFails = true);
+    });
+
+    test('stopped meanwhile: it ends', () {
+      watch((time, answer) {
+        link.stop();
+        time.elapse(const Duration(seconds: 1));
+        expect((answer(), link.isUp, ble.scanning, ble.connects), (false, false, false, 1));
+      });
     });
   });
 

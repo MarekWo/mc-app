@@ -1456,7 +1456,8 @@ class DirectBackend extends UnsupportedBackend {
   @override
   Future<bool> factoryReset(String confirmName) async {
     await _ownNameGiven(confirmName);
-    return await _engine.call(EngineCall.factoryReset, write: true, timeout: const Duration(seconds: 90)) == true;
+    // Its name is waited for, then its key: 30 s each, and what comes before.
+    return await _engine.call(EngineCall.factoryReset, write: true, timeout: const Duration(minutes: 2)) == true;
   }
 
   // ---- what the radio hears

@@ -17,6 +17,7 @@ mixin _OwnRadio on _RadioSettings {
   @override
   Map<int, ({String id, String name, List<int> secret})> get _slots;
   Future<void> _otherRadio();
+  String get _selfName;
   Future<T> _untransmitted<T>(Future<T> Function() work);
   void kickOutbox();
   void _resumeRetries();
@@ -180,9 +181,10 @@ mixin _OwnRadio on _RadioSettings {
       }));
 
   /// Wipes the radio. It gets a new key, so it is another radio afterwards, and
-  /// that is the only proof: over Wi-Fi it says nothing, over Bluetooth it closes
-  /// the link, as a radio out of range does. True: it came back with another key.
-  /// False: it did not come back in time.
+  /// only that proves it: over Wi-Fi it says nothing, over Bluetooth it closes the
+  /// link, as a radio out of range does. True: it came back with another key, or
+  /// shows the beginning of one in its Bluetooth name (B3; an ESP32 forgets its
+  /// pairings too, so the key cannot be read). False: neither in time.
   Future<bool> factoryReset() => _edit(() async {
         final gen = _gen;
         await _alone(() async {
@@ -199,8 +201,17 @@ mixin _OwnRadio on _RadioSettings {
           } on CommandTimeout {
             // The link may outlive the radio it led to.
           }
-          if (gen == _gen) await client.transport.reset('factory reset');
+          if (gen == _gen && client.transport is! ShowsName) await client.transport.reset('factory reset');
         });
+        if (client.transport case final ShowsName t when !_stopped) {
+          final before = _selfName;
+          if (await t.watchName('factory reset', (n) => nameProvesWipe(n, publicKey: publicKey, nameBefore: before),
+              limit: commandTimeout * 6)) {
+            _log.i('factory_reset', {'sure': true, 'by': 'name'});
+            await _otherRadio();
+            return true;
+          }
+        }
         for (final time = Stopwatch()..start(); time.elapsed < commandTimeout * 6 && !_stopped;) {
           if (link == EngineLink.wrongRadio) {
             _log.i('factory_reset', {'sure': true});
