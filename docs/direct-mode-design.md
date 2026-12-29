@@ -374,7 +374,8 @@ the engine keeps the last reason until the link is up, and both the start screen
 - **Profiles and analyzers belong to the phone**, not to a radio: `library.json` beside
   `config.json`, written by the UI only. The service reads it again for each message of a
   channel with a profile, so no notice of a change can be lost. A channel keeps only the
-  id of its profile, in the radio's database.
+  id of its profile, in the radio's database, or `*` for any of the profiles there are,
+  also ones made later (B16; not on a server, which decides itself).
 - **The rules** (`notify_rules.dart`) are a port of mc-webui's `notify_rules.py`; with a
   server the server still decides. The engine holds back the alert, the chats list counts
   the unread messages that pass. Direct messages have no profile, as on the server.

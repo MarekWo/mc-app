@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mc_app/core/storage/config_store.dart';
@@ -55,6 +56,17 @@ void main() {
   const server = ServerConfig(id: 's', name: 'S', baseUrl: 'https://x.example');
   final device = DeviceConfig(publicKey: 'ab' * 32, name: 'R', addresses: const [BleAddress('X')], connect: true);
   String needs(AppConfig c) => serviceNeedsOf(c).types;
+
+  test('muting is kept, and lets no link go (B15)', () {
+    final c = AppConfig(servers: [server.copyWith(muted: true)], devices: [device.copyWith(muted: true)], notificationsEnabled: true);
+    final back = AppConfig.fromJson((jsonDecode(jsonEncode(c.toJson())) as Map).cast<String, Object?>());
+    expect(back.mutedIds, {'s', device.id});
+    expect(needs(back), 'device+servers');
+    // A config of an older build, and other changes of the entry.
+    expect(AppConfig.fromJson(AppConfig(servers: const [server], devices: [device]).toJson()).mutedIds, isEmpty);
+    expect(back.servers.single.copyWith(name: 'X', authRevoked: true).muted, isTrue);
+    expect(DeviceConfig.put(back.devices, device).single.muted, isTrue);
+  });
 
   test('servers need the service only with notifications on', () {
     expect(needs(const AppConfig(servers: [server])), '');

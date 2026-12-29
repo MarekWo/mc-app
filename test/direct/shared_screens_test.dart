@@ -796,6 +796,17 @@ void main() {
     expect(b.notify, [const ChannelNotify.profile('p')]);
   });
 
+  testWidgets('any of the profiles is offered from two up, for a radio (B16)', (t) async {
+    final b = _Radio()..profiles.add(const NotifyProfile(id: 'q', name: 'Storm', rules: [NotifyRule(NotifyRuleType.text, 'storm')]));
+    await show(t, ChannelInfoPage(serverId: radioId, conversationId: chan), b);
+    await t.tap(find.text(en.notifyChannelTitle));
+    await t.pumpAndSettle();
+    expect(find.byType(RadioListTile<ChannelNotify>), findsNWidgets(5));
+    await t.tap(find.text(en.notifyModeAnyProfile));
+    await t.pumpAndSettle();
+    expect(b.notify, [const ChannelNotify.anyProfile()]);
+  });
+
   testWidgets('a list from a server is chosen, shown as such and only read', (t) async {
     final both = AppConfig(devices: radioConfig.devices, servers: serverConfig.servers);
     final library = _MemoryLibrary()..data = const LibraryData(profiles: [NotifyProfile(id: 'x', name: 'Own', rules: [NotifyRule(NotifyRuleType.mention)])]);

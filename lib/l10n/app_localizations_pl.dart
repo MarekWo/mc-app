@@ -2572,6 +2572,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get notifyModeAllHint => 'Powiadamia każda nowa wiadomość.';
 
   @override
+  String get notifyModeAnyProfile => 'Dowolny z profili';
+
+  @override
+  String get notifyModeAnyProfileHint =>
+      'Powiadamia, gdy wiadomość pasuje do choć jednego profilu, także dodanego później.';
+
+  @override
+  String get notifyModeAnyProfileNone =>
+      'Nie ma żadnych profili, więc powiadamia każda wiadomość.';
+
+  @override
   String get notifyModeMuted => 'Wyciszony';
 
   @override
@@ -5351,6 +5362,18 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get deviceOff => 'Niepołączone';
+
+  @override
+  String get deviceLinkDown => 'Rozłączone';
+
+  @override
+  String get sourceMute => 'Wycisz powiadomienia';
+
+  @override
+  String get sourceUnmute => 'Włącz powiadomienia';
+
+  @override
+  String get sourceMuted => 'Powiadomienia wyciszone';
 
   @override
   String get movedToPhone => 'Zdjęto z radia (zostaje w telefonie)';

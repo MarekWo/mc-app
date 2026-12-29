@@ -4514,6 +4514,24 @@ abstract class AppLocalizations {
   /// **'Each new message alerts.'**
   String get notifyModeAllHint;
 
+  /// No description provided for @notifyModeAnyProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Any of the profiles'**
+  String get notifyModeAnyProfile;
+
+  /// No description provided for @notifyModeAnyProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts when a message passes at least one profile, also one added later.'**
+  String get notifyModeAnyProfileHint;
+
+  /// No description provided for @notifyModeAnyProfileNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no profiles, so every message alerts.'**
+  String get notifyModeAnyProfileNone;
+
   /// No description provided for @notifyModeMuted.
   ///
   /// In en, this message translates to:
@@ -9061,6 +9079,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not connected'**
   String get deviceOff;
+
+  /// No description provided for @deviceLinkDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get deviceLinkDown;
+
+  /// No description provided for @sourceMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute notifications'**
+  String get sourceMute;
+
+  /// No description provided for @sourceUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute notifications'**
+  String get sourceUnmute;
+
+  /// No description provided for @sourceMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications muted'**
+  String get sourceMuted;
 
   /// No description provided for @movedToPhone.
   ///

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app_providers.dart';
 import '../../../core/backend/mesh_backend.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../common/status_colors.dart';
@@ -71,21 +72,87 @@ class LinkDot extends StatelessWidget {
       Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 }
 
+/// The state of a connection in a row of the start screen: a dot and a word or
+/// two; [detail], if any, opens in a bubble at a tap on them (B14).
+class LinkLine extends StatelessWidget {
+  const LinkLine({super.key, required this.text, this.dot, this.detail});
+  final String text;
+  final Color? dot;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final line = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (dot case final dot?) Padding(padding: const EdgeInsets.only(right: 6), child: LinkDot(dot)),
+      Flexible(child: Text(text)),
+      if (detail != null)
+        Padding(
+          padding: const EdgeInsets.only(left: 6),
+          child: Icon(Icons.info_outline, size: 18, color: scheme.primary),
+        ),
+    ]);
+    if (detail == null) return line;
+    return Tooltip(
+      message: detail,
+      triggerMode: TooltipTriggerMode.tap,
+      // Until a tap elsewhere: some of the texts are long.
+      showDuration: const Duration(seconds: 30),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(12),
+      // Opaque: it lies over the names of other rows.
+      decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(8)),
+      textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
+      // Room for the finger; the row itself opens the radio.
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: line),
+    );
+  }
+}
+
 /// The state of [d] in words. [state]: as the service reports it, null when
-/// it does not (yet).
-({String text, Color? dot, bool live, String? trouble}) deviceState(
+/// it does not (yet). [detail]: why it is not connected, and what to do.
+({String text, Color? dot, bool live, String? detail}) deviceState(
     AppLocalizations l10n, DeviceConfig d, String? state) {
-  if (!d.active) return (text: l10n.deviceOff, dot: null, live: false, trouble: null);
-  if (state == null) return (text: l10n.statusConnecting, dot: statusAmber, live: false, trouble: null);
+  if (!d.active) return (text: l10n.deviceOff, dot: null, live: false, detail: null);
+  if (state == null) return (text: l10n.statusConnecting, dot: statusAmber, live: false, detail: null);
   final s = parseLinkState(state);
   final why = linkTroubleText(l10n, s.trouble);
-  if (why != null) return (text: why, dot: statusRed, live: false, trouble: s.trouble);
+  if (why != null) return (text: l10n.deviceLinkDown, dot: statusRed, live: false, detail: why);
   return switch (s.link) {
-    EngineLink.live => (text: l10n.statusLive, dot: statusGreen, live: true, trouble: null),
-    EngineLink.syncing => (text: l10n.deviceReading, dot: statusGreen, live: true, trouble: null),
-    _ => (text: l10n.statusConnecting, dot: statusAmber, live: false, trouble: null),
+    EngineLink.live => (text: l10n.statusLive, dot: statusGreen, live: true, detail: null),
+    EngineLink.syncing => (text: l10n.deviceReading, dot: statusGreen, live: true, detail: null),
+    _ => (text: l10n.statusConnecting, dot: statusAmber, live: false, detail: null),
   };
 }
+
+/// The name of a server or a radio, with a crossed-out bell when its alerts are
+/// off (B15).
+class StartTileTitle extends StatelessWidget {
+  const StartTileTitle(this.name, {super.key, required this.muted});
+  final String name;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        if (muted)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Icon(Icons.notifications_off_outlined,
+                size: 18,
+                color: Theme.of(context).colorScheme.outline,
+                semanticLabel: AppLocalizations.of(context).sourceMuted),
+          ),
+      ]);
+}
+
+/// The entry `mute` in the menu of a server or a radio.
+(String, IconData, String) muteEntry(AppLocalizations l10n, bool muted) => muted
+    ? ('mute', Icons.notifications_active_outlined, l10n.sourceUnmute)
+    : ('mute', Icons.notifications_off_outlined, l10n.sourceMute);
+
+/// Of the rows of servers and radios, so their menus stand in one line (B12).
+const startTilePadding = EdgeInsets.only(left: 16, right: 4);
 
 /// One radio on the start screen: open it, switch it on and off.
 class DeviceTile extends ConsumerWidget {
@@ -100,11 +167,11 @@ class DeviceTile extends ConsumerWidget {
     void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return ListTile(
       leading: Icon(addressIcon(d.addresses.firstOrNull)),
-      title: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (s.dot case final dot?) Padding(padding: const EdgeInsets.only(top: 5, right: 6), child: LinkDot(dot)),
-        Expanded(child: Text(s.text)),
-      ]),
+      title: StartTileTitle(d.name, muted: d.muted),
+      subtitle: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: LinkLine(text: s.text, dot: s.dot, detail: s.detail),
+      ),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Semantics(
           label: d.connect ? l10n.deviceDisconnect : l10n.deviceConnect,
@@ -116,6 +183,7 @@ class DeviceTile extends ConsumerWidget {
         PopupMenuButton<String>(
           onSelected: (v) => switch (v) {
             'retry' => retryDevice(context, ref, d),
+            'mute' => ref.read(configProvider.notifier).setMuted(d.id, !d.muted),
             'rename' => renameDevice(context, ref, d),
             'remove' => removeDevice(context, ref, d),
             _ => open(DevicePage(deviceId: d.id)),
@@ -123,6 +191,7 @@ class DeviceTile extends ConsumerWidget {
           itemBuilder: (_) => [
             for (final (v, icon, text) in [
               if (d.active && !s.live) ('retry', Icons.refresh, l10n.deviceRetry),
+              muteEntry(l10n, d.muted),
               ('rename', Icons.edit_outlined, l10n.deviceRename),
               ('addresses', Icons.settings_ethernet, l10n.deviceAddresses),
               ('remove', Icons.delete_outline, l10n.deviceRemove),
@@ -134,7 +203,7 @@ class DeviceTile extends ConsumerWidget {
           ],
         ),
       ]),
-      contentPadding: const EdgeInsets.only(left: 16, right: 4),
+      contentPadding: startTilePadding,
       onTap: () => open(ServerHomePage(serverId: d.id)),
     );
   }

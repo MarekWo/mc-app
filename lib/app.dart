@@ -251,6 +251,7 @@ class _RootState extends ConsumerState<_Root> with WidgetsBindingObserver {
       String sig(AppConfig c) => [
             c.notificationsEnabled,
             c.diagnosticLog,
+            for (final id in c.mutedIds) 'muted $id',
             c.language, // its alerts and notice are in it
             for (final d in [?c.activeDevice]) '${d.id}/${d.name}/${d.addresses.map((a) => a.toJson())}',
             // The name: the service shows it under each alert.

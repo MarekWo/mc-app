@@ -200,6 +200,7 @@ class DirectBackend extends UnsupportedBackend {
     Cap.channelResend,
     Cap.search,
     Cap.notifyProfiles,
+    Cap.anyNotifyProfile,
     Cap.analyzers,
     Cap.analyzersWrite,
     Cap.observer,
@@ -235,7 +236,7 @@ class DirectBackend extends UnsupportedBackend {
   @override
   // The mapping of drift, not Stream.asyncMap: that one does not pass a pause on.
   Stream<List<ConversationSummary>> watchConversations() => db.conversationInfos().asyncMap((r) async {
-        final profile = await _profileOf(r);
+        final profiles = await _profilesOf(r);
         return ConversationSummary(
           id: r.id,
           kind: r.id.startsWith('c:')
@@ -245,7 +246,7 @@ class DirectBackend extends UnsupportedBackend {
                   : ConversationKind.direct,
           name: r.name,
           unreadCount: r.unread,
-          attentionCount: await _attention(r, profile),
+          attentionCount: await _attention(r, profiles),
           muted: r.muted,
           favorite: r.favourite,
           lastText: r.lastText,
@@ -253,29 +254,29 @@ class DirectBackend extends UnsupportedBackend {
           lastTs: r.lastTs,
           readTs: r.readTs,
           // One deleted while another radio was open: every message.
-          notifyProfile: profile?.id,
+          notifyProfile: r.notifyProfile == anyNotifyProfile || profiles.isNotEmpty ? r.notifyProfile : null,
         );
       }).watch();
 
-  /// Null: none, gone or unreadable, so every message counts.
-  Future<NotifyProfile?> _profileOf(ConversationInfo r) async {
+  /// Empty: none, gone or unreadable, so every message counts.
+  Future<List<NotifyProfile>> _profilesOf(ConversationInfo r) async {
     final id = r.notifyProfile;
-    if (id == null) return null;
+    if (id == null) return const [];
     try {
-      return await library.profile(id);
+      return await library.profilesFor(id);
     } catch (e) {
       _log.i('library_unread', {'err': e.runtimeType});
-      return null;
+      return const [];
     }
   }
 
   /// Unread messages that ask for attention.
-  Future<int> _attention(ConversationInfo r, NotifyProfile? p) async {
+  Future<int> _attention(ConversationInfo r, List<NotifyProfile> profiles) async {
     if (r.muted) return 0;
-    if (p == null || r.unread == 0 || _disposed) return r.unread;
+    if (profiles.isEmpty || r.unread == 0 || _disposed) return r.unread;
     final own = (await _self())?['name'] as String? ?? '';
     return (await db.unreadTexts(r.id))
-        .where((m) => profileMatches(p, sender: m.sender ?? '', text: m.body, ownName: own))
+        .where((m) => anyProfileMatches(profiles, sender: m.sender ?? '', text: m.body, ownName: own))
         .length;
   }
 
@@ -1048,7 +1049,7 @@ class DirectBackend extends UnsupportedBackend {
   Future<void> setChannelNotify(String conversationId, ChannelNotify notify) async {
     final muted = notify.mode == ChannelNotifyMode.muted;
     final profile = notify.profileId;
-    if (profile != null && await library.profile(profile) == null) throw const ActionFailed('not_known');
+    if (notify.mode == ChannelNotifyMode.profile && (await library.profilesFor(profile!)).isEmpty) throw const ActionFailed('not_known');
     await db.setChannelNotify(conversationId.substring(2), muted: muted, profile: profile);
     if (muted) onQuiet?.call(conversationId);
   }

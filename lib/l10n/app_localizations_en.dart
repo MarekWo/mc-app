@@ -2567,6 +2567,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyModeAllHint => 'Each new message alerts.';
 
   @override
+  String get notifyModeAnyProfile => 'Any of the profiles';
+
+  @override
+  String get notifyModeAnyProfileHint =>
+      'Alerts when a message passes at least one profile, also one added later.';
+
+  @override
+  String get notifyModeAnyProfileNone =>
+      'There are no profiles, so every message alerts.';
+
+  @override
   String get notifyModeMuted => 'Muted';
 
   @override
@@ -5329,6 +5340,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceOff => 'Not connected';
+
+  @override
+  String get deviceLinkDown => 'Disconnected';
+
+  @override
+  String get sourceMute => 'Mute notifications';
+
+  @override
+  String get sourceUnmute => 'Unmute notifications';
+
+  @override
+  String get sourceMuted => 'Notifications muted';
 
   @override
   String get movedToPhone => 'Taken off the radio (kept on the phone)';

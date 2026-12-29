@@ -43,6 +43,8 @@ String channelNotifyText(AppLocalizations l10n, ChannelNotify n, List<NotifyProf
       return l10n.notifyModeAll;
     case ChannelNotifyMode.muted:
       return l10n.notifyModeMuted;
+    case ChannelNotifyMode.anyProfile:
+      return l10n.notifyModeAnyProfile;
     case ChannelNotifyMode.profile:
       final p = profiles?.where((p) => p.id == n.profileId).firstOrNull;
       // A profile id that does not resolve alerts for everything (server).
@@ -54,7 +56,7 @@ String channelNotifyText(AppLocalizations l10n, ChannelNotify n, List<NotifyProf
 IconData channelNotifyIcon(ChannelNotify n) => switch (n.mode) {
       ChannelNotifyMode.all => Icons.notifications_active_outlined,
       ChannelNotifyMode.muted => Icons.notifications_off_outlined,
-      ChannelNotifyMode.profile => Icons.filter_alt_outlined,
+      ChannelNotifyMode.profile || ChannelNotifyMode.anyProfile => Icons.filter_alt_outlined,
     };
 
 /// The "Notifications" row of a channel page: owners change it, viewers read it.
@@ -118,7 +120,7 @@ class _NotifySheet extends ConsumerWidget {
     Widget option(ChannelNotify n, String title, String? subtitle) => RadioListTile<ChannelNotify>(
           value: n,
           title: Text(title),
-          subtitle: subtitle == null ? null : Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: subtitle == null ? null : Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis),
         );
     return SafeArea(
       child: SingleChildScrollView(
@@ -135,6 +137,11 @@ class _NotifySheet extends ConsumerWidget {
               loading: () => [const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator())],
               error: (e, _) => [ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e)))],
               data: (list) => [
+                // With one profile it would say the same as that one.
+                if (current.mode == ChannelNotifyMode.anyProfile ||
+                    list.length > 1 && capabilitiesNow(ref, serverId).has(Cap.anyNotifyProfile))
+                  option(const ChannelNotify.anyProfile(), l10n.notifyModeAnyProfile,
+                      list.isEmpty ? l10n.notifyModeAnyProfileNone : l10n.notifyModeAnyProfileHint),
                 for (final p in list) option(ChannelNotify.profile(p.id), p.name, notifyProfileSummary(l10n, p)),
               ],
             ),

@@ -109,7 +109,7 @@ class Phone {
       secrets: secrets,
       onStateChanged: () {},
       onAlert: (a, {required live}) async => alerts.add((a, live)),
-      profile: SettingsLibrary(dir).profile,
+      profiles: SettingsLibrary(dir).profilesFor,
       library: SettingsLibrary(dir).load,
       transport: (_, _) => transport?.call() ?? SimTransport(radio),
       commandTimeout: commandTimeout ?? const Duration(seconds: 5),
