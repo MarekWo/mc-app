@@ -5356,6 +5356,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get deviceLinkDown => 'Rozłączone';
 
   @override
+  String get sourceMute => 'Wycisz powiadomienia';
+
+  @override
+  String get sourceUnmute => 'Włącz powiadomienia';
+
+  @override
+  String get sourceMuted => 'Powiadomienia wyciszone';
+
+  @override
   String get movedToPhone => 'Zdjęto z radia (zostaje w telefonie)';
 
   @override

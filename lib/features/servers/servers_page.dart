@@ -68,7 +68,7 @@ class ServersPage extends ConsumerWidget {
                   : s.authRevoked
                       ? Icons.link_off
                       : Icons.dns),
-              title: Text(s.name),
+              title: StartTileTitle(s.name, muted: s.muted),
               contentPadding: startTilePadding,
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text([
@@ -88,16 +88,18 @@ class ServersPage extends ConsumerWidget {
               trailing: PopupMenuButton<String>(
                 onSelected: (v) {
                   if (v == 'rename') renameServer(context, ref, s);
+                  if (v == 'mute') ref.read(configProvider.notifier).setMuted(s.id, !s.muted);
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.edit_outlined),
-                      title: Text(l10n.renameServer),
+                  for (final (v, icon, text) in [
+                    // An old server has no alerts to mute.
+                    if (!s.webOnly) muteEntry(l10n, s.muted),
+                    ('rename', Icons.edit_outlined, l10n.renameServer),
+                  ])
+                    PopupMenuItem(
+                      value: v,
+                      child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(text)),
                     ),
-                  ),
                 ],
               ),
               onLongPress: () => renameServer(context, ref, s),

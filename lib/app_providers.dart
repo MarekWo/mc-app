@@ -147,6 +147,12 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> implements ServerStateSink
     await ref.read(sessionsProvider).setServiceMode(serviceNeedsOf(cfg));
   }
 
+  /// Alerts of one server or radio, on this phone only; the link stays (B15).
+  Future<void> setMuted(String id, bool on) => _update((c) => c.copyWith(
+        servers: [for (final s in c.servers) s.id == id ? s.copyWith(muted: on) : s],
+        devices: [for (final d in c.devices) d.id == id ? d.copyWith(muted: on) : d],
+      ));
+
   /// Adds a radio, or an address to one already there.
   Future<void> putDevice(DeviceConfig device) async {
     final known = (state.value ?? await future).device(device.id) != null;

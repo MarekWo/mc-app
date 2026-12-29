@@ -5334,6 +5334,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceLinkDown => 'Disconnected';
 
   @override
+  String get sourceMute => 'Mute notifications';
+
+  @override
+  String get sourceUnmute => 'Unmute notifications';
+
+  @override
+  String get sourceMuted => 'Notifications muted';
+
+  @override
   String get movedToPhone => 'Taken off the radio (kept on the phone)';
 
   @override

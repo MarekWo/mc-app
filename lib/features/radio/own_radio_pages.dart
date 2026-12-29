@@ -246,7 +246,7 @@ class _IdentityPageState extends ConsumerState<IdentityPage> {
         if (now != device.id) {
           // Its history starts anew; one of an earlier time is taken up again.
           await notifier.putDevice(DeviceConfig(
-              publicKey: now, name: '${device.name} (${now.substring(0, 8)})', addresses: device.addresses, connect: true));
+              publicKey: now, name: '${device.name} (${now.substring(0, 8)})', addresses: device.addresses, connect: true, muted: device.muted));
         }
         return now;
       }());

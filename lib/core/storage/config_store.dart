@@ -126,6 +126,14 @@ class AppConfig {
     return null;
   }
 
+  /// The servers and radios without alerts (B15).
+  Set<String> get mutedIds => {
+        for (final s in servers)
+          if (s.muted) s.id,
+        for (final d in devices)
+          if (d.muted) d.id,
+      };
+
   /// The radio the service holds a link to.
   DeviceConfig? get activeDevice {
     for (final d in devices) {

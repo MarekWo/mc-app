@@ -116,6 +116,12 @@ class _Config extends ConfigNotifier {
   Future<void> setNotifications(bool on) async => _set((c) => c.copyWith(notificationsEnabled: on));
 
   @override
+  Future<void> setMuted(String id, bool on) async => _set((c) => c.copyWith(
+        servers: [for (final s in c.servers) s.id == id ? s.copyWith(muted: on) : s],
+        devices: [for (final d in c.devices) d.id == id ? d.copyWith(muted: on) : d],
+      ));
+
+  @override
   Future<void> resumeDevice() async => _set((c) => c.resumed());
   @override
   Future<void> renameDevice(String id, String name) async => _device(id, (d) => d.copyWith(name: name.trim()));
@@ -285,6 +291,39 @@ void main() {
         expect(t.widget<LinkDot>(find.byType(LinkDot)).color, color);
         await t.pumpWidget(const SizedBox());
       }
+    });
+
+    testWidgets('each is muted by itself, and shows it (B15)', (t) async {
+      final c = await show(t, cfg, const ServersPage(), links: {'s': 'live', keyA: 'live'});
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final bell = find.byIcon(Icons.notifications_off_outlined);
+      Set<String> muted() => c.read(configProvider).requireValue.mutedIds;
+      Future<void> pick(int row, String text) async {
+        await t.tap(find.byType(PopupMenuButton<String>).at(row));
+        await t.pumpAndSettle();
+        await t.tap(find.text(text));
+        await t.pumpAndSettle();
+      }
+
+      expect(bell, findsNothing);
+      await pick(0, l10n.sourceMute);
+      expect(muted(), {'s'});
+      expect(bell, findsOneWidget);
+      await pick(1, l10n.sourceMute);
+      expect(muted(), {'s', keyA});
+      expect(bell, findsNWidgets(2));
+      await pick(0, l10n.sourceUnmute);
+      expect(muted(), {keyA});
+      expect(bell, findsOneWidget);
+    });
+
+    testWidgets('an old server has nothing to mute', (t) async {
+      const old = AppConfig(servers: [ServerConfig(id: 's', name: 'Old', baseUrl: 'https://x.example', webOnly: true)]);
+      await show(t, old, const ServersPage());
+      await t.tap(find.byType(PopupMenuButton<String>));
+      await t.pumpAndSettle();
+      expect(find.text('Mute notifications'), findsNothing);
+      expect(find.text('Rename server'), findsOneWidget);
     });
 
     testWidgets('why a radio is not connected opens at a tap, and not the radio (B14)', (t) async {

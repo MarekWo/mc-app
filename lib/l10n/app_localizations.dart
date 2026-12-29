@@ -9068,6 +9068,24 @@ abstract class AppLocalizations {
   /// **'Disconnected'**
   String get deviceLinkDown;
 
+  /// No description provided for @sourceMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute notifications'**
+  String get sourceMute;
+
+  /// No description provided for @sourceUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute notifications'**
+  String get sourceUnmute;
+
+  /// No description provided for @sourceMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications muted'**
+  String get sourceMuted;
+
   /// No description provided for @movedToPhone.
   ///
   /// In en, this message translates to:

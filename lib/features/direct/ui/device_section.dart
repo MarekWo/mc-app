@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app_providers.dart';
 import '../../../core/backend/mesh_backend.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../common/status_colors.dart';
@@ -120,6 +121,32 @@ class LinkLine extends StatelessWidget {
   };
 }
 
+/// The name of a server or a radio, with a crossed-out bell when its alerts are
+/// off (B15).
+class StartTileTitle extends StatelessWidget {
+  const StartTileTitle(this.name, {super.key, required this.muted});
+  final String name;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        if (muted)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Icon(Icons.notifications_off_outlined,
+                size: 18,
+                color: Theme.of(context).colorScheme.outline,
+                semanticLabel: AppLocalizations.of(context).sourceMuted),
+          ),
+      ]);
+}
+
+/// The entry `mute` in the menu of a server or a radio.
+(String, IconData, String) muteEntry(AppLocalizations l10n, bool muted) => muted
+    ? ('mute', Icons.notifications_active_outlined, l10n.sourceUnmute)
+    : ('mute', Icons.notifications_off_outlined, l10n.sourceMute);
+
 /// Of the rows of servers and radios, so their menus stand in one line (B12).
 const startTilePadding = EdgeInsets.only(left: 16, right: 4);
 
@@ -136,7 +163,7 @@ class DeviceTile extends ConsumerWidget {
     void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return ListTile(
       leading: Icon(addressIcon(d.addresses.firstOrNull)),
-      title: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: StartTileTitle(d.name, muted: d.muted),
       subtitle: Align(
         alignment: AlignmentDirectional.centerStart,
         child: LinkLine(text: s.text, dot: s.dot, detail: s.detail),
@@ -152,6 +179,7 @@ class DeviceTile extends ConsumerWidget {
         PopupMenuButton<String>(
           onSelected: (v) => switch (v) {
             'retry' => retryDevice(context, ref, d),
+            'mute' => ref.read(configProvider.notifier).setMuted(d.id, !d.muted),
             'rename' => renameDevice(context, ref, d),
             'remove' => removeDevice(context, ref, d),
             _ => open(DevicePage(deviceId: d.id)),
@@ -159,6 +187,7 @@ class DeviceTile extends ConsumerWidget {
           itemBuilder: (_) => [
             for (final (v, icon, text) in [
               if (d.active && !s.live) ('retry', Icons.refresh, l10n.deviceRetry),
+              muteEntry(l10n, d.muted),
               ('rename', Icons.edit_outlined, l10n.deviceRename),
               ('addresses', Icons.settings_ethernet, l10n.deviceAddresses),
               ('remove', Icons.delete_outline, l10n.deviceRemove),

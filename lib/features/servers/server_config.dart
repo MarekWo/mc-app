@@ -13,6 +13,7 @@ class ServerConfig {
     this.webOnly = false,
     this.legacyVersion,
     this.demo = false,
+    this.muted = false,
   });
 
   /// Local id (UUID), also the key of the secrets and of the database files.
@@ -50,6 +51,10 @@ class ServerConfig {
   /// token is dropped, one tap joins again.
   final bool demo;
 
+  /// No alerts of this server on this phone (B15). The link stays, and what
+  /// comes meanwhile is not caught up afterwards.
+  final bool muted;
+
   /// Paired over /api/v1 and not revoked: sync and notifications run.
   bool get active => !webOnly && !authRevoked;
 
@@ -64,6 +69,7 @@ class ServerConfig {
     String? lastRadio,
     bool? authRevoked,
     bool? webOnly,
+    bool? muted,
   }) =>
       ServerConfig(
         id: id,
@@ -78,6 +84,7 @@ class ServerConfig {
         webOnly: webOnly ?? this.webOnly,
         legacyVersion: legacyVersion,
         demo: demo,
+        muted: muted ?? this.muted,
       );
 
   Map<String, Object?> toJson() => {
@@ -93,6 +100,7 @@ class ServerConfig {
         if (webOnly) 'webOnly': true,
         if (legacyVersion != null) 'legacyVersion': legacyVersion,
         if (demo) 'demo': true,
+        if (muted) 'muted': true,
       };
 
   factory ServerConfig.fromJson(Map<String, Object?> j) => ServerConfig(
@@ -110,6 +118,7 @@ class ServerConfig {
         webOnly: (j['webOnly'] as bool?) ?? false,
         legacyVersion: j['legacyVersion'] as String?,
         demo: (j['demo'] as bool?) ?? false,
+        muted: j['muted'] == true,
       );
 }
 

@@ -110,6 +110,10 @@ class McTaskHandler extends TaskHandler {
 
   /// Alerts are wanted (the switch in Settings).
   bool _notify = false;
+
+  /// Servers and radios without alerts (B15). Their links stay and their alerts
+  /// count as handled, so nothing is caught up when they are switched on again.
+  Set<String> _muted = const {};
   late Directory _dir;
   late ConfigStore _config;
   final _names = <String, String>{};
@@ -202,6 +206,11 @@ class McTaskHandler extends TaskHandler {
       _updateNotice();
     }
     _notify = cfg.notificationsEnabled;
+    final newlyMuted = cfg.mutedIds.difference(_muted);
+    _muted = cfg.mutedIds;
+    for (final id in newlyMuted) {
+      await _poster.clearServer(id);
+    }
     // The service may run for a radio alone: servers only with alerts on.
     final wanted = {
       if (_notify)
@@ -277,6 +286,10 @@ class McTaskHandler extends TaskHandler {
               .listMissedNotifications(since: since, limit: 50))
           .data!,
       post: (alert, {required live}) async {
+        if (_muted.contains(s.id)) {
+          _log.i('alert_skipped_muted');
+          return;
+        }
         if (_visible.isNotEmpty && _visible == notificationPayload(s.id, alert.conversation)) {
           _log.i('alert_skipped_visible');
           return;
@@ -348,7 +361,7 @@ class McTaskHandler extends TaskHandler {
       profile: SettingsLibrary(_dir).profile,
       library: SettingsLibrary(_dir).load,
       onAlert: (alert, {required live}) async {
-        if (!_notify) return;
+        if (!_notify || _muted.contains(d.id)) return;
         if (_visible.isNotEmpty && _visible == notificationPayload(d.id, alert.conversation)) return;
         await _poster.show(d.id, _names[d.id] ?? d.name, alert, live: live);
       },

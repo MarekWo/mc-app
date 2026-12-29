@@ -173,6 +173,7 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
           instance: probe.info.instance,
           lastRadio: old?.lastRadio,
           demo: demo,
+          muted: old?.muted ?? false,
         );
         await ref.read(sessionsProvider).close(server.id);
         _log.i('old_session_closed');
