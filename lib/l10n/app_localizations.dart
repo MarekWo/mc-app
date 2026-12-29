@@ -9062,6 +9062,12 @@ abstract class AppLocalizations {
   /// **'Not connected'**
   String get deviceOff;
 
+  /// No description provided for @deviceLinkDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get deviceLinkDown;
+
   /// No description provided for @movedToPhone.
   ///
   /// In en, this message translates to:

@@ -2382,6 +2382,7 @@
   "batteryWarningRadio": "The connection to the radio may break while the phone sleeps: battery optimisation is on for mc-app.",
   "deviceStillBusy": "The connection to the radio is still being closed. Try again in a moment.",
   "deviceOff": "Not connected",
+  "deviceLinkDown": "Disconnected",
   "movedToPhone": "Taken off the radio (kept on the phone)",
   "deleteFromRadioPhone": "Off the radio (keep on the phone)",
   "filterPhone": "Phone only",

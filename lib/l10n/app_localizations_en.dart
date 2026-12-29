@@ -5331,6 +5331,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceOff => 'Not connected';
 
   @override
+  String get deviceLinkDown => 'Disconnected';
+
+  @override
   String get movedToPhone => 'Taken off the radio (kept on the phone)';
 
   @override

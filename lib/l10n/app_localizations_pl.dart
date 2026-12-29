@@ -5353,6 +5353,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get deviceOff => 'Niepołączone';
 
   @override
+  String get deviceLinkDown => 'Rozłączone';
+
+  @override
   String get movedToPhone => 'Zdjęto z radia (zostaje w telefonie)';
 
   @override

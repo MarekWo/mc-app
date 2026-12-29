@@ -11,6 +11,7 @@ import 'package:mc_app/app.dart';
 import 'package:mc_app/app_providers.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/storage/config_store.dart';
+import 'package:mc_app/features/common/status_colors.dart';
 import 'package:mc_app/features/direct/device_config.dart';
 import 'package:mc_app/features/direct/device_secrets.dart';
 import 'package:mc_app/features/direct/direct_backend.dart';
@@ -208,8 +209,11 @@ void main() {
       expect(deviceState(l10n, d, null).text, l10n.statusConnecting);
       expect(deviceState(l10n, d, 'live').live, isTrue);
       expect(deviceState(l10n, d, 'syncing').text, l10n.deviceReading);
-      expect(deviceState(l10n, d, 'bluetoothOff').text, l10n.linkBluetoothOff);
-      expect(deviceState(l10n, d, 'wrongRadio').text, l10n.linkWrongRadio);
+      for (final (state, why) in [('bluetoothOff', l10n.linkBluetoothOff), ('wrongRadio', l10n.linkWrongRadio)]) {
+        final s = deviceState(l10n, d, state);
+        expect((s.text, s.detail), (l10n.deviceLinkDown, why));
+      }
+      expect(deviceState(l10n, d, 'live').detail, isNull);
       expect(deviceState(l10n, d, 'from a newer build').text, l10n.statusConnecting);
     });
   });
@@ -259,6 +263,47 @@ void main() {
       }
     });
   }
+
+  group('the rows of the start screen', () {
+    final cfg = AppConfig(
+      servers: const [ServerConfig(id: 's', name: 'Home', baseUrl: 'https://x.example')],
+      devices: [radio(keyA, 'A', connect: true)],
+      notificationsEnabled: true,
+    );
+
+    testWidgets('the menus of servers and radios stand in one line (B12)', (t) async {
+      await show(t, cfg, const ServersPage(), links: {'s': 'live', keyA: 'live'});
+      final menus = find.byType(PopupMenuButton<String>);
+      expect(menus, findsNWidgets(2));
+      expect(t.getCenter(menus.first).dx, t.getCenter(menus.last).dx);
+    });
+
+    testWidgets('a server has a dot like a radio (B13)', (t) async {
+      for (final (state, color) in [('live', statusGreen), ('waiting', statusAmber)]) {
+        await show(t, cfg.copyWith(devices: const []), const ServersPage(), links: {'s': state});
+        await t.pump();
+        expect(t.widget<LinkDot>(find.byType(LinkDot)).color, color);
+        await t.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('why a radio is not connected opens at a tap, and not the radio (B14)', (t) async {
+      await show(t, cfg, const ServersPage(), links: {keyA: 'notFound'});
+      await t.pump();
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.linkNotFound), findsNothing);
+      await t.tap(find.text(l10n.deviceLinkDown));
+      await t.pumpAndSettle();
+      expect(find.text(l10n.linkNotFound), findsOneWidget);
+      expect(find.byType(ServersPage), findsOneWidget);
+      await t.pump(const Duration(seconds: 10));
+      expect(find.text(l10n.linkNotFound), findsOneWidget);
+      await t.tapAt(const Offset(400, 500));
+      await t.pumpAndSettle();
+      expect(find.text(l10n.linkNotFound), findsNothing);
+      expect(find.byType(ServersPage), findsOneWidget);
+    });
+  });
 
   testWidgets('connecting the radio of a paired server asks first', (t) async {
     final cfg = AppConfig(

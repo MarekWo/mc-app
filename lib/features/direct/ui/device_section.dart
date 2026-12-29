@@ -71,21 +71,57 @@ class LinkDot extends StatelessWidget {
       Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 }
 
+/// The state of a connection in a row of the start screen: a dot and a word or
+/// two; [detail], if any, opens in a bubble at a tap on them (B14).
+class LinkLine extends StatelessWidget {
+  const LinkLine({super.key, required this.text, this.dot, this.detail});
+  final String text;
+  final Color? dot;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (dot case final dot?) Padding(padding: const EdgeInsets.only(right: 6), child: LinkDot(dot)),
+      Flexible(child: Text(text)),
+      if (detail != null)
+        Padding(
+          padding: const EdgeInsets.only(left: 6),
+          child: Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.primary),
+        ),
+    ]);
+    if (detail == null) return line;
+    return Tooltip(
+      message: detail,
+      triggerMode: TooltipTriggerMode.tap,
+      // Until a tap elsewhere: some of the texts are long.
+      showDuration: const Duration(seconds: 30),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(12),
+      // Room for the finger; the row itself opens the radio.
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: line),
+    );
+  }
+}
+
 /// The state of [d] in words. [state]: as the service reports it, null when
-/// it does not (yet).
-({String text, Color? dot, bool live, String? trouble}) deviceState(
+/// it does not (yet). [detail]: why it is not connected, and what to do.
+({String text, Color? dot, bool live, String? detail}) deviceState(
     AppLocalizations l10n, DeviceConfig d, String? state) {
-  if (!d.active) return (text: l10n.deviceOff, dot: null, live: false, trouble: null);
-  if (state == null) return (text: l10n.statusConnecting, dot: statusAmber, live: false, trouble: null);
+  if (!d.active) return (text: l10n.deviceOff, dot: null, live: false, detail: null);
+  if (state == null) return (text: l10n.statusConnecting, dot: statusAmber, live: false, detail: null);
   final s = parseLinkState(state);
   final why = linkTroubleText(l10n, s.trouble);
-  if (why != null) return (text: why, dot: statusRed, live: false, trouble: s.trouble);
+  if (why != null) return (text: l10n.deviceLinkDown, dot: statusRed, live: false, detail: why);
   return switch (s.link) {
-    EngineLink.live => (text: l10n.statusLive, dot: statusGreen, live: true, trouble: null),
-    EngineLink.syncing => (text: l10n.deviceReading, dot: statusGreen, live: true, trouble: null),
-    _ => (text: l10n.statusConnecting, dot: statusAmber, live: false, trouble: null),
+    EngineLink.live => (text: l10n.statusLive, dot: statusGreen, live: true, detail: null),
+    EngineLink.syncing => (text: l10n.deviceReading, dot: statusGreen, live: true, detail: null),
+    _ => (text: l10n.statusConnecting, dot: statusAmber, live: false, detail: null),
   };
 }
+
+/// Of the rows of servers and radios, so their menus stand in one line (B12).
+const startTilePadding = EdgeInsets.only(left: 16, right: 4);
 
 /// One radio on the start screen: open it, switch it on and off.
 class DeviceTile extends ConsumerWidget {
@@ -101,10 +137,10 @@ class DeviceTile extends ConsumerWidget {
     return ListTile(
       leading: Icon(addressIcon(d.addresses.firstOrNull)),
       title: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (s.dot case final dot?) Padding(padding: const EdgeInsets.only(top: 5, right: 6), child: LinkDot(dot)),
-        Expanded(child: Text(s.text)),
-      ]),
+      subtitle: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: LinkLine(text: s.text, dot: s.dot, detail: s.detail),
+      ),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Semantics(
           label: d.connect ? l10n.deviceDisconnect : l10n.deviceConnect,
@@ -134,7 +170,7 @@ class DeviceTile extends ConsumerWidget {
           ],
         ),
       ]),
-      contentPadding: const EdgeInsets.only(left: 16, right: 4),
+      contentPadding: startTilePadding,
       onTap: () => open(ServerHomePage(serverId: d.id)),
     );
   }

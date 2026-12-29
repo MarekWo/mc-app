@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/status_colors.dart';
 import '../direct/radio_phone.dart' show serviceLinksProvider;
 import '../direct/ui/device_actions.dart';
 import '../direct/ui/device_section.dart';
@@ -68,17 +69,22 @@ class ServersPage extends ConsumerWidget {
                       ? Icons.link_off
                       : Icons.dns),
               title: Text(s.name),
-              subtitle: Text([
-                Uri.parse(s.baseUrl).host,
-                if (s.webOnly) l10n.legacyServerSubtitle(s.legacyVersion ?? '2.x'),
-                if (s.demo) l10n.demoBadge,
-                if (s.role == 'viewer') l10n.roleViewer,
+              contentPadding: startTilePadding,
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text([
+                  Uri.parse(s.baseUrl).host,
+                  if (s.webOnly) l10n.legacyServerSubtitle(s.legacyVersion ?? '2.x'),
+                  if (s.demo) l10n.demoBadge,
+                  if (s.role == 'viewer') l10n.roleViewer,
+                ].join(' · ')),
                 // Known only while the background service keeps the link; one
                 // that ended for good (WsState) is not "connecting".
                 if (links?[s.id] case final state?
                     when cfg.notificationsEnabled && s.active && !const {'replaced', 'stopped', 'authRevoked'}.contains(state))
-                  state == 'live' ? l10n.statusLive : l10n.statusConnecting,
-              ].join(' · ')),
+                  state == 'live'
+                      ? LinkLine(text: l10n.statusLive, dot: statusGreen)
+                      : LinkLine(text: l10n.statusConnecting, dot: statusAmber),
+              ]),
               trailing: PopupMenuButton<String>(
                 onSelected: (v) {
                   if (v == 'rename') renameServer(context, ref, s);

@@ -1494,6 +1494,7 @@
   "batteryWarningRadio": "Połączenie z radiem może się zrywać, gdy telefon śpi: optymalizacja baterii jest włączona dla mc-app.",
   "deviceStillBusy": "Połączenie z radiem jest jeszcze zamykane. Spróbuj ponownie za chwilę.",
   "deviceOff": "Niepołączone",
+  "deviceLinkDown": "Rozłączone",
   "movedToPhone": "Zdjęto z radia (zostaje w telefonie)",
   "deleteFromRadioPhone": "Z radia (zostaw w telefonie)",
   "filterPhone": "Tylko w telefonie",
