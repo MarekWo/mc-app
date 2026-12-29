@@ -287,6 +287,21 @@ void main() {
     expect(b.sent.length, 1);
   });
 
+  testWidgets('start ota asks with a button only; the name goes along by itself (B11)', (tester) async {
+    final b = CliBackend();
+    await pumpPage(tester, b, MemoryCliStore(), console());
+    await send(tester, 'start ota');
+    expect(find.text(l10n.consoleOtaBody('Hill')), findsOneWidget);
+    expect(find.byKey(const Key('cli-confirm-name')), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, l10n.cancel));
+    await tester.pumpAndSettle();
+    expect(b.sent, isEmpty);
+    await send(tester, 'AB|Start  OTA');
+    await tester.tap(find.widgetWithText(FilledButton, l10n.consoleOtaStart));
+    await tester.pumpAndSettle();
+    expect(b.sent.single, ('AB|Start  OTA', 'Hill'));
+  });
+
   testWidgets('no reply: it may have been done; a refusal shows the server words', (tester) async {
     final b = CliBackend()..fail = const ActionFailed('RadioTimeout', maybeDone: true);
     await pumpPage(tester, b, MemoryCliStore(), console());

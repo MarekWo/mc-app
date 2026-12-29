@@ -6345,4 +6345,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoIgnoreRadio => 'New nodes on the phone only';
+
+  @override
+  String get consoleOtaTitle => 'Start the firmware update?';
+
+  @override
+  String consoleOtaBody(String name) {
+    return '$name goes on working and waits for new firmware, over a Wi-Fi network of its own (MeshCore-OTA) or over Bluetooth, depending on the board. You have to be near it to upload the file. A restart of the repeater ends the waiting.';
+  }
+
+  @override
+  String get consoleOtaStart => 'Start';
 }

@@ -1765,5 +1765,8 @@
   "newNodesWhere": "To, czy radio samo dodaje węzły, jest zapisane w radiu i działa też w innych aplikacjach. Zmienisz to później: Kontakty, Czekające na zatwierdzenie.",
   "newNodesLeave": "Zostaw, jak jest",
   "manualApprovalHintRadio": "Radio nie dodaje samo nowych węzłów",
-  "autoIgnoreRadio": "Nowe węzły tylko w telefonie"
+  "autoIgnoreRadio": "Nowe węzły tylko w telefonie",
+  "consoleOtaTitle": "Uruchomić aktualizację firmware?",
+  "consoleOtaBody": "{name} działa dalej i czeka na nowe oprogramowanie: przez własną sieć Wi-Fi (MeshCore-OTA) albo przez Bluetooth, zależnie od płytki. Żeby wgrać plik, musisz być blisko. Restart repeatera kończy czekanie.",
+  "consoleOtaStart": "Uruchom"
 }

@@ -89,7 +89,12 @@ class _RepeaterConsolePageState extends ConsumerState<RepeaterConsolePage> {
         messenger.showSnackBar(SnackBar(content: Text(l10n.consoleConfirmNoName)));
         return;
       }
-      confirmName = await _askName(name);
+      if (!widget.own && cliStartsOta(command)) {
+        if (!await confirm(context, l10n.consoleOtaTitle, l10n.consoleOtaBody(name), l10n.consoleOtaStart)) return;
+        confirmName = name;
+      } else {
+        confirmName = await _askName(name);
+      }
       if (confirmName == null || !mounted) return;
     }
     _input.clear();

@@ -2692,5 +2692,9 @@
   "newNodesWhere": "Whether the radio adds nodes by itself is stored in the radio and counts in other apps too. You can change this later: Contacts, Waiting for approval.",
   "newNodesLeave": "Leave as it is",
   "manualApprovalHintRadio": "The radio does not add new nodes by itself",
-  "autoIgnoreRadio": "New nodes on the phone only"
+  "autoIgnoreRadio": "New nodes on the phone only",
+  "consoleOtaTitle": "Start the firmware update?",
+  "consoleOtaBody": "{name} goes on working and waits for new firmware, over a Wi-Fi network of its own (MeshCore-OTA) or over Bluetooth, depending on the board. You have to be near it to upload the file. A restart of the repeater ends the waiting.",
+  "@consoleOtaBody": {"placeholders": {"name": {"type": "String"}}},
+  "consoleOtaStart": "Start"
 }

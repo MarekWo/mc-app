@@ -54,6 +54,12 @@ bool cliNeedsName(String command) {
   return _lockOut.any(t.startsWith);
 }
 
+/// One of those, but a button is enough for the app, which then sends the name by
+/// itself (B11): the node goes on working and a restart ends it. It is often
+/// started outdoors, and a name with a symbol cannot be typed. The list above
+/// stays as the server's.
+bool cliStartsOta(String command) => cliFirmwareText(command).startsWith('start ota');
+
 // Commands that carry a secret after their words.
 const _secretWords = ['password', 'set guest.password', 'set ro.password', 'set prv.key', 'set wifi.pwd', 'set pin'];
 

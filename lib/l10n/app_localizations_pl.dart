@@ -6372,4 +6372,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get autoIgnoreRadio => 'Nowe węzły tylko w telefonie';
+
+  @override
+  String get consoleOtaTitle => 'Uruchomić aktualizację firmware?';
+
+  @override
+  String consoleOtaBody(String name) {
+    return '$name działa dalej i czeka na nowe oprogramowanie: przez własną sieć Wi-Fi (MeshCore-OTA) albo przez Bluetooth, zależnie od płytki. Żeby wgrać plik, musisz być blisko. Restart repeatera kończy czekanie.';
+  }
+
+  @override
+  String get consoleOtaStart => 'Uruchom';
 }

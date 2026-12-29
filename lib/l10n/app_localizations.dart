@@ -10693,6 +10693,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New nodes on the phone only'**
   String get autoIgnoreRadio;
+
+  /// No description provided for @consoleOtaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the firmware update?'**
+  String get consoleOtaTitle;
+
+  /// No description provided for @consoleOtaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} goes on working and waits for new firmware, over a Wi-Fi network of its own (MeshCore-OTA) or over Bluetooth, depending on the board. You have to be near it to upload the file. A restart of the repeater ends the waiting.'**
+  String consoleOtaBody(String name);
+
+  /// No description provided for @consoleOtaStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get consoleOtaStart;
 }
 
 class _AppLocalizationsDelegate
