@@ -649,7 +649,8 @@ masked in both, also where the node repeats it.
   anything. It gets a new key, so the engine waits for it to come back: another key is "wiped",
   the old one is a failure, and after 30 s without it the app says "probably". Over Bluetooth it
   looks at the name first (B3), without a link: a wiped radio shows "MeshCore-" and the first 8 digits
-  of its new key, which needs no pairing. The user types
+  of its new key, which needs no pairing. It listens for 60 s, as an ESP32 formats its flash first (a
+  Heltec V4 was away for some 35 s), and then gives the key 20 s. The user types
   the radio's name; history on the phone stays. The user has to add the radio again: an ESP32 forgets
   its Bluetooth pairings as well.
 - *Position from the phone's GPS*: exists in the position picker (one reading, on a tap).

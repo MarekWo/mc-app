@@ -203,16 +203,18 @@ mixin _OwnRadio on _RadioSettings {
           }
           if (gen == _gen && client.transport is! ShowsName) await client.transport.reset('factory reset');
         });
+        final byName = client.transport is ShowsName;
         if (client.transport case final ShowsName t when !_stopped) {
           final before = _selfName;
           if (await t.watchName('factory reset', (n) => nameProvesWipe(n, publicKey: publicKey, nameBefore: before),
-              limit: commandTimeout * 6)) {
+              // A Heltec V4 came back after some 35 s: it formats its flash first.
+              limit: commandTimeout * 12)) {
             _log.i('factory_reset', {'sure': true, 'by': 'name'});
             await _otherRadio();
             return true;
           }
         }
-        for (final time = Stopwatch()..start(); time.elapsed < commandTimeout * 6 && !_stopped;) {
+        for (final time = Stopwatch()..start(); time.elapsed < commandTimeout * (byName ? 4 : 6) && !_stopped;) {
           if (link == EngineLink.wrongRadio) {
             _log.i('factory_reset', {'sure': true});
             return true;
