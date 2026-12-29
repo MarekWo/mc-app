@@ -64,7 +64,9 @@ section opens it (owner). `MeshBackend.repeaterCli` runs the operation `repeater
   reply. Replies are stored as they came: `get guest.password` leaves that password in the transcript file until the
   window is cleared.
 - Lock-out commands (`poweroff`, `shutdown`, `erase`, `start ota`, `clkreboot`, `tempradio`, `set radio`,
-  `set freq`, `set prv.key`) ask for the repeater's name and send it as `confirm_name`. The server refuses them
+  `set freq`, `set prv.key`) ask for the repeater's name and send it as `confirm_name`. `start ota`, `tempradio` and `clkreboot`
+  ask with a button only. For the others letters and digits of the name are enough, and a name without any gets a
+  button. The app always sends the real name (B11, 2026-12-29). The server refuses them
   without it with a bare 400 `invalid_request` (no field), so the app keeps its own copy of the list, in step with
   `_LOCK_OUT` in mc-webui `app/domain/repeater_cli.py`. A server-side change of that list needs the copy updated.
 - 160 bytes per command are checked on the phone; the server's own words are shown for its refusals (the 159-byte

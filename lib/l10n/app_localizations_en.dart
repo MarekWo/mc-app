@@ -6345,4 +6345,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoIgnoreRadio => 'New nodes on the phone only';
+
+  @override
+  String get consoleOtaTitle => 'Start the firmware update?';
+
+  @override
+  String consoleOtaBody(String name) {
+    return '$name goes on working and waits for new firmware, over a Wi-Fi network of its own (MeshCore-OTA) or over Bluetooth, depending on the board. You have to be near it to upload the file. A restart of the repeater ends the waiting.';
+  }
+
+  @override
+  String get consoleOtaStart => 'Start';
+
+  @override
+  String get confirmNameLenient =>
+      'Letters and digits are enough. Case, symbols and emoji do not count.';
+
+  @override
+  String get consoleTempRadioTitle => 'Change the radio settings for a while?';
+
+  @override
+  String consoleTempRadioBody(String name) {
+    return '$name switches to these radio settings and cannot be reached with yours until the time you gave in minutes is over. Then it goes back by itself.';
+  }
+
+  @override
+  String get consoleClockRebootTitle => 'Reset the clock and restart?';
+
+  @override
+  String consoleClockRebootBody(String name) {
+    return '$name sets its clock back to 15 May 2024 and restarts. It does not answer this command. Set its clock afterwards, or other nodes may ignore its adverts.';
+  }
+
+  @override
+  String get consoleRiskTitle => 'Send this command?';
+
+  @override
+  String consoleRiskBody(String name) {
+    return '$name may not come back from this command: it may switch off, become unreachable or get another key.';
+  }
 }

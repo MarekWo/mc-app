@@ -73,6 +73,20 @@ void main() {
     expect([nodeNameConfirmed('', ''), nodeNameConfirmed(null, null), nodeNameConfirmed('Lake', 'Hill')], everyElement(isFalse));
   });
 
+  test('a typed name: letters and digits count, nothing else (B11)', () {
+    for (final (typed, name) in [
+      ('hill', 'Hill'), ('PL-KRA Wieclawice', 'pl kra wieclawice'), ('bukq', 'BukQ⁸'), ('dgl01głogów', 'DGL-01 Głogów ☀️'),
+      ('5', '⁵⁵5⁵⁵⁶⅚⅝'), ('ab', '𝕏 ab'),
+    ]) {
+      expect(nameTyped(typed, name), isTrue, reason: name);
+    }
+    for (final (typed, name) in [('', 'Hill'), ('hil', 'Hill'), ('hill 2', 'Hill'), ('', '☀️'), ('x', '☀️')]) {
+      expect(nameTyped(typed, name), isFalse, reason: name);
+    }
+    expect([for (final n in ['☀️🌳', '', '⁵⅚', ' - ']) nameCanBeTyped(n)], everyElement(isFalse));
+    expect([for (final c in ['poweroff', 'erase', 'set radio 1', 'set freq 1', 'reboot', 'ver']) cliByButton(c)], everyElement(isNull));
+  });
+
   test('only known answers count as applied', () {
     for (final (r, o) in [
       ('OK - Advert sent', 'applied'), ('(ERR: clock cannot go backwards)', 'refused'), ('Err - not found', 'refused'), //

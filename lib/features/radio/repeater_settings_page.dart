@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_providers.dart';
+import '../../core/backend/cli_rules.dart' show nameCanBeTyped, nameTyped;
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
@@ -382,6 +383,11 @@ class _RepeaterSettingsPageState extends ConsumerState<RepeaterSettingsPage> {
         if (widget.name.trim().isEmpty) {
           _snack(l10n.rsPoweroffNoName);
           return;
+        }
+        if (!nameCanBeTyped(widget.name)) {
+          if (!await confirm(context, l10n.rsActPoweroff, l10n.rsPoweroffBody, l10n.rsActPoweroffButton)) return;
+          confirmName = widget.name.trim();
+          break;
         }
         confirmName = await showDialog<String>(
           context: context,
@@ -937,7 +943,7 @@ class _ApplyDialogState extends State<_ApplyDialog> {
   bool _understood = false;
 
   bool get _radio => widget.values.containsKey('radio');
-  bool get _nameNeeded => _radio && widget.name.trim().isNotEmpty;
+  bool get _nameNeeded => _radio && nameCanBeTyped(widget.name);
 
   @override
   void dispose() {
@@ -946,7 +952,7 @@ class _ApplyDialogState extends State<_ApplyDialog> {
   }
 
   bool get _ok {
-    if (_nameNeeded) return _typed.text.trim().toLowerCase() == widget.name.trim().toLowerCase();
+    if (_nameNeeded) return nameTyped(_typed.text, widget.name);
     if (_radio || widget.values.containsKey('password')) return _understood;
     return true;
   }
@@ -994,7 +1000,7 @@ class _ApplyDialogState extends State<_ApplyDialog> {
               autocorrect: false,
               enableSuggestions: false,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(hintText: widget.name),
+              decoration: InputDecoration(hintText: widget.name, helperText: l10n.confirmNameLenient, helperMaxLines: 3),
             ),
           ] else if (_radio || v.containsKey('password'))
             CheckboxListTile(
@@ -1042,7 +1048,7 @@ class _NameConfirmDialogState extends State<_NameConfirmDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final ok = _typed.text.trim().toLowerCase() == widget.name.trim().toLowerCase();
+    final ok = nameTyped(_typed.text, widget.name);
     return AlertDialog(
       title: Text(widget.title),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1056,7 +1062,7 @@ class _NameConfirmDialogState extends State<_NameConfirmDialog> {
           autocorrect: false,
           enableSuggestions: false,
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(hintText: widget.name),
+          decoration: InputDecoration(hintText: widget.name, helperText: l10n.confirmNameLenient, helperMaxLines: 3),
         ),
       ]),
       actions: [
@@ -1064,7 +1070,7 @@ class _NameConfirmDialogState extends State<_NameConfirmDialog> {
         FilledButton(
           key: const Key('confirm-name-ok'),
           style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-          onPressed: ok ? () => Navigator.pop(context, _typed.text.trim()) : null,
+          onPressed: ok ? () => Navigator.pop(context, widget.name.trim()) : null,
           child: Text(widget.ok),
         ),
       ],
