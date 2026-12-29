@@ -74,7 +74,7 @@ class AnalyzersPage extends ConsumerWidget {
           error: (e, _) => ListView(children: [
             ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e))),
           ]),
-          data: (items) => ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+          data: (items) => ListView(padding: listPadding(context, const EdgeInsets.only(bottom: 88)), children: [
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(l10n.analyzersIntro(analyzerPlaceholder), style: theme.textTheme.bodySmall),
@@ -252,7 +252,7 @@ class _AnalyzerEditPageState extends ConsumerState<AnalyzerEditPage> {
             IconButton(tooltip: l10n.delete, icon: const Icon(Icons.delete_outline), onPressed: _busy ? null : _delete),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         TextField(
           controller: _name,
           maxLength: 60,

@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/login_drafts.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/add_contact.dart' show disposeLater;
 import '../webui/open_web_ui.dart';
@@ -160,8 +161,16 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
   Future<void> _doLogin(RepeaterInfo? r) async {
     final l10n = AppLocalizations.of(context);
     final input = await _askPassword(context, l10n, widget.name,
-        hasSaved: r?.hasPassword ?? false, radio: ref.read(deviceProvider(_id)) != null);
-    if (input == null || !mounted) return;
+        hasSaved: r?.hasPassword ?? false,
+        radio: ref.read(deviceProvider(_id)) != null,
+        last: ref.read(loginDraftsProvider).of(_id, widget.publicKey));
+    if (input != null && mounted) await _logInWith(input);
+  }
+
+  /// Also the last try once more, without the dialog.
+  Future<void> _logInWith(LoginDraft input) async {
+    if (_loggingIn) return;
+    final drafts = ref.read(loginDraftsProvider)..keep(_id, widget.publicKey, input);
     setState(() {
       _loggingIn = true;
       _loginError = null;
@@ -170,7 +179,9 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
     final container = ProviderScope.containerOf(context);
     try {
       final b = await _backend();
-      final res = await b.loginRepeater(widget.publicKey, input.$1, save: input.$2);
+      final res = await b.loginRepeater(widget.publicKey, input.useSaved ? null : input.password,
+          save: input.save && !input.useSaved && input.password.isNotEmpty);
+      drafts.worked(_id, widget.publicKey, input);
       if (!mounted) return;
       setState(() {
         _login = res;
@@ -358,6 +369,7 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
       );
     }
     const gap = SizedBox(height: 12);
+    final lastTry = ref.watch(loginDraftsProvider).of(_id, widget.publicKey);
     return Scaffold(
       appBar: AppBar(title: Text(widget.name.isEmpty ? l10n.typeRepeater : widget.name), actions: [
         IconButton(
@@ -393,6 +405,13 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 8, children: [
+            if (_loginError != null && !_loggingIn && lastTry != null)
+              FilledButton.icon(
+                key: const Key('repeater-login-retry'),
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n.opTryAgain),
+                onPressed: owner && (contact == null || contact.onDevice) ? () => _logInWith(lastTry) : null,
+              ),
             FilledButton.tonalIcon(
               icon: _loggingIn
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
@@ -645,14 +664,14 @@ class _RepeaterPageState extends ConsumerState<RepeaterPage> {
   }
 }
 
-/// Password dialog: (password or null for the saved one, save). The
+/// Password dialog, filled in as in the [last] try that failed. The
 /// password goes to the server only, never stored on the phone. [radio]: a radio of
 /// the phone's own, and the phone keeps it.
-Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10n, String name,
-    {required bool hasSaved, bool radio = false}) async {
-  final pass = TextEditingController();
-  var save = false;
-  var useSaved = hasSaved;
+Future<LoginDraft?> _askPassword(BuildContext context, AppLocalizations l10n, String name,
+    {required bool hasSaved, bool radio = false, LoginDraft? last}) async {
+  final pass = TextEditingController(text: last?.password);
+  var save = last?.save ?? false;
+  var useSaved = hasSaved && (last?.useSaved ?? true);
   var hide = true;
   final go = await showDialog<bool>(
     context: context,
@@ -715,10 +734,9 @@ Future<(String?, bool)?> _askPassword(BuildContext context, AppLocalizations l10
       },
     ),
   );
-  final password = useSaved ? null : pass.text;
+  final draft = LoginDraft(password: pass.text, save: save, useSaved: useSaved);
   disposeLater(pass);
-  if (go != true) return null;
-  return (password, save && !useSaved && (password?.isNotEmpty ?? false));
+  return go == true ? draft : null;
 }
 
 /// What the server refuses in a repeater password (check_password): more

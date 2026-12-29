@@ -20,6 +20,7 @@ import '../conversations/chat_format.dart';
 import '../conversations/message_actions.dart' show chatTimeShort, noCopiesText;
 import '../webui/open_web_ui.dart';
 import '../webui/web_links.dart';
+import 'own_place.dart';
 import 'route_map.dart';
 
 /// One heard copy with its route.
@@ -37,6 +38,7 @@ class RouteCopy {
 /// The copies of [message] with their routes. [own]: our radio's position.
 /// [peer]: the other side of a direct message (placed): a sent one goes
 /// from our radio to it, a received one from it to our radio.
+/// [ownNow]: [own] is where we are now, not where we were then.
 List<RouteCopy> routeCopies(
   ChatMessage message,
   List<EchoInfo> echoes,
@@ -44,6 +46,7 @@ List<RouteCopy> routeCopies(
   GeoPoint? own,
   Map<String, String> picks = const {},
   Contact? peer,
+  bool ownNow = false,
 }) {
   final views = echoViews(message, echoes);
   final peerAt = peer != null && peer.hasPosition ? GeoPoint(peer.lat!, peer.lon!) : null;
@@ -61,7 +64,12 @@ List<RouteCopy> routeCopies(
         view: v,
         route: v.damaged || v.hops == 0
             ? null
-            : buildRoute(resolver, v.segments, origin: origin, end: end, picks: picks, endSnr: v.snr),
+            : buildRoute(resolver, v.segments, origin: origin,
+                end: end,
+                picks: picks,
+                endSnr: v.snr,
+                doubtOrigin: ownNow && message.own,
+                doubtEnd: ownNow && !message.own),
       ),
   ];
 }
@@ -101,6 +109,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   final Map<String, String> _picks = {};
   CameraFit? _start;
   bool _started = false;
+
+  /// The user moved the map: a first position of the phone leaves it there.
+  bool _touched = false, _onPhone = false;
 
   /// The point whose bubble is open.
   RouteTap? _tap;
@@ -142,7 +153,13 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     super.dispose();
   }
 
-  void _compute(List<Contact> contacts, GeoPoint? own) {
+  /// The phone's place now says nothing of where an older message was heard.
+  static const _ownPlaceHolds = Duration(minutes: 15);
+  bool _isOwnNow(OwnPlace? own) =>
+      (own?.fromPhone ?? false) &&
+      DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(widget.message.ts * 1000)) > _ownPlaceHolds;
+
+  void _compute(List<Contact> contacts, GeoPoint? own, bool ownNow) {
     final d = _details!;
     if (contacts.isEmpty && (_forContacts?.isNotEmpty ?? false)) contacts = _forContacts!;
     if (!identical(contacts, _forContacts)) {
@@ -150,10 +167,10 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       _resolver = HopResolver(contacts);
       _peer = _peerIn(contacts);
     }
-    final key = (_resolver, own, Object.hashAll(_picks.entries.map((e) => '${e.key}=${e.value}')), d);
+    final key = (_resolver, own, Object.hashAll(_picks.entries.map((e) => '${e.key}=${e.value}')), d, ownNow);
     if (key == _computedFor) return;
     _computedFor = key;
-    _copies = routeCopies(d.message, d.echoes, _resolver!, own: own, picks: _picks, peer: _peer);
+    _copies = routeCopies(d.message, d.echoes, _resolver!, own: own, picks: _picks, peer: _peer, ownNow: ownNow);
   }
 
   /// The other side of a direct message, when it is a contact of ours.
@@ -235,9 +252,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final l10n = AppLocalizations.of(context);
     final contactsState = ref.watch(contactsProvider(widget.serverId));
     final contacts = contactsState.value ?? const <Contact>[];
-    final ownState = ref.watch(ownRadioProvider(widget.serverId));
+    final ownState = ref.watch(ownPlaceProvider(widget.serverId));
     final ownRadio = ownState.value;
-    final own = ownRadio != null && ownRadio.hasPosition ? GeoPoint(ownRadio.lat!, ownRadio.lon!) : null;
+    final own = ownRadio?.at;
     // Hops are not declared unknown before the contacts were read once.
     final contactsReady = contactsState.hasError || (contactsState.hasValue && (contacts.isNotEmpty || _refreshed));
     final ready = _details != null && contactsReady && !ownState.isLoading;
@@ -255,7 +272,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
         ]),
       );
     } else {
-      _compute(contacts, own);
+      _compute(contacts, own, _isOwnNow(ownRadio));
       final routed = [for (final c in _copies) if (c.route != null) c];
       if (!_started) {
         _started = true;
@@ -267,6 +284,10 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             : defaultCopy(hopsList, decoded: decoded < 0 ? null : decoded);
         // The shown copy fills the map (the others may run past its edges).
         _start = fitPoints(_pointsOf(_fitted(routed)), right: 28);
+        _onPhone = ownRadio?.fromPhone ?? false;
+      } else if (!_onPhone && (ownRadio?.fromPhone ?? false)) {
+        _onPhone = true;
+        if (!_touched && routed.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _refit() : null);
       }
       body = routed.isEmpty
           ? Column(children: [
@@ -301,7 +322,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
   }
 
   Widget _mapAndList(BuildContext context, AppLocalizations l10n, List<Contact> contacts, GeoPoint? own,
-      OwnRadio? ownRadio, List<RouteCopy> routed) {
+      OwnPlace? ownRadio, List<RouteCopy> routed) {
     final routes = [for (final c in routed) c.route!];
     final primary = routed.indexWhere((c) => c.index == _selected);
     final m = _details!.message;
@@ -322,6 +343,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
             initialZoom: 6,
             initialCameraFit: _start,
             minZoom: 2,
+            onPositionChanged: (_, gesture) => gesture ? _touched = true : null,
             onTap: (_, _) {
               if (_tap != null) setState(() => _tap = null);
             },
@@ -337,6 +359,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
               nameOf: (c) => c.name,
               own: own,
               ownName: ownRadio?.name,
+              ownIsPhone: ownRadio?.fromPhone ?? false,
               originName: originName,
               originContact: originContact,
               endName: _direct && m.own ? peerName : null,
@@ -371,7 +394,9 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
     final small = theme.textTheme.bodySmall?.copyWith(color: colors.meta);
     final m = _details!.message;
     final notDrawn = _copies.length - routed.length;
-    final ownPos = ref.watch(ownRadioProvider(widget.serverId)).value?.hasPosition ?? false;
+    final ownPlace = ref.watch(ownPlaceProvider(widget.serverId)).value;
+    final ownPos = ownPlace?.hasPosition ?? false;
+    final ownNow = _isOwnNow(ownPlace);
     return ListView(padding: EdgeInsets.only(bottom: 8 + MediaQuery.paddingOf(context).bottom), children: [
       // Which message this is; how to read the map is behind the (i)
       // (Marek, 2026-12-15).
@@ -401,6 +426,7 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
                         ? l10n.routeMapHintOwn
                         : l10n.routeMapHint,
                 if (!ownPos) l10n.routeMapOwnNoPosition,
+                if ((ownPlace?.fromPhone ?? false) && !ownNow) l10n.routeMapOwnPhone,
                 if (_direct && (_peer == null || !_peer!.hasPosition)) l10n.routeMapPeerNoPosition,
               ].join('\n\n'),
               key: const Key('route-map-hint'),
@@ -446,6 +472,18 @@ class _RouteMapPageState extends ConsumerState<RouteMapPage> {
       ],
       if (notDrawn > 0) ListTile(dense: true, title: Text(l10n.routeMapNotDrawn(notDrawn), style: small)),
       if (_details!.hasMore) ListTile(dense: true, title: Text(l10n.detailsMore, style: small)),
+      // A help, so under the paths (Marek, 2026-12-28). Only with a line to
+      // speak of: often no hop has a known position.
+      if (ownNow && routed.any((c) => c.route!.drawable))
+        Padding(
+          key: const Key('route-own-now'),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.my_location, size: 16, color: Colors.blue),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.routeMapOwnNow, style: small)),
+          ]),
+        ),
     ]);
   }
 

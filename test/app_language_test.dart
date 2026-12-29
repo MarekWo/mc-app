@@ -1,6 +1,7 @@
 // T15 (testing week, 2026-12-15): the app's own language setting.
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,6 +136,32 @@ void main() {
     // A tap on the (i) is not a tap on the switch.
     expect(c.read(configProvider).value!.notificationsEnabled, isFalse);
   });
+
+  for (final language in const ['pl', 'en']) {
+    for (final scale in const [1.0, 1.6]) {
+      testWidgets('B4: the battery setting fits a narrow phone ($language, text $scale)', (tester) async {
+        FakeSystemLanguage(language).install();
+        tester.view.physicalSize = const Size(360, 1600);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final c = await tester.runAsync(() async {
+          final c = await container(dir);
+          await c.read(configProvider.notifier).setLanguage(language);
+          return c;
+        });
+        await tester.pumpWidget(UncontrolledProviderScope(container: c!, child: const _App()));
+        await tester.pumpAndSettle();
+        final l10n = AppLocalizations.of(tester.element(find.byType(SettingsPage)));
+        expect(tester.takeException(), isNull);
+        // Not broken inside a word (the test font is about twice as wide as the phone's).
+        final p = tester.renderObject<RenderParagraph>(
+            find.descendant(of: find.text(l10n.batteryScaleTitle), matching: find.byType(RichText)));
+        expect(p.size.width, greaterThanOrEqualTo(p.getMinIntrinsicWidth(double.infinity)));
+      });
+    }
+  }
 
   test('no system setting (before Android 13): only the app changes', () async {
     final sys = FakeSystemLanguage(null)..install();

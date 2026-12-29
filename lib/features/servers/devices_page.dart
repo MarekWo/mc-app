@@ -50,7 +50,7 @@ class DevicesPage extends ConsumerWidget {
             children: [ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e)))],
           ),
           data: (list) => ListView(
-            padding: const EdgeInsets.only(bottom: 88),
+            padding: listPadding(context, const EdgeInsets.only(bottom: 88)),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),

@@ -25,6 +25,9 @@ abstract final class ContactFlags {
   static const favourite = 0x01;
 }
 
+/// What came of [MeshBackend.takeContacts]; the rest was there as it is.
+typedef TakenContacts = ({int added, int updated});
+
 class Contact {
   const Contact({
     required this.publicKey,

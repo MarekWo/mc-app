@@ -30,6 +30,7 @@ import 'package:mc_app/features/direct/observer/observer_config.dart';
 import 'package:mc_app/features/direct/observer/radio_observer.dart' show BrokerProblem;
 import 'package:mc_app/features/direct/settings_library.dart';
 import 'package:mc_app/features/direct/ui/copy_page.dart';
+import 'package:mc_app/features/direct/ui/take_contacts_page.dart';
 import 'package:mc_app/features/direct/ui/library_page.dart';
 import 'package:mc_app/features/map/route_map_page.dart';
 import 'package:mc_app/features/notifications/notify_profiles_page.dart';
@@ -208,6 +209,16 @@ class _Radio extends FakeBackend {
       [PendingContact(publicKey: 'dd' * 32, name: 'Dan', type: NodeType.chat)];
   @override
   Future<Map<String, String>> approvePending(List<String> keys) async => {for (final k in keys) k: 'contacts_full'};
+  final taken = <String>[];
+  @override
+  Future<TakenContacts> takeContacts(List<Contact> contacts) async {
+    taken.addAll([for (final c in contacts) c.name]);
+    return (added: 1, updated: 0);
+  }
+
+  final kept = <String>[];
+  @override
+  Future<void> keepPending(List<String> keys) async => kept.addAll(keys);
   @override
   Future<AutoAddPolicy> autoAddPolicy() async => policy;
   AutoAddPolicy policy = const AutoAddPolicy(
@@ -297,6 +308,7 @@ class _MemoryLibrary extends SettingsLibrary {
 
 class _Server extends FakeBackend {
   static final eve = 'e0' * 32;
+  List<Contact> more = const [];
   DeviceRole myRoleNow = DeviceRole.owner;
   @override
   Future<DeviceRole> role() async => myRoleNow;
@@ -317,6 +329,7 @@ class _Server extends FakeBackend {
       ]);
   @override
   Stream<List<Contact>> watchContacts() => Stream.value([
+        ...more,
         Contact(publicKey: bob, name: 'Bob', type: NodeType.chat),
         Contact(publicKey: eve, name: 'Eve', type: NodeType.chat),
         Contact(publicKey: 'f0' * 32, name: 'Blocked', type: NodeType.chat, blocked: true),
@@ -927,6 +940,24 @@ void main() {
     expect((find.text('#new').evaluate().length, find.text('Eve').evaluate().length), (0, 1));
   });
 
+  testWidgets('contacts of a server to the phone: by type, also ignored ones, never blocked or waiting', (t) async {
+    final server = _Server()
+      ..more = [
+        Contact(publicKey: 'a7' * 32, name: 'Hill', type: NodeType.repeater, ignored: true),
+        Contact(publicKey: 'a8' * 32, name: 'Waits', type: NodeType.repeater, pending: true),
+        Contact(publicKey: radioId, name: 'This radio', type: NodeType.chat),
+      ];
+    final b = _Radio()..connected = false;
+    await show(t, TakeContactsPage(deviceId: radioId, servers: serverConfig.servers), b, library: _MemoryLibrary(), server: server);
+    expect(find.text(en.takeStart(3)), findsOneWidget);
+    await t.tap(find.text(nodeTypeLabel(en, NodeType.chat)));
+    await t.pump();
+    await t.tap(find.text(en.takeStart(1)));
+    await t.pumpAndSettle();
+    expect(b.taken, ['Hill']);
+    expect(find.text(en.takeDone(1, 0, 0)), findsOneWidget);
+  });
+
   testWidgets('the PIN: six digits, or the radio\'s own', (t) async {
     final b = _Radio();
     await show(t, RadioPage(serverId: radioId), b);
@@ -1028,10 +1059,10 @@ void main() {
     }
 
     await open();
-    expect(find.text(en.autoIgnore), findsNothing);
+    expect(find.text(en.autoIgnoreRadio), findsNothing);
     b.policy = const AutoAddPolicy(manual: false, supported: true, types: {'chat': true, 'repeater': false}, autoIgnore: true);
     await open();
-    expect(find.text(en.autoIgnore), findsOneWidget);
+    expect(find.text(en.autoIgnoreRadio), findsOneWidget);
     // No type left is manual approval; the types stay to be picked again.
     b.policy = const AutoAddPolicy(manual: true, supported: true, types: {'chat': false, 'repeater': false});
     await open();
@@ -1042,9 +1073,30 @@ void main() {
     await show(t, PendingPage(serverId: radioId), _Radio());
     await t.tap(find.text('Dan'));
     await t.pump();
-    await t.tap(find.text(en.approveN(1)));
+    await t.tap(find.text(en.toRadioN(1)));
     await t.pumpAndSettle();
     expect(find.textContaining(en.errContactsFull), findsOneWidget);
+  });
+
+  testWidgets('a waiting node goes to the phone or to the radio', (t) async {
+    final b = _Radio();
+    await show(t, PendingPage(serverId: radioId), b);
+    await t.tap(find.text('Dan'));
+    await t.pump();
+    expect(find.text(en.rejectN(1)), findsOneWidget);
+    expect(find.text(en.approveN(1)), findsNothing);
+    await t.tap(find.text(en.toPhoneN(1)));
+    await t.pumpAndSettle();
+    expect(b.kept, ['dd' * 32]);
+    expect(find.text(en.keptOnPhoneCount(1)), findsOneWidget);
+  });
+
+  testWidgets('a server has no such choice', (t) async {
+    await show(t, const PendingPage(serverId: 's'), _Radio(), config: serverConfig);
+    await t.tap(find.text('Dan'));
+    await t.pump();
+    expect(find.text(en.approveN(1)), findsOneWidget);
+    expect(find.text(en.toPhoneN(1)), findsNothing);
   });
 
   testWidgets('saved paths are offered for a radio too', (t) async {

@@ -12,6 +12,7 @@ import '../../core/routes/route_resolver.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/contact_details_page.dart';
+import 'own_place.dart';
 import 'route_map.dart';
 
 /// The route of a trace: our radio, the hops, our radio.
@@ -92,7 +93,7 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final contactsState = ref.watch(contactsProvider(widget.serverId));
-    final ownState = ref.watch(ownRadioProvider(widget.serverId));
+    final ownState = ref.watch(ownPlaceProvider(widget.serverId));
     final ready = (contactsState.hasValue || contactsState.hasError) && !ownState.isLoading;
     if (!ready) {
       return Scaffold(
@@ -107,7 +108,7 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
       _resolver = HopResolver(contacts);
     }
     final ownRadio = ownState.value;
-    final own = ownRadio != null && ownRadio.hasPosition ? GeoPoint(ownRadio.lat!, ownRadio.lon!) : null;
+    final own = ownRadio?.at;
     final t = traceRoute(widget.result, _resolver!, own: own, picks: _picks);
     if (!_started) {
       _started = true;
@@ -146,6 +147,7 @@ class _TraceMapPageState extends ConsumerState<TraceMapPage> {
                 nameOf: (c) => c.name,
                 own: own,
                 ownName: ownRadio?.name,
+                ownIsPhone: ownRadio?.fromPhone ?? false,
                 snrLabels: true,
                 onCandidate: _candidateSheet,
                 onPoint: (t) => setState(() => _tap = t == _tap ? null : t),

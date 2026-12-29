@@ -21,6 +21,9 @@ class AppConfig {
     this.chatSort = 'recent',
     this.imagePreviews = true,
     this.routeMapAllPaths = true,
+    this.batteryLinear = true,
+    this.batteryVolts = false,
+    this.mapLocationAsked = false,
     this.language = 'system',
     this.systemLanguage,
   });
@@ -62,6 +65,17 @@ class AppConfig {
   /// (the last choice is kept).
   final bool routeMapAllPaths;
 
+  /// The radio's battery in percent: linear between 3.0 and 4.2 V, close to the
+  /// MeshCore app, or by the discharge curve of a lithium cell (B4).
+  final bool batteryLinear;
+
+  /// The battery over the chats in volts instead of percent (a tap on it; the
+  /// last choice is kept).
+  final bool batteryVolts;
+
+  /// A map asked for the location permission by itself: it does so once (B6).
+  final bool mapLocationAsked;
+
   /// The app's language: system (the phone's), en or pl (T15).
   final String language;
 
@@ -81,6 +95,9 @@ class AppConfig {
     String? chatSort,
     bool? imagePreviews,
     bool? routeMapAllPaths,
+    bool? batteryLinear,
+    bool? batteryVolts,
+    bool? mapLocationAsked,
     String? language,
     String? systemLanguage,
   }) =>
@@ -95,6 +112,9 @@ class AppConfig {
         chatSort: chatSort ?? this.chatSort,
         imagePreviews: imagePreviews ?? this.imagePreviews,
         routeMapAllPaths: routeMapAllPaths ?? this.routeMapAllPaths,
+        batteryLinear: batteryLinear ?? this.batteryLinear,
+        batteryVolts: batteryVolts ?? this.batteryVolts,
+        mapLocationAsked: mapLocationAsked ?? this.mapLocationAsked,
         language: language ?? this.language,
         systemLanguage: systemLanguage ?? this.systemLanguage,
       );
@@ -140,6 +160,9 @@ class AppConfig {
         'chatSort': chatSort,
         'imagePreviews': imagePreviews,
         'routeMapAllPaths': routeMapAllPaths,
+        'batteryLinear': batteryLinear,
+        'batteryVolts': batteryVolts,
+        'mapLocationAsked': mapLocationAsked,
         'language': language,
         'systemLanguage': systemLanguage,
       };
@@ -162,6 +185,9 @@ class AppConfig {
         // Missing (configs before 4.8a): on.
         imagePreviews: j['imagePreviews'] != false,
         routeMapAllPaths: j['routeMapAllPaths'] != false,
+        batteryLinear: j['batteryLinear'] != false,
+        batteryVolts: j['batteryVolts'] == true,
+        mapLocationAsked: j['mapLocationAsked'] == true,
         language: normalLanguage(j['language']),
         systemLanguage: j['systemLanguage'] == null ? null : normalLanguage(j['systemLanguage']),
       );

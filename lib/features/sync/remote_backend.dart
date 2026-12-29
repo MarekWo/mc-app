@@ -958,6 +958,10 @@ class RemoteBackend implements MeshBackend {
 
   @override
   Future<void> rejectPending(List<String> keys) => _write(() async => _m.reject(keys, _radio));
+  @override
+  Future<void> keepPending(List<String> keys) => Future.error(const ActionFailed.notSupported());
+  @override
+  Future<TakenContacts> takeContacts(List<Contact> contacts) => Future.error(const ActionFailed.notSupported());
 
   @override
   Future<AutoAddPolicy> autoAddPolicy() => _write(() async {

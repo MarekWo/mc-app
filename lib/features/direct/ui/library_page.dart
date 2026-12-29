@@ -12,6 +12,7 @@ import '../../common/ui_helpers.dart';
 import '../../servers/server_config.dart';
 import '../settings_library.dart';
 import 'copy_page.dart';
+import 'take_contacts_page.dart';
 
 String _kindText(AppLocalizations l10n, LibraryKind k) => switch (k) {
       LibraryKind.analyzers => l10n.analyzersTitle,
@@ -152,6 +153,15 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           enabled: !_busy && servers.isNotEmpty,
           onTap: () => Navigator.of(context)
               .push(MaterialPageRoute<void>(builder: (_) => CopyPage(deviceId: widget.deviceId, servers: servers))),
+        ),
+        ListTile(
+          leading: const Icon(Icons.contacts_outlined),
+          title: Text(l10n.takeTitle),
+          subtitle: Text(l10n.takeSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          enabled: !_busy && servers.isNotEmpty,
+          onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => TakeContactsPage(deviceId: widget.deviceId, servers: servers))),
         ),
         if (servers.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(l10n.libraryNoServer, style: small)),
       ]),

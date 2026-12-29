@@ -14,7 +14,8 @@ import '../../app_providers.dart';
 import '../common/ui_helpers.dart';
 import '../map/clusters.dart';
 import '../map/map_page.dart' show osmTileUrl, tileUserAgent;
-import '../map/route_map.dart' show mapInteraction;
+import '../map/own_place.dart';
+import '../map/route_map.dart' show mapInteraction, ownRadioMarker;
 
 /// Repeaters whose name contains [query] (any case) or whose key contains
 /// it (hex); on the radio first, then the most recently heard.
@@ -139,7 +140,7 @@ class _RepeaterMapPickerState extends ConsumerState<RepeaterMapPicker> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final ownAsync = ref.watch(ownRadioProvider(widget.serverId));
+    final ownAsync = ref.watch(ownPlaceProvider(widget.serverId));
     // The start view needs the own position: wait for it (cached, quick).
     if (ownAsync.isLoading && !ownAsync.hasValue) {
       return Scaffold(appBar: AppBar(title: Text(l10n.hopPickOnMap)), body: const Center(child: CircularProgressIndicator()));
@@ -164,8 +165,7 @@ class _RepeaterMapPickerState extends ConsumerState<RepeaterMapPicker> {
           children: [
             TileLayer(urlTemplate: osmTileUrl, userAgentPackageName: 'it.wojtaszek.mcapp', tileProvider: _tiles),
             MarkerLayer(markers: [
-              if (home != null)
-                Marker(point: home, width: 28, height: 28, child: Icon(Icons.home, color: scheme.error)),
+              if (own?.at case final at?) ownRadioMarker(at, own?.name ?? l10n.ownRadio, phone: own!.fromPhone),
               for (final cl in clusterPoints<Contact>(_reps, (c) => LatLng(c.lat!, c.lon!), zoom: _zoom))
                 if (cl.items.length == 1 || _zoom >= 15)
                   for (final c in cl.items) _marker(c, scheme)

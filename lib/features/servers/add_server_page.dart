@@ -9,6 +9,7 @@ import '../../app_providers.dart';
 import '../../core/log.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
 import 'demo.dart';
 import 'legacy_server_page.dart';
 import 'pairing.dart';
@@ -242,7 +243,7 @@ class _AddServerPageState extends ConsumerState<AddServerPage> {
       appBar: AppBar(title: Text(l10n.addServer)),
       body: AbsorbPointer(
         absorbing: _busy,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
           ?_demoCard(context),
           FilledButton.tonalIcon(
             onPressed: _scan,

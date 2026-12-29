@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_providers.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
 import '../map/trace_map_page.dart';
 import 'hop_picker.dart';
 import 'op_runner.dart';
@@ -151,7 +152,7 @@ class _TracePageState extends ConsumerState<TracePage> {
     final cut = widget.initialPath.split(',').any((h) => h.trim().length == 6);
     return Scaffold(
       appBar: AppBar(title: Text(widget.target == null ? l10n.traceTitle : l10n.traceTitleTo(widget.target!))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         Text(l10n.traceHint, style: theme.textTheme.bodySmall),
         if (widget.endsBeforeTarget) ...[
           const SizedBox(height: 8),

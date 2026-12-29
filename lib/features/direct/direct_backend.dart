@@ -5,7 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' show Random, max, min;
 
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:mc_protocol/mc_protocol.dart'
     show
         AdvertInfo,
@@ -813,6 +813,39 @@ class DirectBackend extends UnsupportedBackend {
   Future<Map<String, String>> approvePending(List<String> keys) => _push(keys);
   @override
   Future<void> rejectPending(List<String> keys) => db.dropPending(keys);
+
+  /// Needs no radio.
+  @override
+  Future<void> keepPending(List<String> keys) => db.keepPending(keys);
+
+  /// Needs no radio. In parts, so that the engine can write between them.
+  @override
+  Future<TakenContacts> takeContacts(List<Contact> contacts) async {
+    const part = 500;
+    final rows = [
+      for (final c in contacts)
+        if (c.publicKey != publicKey)
+          RadioContactsCompanion.insert(
+            publicKey: c.publicKey,
+            name: c.name.trim(),
+            type: c.type == NodeType.unknown ? NodeType.chat.code : c.type.code,
+            lastAdvert: Value(c.lastAdvert),
+            lastSeen: Value(c.lastSeen),
+            firstSeen: Value(c.firstSeen ?? _seconds),
+            lat: Value(c.hasPosition ? c.lat : null),
+            lon: Value(c.hasPosition ? c.lon : null),
+            onDevice: const Value(false),
+          ),
+    ];
+    var added = 0, updated = 0;
+    for (var i = 0; i < rows.length; i += part) {
+      final done = await db.takeContacts(rows.skip(i).take(part).toList());
+      added += done.added;
+      updated += done.updated;
+    }
+    _log.i('contacts_taken', {'of': rows.length, 'added': added, 'updated': updated});
+    return (added: added, updated: updated);
+  }
 
   // ------------------------------------------------------------ new nodes
 

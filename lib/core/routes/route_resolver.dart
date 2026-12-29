@@ -125,7 +125,8 @@ class RoutePoint {
   /// Index of the hop in the route (0-based) for [RoutePointKind.hop].
   final int? hop;
 
-  /// Hops between the previous point and this one could not be placed.
+  /// Hops between the previous point and this one could not be placed, or one
+  /// of the two is not sure: a dashed line.
   final bool gapBefore;
 
   /// How this point heard the packet, when known (a trace: every hop; a
@@ -145,7 +146,8 @@ class MeshRoute {
 
 /// The route of [tokens] from [origin] (when known) to [end] (our radio,
 /// when its position is known). [snrs]: per hop, how it heard the packet
-/// (trace); [endSnr]: how [end] heard it.
+/// (trace); [endSnr]: how [end] heard it. [doubtOrigin], [doubtEnd]: that
+/// place is not sure, so the line from or to it is dashed.
 MeshRoute buildRoute(
   HopResolver resolver,
   List<String> tokens, {
@@ -154,6 +156,8 @@ MeshRoute buildRoute(
   Map<String, String> picks = const {},
   List<double?>? snrs,
   double? endSnr,
+  bool doubtOrigin = false,
+  bool doubtEnd = false,
 }) {
   final hops = [for (final t in tokens) resolver.resolve(t, picks: picks)];
   final points = <RoutePoint>[];
@@ -169,13 +173,17 @@ MeshRoute buildRoute(
       at: GeoPoint(c.lat!, c.lon!),
       kind: RoutePointKind.hop,
       hop: i,
-      gapBefore: gap && points.isNotEmpty,
+      gapBefore: gap && points.isNotEmpty || doubtOrigin && points.length == 1 && origin != null,
       snr: snrs != null && i < snrs.length ? snrs[i] : null,
     ));
     gap = false;
   }
   if (end != null) {
-    points.add(RoutePoint(at: end, kind: RoutePointKind.own, gapBefore: gap && points.isNotEmpty, snr: endSnr));
+    points.add(RoutePoint(
+        at: end,
+        kind: RoutePointKind.own,
+        gapBefore: points.isNotEmpty && (gap || doubtEnd || doubtOrigin && points.length == 1 && origin != null),
+        snr: endSnr));
   }
   return MeshRoute(hops: hops, points: points);
 }

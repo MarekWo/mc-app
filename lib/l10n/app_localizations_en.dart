@@ -1079,6 +1079,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeSystem => 'System';
 
   @override
+  String get batteryScaleTitle => 'Radio battery in percent';
+
+  @override
+  String get batteryScaleLinear => 'Linear';
+
+  @override
+  String get batteryScaleCurve => 'Discharge curve';
+
+  @override
+  String get batteryScaleHint =>
+      'How the battery percentage over the chats is worked out from the voltage. Linear: 3.0 V is 0% and 4.2 V is 100%, close to what the MeshCore app shows. Discharge curve: closer to the charge that is left in a lithium battery, so it reads lower in the middle. The warning colours are the same in both.';
+
+  @override
+  String get batteryUnitHint =>
+      'Radio battery: tap to switch between percent and volts';
+
+  @override
+  String get mapFromPhone => 'Phone\'s position on maps';
+
+  @override
+  String get mapFromPhoneHint =>
+      'The maps show you where the phone is, not at the position stored in the radio. The phone\'s position is read only while a map is on the screen; it is not saved, sent or written to the radio. Switch it off for a radio that stays in one place. Without the location permission or a position the maps use the radio\'s.';
+
+  @override
+  String get routeMapOwnPhone =>
+      'The blue dot is where the phone is now, not where the message was received.';
+
+  @override
+  String get routeMapOwnNow =>
+      'The blue dot is where you are now. This message is older and may have been received or sent elsewhere, so the line to you is dashed.';
+
+  @override
   String get themeTitle => 'Theme';
 
   @override
@@ -6228,4 +6260,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertsOfferYes => 'Turn on';
+
+  @override
+  String toPhoneN(int n) {
+    return 'To the phone ($n)';
+  }
+
+  @override
+  String toRadioN(int n) {
+    return 'To the radio ($n)';
+  }
+
+  @override
+  String keptOnPhoneCount(int n) {
+    return '$n kept on this phone only.';
+  }
+
+  @override
+  String get takeTitle => 'Contacts of a server to the phone';
+
+  @override
+  String get takeSubtitle =>
+      'All of them at once, for names and routes. Not onto the radio.';
+
+  @override
+  String takeIntro(String server) {
+    return 'Keeps the contacts that $server knows, also the ignored ones, on this phone for this radio: names in chats, positions on the maps and routes. They do not go onto the radio. It is done once; do it again to get the new ones.';
+  }
+
+  @override
+  String takeStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Keep on the phone ($count)',
+      zero: 'Keep on the phone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String takeDone(int added, int updated, int same) {
+    return 'New: $added. Updated: $updated. There already: $same.';
+  }
+
+  @override
+  String get newNodesTitle => 'New nodes';
+
+  @override
+  String get newNodesPhone => 'Keep them on the phone only';
+
+  @override
+  String get newNodesPhoneHint =>
+      'New nodes go to the contacts of the phone: you see them in the list, on the map and in routes. They take no room on the radio.';
+
+  @override
+  String get newNodesAsk => 'Let them wait for my approval';
+
+  @override
+  String get newNodesAskHint =>
+      'You decide on each of them: to the phone, to the radio, or reject.';
+
+  @override
+  String get newNodesRadio => 'Add them to the radio';
+
+  @override
+  String get newNodesRadioHint =>
+      'The radio adds each node it hears, until its list is full.';
+
+  @override
+  String get newNodesFirstMessage =>
+      'The radio can only read direct messages of its own contacts. Someone who is not on it cannot write to you first: the message is lost, and neither the radio nor the app says so. Put the people you want to hear from on the radio.';
+
+  @override
+  String get newNodesWhere =>
+      'Whether the radio adds nodes by itself is stored in the radio and counts in other apps too. You can change this later: Contacts, Waiting for approval.';
+
+  @override
+  String get newNodesLeave => 'Leave as it is';
+
+  @override
+  String get manualApprovalHintRadio =>
+      'The radio does not add new nodes by itself';
+
+  @override
+  String get autoIgnoreRadio => 'New nodes on the phone only';
 }

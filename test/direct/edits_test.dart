@@ -257,6 +257,72 @@ void main() {
       await pending(1);
     });
 
+    test('kept on the phone: a contact there, not on the radio, and not asked about again', () async {
+      radio.manualAdd = 1;
+      await begin();
+      radio.hear(node(bob, 'Bob'));
+      radio.hear(node(carol, 'Carol', type: 2));
+      await pending(2);
+      await phone.app.keepPending([bob, alice, 'ee' * 32]); // the others do not wait
+      expect((await pending(1)).single.publicKey, carol);
+      final c = (await phone.app.watchContact(bob).first)!;
+      expect((c.pending, c.onDevice, c.ignored), (false, false, false));
+      expect((await phone.app.watchContact(alice).first)!.onDevice, isTrue);
+      expect(radio.contacts, isNot(contains(bob)));
+      radio.hear(node(bob, 'Bob 2'));
+      expect((await contact(bob, (c) => c!.name == 'Bob 2'))!.pending, isFalse);
+      await pending(1);
+      await phone.app.pushToRadio(bob); // later, if wanted
+      expect(radio.contacts, contains(bob));
+    });
+
+    test('contacts of a server are kept on the phone; those there learn only what is newer', () async {
+      radio.manualAdd = 1;
+      await begin();
+      radio.hear(node(carol, 'Carol', type: 2)); // lastAdvert 1000
+      await pending(1);
+      await phone.app.setContactState(alice, protected: true);
+      final before = (await phone.app.watchContact(alice).first)!;
+      Contact of(String key, String name, {int? advert, double? lat, NodeType type = NodeType.repeater}) =>
+          Contact(publicKey: key, name: name, type: type, lastAdvert: advert, lastSeen: 5000, lat: lat, lon: lat, ignored: true);
+      final list = [
+        of(bob, 'Bob', advert: 2000, lat: 50),
+        of(alice, 'Old name', advert: before.lastAdvert ?? 0, lat: 51),
+        of(carol, 'Carol 2', advert: 2000),
+        of('ee' * 32, ''),
+        of(radioKey, 'This radio'),
+      ];
+      expect(await phone.app.takeContacts(list), (added: 2, updated: 2));
+      final b = (await phone.app.watchContact(bob).first)!;
+      expect((b.name, b.type, b.lat, b.lastSeen, b.onDevice, b.pending, b.ignored),
+          ('Bob', NodeType.repeater, 50, 5000, false, false, false));
+      final a = (await phone.app.watchContact(alice).first)!;
+      expect((a.name, a.lat, a.onDevice, a.protected, a.lastSeen, a.type), (before.name, 51, true, true, before.lastSeen, before.type));
+      final c = (await phone.app.watchContact(carol).first)!;
+      expect((c.name, c.pending), ('Carol 2', true));
+      expect((await phone.app.watchContact('ee' * 32).first)!.name, 'ee' * 6);
+      expect(await phone.app.watchContact(radioKey).first, isNull);
+      expect(radio.contacts.keys, [alice]);
+      // Once more, and with something older: nothing changes.
+      expect(await phone.app.takeContacts([of(bob, 'Older', advert: 1, lat: 1)]), (added: 0, updated: 0));
+      expect(await phone.app.takeContacts(list), (added: 0, updated: 0));
+      expect((await phone.app.watchContact(bob).first)!.name, 'Bob');
+    });
+
+    test('thousands of contacts at once', () async {
+      await begin();
+      final list = [
+        for (var i = 0; i < 5000; i++)
+          Contact(publicKey: i.toRadixString(16).padLeft(8, '0') * 8, name: 'N$i', type: NodeType.repeater, lat: 50, lon: 20),
+      ];
+      final time = Stopwatch()..start();
+      expect(await phone.app.takeContacts(list), (added: 5000, updated: 0));
+      expect(await phone.app.takeContacts(list), (added: 0, updated: 0));
+      printOnFailure('${time.elapsedMilliseconds} ms');
+      expect((await phone.app.watchContacts().first).length, 5001);
+      expect(time.elapsed, lessThan(const Duration(seconds: 10)));
+    });
+
     test('ignored by itself; an ignored or blocked one never waits', () async {
       radio.manualAdd = 1;
       await begin();

@@ -595,7 +595,7 @@ class _RepeaterRegionsPageState extends ConsumerState<RepeaterRegionsPage> {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 96),
+            padding: listPadding(context, const EdgeInsets.only(bottom: 96)),
             children: children,
           ),
         ),
@@ -765,7 +765,7 @@ class RepeaterRegionNamesPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         OpRunner<RepeaterRegionNames>(
           autoStart: true,
           actionLabel: l10n.rgAnonRead,

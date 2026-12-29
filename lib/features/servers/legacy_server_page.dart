@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../app_providers.dart';
 import '../../core/net/http.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/ui_helpers.dart';
 import '../webui/web_ui_page.dart';
 import 'server_config.dart';
 
@@ -52,7 +53,7 @@ class LegacyServerPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.legacyTitle)),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(24)), children: [
         const Icon(Icons.system_update, size: 48),
         const SizedBox(height: 16),
         SelectableText(l10n.legacyBody(endpoint.baseUrl, version ?? '2.x')),

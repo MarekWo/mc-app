@@ -13,6 +13,11 @@ IconData nodeIcon(NodeType t) => switch (t) {
       NodeType.unknown => Icons.help_outline,
     };
 
+/// The padding of a page's list, with room for Android's navigation bar: a list
+/// given a padding no longer adds that by itself.
+EdgeInsets listPadding(BuildContext context, EdgeInsets padding) =>
+    padding.copyWith(bottom: padding.bottom + MediaQuery.paddingOf(context).bottom);
+
 String nodeTypeLabel(AppLocalizations l10n, NodeType t) => switch (t) {
       NodeType.chat => l10n.typeChat,
       NodeType.repeater => l10n.typeRepeater,

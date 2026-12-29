@@ -15,6 +15,7 @@ import '../../core/routes/route_resolver.dart';
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/contact_details_page.dart';
+import '../map/own_place.dart';
 import '../map/route_map.dart';
 import 'op_runner.dart';
 import 'probe_pages.dart' show snrColor, snrText;
@@ -64,7 +65,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     ];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.discoverTitle)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: listPadding(context, const EdgeInsets.all(16)), children: [
         Text(l10n.discoverHint, style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
         Wrap(spacing: 8, children: [
@@ -153,12 +154,12 @@ class _DiscoverMapPageState extends ConsumerState<DiscoverMapPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final ownState = ref.watch(ownRadioProvider(widget.serverId));
+    final ownState = ref.watch(ownPlaceProvider(widget.serverId));
     if (ownState.isLoading) {
       return Scaffold(appBar: AppBar(title: Text(l10n.discoverTitle)), body: const Center(child: CircularProgressIndicator()));
     }
     final ownRadio = ownState.value;
-    final own = ownRadio != null && ownRadio.hasPosition ? GeoPoint(ownRadio.lat!, ownRadio.lon!) : null;
+    final own = ownRadio?.at;
     final placed = [
       for (final f in widget.found)
         if (f.contact != null && f.contact!.hasPosition) f,
@@ -201,7 +202,7 @@ class _DiscoverMapPageState extends ConsumerState<DiscoverMapPage> {
                     builder: (_) => ContactDetailsPage(serverId: widget.serverId, publicKey: f.contact!.publicKey),
                   )),
                 ),
-              if (own != null) ownRadioMarker(own, ownRadio?.name ?? l10n.ownRadio),
+              if (own != null) ownRadioMarker(own, ownRadio?.name ?? l10n.ownRadio, phone: ownRadio?.fromPhone ?? false),
             ]),
             osmAttribution(),
           ],

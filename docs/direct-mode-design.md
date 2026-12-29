@@ -247,7 +247,12 @@ the engine keeps the last reason until the link is up, and both the start screen
 - **New nodes.** With manual approval off the firmware adds every node and its
   type bits do nothing; with it on the bits let types through. The app shows what
   the radio does. `NEW_ADVERT` means "heard but not added": such a node waits for
-  approval, or is ignored by itself.
+  approval, or is ignored by itself. An approved one goes on the radio or stays a
+  contact of the phone only, which needs no radio. A radio just added is asked about
+  once it is linked (`new_nodes.dart`): the phone only (preselected), approval, or the
+  radio. A companion decrypts direct messages only with the keys of its own contacts
+  (`searchPeersByHash` in the firmware) and drops others in silence, so somebody who is
+  not on the radio cannot write first; the texts say so.
 - **Channels** are written to a free slot only after the queue was emptied (a
   queued message names its channel by slot) and after the slot was read again
   (another app may have used it). Slot 0 is left to the Public channel, which is
@@ -405,6 +410,11 @@ the engine keeps the last reason until the link is up, and both the start screen
   never removes; a contact that is there gets only the paths, and the user's own primary
   path stays. One thing at a time, each with its own result; it ends when the radio or
   the server is gone.
+- **"Contacts of a server to the phone"** (`take_contacts_page.dart`) keeps all contacts of
+  the chosen types in the radio's database, not on the radio: names, types, positions and
+  times, no paths. Ignored ones of the server come too, as ordinary contacts; blocked and
+  waiting ones do not. One that is there keeps its place and marks and only takes what a
+  later advert says. No link to the radio is needed.
 
 ## 15. The mobile observer (D4, planned)
 
@@ -494,8 +504,9 @@ it to Wi-Fi: on another network the connections are closed.
 admin, the rest as a guest.
 **Part 4 is done** (`repeater_changes.dart`), tried on air 2026-12-28 zero hops away: settings,
 regions and a zero-hop advert; not the password, radio, reboot, power off and neighbours.
-**Part 5 is written** (`own_radio.dart`), tried on a radio 2026-12-28: packets, console and Wi-Fi
-read; not writing the Wi-Fi, showing or importing the key, nor the factory reset.
+**Part 5 is done** (`own_radio.dart`), tried on a Heltec V4 over Bluetooth 2026-12-28: packets, console,
+Wi-Fi written, the key shown, changed and brought back, factory reset ("probably wiped", as the
+radio forgets its pairings too).
 **Part 2 is done** (`rooms.dart`, database step 7), tried on air 2026-12-27 but for a radio restart and alerts.
 
 Rooms, repeaters, trace, ping, discovery, telemetry of contacts, functions of the user's
@@ -639,8 +650,14 @@ masked in both, also where the node repeats it.
   the radio's name; history on the phone stays. The user has to add the radio again: an ESP32 forgets
   its Bluetooth pairings as well.
 - *Position from the phone's GPS*: exists in the position picker (one reading, on a tap).
-  Following the phone all the time is left out: it needs background location, which Play
+  Writing a position that follows the phone into the radio is left out: it needs background location, which Play
   restricts.
+- *The own place on the maps* (`own_place.dart`, B6) is the phone's, not the one stored in the
+  radio, which goes about with the user. Read only while a map is in front and the app on the
+  screen; not stored, logged, sent or written to the radio. A map asks for the permission once.
+  Without a position the radio's is used and the map does not wait. Switched off per radio on its
+  page, for one that stays in one place. On the route map of a message older than 15 minutes the
+  line to it is dashed and a text says that it is the present place. A server's radio is always where its position says.
 
 **Live RX log.** The engine sends packets to the UI only while the screen is open, by a
 lease of 45 s the screen renews every 20 s, so a killed UI costs nothing. A screen that is

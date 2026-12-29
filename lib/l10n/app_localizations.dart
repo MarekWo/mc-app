@@ -1952,6 +1952,60 @@ abstract class AppLocalizations {
   /// **'System'**
   String get themeSystem;
 
+  /// No description provided for @batteryScaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio battery in percent'**
+  String get batteryScaleTitle;
+
+  /// No description provided for @batteryScaleLinear.
+  ///
+  /// In en, this message translates to:
+  /// **'Linear'**
+  String get batteryScaleLinear;
+
+  /// No description provided for @batteryScaleCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Discharge curve'**
+  String get batteryScaleCurve;
+
+  /// No description provided for @batteryScaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How the battery percentage over the chats is worked out from the voltage. Linear: 3.0 V is 0% and 4.2 V is 100%, close to what the MeshCore app shows. Discharge curve: closer to the charge that is left in a lithium battery, so it reads lower in the middle. The warning colours are the same in both.'**
+  String get batteryScaleHint;
+
+  /// No description provided for @batteryUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio battery: tap to switch between percent and volts'**
+  String get batteryUnitHint;
+
+  /// No description provided for @mapFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone\'s position on maps'**
+  String get mapFromPhone;
+
+  /// No description provided for @mapFromPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The maps show you where the phone is, not at the position stored in the radio. The phone\'s position is read only while a map is on the screen; it is not saved, sent or written to the radio. Switch it off for a radio that stays in one place. Without the location permission or a position the maps use the radio\'s.'**
+  String get mapFromPhoneHint;
+
+  /// No description provided for @routeMapOwnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The blue dot is where the phone is now, not where the message was received.'**
+  String get routeMapOwnPhone;
+
+  /// No description provided for @routeMapOwnNow.
+  ///
+  /// In en, this message translates to:
+  /// **'The blue dot is where you are now. This message is older and may have been received or sent elsewhere, so the line to you is dashed.'**
+  String get routeMapOwnNow;
+
   /// No description provided for @themeTitle.
   ///
   /// In en, this message translates to:
@@ -10519,6 +10573,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on'**
   String get alertsOfferYes;
+
+  /// No description provided for @toPhoneN.
+  ///
+  /// In en, this message translates to:
+  /// **'To the phone ({n})'**
+  String toPhoneN(int n);
+
+  /// No description provided for @toRadioN.
+  ///
+  /// In en, this message translates to:
+  /// **'To the radio ({n})'**
+  String toRadioN(int n);
+
+  /// No description provided for @keptOnPhoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} kept on this phone only.'**
+  String keptOnPhoneCount(int n);
+
+  /// No description provided for @takeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts of a server to the phone'**
+  String get takeTitle;
+
+  /// No description provided for @takeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All of them at once, for names and routes. Not onto the radio.'**
+  String get takeSubtitle;
+
+  /// No description provided for @takeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the contacts that {server} knows, also the ignored ones, on this phone for this radio: names in chats, positions on the maps and routes. They do not go onto the radio. It is done once; do it again to get the new ones.'**
+  String takeIntro(String server);
+
+  /// No description provided for @takeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Keep on the phone} other{Keep on the phone ({count})}}'**
+  String takeStart(int count);
+
+  /// No description provided for @takeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {added}. Updated: {updated}. There already: {same}.'**
+  String takeDone(int added, int updated, int same);
+
+  /// No description provided for @newNodesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New nodes'**
+  String get newNodesTitle;
+
+  /// No description provided for @newNodesPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep them on the phone only'**
+  String get newNodesPhone;
+
+  /// No description provided for @newNodesPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New nodes go to the contacts of the phone: you see them in the list, on the map and in routes. They take no room on the radio.'**
+  String get newNodesPhoneHint;
+
+  /// No description provided for @newNodesAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Let them wait for my approval'**
+  String get newNodesAsk;
+
+  /// No description provided for @newNodesAskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You decide on each of them: to the phone, to the radio, or reject.'**
+  String get newNodesAskHint;
+
+  /// No description provided for @newNodesRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Add them to the radio'**
+  String get newNodesRadio;
+
+  /// No description provided for @newNodesRadioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio adds each node it hears, until its list is full.'**
+  String get newNodesRadioHint;
+
+  /// No description provided for @newNodesFirstMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio can only read direct messages of its own contacts. Someone who is not on it cannot write to you first: the message is lost, and neither the radio nor the app says so. Put the people you want to hear from on the radio.'**
+  String get newNodesFirstMessage;
+
+  /// No description provided for @newNodesWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether the radio adds nodes by itself is stored in the radio and counts in other apps too. You can change this later: Contacts, Waiting for approval.'**
+  String get newNodesWhere;
+
+  /// No description provided for @newNodesLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave as it is'**
+  String get newNodesLeave;
+
+  /// No description provided for @manualApprovalHintRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio does not add new nodes by itself'**
+  String get manualApprovalHintRadio;
+
+  /// No description provided for @autoIgnoreRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'New nodes on the phone only'**
+  String get autoIgnoreRadio;
 }
 
 class _AppLocalizationsDelegate

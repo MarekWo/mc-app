@@ -116,6 +116,23 @@ class SettingsPage extends ConsumerWidget {
                 },
         ),
         ListTile(
+          leading: const Icon(Icons.battery_4_bar),
+          title: _hinted(l10n.batteryScaleTitle, l10n.batteryScaleHint, 'battery-scale'),
+          // Under the title: beside it the longer choice left it no room.
+          subtitle: DropdownButton<bool>(
+            key: const Key('battery-scale'),
+            isExpanded: true,
+            value: cfg?.batteryLinear ?? true,
+            underline: const SizedBox.shrink(),
+            borderRadius: BorderRadius.circular(12),
+            onChanged: cfg == null ? null : (v) => v == null ? null : ref.read(configProvider.notifier).setBatteryLinear(v),
+            items: [
+              for (final (v, label) in [(true, l10n.batteryScaleLinear), (false, l10n.batteryScaleCurve)])
+                DropdownMenuItem(value: v, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ],
+          ),
+        ),
+        ListTile(
           leading: const Icon(Icons.brightness_6),
           title: Text(l10n.themeTitle),
           trailing: ThemeSelector(

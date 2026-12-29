@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app_providers.dart';
 import '../../core/app_info.dart';
 import '../../core/backend/mesh_backend.dart';
+import '../../core/routes/route_resolver.dart' show GeoPoint;
 import '../../l10n/app_localizations.dart';
 import '../common/ui_helpers.dart';
 import '../contacts/contact_details_page.dart';
@@ -26,8 +27,9 @@ import '../contacts/contacts_page.dart' show ContactFilter;
 import '../radio/probe_pages.dart';
 import '../radio/repeaters_page.dart';
 import 'clusters.dart';
+import 'own_place.dart';
 import 'phone_location.dart';
-import 'route_map.dart' show mapInteraction, mapLabelAlpha;
+import 'route_map.dart' show mapInteraction, mapLabelAlpha, ownRadioMarker;
 
 const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -111,7 +113,11 @@ class _MapPageState extends ConsumerState<MapPage> {
 
   /// The first contact read finished (or failed): an empty list is final.
   bool _refreshed = false;
-  LatLng? _phone;
+  GeoPoint? _phone;
+
+  /// The user moved the map: it stays there. The first position of the phone
+  /// that comes after the start moves an untouched one.
+  bool _touched = false, _onPhone = false;
   bool _locating = false;
   late final TileProvider _tiles = NetworkTileProvider(
     headers: {'User-Agent': tileUserAgent()},
@@ -147,7 +153,10 @@ class _MapPageState extends ConsumerState<MapPage> {
     setState(() => _locating = false);
     switch (r) {
       case LocationFix(:final lat, :final lon):
-        setState(() => _phone = LatLng(lat, lon));
+        setState(() => _phone = GeoPoint(lat, lon));
+        _touched = true;
+        // The permission may be new: the own place follows the phone from now on.
+        if (ref.read(ownPlaceProvider(widget.serverId)).value?.fromPhone != true) ref.invalidate(phonePositionProvider);
         _map.move(LatLng(lat, lon), 13);
       case LocationDenied():
         messenger.showSnackBar(SnackBar(content: Text(l10n.locationDenied)));
@@ -273,7 +282,8 @@ class _MapPageState extends ConsumerState<MapPage> {
     final scheme = Theme.of(context).colorScheme;
     final all =
         ref.watch(contactsProvider(widget.serverId)).value ?? const <Contact>[];
-    final own = ref.watch(ownRadioProvider(widget.serverId)).value;
+    final ownState = ref.watch(ownPlaceProvider(widget.serverId));
+    final own = ownState.value;
     final list = mappable(all, _filter.copyWith(query: _search.text));
     // The camera is placed once, before the map is built: moving it from code
     // right after the start left the tiles unloaded until the first touch.
@@ -282,7 +292,7 @@ class _MapPageState extends ConsumerState<MapPage> {
     final contactsState = ref.watch(contactsProvider(widget.serverId));
     final contactsReady =
         contactsState.hasError || (contactsState.hasValue && (all.isNotEmpty || _refreshed));
-    final ownReady = !ref.watch(ownRadioProvider(widget.serverId)).isLoading;
+    final ownReady = !ownState.isLoading;
     if (!_started && contactsReady && ownReady) {
       _started = true;
       _start = startCamera(
@@ -291,6 +301,13 @@ class _MapPageState extends ConsumerState<MapPage> {
         focus: widget.focus,
       );
       if (_start != null && widget.focus != null) _zoom = 15;
+      _onPhone = own?.fromPhone ?? false;
+    } else if (_started && !_onPhone && (own?.fromPhone ?? false)) {
+      _onPhone = true;
+      final fit = _touched || widget.focus != null ? null : startCamera(mappable(all, const ContactFilter()), own);
+      if (fit != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _map.fitCamera(fit) : null);
+      }
     }
     return Scaffold(
       appBar: AppBar(
@@ -329,6 +346,7 @@ class _MapPageState extends ConsumerState<MapPage> {
                           initialCameraFit: _start,
                           minZoom: 2,
                           onPositionChanged: (camera, gesture) {
+                            if (gesture) _touched = true;
                             if (camera.zoom.floor() != _zoom.floor()) {
                               setState(() => _zoom = camera.zoom);
                             }
@@ -391,36 +409,11 @@ class _MapPageState extends ConsumerState<MapPage> {
                               for (final c in list)
                                 if (c.publicKey == widget.focus)
                                   _marker(c, scheme, focused: true),
-                              if (own != null && own.hasPosition)
-                                Marker(
-                                  point: LatLng(own.lat!, own.lon!),
-                                  width: 32,
-                                  height: 32,
-                                  child: Tooltip(
-                                    message: own.name ?? l10n.ownRadio,
-                                    child: const Icon(
-                                      Icons.home,
-                                      color: Colors.red,
-                                      size: 30,
-                                    ),
-                                  ),
-                                ),
-                              if (_phone != null)
-                                Marker(
-                                  point: _phone!,
-                                  width: 22,
-                                  height: 22,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 3,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                              if (own?.at case final at?)
+                                ownRadioMarker(at, own?.name ?? l10n.ownRadio, phone: own!.fromPhone),
+                              // One marker for "me": the phone's own dot only beside a radio's house.
+                              if (_phone != null && own?.fromPhone != true)
+                                ownRadioMarker(_phone!, l10n.myLocation, phone: true),
                             ],
                           ),
                           // Always visible (the OSM policy: never behind a toggle).

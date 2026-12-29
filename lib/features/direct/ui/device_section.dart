@@ -163,7 +163,8 @@ class RadioStatusBar extends ConsumerWidget {
     return Container(
       width: double.infinity,
       color: live ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      // Live: the battery brings its own space, all of it to be tapped.
+      padding: live ? const EdgeInsets.only(left: 16) : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(children: [
         LinkDot(color),
         const SizedBox(width: 8),
@@ -172,7 +173,12 @@ class RadioStatusBar extends ConsumerWidget {
             padding: EdgeInsets.only(right: 8),
             child: SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 2)),
           ),
-        Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: live ? 6 : 0),
+            child: Text(text, style: theme.textTheme.bodySmall),
+          ),
+        ),
         if (live) RadioBattery(serverId: device.id),
         if (!device.active && device.addresses.isNotEmpty)
           TextButton(onPressed: () => connectDevice(context, ref, device, true), child: Text(l10n.deviceConnect))

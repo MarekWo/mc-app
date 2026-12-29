@@ -64,6 +64,51 @@ class _PendingPageState extends ConsumerState<PendingPage> {
     ref.invalidate(pendingProvider(widget.serverId));
   }
 
+  /// Contacts of the phone only, for a radio of its own.
+  Future<void> _keep(List<String> keys) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    final b = await _b;
+    if (!mounted) return;
+    await runAction(context, () => b.keepPending(keys), done: l10n.keptOnPhoneCount(keys.length));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _selected.clear();
+    });
+    ref.invalidate(pendingProvider(widget.serverId));
+  }
+
+  /// What to do with the ticked ones. A radio of the phone's own leaves a
+  /// choice of where they go.
+  Widget _actions(AppLocalizations l10n) {
+    final n = _selected.length;
+    VoidCallback? on(Future<void> Function(List<String>) f) => _busy ? null : () => f(_selected.toList());
+    final reject = OutlinedButton(onPressed: on(_reject), child: Text(l10n.rejectN(n)));
+    if (!isRadioNow(ref, widget.serverId)) {
+      return Row(children: [
+        Expanded(child: reject),
+        const SizedBox(width: 12),
+        Expanded(child: FilledButton(onPressed: on(_approve), child: Text(l10n.approveN(n)))),
+      ]);
+    }
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(
+          child: FilledButton.tonal(
+              key: const Key('pending-to-phone'), onPressed: on(_keep), child: Text(l10n.toPhoneN(n), textAlign: TextAlign.center)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: FilledButton(
+              key: const Key('pending-to-radio'), onPressed: on(_approve), child: Text(l10n.toRadioN(n), textAlign: TextAlign.center)),
+        ),
+      ]),
+      const SizedBox(height: 4),
+      reject,
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -114,21 +159,7 @@ class _PendingPageState extends ConsumerState<PendingPage> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _busy ? null : () => _reject(_selected.toList()),
-                      child: Text(l10n.rejectN(_selected.length)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _busy ? null : () => _approve(_selected.toList()),
-                      child: Text(l10n.approveN(_selected.length)),
-                    ),
-                  ),
-                ]),
+                child: _actions(l10n),
               ),
             ),
     );
@@ -196,7 +227,12 @@ class _AutoAddCardState extends ConsumerState<_AutoAddCard> {
       child: ExpansionTile(
         leading: const Icon(Icons.rule),
         title: Text(l10n.autoAddTitle),
-        subtitle: Text(p == null ? l10n.autoAddTap : (p.manual ? l10n.autoAddManual : l10n.autoAddAuto)),
+        subtitle: Text(switch (p) {
+          null => l10n.autoAddTap,
+          AutoAddPolicy(manual: true, autoIgnore: true) when radio => l10n.newNodesPhone,
+          AutoAddPolicy(manual: true) => l10n.autoAddManual,
+          _ => l10n.autoAddAuto,
+        }),
         onExpansionChanged: (open) {
           if (open && _p == null && !_busy) _load();
         },
@@ -206,16 +242,21 @@ class _AutoAddCardState extends ConsumerState<_AutoAddCard> {
           if (p != null) ...[
             SwitchListTile(
               title: Text(l10n.manualApproval),
-              subtitle: Text(l10n.manualApprovalHint),
+              subtitle: Text(radio ? l10n.manualApprovalHintRadio : l10n.manualApprovalHint),
               value: p.manual,
               onChanged: _busy ? null : (v) => _set(manual: v),
             ),
             if (leavesOut)
               SwitchListTile(
-                title: Text(l10n.autoIgnore),
-                subtitle: Text(l10n.autoIgnoreHint),
+                title: Text(radio ? l10n.autoIgnoreRadio : l10n.autoIgnore),
+                subtitle: Text(radio ? l10n.newNodesPhoneHint : l10n.autoIgnoreHint),
                 value: p.autoIgnore,
                 onChanged: _busy ? null : (v) => _set(ignore: v),
+              ),
+            if (leavesOut && radio)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(l10n.newNodesFirstMessage, style: Theme.of(context).textTheme.bodySmall),
               ),
             if (p.supported && (radio || !p.manual)) ...[
               ListTile(title: Text(l10n.autoAddTypes)),

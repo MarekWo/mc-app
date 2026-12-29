@@ -554,6 +554,10 @@ String? noCopiesText(AppLocalizations l10n, NoCopies? why) => switch (why) {
       null => null,
     };
 
-/// HH:mm:ss of a copy heard.
-String chatTimeShort(BuildContext context, int ts) =>
-    DateFormat.Hms(Localizations.localeOf(context).toLanguageTag()).format(DateTime.fromMillisecondsSinceEpoch(ts * 1000));
+/// HH:mm:ss of a message or a copy heard; with the date when not of today.
+String chatTimeShort(BuildContext context, int ts, {DateTime? now}) {
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  final at = DateTime.fromMillisecondsSinceEpoch(ts * 1000);
+  return (DateUtils.isSameDay(at, now ?? DateTime.now()) ? DateFormat.Hms(locale) : DateFormat.yMd(locale).add_Hms())
+      .format(at);
+}

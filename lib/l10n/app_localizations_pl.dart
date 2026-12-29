@@ -1083,6 +1083,38 @@ class AppLocalizationsPl extends AppLocalizations {
   String get themeSystem => 'Systemowy';
 
   @override
+  String get batteryScaleTitle => 'Procent baterii radia';
+
+  @override
+  String get batteryScaleLinear => 'Liniowo';
+
+  @override
+  String get batteryScaleCurve => 'Krzywa rozładowania';
+
+  @override
+  String get batteryScaleHint =>
+      'Jak z napięcia liczony jest procent baterii nad czatami. Liniowo: 3,0 V to 0%, a 4,2 V to 100%, podobnie jak w aplikacji MeshCore. Krzywa rozładowania: bliżej tego, ile energii zostało w baterii litowej, więc w środku skali pokazuje mniej. Kolory ostrzeżeń są w obu takie same.';
+
+  @override
+  String get batteryUnitHint =>
+      'Bateria radia: dotknij, żeby przełączyć procenty i wolty';
+
+  @override
+  String get mapFromPhone => 'Pozycja telefonu na mapach';
+
+  @override
+  String get mapFromPhoneHint =>
+      'Mapy pokazują Cię tam, gdzie jest telefon, a nie w pozycji zapisanej w radiu. Pozycja telefonu jest odczytywana tylko wtedy, gdy mapa jest na ekranie; nie jest zapisywana, wysyłana ani wpisywana do radia. Wyłącz to dla radia, które stoi w jednym miejscu. Bez zgody na lokalizację albo bez pozycji mapy używają pozycji radia.';
+
+  @override
+  String get routeMapOwnPhone =>
+      'Niebieska kropka to miejsce, w którym telefon jest teraz, a nie to, w którym wiadomość została odebrana.';
+
+  @override
+  String get routeMapOwnNow =>
+      'Niebieska kropka to Twoje obecne miejsce. Ta wiadomość jest starsza i mogła być odebrana lub wysłana gdzie indziej, więc linia do Ciebie jest przerywana.';
+
+  @override
   String get themeTitle => 'Motyw';
 
   @override
@@ -6257,4 +6289,87 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get alertsOfferYes => 'Włącz';
+
+  @override
+  String toPhoneN(int n) {
+    return 'Do telefonu ($n)';
+  }
+
+  @override
+  String toRadioN(int n) {
+    return 'Do radia ($n)';
+  }
+
+  @override
+  String keptOnPhoneCount(int n) {
+    return 'Zapisano tylko w telefonie: $n.';
+  }
+
+  @override
+  String get takeTitle => 'Kontakty serwera do telefonu';
+
+  @override
+  String get takeSubtitle => 'Wszystkie naraz, dla nazw i tras. Nie do radia.';
+
+  @override
+  String takeIntro(String server) {
+    return 'Zapisuje w telefonie, dla tego radia, kontakty znane serwerowi $server, także ignorowane: nazwy w czatach, pozycje na mapach i trasy. Do radia nie trafiają. To jednorazowa kopia: aby dostać nowe, zrób ją jeszcze raz.';
+  }
+
+  @override
+  String takeStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zapisz w telefonie ($count)',
+      zero: 'Zapisz w telefonie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String takeDone(int added, int updated, int same) {
+    return 'Nowe: $added. Zaktualizowane: $updated. Już były: $same.';
+  }
+
+  @override
+  String get newNodesTitle => 'Nowe węzły';
+
+  @override
+  String get newNodesPhone => 'Zapisuj tylko w telefonie';
+
+  @override
+  String get newNodesPhoneHint =>
+      'Nowe węzły trafiają do kontaktów w telefonie: widzisz je na liście, na mapie i w trasach. Nie zajmują miejsca w radiu.';
+
+  @override
+  String get newNodesAsk => 'Niech czekają na zatwierdzenie';
+
+  @override
+  String get newNodesAskHint =>
+      'O każdym decydujesz sam: do telefonu, do radia albo odrzuć.';
+
+  @override
+  String get newNodesRadio => 'Dodawaj do radia';
+
+  @override
+  String get newNodesRadioHint =>
+      'Radio dodaje każdy usłyszany węzeł, aż jego lista się zapełni.';
+
+  @override
+  String get newNodesFirstMessage =>
+      'Radio odczyta wiadomości prywatne tylko od własnych kontaktów. Kto nie jest w radiu, nie napisze do Ciebie pierwszy: wiadomość przepadnie, a radio ani aplikacja o tym nie powie. Osoby, od których chcesz dostawać wiadomości, wgraj do radia.';
+
+  @override
+  String get newNodesWhere =>
+      'To, czy radio samo dodaje węzły, jest zapisane w radiu i działa też w innych aplikacjach. Zmienisz to później: Kontakty, Czekające na zatwierdzenie.';
+
+  @override
+  String get newNodesLeave => 'Zostaw, jak jest';
+
+  @override
+  String get manualApprovalHintRadio => 'Radio nie dodaje samo nowych węzłów';
+
+  @override
+  String get autoIgnoreRadio => 'Nowe węzły tylko w telefonie';
 }

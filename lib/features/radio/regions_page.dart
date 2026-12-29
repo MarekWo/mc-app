@@ -63,7 +63,7 @@ class RegionsPage extends ConsumerWidget {
             skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ListTile(leading: const Icon(Icons.error_outline), title: Text(actionErrorText(l10n, e))),
-            data: (list) => ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+            data: (list) => ListView(padding: listPadding(context, const EdgeInsets.only(bottom: 88)), children: [
               Padding(padding: const EdgeInsets.all(16), child: Text(l10n.regionsIntro, style: small)),
               if (source != null) LibrarySourceNote(deviceId: deviceId, kind: LibraryKind.regions, source: source),
               if (list.isEmpty)
