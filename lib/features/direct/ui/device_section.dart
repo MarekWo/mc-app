@@ -82,13 +82,14 @@ class LinkLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final line = Row(mainAxisSize: MainAxisSize.min, children: [
       if (dot case final dot?) Padding(padding: const EdgeInsets.only(right: 6), child: LinkDot(dot)),
       Flexible(child: Text(text)),
       if (detail != null)
         Padding(
           padding: const EdgeInsets.only(left: 6),
-          child: Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.primary),
+          child: Icon(Icons.info_outline, size: 18, color: scheme.primary),
         ),
     ]);
     if (detail == null) return line;
@@ -99,6 +100,9 @@ class LinkLine extends StatelessWidget {
       showDuration: const Duration(seconds: 30),
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(12),
+      // Opaque: it lies over the names of other rows.
+      decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(8)),
+      textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
       // Room for the finger; the row itself opens the radio.
       child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: line),
     );
