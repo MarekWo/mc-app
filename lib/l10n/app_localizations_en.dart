@@ -2567,6 +2567,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyModeAllHint => 'Each new message alerts.';
 
   @override
+  String get notifyModeAnyProfile => 'Any of the profiles';
+
+  @override
+  String get notifyModeAnyProfileHint =>
+      'Alerts when a message passes at least one profile, also one added later.';
+
+  @override
+  String get notifyModeAnyProfileNone =>
+      'There are no profiles, so every message alerts.';
+
+  @override
   String get notifyModeMuted => 'Muted';
 
   @override

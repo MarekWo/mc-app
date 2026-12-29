@@ -50,8 +50,9 @@ enum EngineLink {
 
 typedef AlertFn = Future<void> Function(MessageAlert alert, {required bool live});
 
-/// The phone's notification profile with this id; null: there is none.
-typedef ProfileFn = Future<NotifyProfile?> Function(String id);
+/// The phone's notification profiles a channel with this id goes by; empty:
+/// there is none.
+typedef ProfilesFn = Future<List<NotifyProfile>> Function(String id);
 
 /// An own message waits this long for the radio, then for the user.
 const outboxStaleAfter = Duration(minutes: 2);
@@ -78,7 +79,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _OwnRadio, _EchoChecks, _Mes
     this.onChanged,
     this.onAlert,
     this.onPacket,
-    this.profile,
+    this.profiles,
     this.notifyDelay = const Duration(milliseconds: 50),
     this.commandTimeout = const Duration(seconds: 5),
     this.answerMargin = const Duration(seconds: 3),
@@ -115,7 +116,7 @@ class RadioEngine with _RadioEdits, _RadioSettings, _OwnRadio, _EchoChecks, _Mes
   /// A packet heard, while someone watches ([watchPackets]).
   @override
   final void Function(Map<String, Object?> packet)? onPacket;
-  final ProfileFn? profile;
+  final ProfilesFn? profiles;
   final Duration notifyDelay;
   @override
   final Duration commandTimeout;
@@ -783,8 +784,8 @@ class RadioEngine with _RadioEdits, _RadioSettings, _OwnRadio, _EchoChecks, _Mes
   /// read holds nothing back, nor does a message whose lost end may have passed.
   Future<bool> _asksAttention(RadioMessageRow row, String profileId) async {
     try {
-      final p = await profile?.call(profileId);
-      return p == null || row.cut || profileMatches(p, sender: row.sender ?? '', text: row.body, ownName: _selfName);
+      final p = await profiles?.call(profileId) ?? const [];
+      return row.cut || anyProfileMatches(p, sender: row.sender ?? '', text: row.body, ownName: _selfName);
     } catch (e) {
       _log.i('profile_unread', {'err': e.runtimeType});
       return true;

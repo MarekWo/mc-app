@@ -1129,6 +1129,8 @@ class RemoteBackend implements MeshBackend {
         final body = switch (notify.mode) {
           ChannelNotifyMode.muted => v1.ChannelUpdate(muted: true),
           ChannelNotifyMode.all => v1.ChannelUpdate(muted: false, notifyProfile: ''),
+          // Not offered for a server ([Cap.anyNotifyProfile]): it decides itself.
+          ChannelNotifyMode.anyProfile => throw const ActionFailed.notSupported(),
           ChannelNotifyMode.profile => v1.ChannelUpdate(notifyProfile: notify.profileId),
         };
         await _m.updateChannel(_channelOf(conversationId), body, _radio);
@@ -1245,7 +1247,7 @@ class RemoteBackend implements MeshBackend {
   Set<String>? _features;
 
   /// The server's API has no such thing.
-  static const _radioOnly = {Cap.contactMute, Cap.bluetoothPin};
+  static const _radioOnly = {Cap.contactMute, Cap.bluetoothPin, Cap.anyNotifyProfile};
 
   @override
   Future<void> setBluetoothPin(int? pin) => Future.error(const ActionFailed.notSupported());

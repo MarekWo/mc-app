@@ -73,6 +73,9 @@ enum Cap {
   /// Rules for which channel messages alert.
   notifyProfiles,
 
+  /// A channel may use all of them at once ([anyNotifyProfile]).
+  anyNotifyProfile,
+
   /// Other devices signed in to the same place, and the roles they have.
   pairedDevices,
 }

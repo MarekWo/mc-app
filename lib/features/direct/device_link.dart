@@ -21,7 +21,7 @@ class DeviceLink implements ServiceLink {
     required DeviceSecretStore secrets,
     required this.onStateChanged,
     required AlertFn onAlert,
-    ProfileFn? profile,
+    ProfilesFn? profiles,
     Future<LibraryData> Function()? library,
     TransportFactory transport = openTransport,
     Duration answerMargin = const Duration(seconds: 3),
@@ -47,7 +47,7 @@ class DeviceLink implements ServiceLink {
       onChanged: (t) => host.changed(id, t),
       onAlert: onAlert,
       onPacket: (p) => host.packet(id, p),
-      profile: profile,
+      profiles: profiles,
       library: library,
     );
   }

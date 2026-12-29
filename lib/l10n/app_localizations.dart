@@ -4514,6 +4514,24 @@ abstract class AppLocalizations {
   /// **'Each new message alerts.'**
   String get notifyModeAllHint;
 
+  /// No description provided for @notifyModeAnyProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Any of the profiles'**
+  String get notifyModeAnyProfile;
+
+  /// No description provided for @notifyModeAnyProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts when a message passes at least one profile, also one added later.'**
+  String get notifyModeAnyProfileHint;
+
+  /// No description provided for @notifyModeAnyProfileNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no profiles, so every message alerts.'**
+  String get notifyModeAnyProfileNone;
+
   /// No description provided for @notifyModeMuted.
   ///
   /// In en, this message translates to:

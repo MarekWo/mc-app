@@ -402,8 +402,10 @@ class SettingsLibrary {
 
   Future<List<NotifyProfile>> profiles() async => (await load()).profiles;
 
-  /// Null: there is none (any more), so every message alerts.
-  Future<NotifyProfile?> profile(String id) async => (await profiles()).where((x) => x.id == id).firstOrNull;
+  /// What a channel with [id] goes by: that profile, or all of them for
+  /// [anyNotifyProfile]. Empty: there is none (any more), so every message alerts.
+  Future<List<NotifyProfile>> profilesFor(String id) async =>
+      [for (final p in await profiles()) if (id == anyNotifyProfile || p.id == id) p];
 
   /// [id] null: a new one.
   Future<NotifyProfile> saveProfile(NotifyProfile profile, {String? id}) => _edit((now) {

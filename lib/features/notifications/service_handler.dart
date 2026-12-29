@@ -358,7 +358,7 @@ class McTaskHandler extends TaskHandler {
       secrets: SecureDeviceSecretStore(),
       wake: PlatformWake(),
       onStateChanged: _updateNotice,
-      profile: SettingsLibrary(_dir).profile,
+      profiles: SettingsLibrary(_dir).profilesFor,
       library: SettingsLibrary(_dir).load,
       onAlert: (alert, {required live}) async {
         if (!_notify || _muted.contains(d.id)) return;

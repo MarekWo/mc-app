@@ -46,9 +46,13 @@ const notifyRuleValueMax = 100;
 const notifyRulesMax = 20;
 const notifyProfilesMax = 50;
 
-/// How a channel notifies: every message, only what passes a profile, or
-/// nothing (muted: the unread count still grows, no alert).
-enum ChannelNotifyMode { all, profile, muted }
+/// Kept for a channel in place of a profile's id: what passes any of the
+/// profiles there are, also ones made later (B16). No id looks like this.
+const anyNotifyProfile = '*';
+
+/// How a channel notifies: every message, only what passes a profile or any of
+/// them, or nothing (muted: the unread count still grows, no alert).
+enum ChannelNotifyMode { all, profile, anyProfile, muted }
 
 class ChannelNotify {
   const ChannelNotify.all()
@@ -57,6 +61,9 @@ class ChannelNotify {
   const ChannelNotify.muted()
       : mode = ChannelNotifyMode.muted,
         profileId = null;
+  const ChannelNotify.anyProfile()
+      : mode = ChannelNotifyMode.anyProfile,
+        profileId = anyNotifyProfile;
   const ChannelNotify.profile(String this.profileId) : mode = ChannelNotifyMode.profile;
 
   final ChannelNotifyMode mode;
@@ -65,6 +72,7 @@ class ChannelNotify {
   /// From a conversation's flags (a mute wins, as on the server).
   static ChannelNotify of({required bool muted, String? profile}) {
     if (muted) return const ChannelNotify.muted();
+    if (profile == anyNotifyProfile) return const ChannelNotify.anyProfile();
     if (profile != null && profile.isNotEmpty) return ChannelNotify.profile(profile);
     return const ChannelNotify.all();
   }

@@ -2572,6 +2572,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get notifyModeAllHint => 'Powiadamia każda nowa wiadomość.';
 
   @override
+  String get notifyModeAnyProfile => 'Dowolny z profili';
+
+  @override
+  String get notifyModeAnyProfileHint =>
+      'Powiadamia, gdy wiadomość pasuje do choć jednego profilu, także dodanego później.';
+
+  @override
+  String get notifyModeAnyProfileNone =>
+      'Nie ma żadnych profili, więc powiadamia każda wiadomość.';
+
+  @override
   String get notifyModeMuted => 'Wyciszony';
 
   @override

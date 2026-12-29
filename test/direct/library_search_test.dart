@@ -173,6 +173,36 @@ void main() {
       await expectLater(phone.app.setChannelNotify(testChannel, ChannelNotify.profile(p.id)), failsWith('not_known'));
     });
 
+    test('any of the profiles: one is enough, also one made later (B16)', () async {
+      phone.startService();
+      await phone.openApp();
+      await phone.live();
+      await phone.app.setChannelNotify(testChannel, const ChannelNotify.anyProfile());
+      radio.receiveChannel(0, 'Ola: no profile yet');
+      await until(() => phone.alerts.length == 1);
+      final m = await phone.app.saveNotifyProfile(mentions);
+      radio.receiveChannel(0, 'Ola: storm');
+      radio.receiveChannel(0, 'Ola: hello Marek');
+      await until(() => phone.alerts.length == 2);
+      final both = await phone.app.saveNotifyProfile(const NotifyProfile(
+          id: '', name: 'Both', matchAll: true, rules: [NotifyRule(NotifyRuleType.sender, 'ola'), NotifyRule(NotifyRuleType.text, 'storm')]));
+      radio.receiveChannel(0, 'Ewa: storm');
+      radio.receiveChannel(0, 'Ola: the storm');
+      await until(() => phone.alerts.length == 3);
+      expect([for (final (a, _) in phone.alerts) a.preview], ['no profile yet', 'hello Marek', 'the storm']);
+      // Of the five, these pass now: "storm" and "the storm" by Ola, and the mention.
+      var c = await channel((c) => c.unreadCount == 5);
+      expect((c.attentionCount, c.notify), (3, const ChannelNotify.anyProfile()));
+
+      // Deleting one leaves the others; without any, every message counts.
+      expect(await phone.app.deleteNotifyProfile(both.id), isEmpty);
+      c = await channel((c) => c.attentionCount == 1);
+      expect(c.notify, const ChannelNotify.anyProfile());
+      await phone.app.deleteNotifyProfile(m.id);
+      c = await channel((c) => c.attentionCount == 5);
+      expect(c.notify, const ChannelNotify.anyProfile());
+    });
+
     test('one deleted while another radio was open, or not readable: every message', () async {
       phone.startService();
       await phone.openApp();

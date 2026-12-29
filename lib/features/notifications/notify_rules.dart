@@ -35,6 +35,11 @@ bool _passes(NotifyRule rule, {required String sender, required String text, req
   };
 }
 
+/// The same for a channel's [profiles]: one is enough. None there (deleted, or
+/// none made): every message does.
+bool anyProfileMatches(List<NotifyProfile> profiles, {required String sender, required String text, required String ownName}) =>
+    profiles.isEmpty || profiles.any((p) => profileMatches(p, sender: sender, text: text, ownName: ownName));
+
 /// Whether a message asks for attention on a channel with [profile]. One
 /// without rules passes nothing; a rule of an unknown kind does not pass.
 bool profileMatches(NotifyProfile profile, {required String sender, required String text, required String ownName}) {
