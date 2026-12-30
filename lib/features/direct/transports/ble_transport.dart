@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:mc_protocol/mc_protocol.dart';
 import 'package:universal_ble/universal_ble.dart';
 
+import 'shown_name.dart';
+
 /// The Nordic UART service every MeshCore BLE build offers.
 const meshcoreBleService = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const _toRadio = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
@@ -22,7 +24,7 @@ const _noPairing = {
 /// The connection is made with autoConnect: Android itself brings a lost link
 /// back, with no scan and no timer of ours, which would not run while the
 /// phone sleeps (measured in D0).
-class BleTransport extends RadioTransport {
+class BleTransport extends RadioTransport implements ShowsName {
   BleTransport({required this.deviceId, this.log, this.connectTimeout = const Duration(seconds: 60)});
 
   final String deviceId;
@@ -58,6 +60,10 @@ class BleTransport extends RadioTransport {
 
   /// A disconnect is under way: a try now would be torn down with it.
   bool _closing = false, _tryAfterClose = false;
+
+  /// Waiting for a name ([watchName]): no link meanwhile, as a connected radio
+  /// shows none, and one that forgot the pairing would have Android ask for the PIN.
+  Completer<bool>? _watch;
 
   /// Says "not found" when a lost link stays away.
   Timer? _away;
@@ -108,7 +114,7 @@ class BleTransport extends RadioTransport {
   }
 
   Future<void> _connect() async {
-    if (_stopped || _halted || _closing || _connecting || _connected) return;
+    if (_stopped || _halted || _closing || _connecting || _connected || _watch != null) return;
     _connecting = true;
     _retry?.cancel();
     try {
@@ -286,7 +292,7 @@ class BleTransport extends RadioTransport {
   }
 
   void _onConnection(BleConnectionChange c) {
-    if (_stopped || _halted || _closing) return;
+    if (_stopped || _halted || _closing || _watch != null) return;
     if (!c.isConnected) {
       _linked = false;
       _setDown('ble ${c.errorCode?.name ?? 'closed'}');
@@ -363,6 +369,53 @@ class BleTransport extends RadioTransport {
       withoutResponse: !_writeWithResponse, timeout: const Duration(seconds: 30));
 
   @override
+  Future<bool> watchName(String why, bool Function(String name) proves,
+      {required Duration limit, Duration settle = const Duration(seconds: 5)}) async {
+    if (_stopped || _watch != null) return false;
+    final watch = _watch = Completer<bool>();
+    void end(bool proven) {
+      if (!watch.isCompleted) watch.complete(proven);
+    }
+
+    _retry?.cancel();
+    _setDown('watch: $why');
+    StreamSubscription<BleDevice>? sub;
+    Timer? settled;
+    final late_ = Timer(limit, () => end(false));
+    var proven = false;
+    try {
+      await _disconnect();
+      if (!watch.isCompleted) {
+        final id = UniversalBle.canonicalDeviceId(deviceId);
+        sub = UniversalBle.scanStream.listen((d) {
+          if (UniversalBle.canonicalDeviceId(d.deviceId) != id) return;
+          if (proves(d.name ?? '')) return end(true);
+          settled ??= Timer(settle, () => end(false));
+        });
+        await UniversalBle.startScan(scanFilter: ScanFilter(withServices: [meshcoreBleService]));
+      }
+      proven = await watch.future;
+    } catch (e) {
+      log?.call('ble_watch_failed', {'err': e.runtimeType});
+    } finally {
+      late_.cancel();
+      settled?.cancel();
+      if (sub != null) {
+        unawaited(sub.cancel());
+        try {
+          await UniversalBle.stopScan();
+        } catch (_) {
+          // it may not have started
+        }
+      }
+      _watch = null;
+    }
+    log?.call('ble_name_watched', {'proven': proven});
+    if (!proven) unawaited(_connect());
+    return proven;
+  }
+
+  @override
   Future<void> reset(String why) => _startOver('reset: $why');
 
   @override
@@ -373,6 +426,7 @@ class BleTransport extends RadioTransport {
     _retry?.cancel();
     _away?.cancel();
     _endSearch();
+    if (_watch case final w? when !w.isCompleted) w.complete(false);
     _guard.flush();
     _up = _connected = false;
     for (final s in _subs) {

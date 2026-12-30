@@ -5314,7 +5314,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get linkPairing =>
-      'Parowanie nie powiodło się: PIN był błędny albo radio nie pamięta już tego telefonu. Spróbuj ponownie; jeśli to nie pomoże, najpierw usuń radio w ustawieniach Bluetooth Androida.';
+      'Parowanie nie powiodło się: PIN był błędny albo radio nie pamięta już tego telefonu. Spróbuj ponownie. Radio z ekranem pokazuje na nim PIN, po każdym restarcie nowy, chyba że ma ustawiony własny; radio bez ekranu ma zwykle 123456. Jeśli to nie pomoże, najpierw usuń radio w ustawieniach Bluetooth Androida.';
 
   @override
   String get linkUsbMissing =>
@@ -6166,7 +6166,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get resetDoneBody =>
-      'Uruchamia się z nowym kluczem, więc dodaj je do aplikacji ponownie. Jeśli nie połączy się przez Bluetooth, najpierw usuń je z urządzeń sparowanych w ustawieniach Bluetooth telefonu.';
+      'Uruchamia się z nowym kluczem, więc dodaj je do aplikacji ponownie. Własny PIN Bluetooth też zniknął: wpisz ten z ekranu radia, a dla radia bez ekranu zwykle 123456. Jeśli nie połączy się przez Bluetooth, najpierw usuń je z urządzeń sparowanych w ustawieniach Bluetooth telefonu.';
 
   @override
   String get radioNameLabel => 'Nazwa radia';
@@ -6286,7 +6286,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get resetUnsureBody =>
-      'Radio dostało polecenie, ale jeszcze nie wróciło, więc nie ma pewności. Jeśli znów połączy się pod tym wpisem, nie zostało wyczyszczone. W przeciwnym razie dodaj je do aplikacji ponownie: ma nowy klucz. Przy Bluetooth najpierw usuń je z urządzeń sparowanych w ustawieniach Bluetooth telefonu.';
+      'Radio dostało polecenie, ale jeszcze nie wróciło, więc nie ma pewności. Jeśli znów połączy się pod tym wpisem, nie zostało wyczyszczone. W przeciwnym razie dodaj je do aplikacji ponownie: ma nowy klucz. Przy Bluetooth najpierw usuń je z urządzeń sparowanych w ustawieniach Bluetooth telefonu, a potem wpisz PIN z ekranu radia (bez ekranu zwykle 123456).';
 
   @override
   String get errNotWiped =>

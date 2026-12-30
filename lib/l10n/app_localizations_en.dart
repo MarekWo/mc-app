@@ -5292,7 +5292,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkPairing =>
-      'Pairing failed: the PIN was wrong or the radio no longer knows this phone. Try again; if that does not help, remove the radio in Android\'s Bluetooth settings first.';
+      'Pairing failed: the PIN was wrong or the radio no longer knows this phone. Try again. A radio with a screen shows the PIN there, a new one after each reboot unless it has one of its own; a radio without a screen usually has 123456. If that does not help, remove the radio in Android\'s Bluetooth settings first.';
 
   @override
   String get linkUsbMissing =>
@@ -6140,7 +6140,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetDoneBody =>
-      'It starts with a new key, so add it to the app again. If it does not connect over Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings.';
+      'It starts with a new key, so add it to the app again. A Bluetooth PIN of its own is gone too: enter the one on the radio\'s screen, or usually 123456 for a radio without one. If it does not connect over Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings.';
 
   @override
   String get radioNameLabel => 'Radio name';
@@ -6257,7 +6257,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetUnsureBody =>
-      'The radio took the command but has not come back, so this is not certain. If it connects again under this entry, it was not wiped. Otherwise add it to the app again: it has a new key. For Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings.';
+      'The radio took the command but has not come back, so this is not certain. If it connects again under this entry, it was not wiped. Otherwise add it to the app again: it has a new key. For Bluetooth, first remove it from the paired devices in the phone\'s Bluetooth settings, then enter the PIN on the radio\'s screen (without a screen usually 123456).';
 
   @override
   String get errNotWiped =>

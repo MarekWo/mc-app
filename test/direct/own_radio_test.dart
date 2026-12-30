@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mc_app/core/backend/cli_rules.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/log.dart';
+import 'package:mc_app/features/direct/transports/shown_name.dart';
 import 'package:mc_app/features/direct/engine/radio_engine.dart' show EngineLink, packetLease;
 import 'package:mc_protocol/mc_protocol.dart' show Cmd, PayloadType, Resp, regionKey, transportCode;
 import 'package:mc_protocol/testing.dart';
@@ -16,6 +17,20 @@ import '../support/direct_phone.dart';
 Matcher failsWith(String code, {bool? maybeDone}) => throwsA(isA<ActionFailed>()
     .having((e) => e.code, 'code', code)
     .having((e) => maybeDone ?? e.maybeDone, 'maybeDone', maybeDone ?? anything));
+
+/// Over Bluetooth the radio shows [name] while it is not connected.
+class _Shown extends SimTransport implements ShowsName {
+  _Shown(super.radio, {required this.name}) : super(mtu: 176);
+  final String name;
+
+  @override
+  Future<bool> watchName(String why, bool Function(String name) proves,
+      {required Duration limit, Duration settle = Duration.zero}) async {
+    if (proves(name)) return true;
+    await reset(why);
+    return false;
+  }
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -295,6 +310,26 @@ void main() {
       radio.resetKeepsLink = true;
       await begin(commandTimeout: quick);
       expect(await phone.app.factoryReset('Marek'), isTrue);
+    });
+
+    test('over Bluetooth: its new name is proof, though it cannot be read (B3)', () async {
+      phone.startService(commandTimeout: quick, transport: () => _Shown(radio, name: 'MeshCore-5B5A3DDC'));
+      await phone.openApp();
+      await phone.live();
+      radio.ignore = (f) {
+        if (f[0] == Cmd.factoryReset) radio.reachable = false;
+        return false;
+      };
+      expect(await phone.app.factoryReset('Marek'), isTrue);
+      expect(phone.service!.engine.link, EngineLink.wrongRadio);
+    });
+
+    test('over Bluetooth: under its old name the key decides', () async {
+      phone.startService(commandTimeout: quick, transport: () => _Shown(radio, name: 'MeshCore-Marek'));
+      await phone.openApp();
+      await phone.live();
+      expect(await phone.app.factoryReset('Marek'), isTrue);
+      expect(radio.factoryResets, 1);
     });
 
     test('a link lost before the radio got it is no proof', () async {
