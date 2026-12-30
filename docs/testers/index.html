@@ -36,6 +36,12 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px 10px; }
   .card h3 { margin-top: 14px; }
   .card ul { padding-left: 20px; margin: 6px 0; }
+  details.more > summary { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 18px; color: var(--accent); font-weight: 600; }
+  details.more[open] > summary { margin-bottom: 16px; }
+  details.more .close { display: none; }
+  details.more[open] .open { display: none; }
+  details.more[open] .close { display: inline; }
   code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.92em; }
   code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
   pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; line-height: 1.45; }
@@ -51,11 +57,13 @@
 <h1>mc-app: instrukcja dla testerów</h1>
 <p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui albo wprost do radia MeshCore. Wersja testowa 1.1.0-beta.3, grudzień 2026.</p>
 
-<div class="warn">
-  <strong>To wczesna wersja.</strong> Działa podstawa: czaty, powiadomienia, kontakty, mapa, pokoje i narzędzia radia.
-  Wielu rzeczy jeszcze nie ma (lista niżej), a to, co jest, może mieć błędy. Do wszystkiego,
-  czego brakuje, aplikacja ma przycisk <span class="ui">Pełny interfejs WWW</span>, który otwiera
-  zwykłe mc-webui w aplikacji. Właśnie po to są testy: zgłaszaj wszystko, co działa źle albo jest niewygodne.
+<div class="note">
+  <p><strong>Aplikacja jest dojrzała i nadaje się do codziennego używania.</strong> Czaty, powiadomienia, kontakty, mapa, pokoje,
+  repeatery i narzędzia radia działają w niej natywnie, z serwerem albo wprost z radiem. W kolejnych wersjach dochodzą już głównie
+  drobiazgi i poprawki.</p>
+  <p>To nadal wersja testowa, więc coś może czasem zadziałać inaczej, niż się spodziewasz. Zgłaszaj wszystko, co działa źle albo jest
+  niewygodne: na tym etapie najbardziej pomagają nam właśnie szczegóły. Kilku rzeczy, których jeszcze nie ma (<a href="#nie-ma">lista</a>), użyjesz przez
+  <span class="ui">Pełny interfejs WWW</span>, który otwiera zwykłe mc-webui w aplikacji (gdy masz serwer).</p>
 </div>
 
 <nav class="toc">
@@ -75,6 +83,8 @@
 
 <h2 id="co-jest">1. Co już jest, a czego jeszcze nie ma</h2>
 
+<details class="more">
+<summary><span class="open">Pokaż listę funkcji</span><span class="close">Zwiń listę funkcji</span></summary>
 <div class="cols">
   <div class="card">
     <h3>Jest</h3>
@@ -117,7 +127,7 @@
     </ul>
   </div>
   <div class="card">
-    <h3>Jeszcze nie ma</h3>
+    <h3 id="nie-ma">Jeszcze nie ma</h3>
     <ul>
       <li>Numeru bieżącej próby podczas ponawiania DM (widać go po zakończeniu).</li>
       <li>Pełnego Analizatora ścieżek (analiza z wielu dni, statystyki repeaterów): jest w interfejsie WWW.</li>
@@ -128,6 +138,7 @@
     <p>Te rzeczy przyjdą w kolejnych wersjach. Do tego czasu: <span class="ui">menu serwera → Pełny interfejs WWW</span>.</p>
   </div>
 </div>
+</details>
 
 <h2 id="kto">2. Kto może testować</h2>
 <p>Są trzy drogi:</p>
