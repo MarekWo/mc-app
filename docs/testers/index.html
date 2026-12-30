@@ -140,7 +140,7 @@
 </ul>
 <p>Potrzebujesz (pierwszy punkt tylko przy własnym serwerze):</p>
 <ul>
-  <li>Masz własny serwer mc-webui (Docker, instalacja z <code>git</code>) i <strong>zgadzasz się przejść na wersję v3</strong> (3.0.0-dev). Aplikacja nie działa natywnie z wersjami 2.x, także z gałęzią <code>dev</code>.</li>
+  <li>Masz własny serwer mc-webui (Docker: gotowy obraz z Docker Hub albo instalacja z <code>git</code>) i <strong>zgadzasz się przejść na wersję v3</strong> (3.0.0-dev). Aplikacja nie działa natywnie z wersjami 2.x, także z gałęzią <code>dev</code>.</li>
   <li>Masz telefon z Androidem 7 lub nowszym. Usługi Google nie są potrzebne do działania aplikacji (tylko Sklep Play do instalacji).</li>
   <li>Twoje konto Google jest na liście testerów (napisz do Marka, patrz <a href="#play">krok 2</a>).</li>
 </ul>
@@ -159,14 +159,15 @@
   <strong>Uwaga: to duża aktualizacja bazy danych, w jedną stronę.</strong> Wersja 3.0 nie jest jeszcze wydana.
   Zrób kopię (krok b), zanim zaczniesz. Z kopią da się wrócić do 2.x. Pełny opis, z rozwiązywaniem problemów:
   <a href="https://github.com/MarekWo/mc-webui/blob/v3/docs/v3/release-notes-3.0.md#upgrading-from-2x">release-notes-3.0.md, „Upgrading from 2.x”</a>.
-  Gotowe obrazy v3 nie są jeszcze publikowane na Docker Hub: aktualizacja tylko z <code>git</code>.
+  Obraz v3 jest na Docker Hub: <code>mawoj/mc-webui:v3</code> (amd64, arm64, arm). Krok d ma dwie drogi: z gotowym obrazem i z <code>git</code>.
 </div>
 
 <ol class="steps" type="a">
   <li><strong>Najpierw zaktualizuj do najnowszej 2.x i uruchom ją raz z podłączonym radiem</strong>
     (dotyczy zwłaszcza bardzo starych instalacji: stare pliki importuje tylko 2.x).</li>
   <li><strong>Sprawdź miejsce i zrób kopię.</strong> Pierwsze uruchomienie 3.0 potrzebuje wolnego miejsca około
-    3,5 raza większego niż plik <code>mc_*.db</code>, plus kopia, plus ok. 2 GB na budowę obrazu.
+    3,5 raza większego niż plik <code>mc_*.db</code>, plus kopia, a przy instalacji z <code>git</code> jeszcze ok. 2 GB na budowę obrazu. Polecenia wykonuj w katalogu,
+    w którym masz <code>docker-compose.yml</code> (tu: <code>~/mc-webui</code>).
 <pre><code># katalog danych:
 docker inspect mc-webui --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}'
 
@@ -182,25 +183,41 @@ cp .env .env-2x</code></pre></li>
       <li><code>MC_TRUST_PROXY=true</code>, gdy proxy jest jedyną drogą do serwera (port 5000 tylko na <code>127.0.0.1</code>).</li>
       <li>Hasło właściciela ustawisz po aktualizacji w przeglądarce (krok e) albo od razu przez <code>MC_OWNER_PASSWORD=...</code> (min. 8 znaków).</li>
     </ul></li>
-  <li><strong>Przejdź na gałąź v3 i zaktualizuj:</strong>
+  <li><strong>Przejdź na v3.</strong> Zajrzyj do <code>docker-compose.yml</code>: przy mc-webui jest <code>image:</code> (gotowy obraz) albo <code>build:</code> (instalacja z <code>git</code>).
+    <p><strong>Gotowy obraz z Docker Hub.</strong> Jeśli w linii <code>image:</code> jest <code>${MC_IMAGE...}</code>, dopisz do pliku <code>.env</code>:</p>
+<pre><code>MC_IMAGE=mawoj/mc-webui:v3</code></pre>
+    <p>Jeśli jest tam wprost <code>mawoj/mc-webui:latest</code>, zmień tę linię na <code>image: mawoj/mc-webui:v3</code>. Potem:</p>
+<pre><code>cd ~/mc-webui
+docker compose pull mc-webui
+docker compose up -d mc-webui
+docker logs -f mc-webui      # czekaj na „mc-webui v2 started” (nazwa to pozostałość)</code></pre>
+    <p>Gdy wyjdzie wydanie 3.0, zmień <code>v3</code> z powrotem na <code>latest</code>.</p>
+    <p><strong>Instalacja z <code>git</code>:</strong></p>
 <pre><code>cd ~/mc-webui
 git fetch
 git checkout v3
 ./scripts/update.sh          # albo: mcupdate
-docker logs -f mc-webui      # czekaj na „mc-webui v2 started” (nazwa to pozostałość)</code></pre>
+docker logs -f mc-webui      # czekaj na „mc-webui v2 started”</code></pre>
+    <p>Kolejne <code>update.sh</code> będą już trzymać się gałęzi v3.</p>
     Dopóki baza się aktualizuje, strona tylko o tym informuje. Nie restartuj kontenera w tym czasie
-    (zwykle sekundy, na wolnym dysku kilka minut). Kolejne <code>update.sh</code> będą już trzymać się gałęzi v3.</li>
+    (zwykle sekundy, na wolnym dysku kilka minut). Wersję sprawdzisz na górze menu mc-webui: powinno być
+    <span class="ui">3.0.0-dev</span> i <span class="ui">v3</span>.</li>
   <li><strong>Ustaw hasło właściciela.</strong> Otwórz stronę: poprosi o jednorazowy kod konfiguracji.
 <pre><code>docker logs mc-webui 2>&amp;1 | grep "SETUP CODE"</code></pre>
     Od teraz każda przeglądarka loguje się tym hasłem. Odśwież wszystkie otwarte karty mc-webui.</li>
   <li><strong>Zainstaluj ponownie updater</strong> (inaczej przycisk Aktualizuj będzie wyłączony):
-<pre><code>cd ~/mc-webui &amp;&amp; sudo ./scripts/updater/install.sh
+<pre><code>cd ~/mc-webui
+# gotowy obraz:
+curl -fsSL https://raw.githubusercontent.com/MarekWo/mc-webui/v3/scripts/updater/install.sh | sudo MC_BRANCH=v3 bash
+# instalacja z git:
+sudo ./scripts/updater/install.sh
+
 sudo systemctl start mc-webui-watchdog     # jeśli go wcześniej zatrzymałeś</code></pre></li>
   <li><strong>Zachowaj plik <code>server/instance.key</code></strong> z katalogu danych razem z kopiami zapasowymi:
     szyfruje zapisane hasła do repeaterów, pokoi i MQTT. Kopie robione w interfejsie WWW go nie zawierają.</li>
 </ol>
 
-<h3>Powrót do 2.x</h3>
+<h3>Powrót do 2.x (instalacja z git)</h3>
 <p>Wszystko, co przyszło na 3.0, zostaje w danych 3.0. Nie uruchamiaj 2.x na danych 3.0.</p>
 <pre><code>cd ~/mc-webui
 sudo systemctl stop mc-webui-watchdog
@@ -209,7 +226,7 @@ sudo mv &lt;katalog danych&gt; &lt;katalog danych&gt;-3.0
 sudo cp -a &lt;katalog danych&gt;-2x &lt;katalog danych&gt;
 cp .env-2x .env
 git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker compose up -d --build</code></pre>
-<p>Szczegóły (także instalacja z Docker Hub): <a href="https://github.com/MarekWo/mc-webui/blob/v3/docs/v3/release-notes-3.0.md#going-back-to-2x">„Going back to 2.x”</a>.</p>
+<p>Przy gotowym obrazie ostatnią linię zastępuje <code>MC_IMAGE=mc-webui-2x:rollback</code> w <code>.env</code> (albo ta nazwa w linii <code>image:</code>) i <code>docker compose up -d</code>. Szczegóły: <a href="https://github.com/MarekWo/mc-webui/blob/v3/docs/v3/release-notes-3.0.md#going-back-to-2x">„Going back to 2.x”</a>.</p>
 
 <h2 id="play">4. Krok 2: aplikacja z Google Play</h2>
 <ol class="steps">
