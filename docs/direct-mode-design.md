@@ -375,7 +375,7 @@ the engine keeps the last reason until the link is up, and both the start screen
   `config.json`, written by the UI only. The service reads it again for each message of a
   channel with a profile, so no notice of a change can be lost. A channel keeps only the
   id of its profile, in the radio's database, or `*` for any of the profiles there are,
-  also ones made later (B16; not on a server, which decides itself).
+  also ones made later (B16; a server does the same from revision 15, feature `notify_any_profile`).
 - **The rules** (`notify_rules.dart`) are a port of mc-webui's `notify_rules.py`; with a
   server the server still decides. The engine holds back the alert, the chats list counts
   the unread messages that pass. Direct messages have no profile, as on the server.

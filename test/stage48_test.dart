@@ -17,6 +17,7 @@ import 'package:mc_app/features/servers/devices_page.dart';
 import 'package:mc_app/features/sync/db/data_db.dart';
 import 'package:mc_app/features/sync/remote_backend.dart';
 import 'package:mc_app/features/sync/sync_engine.dart';
+import 'package:mc_app/l10n/app_localizations.dart';
 import 'package:mc_app/l10n/app_localizations_en.dart';
 import 'package:material_ui/material_ui.dart' hide Table;
 
@@ -198,9 +199,11 @@ class _Backend extends FakeBackend {
   );
 
   @override
-  Future<List<NotifyProfile>> notifyProfiles() async => const [
-        NotifyProfile(id: 'p1', name: 'Mentions', rules: [NotifyRule(NotifyRuleType.mention)]),
+  Future<List<NotifyProfile>> notifyProfiles() async => [
+        const NotifyProfile(id: 'p1', name: 'Mentions', rules: [NotifyRule(NotifyRuleType.mention)]),
+        ...moreProfiles,
       ];
+  final moreProfiles = <NotifyProfile>[];
 
   @override
   Future<void> setChannelNotify(String conversationId, ChannelNotify notify) async =>
@@ -353,6 +356,8 @@ void main() {
         {'muted': false, 'notify_profile': ''},
         {'notify_profile': 'p1'},
       ]);
+      await backend.setChannelNotify('c:k1', const ChannelNotify.anyProfile());
+      expect(manage.channelPatches.last.$2, {'notify_profile': '*'});
       expect(() => backend.setChannelNotify('d:abc', const ChannelNotify.muted()), throwsA(isA<ActionFailed>()));
     });
 
@@ -366,6 +371,17 @@ void main() {
       final list = await backend.watchConversations().first;
       expect(list.firstWhere((c) => c.id == 'c:pub').notify, const ChannelNotify.profile('p1'));
       expect(list.firstWhere((c) => c.id == 'c:k2').notify, const ChannelNotify.muted());
+    });
+
+    test('any of the profiles: read from the server, and its count again after a change of the profiles (B16)', () async {
+      sync.convs = [{...convJson('c:pub', 'Public'), 'notify_profile': '*'}];
+      sync.pages['r.1'] = pageJson(cursor: 'r.2', events: [eventJson('channel.prefs_changed', 'channel', 'pub', 'r.2')]);
+      await backend.refresh();
+      expect((await backend.watchConversations().first).single.notify, const ChannelNotify.anyProfile());
+      sync.convs = [{...sync.convs.single, 'unread_count': 3, 'attention_count': 2}];
+      sync.pages['r.2'] = pageJson(cursor: 'r.3', events: [eventJson('setting.changed', 'setting', 'notification_profiles', 'r.3')]);
+      await backend.refresh();
+      expect((await backend.watchConversations().first).single.attentionCount, 2);
     });
 
     test('profiles: trimmed body, no value for a mention, match sent; server refusals keep their code', () async {
@@ -506,6 +522,30 @@ void main() {
   });
 
   group('widgets', () {
+    testWidgets('a server offers any of the profiles only when it has the feature (B16)', (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      for (final (id, caps) in [('new', {Cap.notifyProfiles, Cap.anyNotifyProfile}), ('old', {Cap.notifyProfiles})]) {
+        final b = _Backend(conversation: pubConv(profile: 'p1'))
+          ..moreProfiles.add(const NotifyProfile(id: 'p2', name: 'Storm', rules: [NotifyRule(NotifyRuleType.text, 'storm')]));
+        await tester.pumpWidget(app(
+          Scaffold(key: ValueKey(id), body: ChannelNotifyTile(serverId: id, conversationId: 'c:pub')),
+          overrides: [
+            backendProvider.overrideWith((ref, id) async => b),
+            capabilitiesProvider(id).overrideWith((ref) async => Capabilities(caps)),
+          ],
+        ));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(ChannelNotifyTile));
+        await tester.pumpAndSettle();
+        expect(find.text('Storm'), findsOneWidget);
+        expect(find.text(l10n.notifyModeAnyProfile), id == 'new' ? findsOneWidget : findsNothing);
+        await tester.tap(find.text(id == 'new' ? l10n.notifyModeAnyProfile : 'Storm'));
+        await tester.pumpAndSettle();
+        expect(b.notifySet.single.$2, id == 'new' ? const ChannelNotify.anyProfile() : const ChannelNotify.profile('p2'));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('owner picks Muted for a channel; viewers only read the mode', (tester) async {
       final b = _Backend(conversation: pubConv(profile: 'p1'));
       await tester.pumpWidget(app(

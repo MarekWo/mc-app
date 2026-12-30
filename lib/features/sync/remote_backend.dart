@@ -32,6 +32,7 @@ const _featureOf = {
   Cap.cleanupNightly: 'contacts.cleanup.nightly',
   Cap.analyzersWrite: 'analyzers.write', // revision 10
   Cap.observer: 'observer',
+  Cap.anyNotifyProfile: 'notify_any_profile', // revision 15, B16
 };
 
 /// Callbacks into the server list (owned by the UI's config).
@@ -1129,9 +1130,8 @@ class RemoteBackend implements MeshBackend {
         final body = switch (notify.mode) {
           ChannelNotifyMode.muted => v1.ChannelUpdate(muted: true),
           ChannelNotifyMode.all => v1.ChannelUpdate(muted: false, notifyProfile: ''),
-          // Not offered for a server ([Cap.anyNotifyProfile]): it decides itself.
-          ChannelNotifyMode.anyProfile => throw const ActionFailed.notSupported(),
-          ChannelNotifyMode.profile => v1.ChannelUpdate(notifyProfile: notify.profileId),
+          // Any of them is `*` there too ([Cap.anyNotifyProfile]).
+          ChannelNotifyMode.profile || ChannelNotifyMode.anyProfile => v1.ChannelUpdate(notifyProfile: notify.profileId),
         };
         await _m.updateChannel(_channelOf(conversationId), body, _radio);
         _log.i('channel_notify', {'mode': notify.mode.name});
@@ -1247,7 +1247,7 @@ class RemoteBackend implements MeshBackend {
   Set<String>? _features;
 
   /// The server's API has no such thing.
-  static const _radioOnly = {Cap.contactMute, Cap.bluetoothPin, Cap.anyNotifyProfile};
+  static const _radioOnly = {Cap.contactMute, Cap.bluetoothPin};
 
   @override
   Future<void> setBluetoothPin(int? pin) => Future.error(const ActionFailed.notSupported());

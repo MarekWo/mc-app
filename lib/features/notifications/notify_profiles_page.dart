@@ -117,6 +117,9 @@ class _NotifySheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profiles =
         capabilitiesNow(ref, serverId).lacks(Cap.notifyProfiles) ? null : ref.watch(notifyProfilesProvider(serverId));
+    // A server says so itself; one that cannot be asked now does not offer it.
+    final any = capabilitiesNow(ref, serverId).has(Cap.anyNotifyProfile) ||
+        (ref.watch(capabilitiesProvider(serverId)).value?.has(Cap.anyNotifyProfile) ?? false);
     Widget option(ChannelNotify n, String title, String? subtitle) => RadioListTile<ChannelNotify>(
           value: n,
           title: Text(title),
@@ -139,7 +142,7 @@ class _NotifySheet extends ConsumerWidget {
               data: (list) => [
                 // With one profile it would say the same as that one.
                 if (current.mode == ChannelNotifyMode.anyProfile ||
-                    list.length > 1 && capabilitiesNow(ref, serverId).has(Cap.anyNotifyProfile))
+                    list.length > 1 && any)
                   option(const ChannelNotify.anyProfile(), l10n.notifyModeAnyProfile,
                       list.isEmpty ? l10n.notifyModeAnyProfileNone : l10n.notifyModeAnyProfileHint),
                 for (final p in list) option(ChannelNotify.profile(p.id), p.name, notifyProfileSummary(l10n, p)),
