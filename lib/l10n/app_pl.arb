@@ -81,6 +81,7 @@
   "refresh": "Odśwież",
   "unknownSender": "nieznany",
   "composerHint": "Wiadomość",
+  "composerHintAs": "Piszesz jako {name}",
   "send": "Wyślij",
   "byteCounter": "{used}/{max} bajtów",
   "byteCounterNoLimit": "{used} bajtów",

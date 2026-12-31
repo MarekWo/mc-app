@@ -306,6 +306,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get composerHint => 'Wiadomość';
 
   @override
+  String composerHintAs(String name) {
+    return 'Piszesz jako $name';
+  }
+
+  @override
   String get send => 'Wyślij';
 
   @override

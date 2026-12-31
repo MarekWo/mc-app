@@ -305,6 +305,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get composerHint => 'Message';
 
   @override
+  String composerHintAs(String name) {
+    return 'Writing as $name';
+  }
+
+  @override
   String get send => 'Send';
 
   @override

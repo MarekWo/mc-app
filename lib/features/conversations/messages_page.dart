@@ -1089,6 +1089,8 @@ class _ComposerState extends ConsumerState<_Composer> {
     final used = utf8.encode(text).length;
     final max = widget.max;
     final over = max != null && used > max;
+    // With several servers and radios: as whom this one writes (B20).
+    final ownName = ref.watch(ownRadioProvider(widget.serverId)).value?.name?.trim() ?? '';
     final small = Theme.of(context).textTheme.bodySmall;
     final q = _mention;
     // What the message will show as cards (the web UI's share preview):
@@ -1168,7 +1170,8 @@ class _ComposerState extends ConsumerState<_Composer> {
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: l10n.composerHint,
+                  hintText: ownName.isEmpty ? l10n.composerHint : l10n.composerHintAs(ownName),
+                  hintMaxLines: 1,
                   border: const OutlineInputBorder(),
                   isDense: true,
                   counterText: used == 0

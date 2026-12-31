@@ -584,6 +584,12 @@ abstract class AppLocalizations {
   /// **'Message'**
   String get composerHint;
 
+  /// No description provided for @composerHintAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing as {name}'**
+  String composerHintAs(String name);
+
   /// No description provided for @send.
   ///
   /// In en, this message translates to:
