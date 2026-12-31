@@ -124,7 +124,7 @@ Future<void> addDevice(BuildContext context, WidgetRef ref, {DeviceConfig? forDe
     if (!context.mounted) return;
     added = await nav.push<DeviceConfig>(MaterialPageRoute(builder: (_) => AddDevicePage(forDevice: forDevice)));
     // A new radio is connected right away, and the one before stays off.
-    if (added != null) await notifier.putDevice(added.copyWith(connect: forDevice == null, askNewNodes: forDevice == null));
+    if (added != null) await notifier.putDevice(added.copyWith(connect: forDevice == null, askNewNodes: forDevice == null, widerHashes: forDevice == null));
   } finally {
     // Whatever happened to the screen meanwhile (a tapped notification closes
     // it): all is as it was before, unless a new radio took the place.
