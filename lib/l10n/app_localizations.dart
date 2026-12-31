@@ -584,6 +584,12 @@ abstract class AppLocalizations {
   /// **'Message'**
   String get composerHint;
 
+  /// No description provided for @unreadAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 unread notification} other{{n} unread notifications}}'**
+  String unreadAlerts(int n);
+
   /// No description provided for @composerHintAs.
   ///
   /// In en, this message translates to:

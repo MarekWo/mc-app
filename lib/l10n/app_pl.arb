@@ -81,6 +81,7 @@
   "refresh": "Odśwież",
   "unknownSender": "nieznany",
   "composerHint": "Wiadomość",
+  "unreadAlerts": "{n, plural, =1{1 nieprzeczytane powiadomienie} few{{n} nieprzeczytane powiadomienia} other{{n} nieprzeczytanych powiadomień}}",
   "composerHintAs": "Piszesz jako {name}",
   "send": "Wyślij",
   "byteCounter": "{used}/{max} bajtów",

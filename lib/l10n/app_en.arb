@@ -150,6 +150,12 @@
   "refresh": "Refresh",
   "unknownSender": "unknown",
   "composerHint": "Message",
+  "unreadAlerts": "{n, plural, =1{1 unread notification} other{{n} unread notifications}}",
+  "@unreadAlerts": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
   "composerHintAs": "Writing as {name}",
   "@composerHintAs": {
     "placeholders": {

@@ -306,6 +306,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get composerHint => 'Wiadomość';
 
   @override
+  String unreadAlerts(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n nieprzeczytanych powiadomień',
+      few: '$n nieprzeczytane powiadomienia',
+      one: '1 nieprzeczytane powiadomienie',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String composerHintAs(String name) {
     return 'Piszesz jako $name';
   }

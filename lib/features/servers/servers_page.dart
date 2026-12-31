@@ -68,7 +68,8 @@ class ServersPage extends ConsumerWidget {
                   : s.authRevoked
                       ? Icons.link_off
                       : Icons.dns),
-              title: StartTileTitle(s.name, muted: s.muted),
+              title: StartTileTitle(s.name,
+                  muted: s.muted, attention: s.active && !s.webOnly ? ref.watch(attentionProvider(s.id)) : 0),
               contentPadding: startTilePadding,
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text([
