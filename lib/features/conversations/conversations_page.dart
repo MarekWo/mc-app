@@ -17,6 +17,7 @@ import '../channels/channel_actions.dart';
 import '../channels/channel_info_page.dart' show deleteChannelFromList;
 import '../common/status_colors.dart';
 import '../common/swipe_tile.dart';
+import '../common/unread_badge.dart';
 import '../direct/ui/device_page.dart';
 import '../direct/ui/device_section.dart';
 import '../servers/rename_server.dart';
@@ -644,10 +645,7 @@ class _ConversationTile extends ConsumerWidget {
             ],
           ]),
           if (unread > 0)
-            Badge(
-              label: Text('$unread'),
-              backgroundColor: c.attentionCount > 0 ? scheme.primary : scheme.outline,
-            ),
+            UnreadBadge('$unread', quiet: c.attentionCount == 0),
         ],
       ),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
