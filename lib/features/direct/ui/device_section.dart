@@ -5,6 +5,7 @@ import '../../../app_providers.dart';
 import '../../../core/backend/mesh_backend.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../common/status_colors.dart';
+import '../../common/unread_badge.dart';
 import '../../conversations/conversations_page.dart' show RadioBattery;
 import '../../home/server_home_page.dart';
 import '../device_config.dart';
@@ -153,11 +154,8 @@ class StartTileTitle extends StatelessWidget {
         if (attention > 0)
           Padding(
             padding: const EdgeInsets.only(left: 8),
-            child: Badge(
-              label: Text(attention > 999 ? '999+' : '$attention',
-                  semanticsLabel: AppLocalizations.of(context).unreadAlerts(attention)),
-              backgroundColor: muted ? Theme.of(context).colorScheme.outline : Theme.of(context).colorScheme.primary,
-            ),
+            child: UnreadBadge(attention > 999 ? '999+' : '$attention',
+                quiet: muted, semanticsLabel: AppLocalizations.of(context).unreadAlerts(attention)),
           ),
       ]);
 }
