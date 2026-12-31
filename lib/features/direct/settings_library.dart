@@ -125,18 +125,41 @@ class LibraryData {
       this.nextBroker = 1,
       this.sources = const {}});
 
-  /// What a phone starts with, as a new server does.
+  /// What a phone starts with. Later ones (B21) go at the end, with
+  /// [presetsVersion] one higher: [_withNewPresets] gives them to phones that
+  /// have a library already.
   static const initial = LibraryData(analyzers: [
     AnalyzerInfo(
         id: 1, name: 'Letsmesh Analyzer', urlTemplate: 'https://analyzer.letsmesh.net/packets?packet_hash=$analyzerPlaceholder'),
-  ], nextAnalyzer: 2);
+    AnalyzerInfo(
+        id: 2, name: 'MeshCore Analyzer EU', urlTemplate: 'https://meshcore-analyzer.eu/#packets?packet=$analyzerPlaceholder'),
+    AnalyzerInfo(
+        id: 3, name: 'Meshcore-Polska', urlTemplate: 'https://analyzer.meshcore-polska.pl/#packets?packet=$analyzerPlaceholder'),
+    AnalyzerInfo(id: 4, name: 'MarWoj Analyzer', urlTemplate: 'https://analyzer.marwoj.net/#/packets/$analyzerPlaceholder'),
+  ], nextAnalyzer: 5);
+
+  /// Written to the file; a file without it knows only the first analyzer.
+  static const presetsVersion = 2;
+
+  /// The presets of version 2, but for the sites the user has already. Kept
+  /// with the next change of the library; until then every reading adds the same.
+  static List<AnalyzerInfo> _withNewPresets(List<AnalyzerInfo> had, int next) {
+    String host(AnalyzerInfo a) => Uri.tryParse(a.urlTemplate.replaceAll(analyzerPlaceholder, ''))?.host ?? '';
+    final hosts = {for (final a in had) host(a)}, names = {for (final a in had) a.name};
+    final out = [...had];
+    for (final a in initial.analyzers.skip(1)) {
+      if (hosts.contains(host(a))) continue;
+      out.add(AnalyzerInfo(id: next++, name: names.contains(a.name) ? host(a) : a.name, urlTemplate: a.urlTemplate));
+    }
+    return out;
+  }
 
   final List<AnalyzerInfo> analyzers;
   final List<NotifyProfile> profiles;
 
   /// None, or those of [initial] as they were.
   bool get hasFirstAnalyzersOnly => analyzers.every((a) =>
-      a.name == initial.analyzers.first.name && a.urlTemplate == initial.analyzers.first.urlTemplate && !a.isDefault && !a.isDisabled);
+      !a.isDefault && !a.isDisabled && initial.analyzers.any((x) => x.name == a.name && x.urlTemplate == a.urlTemplate));
 
   /// Ids are never used twice.
   final int nextAnalyzer;
@@ -170,6 +193,7 @@ class LibraryData {
 
   Map<String, Object?> toJson() => {
         'version': 1,
+        'presets': presetsVersion,
         'nextAnalyzer': nextAnalyzer,
         'analyzers': [
           for (final a in analyzers)
@@ -199,13 +223,24 @@ class LibraryData {
 
   /// Entries that make no sense are left out.
   factory LibraryData.fromJson(Map<Object?, Object?> j) {
-    final analyzers = [
+    final sources = {
+      if (j['sources'] case final Map<Object?, Object?> m)
+        for (final kind in LibraryKind.values)
+          if (m[kind.name] case {'server': final String id, 'name': final String name, 'at': final int at})
+            kind: LibrarySource(serverId: id, serverName: name, at: at),
+    };
+    var analyzers = [
       if (j['analyzers'] case final List<Object?> l)
         for (final a in l)
           if (a case {'id': final int id, 'name': final String name, 'url': final String url})
             AnalyzerInfo(id: id, name: name, urlTemplate: url, isDefault: a['default'] == true, isDisabled: a['disabled'] == true),
     ];
-    final next = j['nextAnalyzer'], nextBroker = j['nextBroker'];
+    final savedNext = j['nextAnalyzer'], nextBroker = j['nextBroker'], presets = j['presets'];
+    final next = analyzers.fold(savedNext is int ? savedNext : 1, (n, a) => max(n, a.id + 1));
+    // A copy of a server's list is the server's.
+    if ((presets is int ? presets : 1) < 2 && !sources.containsKey(LibraryKind.analyzers)) {
+      analyzers = _withNewPresets(analyzers, next);
+    }
     final brokers = [
       if (j['brokers'] case final List<Object?> l)
         for (final b in l) ?LibraryBroker.fromJson(b),
@@ -218,7 +253,7 @@ class LibraryData {
             if (x case {'id': final String id, 'name': final String name, 'rules': final List<Object?> rules})
               _profile(id, name, rules, all: x['match'] == 'all', unknown: x['unknownRules'] == true),
       ],
-      nextAnalyzer: analyzers.fold(next is int ? next : 1, (n, a) => max(n, a.id + 1)),
+      nextAnalyzer: analyzers.fold(next, (n, a) => max(n, a.id + 1)),
       regions: [
         if (j['regions'] case final List<Object?> l)
           for (final r in l)
@@ -226,12 +261,7 @@ class LibraryData {
       ],
       brokers: brokers,
       nextBroker: brokers.fold(nextBroker is int ? nextBroker : 1, (n, b) => max(n, b.id + 1)),
-      sources: {
-        if (j['sources'] case final Map<Object?, Object?> m)
-          for (final kind in LibraryKind.values)
-            if (m[kind.name] case {'server': final String id, 'name': final String name, 'at': final int at})
-              kind: LibrarySource(serverId: id, serverName: name, at: at),
-      },
+      sources: sources,
     );
   }
 

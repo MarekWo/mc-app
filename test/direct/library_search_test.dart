@@ -1,5 +1,6 @@
 // Search in what the phone has stored, and the settings the phone keeps for
 // all its radios: notification profiles and analyzers (stage D3, part 4).
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
@@ -303,6 +304,7 @@ void main() {
           5,
           {'id': 'a', 'name': 'A', 'match': 'all', 'rules': [{'type': 'mention'}, {'type': 'moon'}]},
         ],
+        'presets': 2,
         'analyzers': [{'id': 7, 'name': 'x', 'url': 'u'}, {'id': 'y'}],
       });
       expect((d.profiles.single.hasUnknownRules, d.profiles.single.matchAll, d.nextAnalyzer), (true, true, 8));
@@ -312,9 +314,58 @@ void main() {
     });
   });
 
+  group('analyzer presets for a library of before (B21)', () {
+    const letsmesh = {'id': 1, 'name': 'Letsmesh Analyzer', 'url': 'https://analyzer.letsmesh.net/packets?packet_hash={packetHash}'};
+    List<String> names(LibraryData d) => [for (final a in d.analyzers) a.name];
+
+    test('the new ones are added once; one deleted afterwards stays away', () async {
+      final f = File('${phone.dir.path}/library.json');
+      await f.writeAsString(jsonEncode({'version': 1, 'nextAnalyzer': 2, 'analyzers': [letsmesh]}));
+      final l = SettingsLibrary(phone.dir);
+      final all = (await l.load()).analyzers;
+      expect([for (final a in all) (a.id, a.urlTemplate.replaceAll('{packetHash}', 'AB'))], [
+        (1, 'https://analyzer.letsmesh.net/packets?packet_hash=AB'),
+        (2, 'https://meshcore-analyzer.eu/#packets?packet=AB'),
+        (3, 'https://analyzer.meshcore-polska.pl/#packets?packet=AB'),
+        (4, 'https://analyzer.marwoj.net/#/packets/AB'),
+      ]);
+      expect(all.any((a) => a.isDefault || a.isDisabled), isFalse);
+      expect((await l.load()).hasFirstAnalyzersOnly, isTrue);
+      await l.deleteAnalyzer(3);
+      expect([for (final a in (await SettingsLibrary(phone.dir).load()).analyzers) a.id], [1, 2, 4]);
+      l.close();
+    });
+
+    test('a site the user has is not added again, its star stays; a name in use is not used twice', () {
+      final d = LibraryData.fromJson({
+        'nextAnalyzer': 9,
+        'analyzers': [
+          {'id': 5, 'name': 'Mine', 'url': 'https://analyzer.marwoj.net/#/p/{packetHash}', 'default': true},
+          {'id': 6, 'name': 'Meshcore-Polska', 'url': 'https://other.example/{packetHash}'},
+        ],
+      });
+      expect(names(d), ['Mine', 'Meshcore-Polska', 'MeshCore Analyzer EU', 'analyzer.meshcore-polska.pl']);
+      expect([for (final a in d.analyzers) a.id], [5, 6, 9, 10]);
+      expect((d.nextAnalyzer, d.analyzers.first.isDefault), (11, true));
+      expect(names(LibraryData.fromJson(d.toJson())), names(d));
+    });
+
+    test('a list copied from a server is left alone', () {
+      final d = LibraryData.fromJson({
+        'analyzers': [letsmesh],
+        'sources': {'analyzers': {'server': 's', 'name': 'S', 'at': 1}},
+      });
+      expect(names(d), ['Letsmesh Analyzer']);
+      expect(names(LibraryData.fromJson({...d.toJson()}..remove('sources'))), ['Letsmesh Analyzer']);
+    });
+  });
+
   test('analyzers: the first one is there, the rest is the user\'s', () async {
     await phone.openApp();
     final app = phone.app;
+    for (final a in await app.analyzerList()) {
+      if (a.id != 1) await app.deleteAnalyzer(a.id);
+    }
     expect((await app.analyzers()).single.urlFor('AB'), 'https://analyzer.letsmesh.net/packets?packet_hash=AB');
     final b = await app.createAnalyzer(name: ' Beta ', urlTemplate: 'https://b.example/{packetHash}');
     expect([for (final a in await app.analyzerList()) a.name], ['Beta', 'Letsmesh Analyzer']);
