@@ -105,6 +105,16 @@ class CleanupBackend extends FakeBackend {
   @override
   Future<List<PendingContact>> pendingContacts() async => const [];
 
+  final pushes = <List<String>>[];
+  RadioDetails? details;
+  @override
+  Future<RadioDetails?> radioDetails() async => details;
+  @override
+  Future<MeshOp<CleanupResult>> pushContacts(List<String> publicKeys) async {
+    pushes.add(publicKeys);
+    return MeshOp(id: 'p', result: Future.value(CleanupResult(deleted: publicKeys.length)), cancellable: true, cancel: () async {});
+  }
+
   CleanupNightly nightly = cleanupNightlyOf(const {
     'enabled': false, 'hour': 3, 'scope': 'cache', 'filters': {'types': [2]}, 'paused': true, 'timezone': 'Europe/Warsaw',
   });
@@ -297,10 +307,65 @@ void main() {
       expect(find.byKey(const Key('cleanup-search')), findsOneWidget);
     });
 
+    testWidgets('deleted from the radio: forgotten too, and the warning says so (B18)', (t) async {
+      final b = await open(t, CleanupBackend());
+      await search(t);
+      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.pumpAndSettle();
+      expect(find.textContaining(en.cleanupConfirmAll), findsOneWidget);
+      expect(find.textContaining(en.cleanupConfirmRepeaters(1)), findsOneWidget);
+      await t.tap(find.widgetWithText(FilledButton, en.delete));
+      await t.pump();
+      await t.pump();
+      expect(b.deletes.single.$1, CleanupScope.all);
+    });
+
+    testWidgets('moved from the radio to the memory (B18)', (t) async {
+      final b = await open(t, CleanupBackend());
+      await search(t);
+      await t.tap(find.byKey(const Key('cleanup-move')));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, en.cleanupMove));
+      await t.pump();
+      await t.pump();
+      expect(b.deletes.single.$1, CleanupScope.device);
+      expect(find.text(en.cleanupBackup), findsOneWidget);
+      b.done.complete(const CleanupResult(deleted: 3));
+      await t.pumpAndSettle();
+      expect(find.text(en.cleanupDoneCache(3)), findsOneWidget);
+    });
+
+    testWidgets('from the memory onto the radio, when there is room (B18)', (t) async {
+      final b = await open(t, CleanupBackend(), scope: en.cleanupScopeCache);
+      await search(t);
+      final move = find.byKey(const Key('cleanup-move'));
+      b.details = const RadioDetails(connected: true, contactsUsed: 98, contactsMax: 100);
+      await t.tap(move);
+      await t.pumpAndSettle();
+      expect(find.text(en.cleanupNoRoom(2, 3)), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      b.details = const RadioDetails(connected: true, contactsUsed: 90, contactsMax: 100);
+      await t.tap(move);
+      await t.pumpAndSettle();
+      expect(find.textContaining(en.cleanupFreePlaces(10)), findsOneWidget);
+      await t.tap(find.widgetWithText(FilledButton, en.cleanupPush));
+      await t.pumpAndSettle();
+      expect(b.pushes.single, [cKey(1), cKey(2), cKey(3)]);
+      expect(b.deletes, isEmpty);
+      expect(find.text(en.cleanupDonePush(3)), findsOneWidget);
+    });
+
+    testWidgets('both places: only to delete (B18)', (t) async {
+      await open(t, CleanupBackend(), scope: en.cleanupScopeBoth);
+      await search(t);
+      expect(find.byKey(const Key('cleanup-move')), findsNothing);
+      expect(find.byKey(const Key('cleanup-delete')), findsOneWidget);
+    });
+
     testWidgets('off the radio only: no warning about hashes', (t) async {
       await open(t, CleanupBackend());
       await search(t);
-      await t.tap(find.byKey(const Key('cleanup-delete')));
+      await t.tap(find.byKey(const Key('cleanup-move')));
       await t.pumpAndSettle();
       expect(find.textContaining(en.cleanupConfirmDevice), findsOneWidget);
       expect(find.textContaining('hash'), findsNothing);

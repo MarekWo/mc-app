@@ -710,6 +710,12 @@ class RadioDb extends _$RadioDb {
         await (delete(meta)..where((t) => t.key.equals(telemetryMeta(publicKey)))).go();
       });
 
+  Future<void> deleteContactRows(List<String> publicKeys) => transaction(() async {
+        for (final k in publicKeys) {
+          await deleteContactRow(k);
+        }
+      });
+
   /// A node heard that the radio did not take. [autoIgnore]: a new one is
   /// ignored instead of waiting. Keeps the marks of a known one.
   Future<void> putHeard(RadioContactsCompanion c, {required bool autoIgnore}) => transaction(() async {
@@ -863,6 +869,10 @@ class RadioDb extends _$RadioDb {
 
   Future<List<RadioContactRow>> onDeviceRows() =>
       (select(radioContacts)..where((t) => t.onDevice.equals(true))).get();
+
+  /// On the radio, or known to the phone; not those that wait for an answer.
+  Future<List<RadioContactRow>> knownContactRows() =>
+      (select(radioContacts)..where((t) => t.onDevice.equals(true) | t.pending.equals(false))).get();
 
   /// Keys of contacts written with, or about to be.
   Future<Set<String>> contactsWithMessages() async => {

@@ -129,7 +129,7 @@ class _CleanupNightlyPageState extends ConsumerState<CleanupNightlyPage> {
                         ],
                       ),
                     ),
-                    CleanupFilterFields(initial: _input, onChanged: (v) => setState(() => _input = v)),
+                    CleanupFilterFields(initial: _input, nightly: true, onChanged: (v) => setState(() => _input = v)),
                   ]),
                 ),
                 if (needsDays)

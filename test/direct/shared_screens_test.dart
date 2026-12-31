@@ -497,20 +497,29 @@ void main() {
       final b = _Radio();
       await show(t, ContactCleanupPage(serverId: radioId), b, locale: locale);
       noServer(t);
-      expect(find.byKey(const Key('cleanup-scope')), findsNothing);
+      expect(find.text(l10n.cleanupScopePhone), findsOneWidget);
       await t.tap(find.byKey(const Key('cleanup-search')));
       await t.pumpAndSettle();
       noServer(t);
+      // Without a filter nothing is ticked.
+      final move = find.byKey(const Key('cleanup-move'));
+      expect(t.widget<FilledButton>(move).onPressed, isNull);
+      await t.tap(find.byKey(const Key('cleanup-all')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('cleanup-delete')));
       await t.pumpAndSettle();
+      expect(find.text(l10n.cleanupConfirmForgetRadio), findsOneWidget);
       noServer(t);
-      final deletes = RegExp('delet|usu', caseSensitive: false);
-      expect(words(t).where(deletes.hasMatch), isEmpty);
+      await t.tap(find.text(l10n.cancel));
+      await t.pumpAndSettle();
+      await t.tap(move);
+      await t.pumpAndSettle();
+      noServer(t);
       await t.tap(find.widgetWithText(FilledButton, l10n.cleanupMove));
       await t.pumpAndSettle();
       expect(b.cleaned, [bob]);
       expect(find.text(l10n.cleanupDoneRadio(1)), findsOneWidget);
-      expect(words(t).where(deletes.hasMatch), isEmpty);
+      noServer(t);
     });
 
     testWidgets('${locale.languageCode}: a room is found by name, and logged in to from its card', (t) async {

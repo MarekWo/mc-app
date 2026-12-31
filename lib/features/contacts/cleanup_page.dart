@@ -1,6 +1,8 @@
 // Contact cleanup (T30): filters, a preview with ticks, then the deletion of
 // exactly the ticked contacts with progress and cancel. Owners, with the
 // server feature `contacts.cleanup`; without it the web page opens.
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,7 +33,7 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
     return CleanupInput(s.scope, s.filters);
   }();
 
-  /// A radio of the phone's own: contacts only move from it to the phone.
+  /// A radio of the phone's own: the memory is the phone's.
   bool get _radio => ref.read(deviceProvider(widget.serverId)) != null;
 
   ContactCleanup get _ctl => ref.read(contactCleanupProvider(widget.serverId).notifier);
@@ -40,30 +42,54 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
     final l10n = AppLocalizations.of(context);
     final preview = s.preview;
     if (preview == null || s.selected.isEmpty) return;
-    if (_radio) {
-      final ok = await confirm(context, l10n.cleanupConfirmTitleRadio(s.selected.length), l10n.cleanupConfirmRadio,
-          l10n.cleanupMove);
-      if (ok && mounted) await _ctl.run();
-      return;
-    }
-    final repeaters = preview.scope == CleanupScope.device
-        ? 0
-        : preview.contacts.where((c) => c.type == NodeType.repeater && s.selected.contains(c.publicKey)).length;
+    final repeaters =
+        preview.contacts.where((c) => c.type == NodeType.repeater && s.selected.contains(c.publicKey)).length;
+    final onRadio = preview.scope != CleanupScope.cache;
     final ok = await confirm(
       context,
       l10n.cleanupConfirmTitle(s.selected.length),
       [
-        switch (preview.scope) {
-          CleanupScope.device => l10n.cleanupConfirmDevice,
-          CleanupScope.cache => l10n.cleanupConfirmCache,
-          CleanupScope.all => l10n.cleanupConfirmAll,
-        },
+        if (_radio)
+          onRadio ? l10n.cleanupConfirmForgetRadio : l10n.cleanupConfirmForgetPhone
+        else
+          onRadio ? l10n.cleanupConfirmAll : l10n.cleanupConfirmCache,
         if (repeaters > 0) l10n.cleanupConfirmRepeaters(repeaters),
-        l10n.cleanupConfirmBackup,
+        if (!_radio) l10n.cleanupConfirmBackup,
       ].join('\n\n'),
       l10n.delete,
     );
-    if (ok && mounted) await _ctl.run();
+    if (ok && mounted) await _ctl.run(CleanupAction.delete);
+  }
+
+  /// Off the radio, but not forgotten.
+  Future<void> _moveOff(CleanupState s) async {
+    final l10n = AppLocalizations.of(context);
+    final n = s.selected.length;
+    final ok = _radio
+        ? await confirm(context, l10n.cleanupConfirmTitleRadio(n), l10n.cleanupConfirmRadio, l10n.cleanupMove)
+        : await confirm(context, l10n.cleanupConfirmTitleCache(n),
+            '${l10n.cleanupConfirmDevice}\n\n${l10n.cleanupConfirmBackup}', l10n.cleanupMove);
+    if (ok && mounted) await _ctl.run(CleanupAction.moveOff);
+  }
+
+  Future<void> _push(CleanupState s) async {
+    final l10n = AppLocalizations.of(context);
+    final n = s.selected.length;
+    int? free;
+    try {
+      final d = await (await ref.read(backendProvider(widget.serverId).future)).radioDetails();
+      if (d?.contactsMax case final max? when max > 0 && d?.contactsUsed != null) free = math.max(0, max - d!.contactsUsed!);
+    } catch (_) {
+      // Not known: the radio says itself when it is full.
+    }
+    if (!mounted) return;
+    if (free != null && n > free) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.cleanupNoRoom(free, n))));
+      return;
+    }
+    final ok = await confirm(context, l10n.cleanupConfirmTitlePush(n),
+        [if (free != null) l10n.cleanupFreePlaces(free), l10n.cleanupConfirmPush].join('\n\n'), l10n.cleanupPush);
+    if (ok && mounted) await _ctl.run(CleanupAction.push);
   }
 
   @override
@@ -177,7 +203,7 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
         ),
       if (p.contacts.isEmpty)
         Expanded(
-          child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(_radio ? l10n.cleanupNoneRadio : l10n.cleanupNone))),
+          child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(l10n.cleanupNone))),
         )
       else ...[
         Padding(
@@ -213,15 +239,33 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(l10n.cleanupTooMany(cleanupMaxKeys), style: TextStyle(color: scheme.error)),
               ),
+            if (CleanupAction.moveFrom(p.scope) case final move?)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('cleanup-move'),
+                  icon: Icon(move == CleanupAction.push
+                      ? Icons.cell_tower
+                      : _radio
+                          ? Icons.phone_android
+                          : Icons.dns_outlined),
+                  label: Text(move == CleanupAction.push
+                      ? l10n.cleanupPushTicked(s.selected.length)
+                      : _radio
+                          ? l10n.cleanupMoveTicked(s.selected.length)
+                          : l10n.cleanupMoveTickedCache(s.selected.length)),
+                  onPressed: s.selected.isEmpty || tooMany
+                      ? null
+                      : () => move == CleanupAction.push ? _push(s) : _moveOff(s),
+                ),
+              ),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 key: const Key('cleanup-delete'),
-                style: _radio
-                    ? null
-                    : FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
-                icon: Icon(_radio ? Icons.phone_android : Icons.delete_outline),
-                label: Text(_radio ? l10n.cleanupMoveTicked(s.selected.length) : l10n.cleanupDelete(s.selected.length)),
+                style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(l10n.cleanupDelete(s.selected.length)),
                 onPressed: s.selected.isEmpty || tooMany ? null : () => _delete(s),
               ),
             ),
@@ -236,7 +280,7 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
     final facts = [
       agoText(l10n, c.lastSeen),
       if (c.distanceKm != null) l10n.distanceKm(cleanupKmText(c.distanceKm!)),
-      if (p.scope == CleanupScope.all) c.onDevice ? l10n.storedOnRadio : l10n.storedInCache,
+      if (p.scope == CleanupScope.all) c.onDevice ? l10n.storedOnRadio : (_radio ? l10n.storedOnPhone : l10n.storedInCache),
     ];
     return ListTile(
       key: ValueKey(c.publicKey),
@@ -291,24 +335,27 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
   Widget _running(AppLocalizations l10n, CleanupState s) {
     final p = s.progress;
     final total = p?.total ?? 0;
-    final deleting = p?.phase == 'delete';
+    final going = p?.phase == 'delete' || p?.phase == 'push';
+    final push = s.action == CleanupAction.push;
     final failed = p?.failed ?? 0;
     return Padding(
       key: const Key('cleanup-running'),
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-            _radio
-                ? l10n.cleanupProgressRadio(p?.deleted ?? 0, total)
-                : deleting
-                    ? l10n.cleanupProgress(p?.deleted ?? p?.done ?? 0, total)
-                    : l10n.cleanupBackup,
+            !_radio && !push && !going
+                ? l10n.cleanupBackup
+                : switch (s.action) {
+                    CleanupAction.push => l10n.cleanupProgressPush(p?.deleted ?? 0, total),
+                    CleanupAction.moveOff => l10n.cleanupProgressRadio(p?.deleted ?? 0, total),
+                    CleanupAction.delete => l10n.cleanupProgress(p?.deleted ?? 0, total),
+                  },
             style: Theme.of(context).textTheme.titleMedium),
-        if (failed > 0) Text(_failed(l10n, failed)),
+        if (failed > 0) Text(_failed(l10n, s.action, failed)),
         const SizedBox(height: 16),
-        LinearProgressIndicator(value: deleting && total > 0 ? (p?.done ?? 0) / total : null),
+        LinearProgressIndicator(value: going && total > 0 ? (p?.done ?? 0) / total : null),
         const SizedBox(height: 16),
-        Text(_radio ? l10n.cleanupMayLeaveRadio : l10n.cleanupMayLeave, style: Theme.of(context).textTheme.bodySmall),
+        Text(push ? l10n.cleanupMayLeavePush : (_radio ? l10n.cleanupMayLeaveRadio : l10n.cleanupMayLeave), style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 16),
         OutlinedButton(
           key: const Key('cleanup-cancel'),
@@ -319,8 +366,17 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
     );
   }
 
-  String _failed(AppLocalizations l10n, int n) => _radio ? l10n.cleanupFailedRadio(n) : l10n.cleanupFailed(n);
-  String _done(AppLocalizations l10n, int n) => _radio ? l10n.cleanupDoneRadio(n) : l10n.cleanupDone(n);
+  String _failed(AppLocalizations l10n, CleanupAction a, int n) => switch (a) {
+        CleanupAction.moveOff => l10n.cleanupFailedRadio(n),
+        CleanupAction.push => l10n.cleanupFailedPush(n),
+        CleanupAction.delete => l10n.cleanupFailed(n),
+      };
+
+  String _done(AppLocalizations l10n, CleanupAction a, int n) => switch (a) {
+        CleanupAction.moveOff => _radio ? l10n.cleanupDoneRadio(n) : l10n.cleanupDoneCache(n),
+        CleanupAction.push => l10n.cleanupDonePush(n),
+        CleanupAction.delete => l10n.cleanupDone(n),
+      };
 
   Widget _ended(AppLocalizations l10n, CleanupState s) {
     final theme = Theme.of(context);
@@ -334,18 +390,18 @@ class _ContactCleanupPageState extends ConsumerState<ContactCleanupPage> {
             ListTile(
               leading: Icon(r.cancelled ? Icons.stop_circle_outlined : Icons.check_circle_outline),
               title: Text(!r.cancelled
-                  ? _done(l10n, r.deleted)
-                  : (_radio ? l10n.cleanupCancelledRadio(r.deleted) : l10n.cleanupCancelled(r.deleted))),
+                  ? _done(l10n, s.action, r.deleted)
+                  : (s.action != CleanupAction.delete ? l10n.cleanupCancelledRadio(r.deleted) : l10n.cleanupCancelled(r.deleted))),
               subtitle: r.backup == null ? null : Text(l10n.cleanupBackupFile(r.backup!)),
             ),
           if (e != null)
             ListTile(
               leading: Icon(Icons.error_outline, color: theme.colorScheme.error),
               title: Text(opErrorText(l10n, e)),
-              subtitle: before > 0 ? Text(_done(l10n, before)) : null,
+              subtitle: before > 0 ? Text(_done(l10n, s.action, before)) : null,
             ),
           if (r != null && r.failed > 0) ...[
-            CleanupHeader(_failed(l10n, r.failed)),
+            CleanupHeader(_failed(l10n, s.action, r.failed)),
             for (final f in r.failures)
               ListTile(
                 dense: true,
@@ -383,9 +439,11 @@ String cleanupOutcomeText(AppLocalizations l10n, String outcome) => switch (outc
       'not_found' => l10n.cleanupOutGone,
       'on_device' => l10n.cleanupOutOnRadio,
       'not_on_device' => l10n.cleanupOutNotOnRadio,
+      'contacts_full' => l10n.errContactsFull,
       'radio_timeout' => l10n.outRadioTimeout,
       'radio_rejected' => l10n.outRadioRejected,
       'not_connected' => l10n.outNotConnected,
+      'radio_offline' || 'unreachable' || 'network' || 'timeout' => l10n.linkOffline,
       'radio_changed' => l10n.outRadioChanged,
       // `failed`, or a reason of a newer server.
       _ => l10n.cleanupKeptOther,
