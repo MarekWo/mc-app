@@ -534,6 +534,10 @@ abstract interface class MeshBackend {
   /// ([CleanupResult.cancelled]).
   Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys);
 
+  /// Puts contacts that are not on the radio there; ignored ones are not ignored
+  /// any more. [CleanupResult.deleted]: how many got there.
+  Future<MeshOp<CleanupResult>> pushContacts(List<String> publicKeys);
+
   /// The nightly cleanup (feature contacts.cleanup.nightly).
   Future<CleanupNightly> cleanupNightly();
 

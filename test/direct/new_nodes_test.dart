@@ -20,6 +20,20 @@ class _Radio extends FakeBackend {
   final link = StreamController<BackendStatus>();
   final set = <(bool?, bool?)>[];
   String? fails;
+  int? hashSize = 2;
+  final hashes = <int?>[];
+  String? hashError;
+  @override
+  Future<RadioDetails?> radioDetails() async => RadioDetails(connected: true, hashSize: hashSize);
+  @override
+  Future<ConfigureOutcome> configureRadio(
+      {String? name, double? lat, double? lon, AdvertLocation? advertLocation, int? txPower, RadioParams? params, int? hashSize,
+      TelemetryMode? telemetryBase, TelemetryMode? telemetryLocation, TelemetryMode? telemetryEnvironment}) async {
+    hashes.add(hashSize);
+    if (hashError == null) this.hashSize = hashSize;
+    return ConfigureOutcome(fields: {'hash_size': FieldOutcome(applied: hashError == null, error: hashError)});
+  }
+
   @override
   Stream<BackendStatus> watchStatus() => link.stream;
   @override
@@ -39,6 +53,9 @@ class _Config extends ConfigNotifier {
   @override
   Future<void> newNodesAsked(String id) async => state = AsyncData(state.requireValue
       .copyWith(devices: [for (final d in state.requireValue.devices) d.id == id ? d.copyWith(askNewNodes: false) : d]));
+  @override
+  Future<void> hashesSeenTo(String id) async => state = AsyncData(state.requireValue
+      .copyWith(devices: [for (final d in state.requireValue.devices) d.id == id ? d.copyWith(widerHashes: false) : d]));
 }
 
 void main() {
@@ -47,12 +64,14 @@ void main() {
   late ProviderContainer c;
   final device = DeviceConfig(publicKey: radioId, name: 'Me', addresses: const [TcpAddress('h', 1)], connect: true);
 
-  Future<void> show(WidgetTester t, {bool ask = true, bool live = true, Locale locale = const Locale('en'), double text = 1}) async {
-    radio = _Radio();
+  Future<void> show(WidgetTester t, {bool ask = true, bool wider = false, int? hashSize = 1, String? hashError, bool live = true, Locale locale = const Locale('en'), double text = 1}) async {
+    radio = _Radio()
+      ..hashSize = hashSize
+      ..hashError = hashError;
     await t.pumpWidget(ProviderScope(
       overrides: [
         backendProvider.overrideWith((ref, id) async => radio),
-        configProvider.overrideWith(() => _Config(AppConfig(devices: [device.copyWith(askNewNodes: ask)]))),
+        configProvider.overrideWith(() => _Config(AppConfig(devices: [device.copyWith(askNewNodes: ask, widerHashes: wider)]))),
       ],
       child: MaterialApp(
         locale: locale,
@@ -133,6 +152,58 @@ void main() {
     nav.pop();
     await t.pumpAndSettle();
     expect(dialog, findsOneWidget);
+  });
+
+  group('the size of the path hashes (B19)', () {
+    bool pending() => c.read(configProvider).requireValue.devices.single.widerHashes;
+    Future<void> relink(WidgetTester t) async {
+      radio.link.add(const BackendStatus(link: LinkState.offline));
+      await t.pumpAndSettle();
+      radio.link.add(const BackendStatus(link: LinkState.live));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('a new radio with 1 byte gets 2, once; what the user sets later stays', (t) async {
+      await show(t, ask: false, wider: true, live: false);
+      expect(radio.hashes, isEmpty);
+      await relink(t);
+      expect([radio.hashes, pending()], [[2], false]);
+      radio.hashSize = 1;
+      await relink(t);
+      expect(radio.hashes, [2]);
+    });
+
+    testWidgets('also behind the question about new nodes', (t) async {
+      await show(t, wider: true);
+      expect(dialog, findsOneWidget);
+      expect([radio.hashes, pending()], [[2], false]);
+    });
+
+    for (final size in [2, 3]) {
+      testWidgets('one that has $size bytes keeps them', (t) async {
+        await show(t, ask: false, wider: true, hashSize: size);
+        expect([radio.hashes, pending()], [<int?>[], false]);
+      });
+    }
+
+    testWidgets('a radio that was there before is left alone', (t) async {
+      await show(t, ask: false);
+      expect(radio.hashes, isEmpty);
+    });
+
+    testWidgets('no answer: tried again at the next link; refused by old firmware: not', (t) async {
+      await show(t, ask: false, wider: true, hashError: 'radio_timeout');
+      expect([radio.hashes, pending()], [[2], true]);
+      radio.hashError = 'radio_rejected';
+      await relink(t);
+      expect([radio.hashes, pending()], [[2, 2], false]);
+    });
+
+    test('kept over a restart; a radio added again keeps what it had', () {
+      expect(DeviceConfig.fromJson(device.copyWith(widerHashes: true).toJson())!.widerHashes, isTrue);
+      expect(DeviceConfig.fromJson(device.toJson())!.widerHashes, isFalse);
+      expect(DeviceConfig.put([device], device.copyWith(widerHashes: true)).single.widerHashes, isFalse);
+    });
   });
 
   testWidgets('fits a narrow phone with large text', (t) async {

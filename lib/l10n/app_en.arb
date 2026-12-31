@@ -150,6 +150,18 @@
   "refresh": "Refresh",
   "unknownSender": "unknown",
   "composerHint": "Message",
+  "unreadAlerts": "{n, plural, =1{1 unread notification} other{{n} unread notifications}}",
+  "@unreadAlerts": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "composerHintAs": "Writing as {name}",
+  "@composerHintAs": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "send": "Send",
   "byteCounter": "{used}/{max} bytes",
   "@byteCounter": {
@@ -2174,7 +2186,7 @@
   "cleanupKeptFavourite": "favourites",
   "cleanupKeptOwnPaths": "has saved paths",
   "cleanupKeptOther": "other reason",
-  "cleanupNone": "No contacts to delete.",
+  "cleanupNone": "No matching contacts.",
   "cleanupSelected": "Ticked: {n} of {total}",
   "@cleanupSelected": {
     "placeholders": {
@@ -2549,10 +2561,78 @@
   "savePasswordOnPhone": "Save the password on this phone",
   "useSavedPasswordRadio": "Use the saved password",
   "searchRooms": "Search rooms",
-  "cleanupIntroRadio": "Moves contacts from the radio to the phone. None is deleted, and each can be put back on the radio.",
-  "cleanupFiltersInfoRadio": "Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to.",
+  "cleanupFiltersInfoRadio": "Without filters every contact is shown, none ticked. With them a contact must match all. These are always left where they are: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to. Blocked contacts are never deleted.",
   "cleanupNotHeardInfoRadio": "By when the radio last heard it. A contact without that date never matches.",
-  "cleanupNoneRadio": "No contacts to move.",
+  "cleanupWhereManual": "Radio: contacts on the radio. They can be moved to the server's memory or deleted for good. Memory: contacts only the server knows. They can be put on the radio or forgotten. Both: only to delete.",
+  "cleanupWhereRadio": "Radio: contacts on the radio. They can be moved to the phone or deleted for good. Phone: contacts only this phone knows. They can be put on the radio or forgotten. Both: only to delete.",
+  "cleanupScopePhone": "Phone",
+  "cleanupMoveTickedCache": "Move ticked to the memory ({n})",
+  "@cleanupMoveTickedCache": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupPushTicked": "Put ticked on the radio ({n})",
+  "@cleanupPushTicked": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupConfirmTitleCache": "{n, plural, =1{Move 1 contact to the memory?} other{Move {n} contacts to the memory?}}",
+  "@cleanupConfirmTitleCache": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupConfirmTitlePush": "{n, plural, =1{Put 1 contact on the radio?} other{Put {n} contacts on the radio?}}",
+  "@cleanupConfirmTitlePush": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupConfirmPush": "Ignored ones among them will no longer be ignored.",
+  "cleanupFreePlaces": "Free places on the radio: {n}.",
+  "@cleanupFreePlaces": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupNoRoom": "Not enough room on the radio: {free} free, {n} ticked.",
+  "@cleanupNoRoom": {
+    "placeholders": {
+      "n": {"type": "int"},
+      "free": {"type": "int"}
+    }
+  },
+  "cleanupPush": "Put on radio",
+  "cleanupConfirmForgetRadio": "Off the radio, and this phone forgets them until the radio hears them again.",
+  "cleanupConfirmForgetPhone": "This phone forgets them until the radio hears them again.",
+  "cleanupDoneCache": "Moved to the memory: {n}",
+  "@cleanupDoneCache": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupDonePush": "Put on the radio: {n}",
+  "@cleanupDonePush": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupFailedPush": "Not put on the radio: {n}",
+  "@cleanupFailedPush": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "cleanupProgressPush": "Put on the radio: {n} of {total}",
+  "@cleanupProgressPush": {
+    "placeholders": {
+      "n": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "cleanupMayLeavePush": "You may leave this screen, but keep the app open until it is done.",
   "cleanupMove": "Move",
   "cleanupMoveTicked": "Move ticked to the phone ({n})",
   "@cleanupMoveTicked": {"placeholders": {"n": {"type": "int"}}},

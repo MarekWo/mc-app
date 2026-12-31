@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:mc_api/mc_api.dart' as v1;
 
+import '../../core/backend/bulk_push.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import '../../core/net/http.dart';
@@ -937,6 +938,16 @@ class RemoteBackend implements MeshBackend {
           cancel: () => _cancelOp(started.id),
         );
       });
+
+  @override
+  Future<MeshOp<CleanupResult>> pushContacts(List<String> publicKeys) async => pushOneByOne(publicKeys,
+      push: (key) async {
+        // The server refuses a hidden one.
+        if ((await watchContact(key).first)?.ignored ?? false) await setContactState(key, ignored: false);
+        await pushToRadio(key);
+      },
+      nameOf: (key) async => (await watchContact(key).first)?.name,
+      onEnd: () => unawaited(refresh()));
 
   @override
   Future<CleanupNightly> cleanupNightly() => _write(() async => cleanupNightlyOf(await _m.cleanupSettings()));

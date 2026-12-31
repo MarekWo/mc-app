@@ -24,6 +24,7 @@ import 'package:mc_protocol/mc_protocol.dart'
 import 'package:uuid/uuid.dart';
 
 import '../../core/backend/cli_rules.dart';
+import '../../core/backend/bulk_push.dart';
 import '../../core/backend/mesh_backend.dart';
 import '../../core/log.dart';
 import '../notifications/notify_rules.dart';
@@ -685,36 +686,104 @@ class DirectBackend extends UnsupportedBackend {
     await _write(EngineCall.removeContact, {'key': publicKey});
   }
 
-  /// Only [CleanupScope.device]: the phone forgets nobody here.
+  /// [CleanupScope.cache]: contacts only this phone knows.
   @override
   Future<CleanupPreview> previewCleanup(CleanupScope scope, CleanupFilters filters) async {
-    if (scope != CleanupScope.device) throw const ActionFailed.notSupported();
     final own = await ownRadio();
     return selectCleanup(
-      [for (final r in await db.onDeviceRows()) _contact(r)],
+      [for (final r in await db.knownContactRows()) _contact(r)],
       filters,
-      await cleanupHolds(db),
+      await cleanupHolds(db, forget: scope != CleanupScope.device),
+      scope: scope,
       now: _clock(),
       own: own != null && own.hasPosition ? (lat: own.lat!, lon: own.lon!) : null,
     );
   }
 
   @override
-  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys) async {
-    if (scope != CleanupScope.device) throw const ActionFailed.notSupported();
-    return _start(EngineCall.moveOff, {'keys': publicKeys}, (r) {
-      final m = r! as Map;
+  Future<MeshOp<CleanupResult>> cleanupContacts(CleanupScope scope, List<String> publicKeys) async =>
+      scope == CleanupScope.device ? _moveOff(publicKeys) : _forget(scope, publicKeys);
+
+  MeshOp<CleanupResult> _moveOff(List<String> keys) => _start(EngineCall.moveOff, {'keys': keys}, (r) {
+        final m = r! as Map;
+        return CleanupResult(
+          deleted: m['deleted'] as int,
+          failed: m['failed'] as int,
+          cancelled: m['cancelled'] == true,
+          failures: [
+            for (final f in (m['failures'] as List).cast<Map>())
+              CleanupFailure(publicKey: '${f['public_key']}', name: f['name'] as String? ?? '', outcome: '${f['outcome']}'),
+          ],
+        );
+      }, limit: const Duration(hours: 1));
+
+  /// Off the radio where they are on it, then out of the phone. What has come to
+  /// be kept since the user looked stays.
+  Future<MeshOp<CleanupResult>> _forget(CleanupScope scope, List<String> keys) async {
+    final holds = await cleanupHolds(db, forget: true);
+    final rows = {for (final r in await db.knownContactRows()) r.publicKey: r};
+    final failures = <CleanupFailure>[], onRadio = <String>[], here = <String>[];
+    for (final k in keys) {
+      final r = rows[k];
+      final why = holds[k]?.first ??
+          (r == null
+              ? 'not_found'
+              : r.onDevice && scope == CleanupScope.cache
+                  ? 'on_device'
+                  : null);
+      if (why != null) {
+        failures.add(CleanupFailure(publicKey: k, name: r?.name ?? '', outcome: why));
+      } else {
+        (r!.onDevice ? onRadio : here).add(k);
+      }
+    }
+    final off = onRadio.isEmpty ? null : _moveOff(onRadio);
+    Future<CleanupResult> run() async {
+      CleanupResult? moved;
+      try {
+        moved = await off?.result;
+      } finally {
+        // Also when the radio went away half way: what is off it already.
+        await _drop(onRadio);
+      }
+      final stopped = moved?.cancelled ?? false;
+      if (!stopped) await _drop(here);
+      final all = [...failures, ...?moved?.failures];
       return CleanupResult(
-        deleted: m['deleted'] as int,
-        failed: m['failed'] as int,
-        cancelled: m['cancelled'] == true,
-        failures: [
-          for (final f in (m['failures'] as List).cast<Map>())
-            CleanupFailure(publicKey: '${f['public_key']}', name: f['name'] as String? ?? '', outcome: '${f['outcome']}'),
-        ],
+        deleted: (moved?.deleted ?? 0) + (stopped ? 0 : here.length),
+        failed: failures.length + (moved?.failed ?? 0),
+        failures: all.take(200).toList(),
+        cancelled: stopped,
       );
-    }, limit: const Duration(hours: 1));
+    }
+
+    return MeshOp(
+      id: off?.id ?? 'forget-${_clock().microsecondsSinceEpoch}',
+      result: run(),
+      cancellable: off != null,
+      cancel: () async => off?.cancel(),
+      progress: off?.progress.map((p) => OpProgress(
+          phase: p.phase, done: p.done, total: keys.length, deleted: p.deleted, failed: (p.failed ?? 0) + failures.length)),
+    );
   }
+
+  /// Forgets those of [keys] that are not on the radio.
+  Future<void> _drop(List<String> keys) async {
+    if (keys.isEmpty) return;
+    final known = {for (final s in await db.sessionRows()) s.publicKey};
+    await db.deleteContactRows(keys);
+    for (final k in keys) {
+      if (known.contains(k) && await db.contact(k) == null) await secrets.writeNodePassword(publicKey, k, null);
+    }
+  }
+
+  @override
+  Future<MeshOp<CleanupResult>> pushContacts(List<String> publicKeys) async => pushOneByOne(publicKeys,
+      push: (key) async {
+        if ((await db.contact(key))?.ignored ?? false) await setContactState(key, ignored: false);
+        await pushToRadio(key);
+      },
+      nameOf: (key) async => (await db.contact(key))?.name);
 
   /// One call per contact: many of them take longer than a call may.
   Future<Map<String, String>> _push(List<String> keys) async {

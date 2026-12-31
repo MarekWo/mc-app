@@ -2,6 +2,7 @@
 // the vectors of mc-webui, tests/test_contact_cleanup_rules.py.
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mc_app/core/backend/bulk_push.dart';
 import 'package:mc_app/core/backend/mesh_backend.dart';
 import 'package:mc_app/core/log.dart';
 import 'package:mc_app/features/direct/contact_cleanup.dart';
@@ -165,11 +166,103 @@ void main() {
       expect({for (final c in (await phone.app.watchContacts().first)) if (c.onDevice) c.publicKey}, radio.contacts.keys.toSet());
     });
 
-    test('the phone forgets nobody: other scopes are refused', () async {
-      for (final s in [CleanupScope.cache, CleanupScope.all]) {
-        await expectLater(phone.app.previewCleanup(s, const CleanupFilters()), failsWith('not_supported'));
-        await expectLater(phone.app.cleanupContacts(s, [key(4)]), failsWith('not_supported'));
+    Future<Map<String, Contact>> known() async =>
+        {for (final c in await phone.app.watchContacts().first) c.publicKey: c};
+    Future<Set<String>> names(CleanupScope scope) async =>
+        {for (final c in (await phone.app.previewCleanup(scope, const CleanupFilters())).contacts) c.name};
+    Future<CleanupResult> clean(CleanupScope scope, List<int> n) async =>
+        (await phone.app.cleanupContacts(scope, [for (final i in n) key(i)])).result;
+
+    test('the phone alone: listed apart, forgotten; one on the radio is not touched (B18)', () async {
+      expect(await names(CleanupScope.cache), isEmpty);
+      await clean(CleanupScope.device, [1, 2, 3]);
+      expect(await names(CleanupScope.cache), {'N1', 'N2', 'N3'});
+      expect(await names(CleanupScope.device), {for (var i = 4; i <= 9; i++) 'N$i'});
+      expect(await names(CleanupScope.all), {for (var i = 1; i <= 9; i++) 'N$i'});
+      final r = await clean(CleanupScope.cache, [1, 2, 4]);
+      expect((r.deleted, r.failed, r.failures.single.name, r.failures.single.outcome), (2, 1, 'N4', 'on_device'));
+      expect((await known()).keys, isNot(anyOf(contains(key(1)), contains(key(2)))));
+      expect(await known(), contains(key(3)));
+      expect(radio.contacts, contains(key(4)));
+    });
+
+    test('deleted for good: off the radio and off the phone; what is kept stays (B18)', () async {
+      await phone.app.setContactState(key(5), protected: true);
+      await phone.app.setContactState(key(6), blocked: true);
+      await clean(CleanupScope.device, [1]);
+      final p = await phone.app.previewCleanup(CleanupScope.all, const CleanupFilters());
+      expect(p.keptReasons, {'favourite': 1, 'protected': 1, 'blocked': 1});
+      final op = await phone.app.cleanupContacts(CleanupScope.all, [for (final i in [1, 2, 3, 5, 6]) key(i)]);
+      final steps = <OpProgress>[];
+      op.progress.listen(steps.add);
+      final r = await op.result;
+      expect((r.deleted, r.failed, r.cancelled), (3, 2, false));
+      expect({for (final f in r.failures) f.outcome}, {'protected', 'blocked'});
+      expect((steps.last.total, steps.last.failed), (5, 2));
+      final left = await known();
+      for (final i in [1, 2, 3]) {
+        expect(left, isNot(contains(key(i))));
+        expect(radio.contacts, isNot(contains(key(i))));
       }
+      expect(radio.contacts.keys, containsAll([key(5), key(6)]));
+      expect(left[key(6)]!.blocked, isTrue);
+    });
+
+    test('many go onto the radio at once; an ignored one is not ignored any more (B18)', () async {
+      await clean(CleanupScope.device, [1, 2, 3]);
+      await phone.app.setContactState(key(2), ignored: true);
+      final op = await phone.app.pushContacts([key(1), key(2), key(3)]);
+      final steps = <OpProgress>[];
+      op.progress.listen(steps.add);
+      final r = await op.result;
+      expect((r.deleted, r.failed, r.cancelled), (3, 0, false));
+      await pumpEventQueue(); // the last step comes with the result
+      expect((steps.last.phase, steps.last.done, steps.last.total), ('push', 3, 3));
+      expect(radio.contacts.keys, containsAll([key(1), key(2), key(3)]));
+      expect((await known())[key(2)]!.ignored, isFalse);
+    });
+  });
+
+  group('one by one onto the radio (B18)', () {
+    Future<(CleanupResult, List<String>)> push(List<String> keys, Map<String, String> fails) async {
+      final tried = <String>[];
+      final op = pushOneByOne(keys, nameOf: (k) async => k.toUpperCase(), push: (k) async {
+        tried.add(k);
+        if (fails[k] case final code?) throw ActionFailed(code);
+      });
+      return (await op.result, tried);
+    }
+
+    test('one refused: the others go on', () async {
+      final (r, tried) = await push(['a', 'b', 'c'], {'b': 'radio_rejected'});
+      expect((r.deleted, r.failed, r.failures.single.name, tried.length), (2, 1, 'B', 3));
+    });
+
+    test('a full radio ends it; the rest is told', () async {
+      final (r, tried) = await push(['a', 'b', 'c', 'd'], {'b': 'contacts_full'});
+      expect((r.deleted, r.failed, r.cancelled), (1, 3, false));
+      expect(tried, ['a', 'b']);
+      expect({for (final f in r.failures) f.outcome}, {'contacts_full'});
+    });
+
+    test('silent three times in a row: given up', () async {
+      final (r, tried) = await push(['a', 'b', 'c', 'd', 'e'], {for (final k in ['b', 'c', 'd']) k: 'radio_timeout'});
+      expect([r.deleted, r.failed, tried], [1, 4, ['a', 'b', 'c', 'd']]);
+    });
+
+    test('not reachable from the start: an error', () async {
+      await expectLater(push(['a', 'b'], {'a': 'radio_offline'}), failsWith('radio_offline'));
+    });
+
+    test('stopped by the user', () async {
+      late final MeshOp<CleanupResult> op;
+      var n = 0;
+      op = pushOneByOne(['a', 'b', 'c'], nameOf: (_) async => null, push: (_) async {
+        await Future<void>.delayed(Duration.zero);
+        if (++n == 2) await op.cancel();
+      });
+      final r = await op.result;
+      expect((r.deleted, r.failed, r.cancelled), (2, 0, true));
     });
   });
 }

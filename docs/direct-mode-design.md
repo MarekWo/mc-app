@@ -586,10 +586,13 @@ new admin password is saved only when the node confirmed it.
   holds for 15 minutes: later an old date means that the room's clock went back.
 
 **Cleaning up the radio's contacts** (`contact_cleanup.dart`, the screen of server mode).
-Contacts only move from the radio to the phone; the phone forgets nobody here, so it also
-works without a filter. The rules, and what always stays, are the server's, but for a
-blocked contact (it goes, and stays blocked on the phone) and "a newer one of this name"
-(only when that one is on the radio). What stays is checked once more by the engine.
+As on a server the user picks a place (radio, phone, both) and then moves the ticked ones
+(radio to phone, phone to radio) or deletes them for good (B18). Moving onto the radio goes
+one contact per call (`bulk_push.dart`, for servers too), as neither side takes a list. It
+also works without a filter; then nothing is ticked. The rules, and what always stays, are
+the server's, but for a blocked contact (it may leave the radio, as it stays blocked on the
+phone, but is never forgotten) and "a newer one of this name" (for contacts on the radio
+only when that one is there too). What stays is checked once more when it is done.
 
 **Repeaters.** The list is "My repeaters" (favourites, and those logged in to once, also
 when only the phone has them) plus those on the radio; rooms have their own tab. A restart

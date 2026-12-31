@@ -140,7 +140,7 @@ void main() {
   setUp(() => phone = PlayedPhone());
 
   Future<ProviderContainer> show(WidgetTester t, AppConfig cfg, Widget home,
-      {Locale locale = const Locale('en'), Map<String, String> links = const {}}) async {
+      {Locale locale = const Locale('en'), Map<String, String> links = const {}, Map<String, List<ConversationSummary>> chats = const {}}) async {
     config = _Config(cfg);
     await t.pumpWidget(ProviderScope(
       overrides: [
@@ -148,6 +148,7 @@ void main() {
         configProvider.overrideWith(() => config),
         appDirProvider.overrideWith((ref) async => Directory.systemTemp),
         serviceLinksProvider.overrideWith((ref) => Stream.value(links)),
+        conversationsProvider.overrideWith((ref, id) => Stream.value(chats[id] ?? const [])),
       ],
       child: MaterialApp(
         locale: locale,
@@ -315,6 +316,32 @@ void main() {
       await pick(0, l10n.sourceUnmute);
       expect(muted(), {keyA});
       expect(bell, findsOneWidget);
+    });
+
+    testWidgets('unread notifications are counted per server and radio; grey when muted (B17)', (t) async {
+      ConversationSummary chat(String id, int unread, int attention) => ConversationSummary(
+          id: id, kind: ConversationKind.channel, name: id, unreadCount: unread, attentionCount: attention, muted: false, favorite: false, readTs: 0);
+      await show(t, cfg.copyWith(devices: [for (final d in cfg.devices) d.copyWith(muted: true)]), const ServersPage(), chats: {
+        's': [chat('c:1', 9, 2), chat('c:2', 5, 0), chat('c:3', 1, 1)],
+        keyA: [chat('c:1', 4, 4)],
+      });
+      await t.pumpAndSettle();
+      final scheme = Theme.of(t.element(find.byType(ServersPage))).colorScheme;
+      Badge badge(String n) => t.widget<Badge>(find.widgetWithText(Badge, n));
+      expect(find.byType(Badge), findsNWidgets(2));
+      expect(badge('3').backgroundColor, scheme.primary);
+      expect(badge('4').backgroundColor, scheme.outline);
+    });
+
+    testWidgets('unread messages no profile lets through show no number (B17)', (t) async {
+      await show(t, cfg, const ServersPage(), chats: {
+        's': [
+          const ConversationSummary(
+              id: 'c:1', kind: ConversationKind.channel, name: 'x', unreadCount: 7, attentionCount: 0, muted: false, favorite: false, readTs: 0),
+        ],
+      });
+      await t.pumpAndSettle();
+      expect(find.byType(Badge), findsNothing);
     });
 
     testWidgets('an old server has nothing to mute', (t) async {

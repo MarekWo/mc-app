@@ -305,6 +305,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get composerHint => 'Message';
 
   @override
+  String unreadAlerts(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n unread notifications',
+      one: '1 unread notification',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String composerHintAs(String name) {
+    return 'Writing as $name';
+  }
+
+  @override
   String get send => 'Send';
 
   @override
@@ -4944,7 +4960,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cleanupKeptOther => 'other reason';
 
   @override
-  String get cleanupNone => 'No contacts to delete.';
+  String get cleanupNone => 'No matching contacts.';
 
   @override
   String cleanupSelected(int n, int total) {
@@ -5880,19 +5896,104 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchRooms => 'Search rooms';
 
   @override
-  String get cleanupIntroRadio =>
-      'Moves contacts from the radio to the phone. None is deleted, and each can be put back on the radio.';
-
-  @override
   String get cleanupFiltersInfoRadio =>
-      'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to.';
+      'Without filters every contact is shown, none ticked. With them a contact must match all. These are always left where they are: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to. Blocked contacts are never deleted.';
 
   @override
   String get cleanupNotHeardInfoRadio =>
       'By when the radio last heard it. A contact without that date never matches.';
 
   @override
-  String get cleanupNoneRadio => 'No contacts to move.';
+  String get cleanupWhereManual =>
+      'Radio: contacts on the radio. They can be moved to the server\'s memory or deleted for good. Memory: contacts only the server knows. They can be put on the radio or forgotten. Both: only to delete.';
+
+  @override
+  String get cleanupWhereRadio =>
+      'Radio: contacts on the radio. They can be moved to the phone or deleted for good. Phone: contacts only this phone knows. They can be put on the radio or forgotten. Both: only to delete.';
+
+  @override
+  String get cleanupScopePhone => 'Phone';
+
+  @override
+  String cleanupMoveTickedCache(int n) {
+    return 'Move ticked to the memory ($n)';
+  }
+
+  @override
+  String cleanupPushTicked(int n) {
+    return 'Put ticked on the radio ($n)';
+  }
+
+  @override
+  String cleanupConfirmTitleCache(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Move $n contacts to the memory?',
+      one: 'Move 1 contact to the memory?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cleanupConfirmTitlePush(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Put $n contacts on the radio?',
+      one: 'Put 1 contact on the radio?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmPush =>
+      'Ignored ones among them will no longer be ignored.';
+
+  @override
+  String cleanupFreePlaces(int n) {
+    return 'Free places on the radio: $n.';
+  }
+
+  @override
+  String cleanupNoRoom(int n, int free) {
+    return 'Not enough room on the radio: $free free, $n ticked.';
+  }
+
+  @override
+  String get cleanupPush => 'Put on radio';
+
+  @override
+  String get cleanupConfirmForgetRadio =>
+      'Off the radio, and this phone forgets them until the radio hears them again.';
+
+  @override
+  String get cleanupConfirmForgetPhone =>
+      'This phone forgets them until the radio hears them again.';
+
+  @override
+  String cleanupDoneCache(int n) {
+    return 'Moved to the memory: $n';
+  }
+
+  @override
+  String cleanupDonePush(int n) {
+    return 'Put on the radio: $n';
+  }
+
+  @override
+  String cleanupFailedPush(int n) {
+    return 'Not put on the radio: $n';
+  }
+
+  @override
+  String cleanupProgressPush(int n, int total) {
+    return 'Put on the radio: $n of $total';
+  }
+
+  @override
+  String get cleanupMayLeavePush =>
+      'You may leave this screen, but keep the app open until it is done.';
 
   @override
   String get cleanupMove => 'Move';

@@ -584,6 +584,18 @@ abstract class AppLocalizations {
   /// **'Message'**
   String get composerHint;
 
+  /// No description provided for @unreadAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 unread notification} other{{n} unread notifications}}'**
+  String unreadAlerts(int n);
+
+  /// No description provided for @composerHintAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing as {name}'**
+  String composerHintAs(String name);
+
   /// No description provided for @send.
   ///
   /// In en, this message translates to:
@@ -8459,7 +8471,7 @@ abstract class AppLocalizations {
   /// No description provided for @cleanupNone.
   ///
   /// In en, this message translates to:
-  /// **'No contacts to delete.'**
+  /// **'No matching contacts.'**
   String get cleanupNone;
 
   /// No description provided for @cleanupSelected.
@@ -9962,16 +9974,10 @@ abstract class AppLocalizations {
   /// **'Search rooms'**
   String get searchRooms;
 
-  /// No description provided for @cleanupIntroRadio.
-  ///
-  /// In en, this message translates to:
-  /// **'Moves contacts from the radio to the phone. None is deleted, and each can be put back on the radio.'**
-  String get cleanupIntroRadio;
-
   /// No description provided for @cleanupFiltersInfoRadio.
   ///
   /// In en, this message translates to:
-  /// **'Without filters every contact is shown. With them a contact must match all. These always stay on the radio: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to.'**
+  /// **'Without filters every contact is shown, none ticked. With them a contact must match all. These are always left where they are: protected contacts, favourites, contacts with messages or with their own saved paths, repeaters of saved paths and those you have logged in to, and rooms you are logged in to. Blocked contacts are never deleted.'**
   String get cleanupFiltersInfoRadio;
 
   /// No description provided for @cleanupNotHeardInfoRadio.
@@ -9980,11 +9986,113 @@ abstract class AppLocalizations {
   /// **'By when the radio last heard it. A contact without that date never matches.'**
   String get cleanupNotHeardInfoRadio;
 
-  /// No description provided for @cleanupNoneRadio.
+  /// No description provided for @cleanupWhereManual.
   ///
   /// In en, this message translates to:
-  /// **'No contacts to move.'**
-  String get cleanupNoneRadio;
+  /// **'Radio: contacts on the radio. They can be moved to the server\'s memory or deleted for good. Memory: contacts only the server knows. They can be put on the radio or forgotten. Both: only to delete.'**
+  String get cleanupWhereManual;
+
+  /// No description provided for @cleanupWhereRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio: contacts on the radio. They can be moved to the phone or deleted for good. Phone: contacts only this phone knows. They can be put on the radio or forgotten. Both: only to delete.'**
+  String get cleanupWhereRadio;
+
+  /// No description provided for @cleanupScopePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get cleanupScopePhone;
+
+  /// No description provided for @cleanupMoveTickedCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Move ticked to the memory ({n})'**
+  String cleanupMoveTickedCache(int n);
+
+  /// No description provided for @cleanupPushTicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Put ticked on the radio ({n})'**
+  String cleanupPushTicked(int n);
+
+  /// No description provided for @cleanupConfirmTitleCache.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Move 1 contact to the memory?} other{Move {n} contacts to the memory?}}'**
+  String cleanupConfirmTitleCache(int n);
+
+  /// No description provided for @cleanupConfirmTitlePush.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Put 1 contact on the radio?} other{Put {n} contacts on the radio?}}'**
+  String cleanupConfirmTitlePush(int n);
+
+  /// No description provided for @cleanupConfirmPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored ones among them will no longer be ignored.'**
+  String get cleanupConfirmPush;
+
+  /// No description provided for @cleanupFreePlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Free places on the radio: {n}.'**
+  String cleanupFreePlaces(int n);
+
+  /// No description provided for @cleanupNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough room on the radio: {free} free, {n} ticked.'**
+  String cleanupNoRoom(int n, int free);
+
+  /// No description provided for @cleanupPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on radio'**
+  String get cleanupPush;
+
+  /// No description provided for @cleanupConfirmForgetRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the radio, and this phone forgets them until the radio hears them again.'**
+  String get cleanupConfirmForgetRadio;
+
+  /// No description provided for @cleanupConfirmForgetPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone forgets them until the radio hears them again.'**
+  String get cleanupConfirmForgetPhone;
+
+  /// No description provided for @cleanupDoneCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to the memory: {n}'**
+  String cleanupDoneCache(int n);
+
+  /// No description provided for @cleanupDonePush.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on the radio: {n}'**
+  String cleanupDonePush(int n);
+
+  /// No description provided for @cleanupFailedPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Not put on the radio: {n}'**
+  String cleanupFailedPush(int n);
+
+  /// No description provided for @cleanupProgressPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on the radio: {n} of {total}'**
+  String cleanupProgressPush(int n, int total);
+
+  /// No description provided for @cleanupMayLeavePush.
+  ///
+  /// In en, this message translates to:
+  /// **'You may leave this screen, but keep the app open until it is done.'**
+  String get cleanupMayLeavePush;
 
   /// No description provided for @cleanupMove.
   ///

@@ -55,7 +55,7 @@
 <main>
 
 <h1>mc-app: instrukcja dla testerów</h1>
-<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui albo wprost do radia MeshCore. Wersja testowa 1.1.0-beta.3, grudzień 2026.</p>
+<p class="lead">Natywna aplikacja na Androida do Twojego serwera mc-webui albo wprost do radia MeshCore. Wersja testowa 1.1.0-beta.4, grudzień 2026.</p>
 
 <div class="note">
   <p><strong>Aplikacja jest dojrzała i nadaje się do codziennego używania.</strong> Czaty, powiadomienia, kontakty, mapa, pokoje,
@@ -121,6 +121,7 @@
       <li>Od 1.1.0-beta.1 połączenie wprost z radiem, bez serwera, przez Bluetooth, USB albo Wi-Fi: <span class="ui">Dodaj urządzenie</span> (<a href="#radio">punkt 7</a>).</li>
       <li>Od 1.1.0-beta.2: bateria radia w procentach albo w woltach (dotknij wskaźnika), a sposób liczenia procentów do wyboru w <span class="ui">Ustawieniach</span>; po nieudanym logowaniu do repeatera lub pokoju wpisane hasło zostaje, a na ekranie repeatera jest <span class="ui">Spróbuj ponownie</span>; data przy starszych wiadomościach na mapie trasy i w szczegółach; w wierszu poleceń repeatera <code>start ota</code>, <code>tempradio</code> i <code>clkreboot</code> potwierdzasz przyciskiem, a przy pozostałych groźnych poleceniach wystarczą litery i cyfry z nazwy.</li>
       <li>Od 1.1.0-beta.3: powiadomienia jednego serwera albo radia wyciszysz w menu z trzema kropkami na ekranie startowym (przydatne, gdy ta sama wiadomość przychodzi z serwera i z radia); kanał może powiadamiać według opcji <span class="ui">Dowolny z profili</span>, gdy masz co najmniej dwa profile powiadomień (dla kanałów serwera potrzebny mc-webui v3 z 29 grudnia 2026 lub nowszy); ekran startowy pokazuje stan serwera kolorową kropką, a powód braku połączenia z radiem po dotknięciu <span class="ui">Rozłączone</span>.</li>
+      <li>Od 1.1.0-beta.4: ekran startowy pokazuje przy każdym serwerze i radiu liczbę nieprzeczytanych powiadomień (tylko wiadomości, które przepuszczają Twoje profile; szara, gdy powiadomienia są wyciszone); puste pole wiadomości mówi, z którego radia piszesz; <span class="ui">Porządki w kontaktach</span> przenoszą zaznaczone kontakty z radia do pamięci serwera albo telefonu i z powrotem do radia, a <span class="ui">Usuń</span> usuwa je teraz całkiem, także z pamięci; nowo dodane radio z hashem ścieżki 1 B dostaje 2 B (zmienisz to w <span class="ui">Moje radio</span>); przy bezpośrednim połączeniu z radiem na liście analizatorów są trzy nowe.</li>
       <li>Publiczne demo bez własnego serwera: <span class="ui">Wypróbuj demo</span>.</li>
       <li>Motyw jasny, ciemny albo systemowy; język polski i angielski (od 1.0.0-beta.20 do wyboru w <span class="ui">Ustawieniach</span>: systemowy, English, Polski).</li>
       <li>Pełny interfejs WWW w aplikacji (do wszystkiego, czego jeszcze nie ma natywnie).</li>
@@ -358,7 +359,7 @@ git checkout v2.20.1 &amp;&amp; python3 -m app.version freeze &amp;&amp; docker 
   <li>Pokoje (room servery): logowanie, posty, wyciszenie, na życzenie samoczynne ponowne logowanie.</li>
   <li>Repeatery: logowanie, stan, telemetria, właściciel, zegar, sąsiedzi, wiersz poleceń, ustawienia, regiony, adverty.
     Zmiany wymagają logowania administratora.</li>
-  <li>Trace, ping, wykrywanie węzłów w pobliżu, telemetria kontaktów, porządki w kontaktach (z radia do pamięci telefonu).</li>
+  <li>Trace, ping, wykrywanie węzłów w pobliżu, telemetria kontaktów, porządki w kontaktach (z radia do telefonu i z powrotem, usuwanie).</li>
   <li>Observer (MQTT): przekazywanie usłyszanych pakietów do wybranych brokerów. Domyślnie wyłączony.</li>
   <li>Zakładka <span class="ui">Radio</span>: nazwa, pozycja, parametry, moc, PIN Bluetooth, adverty, zegar, bateria, restart,
     a także <span class="ui">Pakiety na żywo</span>, czyli wszystko, co radio właśnie słyszy.</li>
@@ -412,7 +413,7 @@ Pozycję telefonu aplikacja czyta tylko przy otwartej mapie albo gdy wypełniasz
 <h3>Kod źródłowy?</h3>
 <p>Otwarty, licencja MIT: <a href="https://github.com/MarekWo/mc-app">github.com/MarekWo/mc-app</a>.</p>
 
-<footer>mc-app: aplikacja dla serwera mc-webui i radia MeshCore. Instrukcja dla testerów wewnętrznych, wersja 1.1.0-beta.3.</footer>
+<footer>mc-app: aplikacja dla serwera mc-webui i radia MeshCore. Instrukcja dla testerów wewnętrznych, wersja 1.1.0-beta.4.</footer>
 </main>
 </body>
 </html>

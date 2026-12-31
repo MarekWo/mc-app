@@ -1,5 +1,6 @@
 // What becomes of nodes heard for the first time: asked once for a radio that
 // was just added, as soon as it is linked, for the radio keeps a part of it.
+// The size of its path hashes is set at the same moment, without a question.
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +8,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app_providers.dart';
 import '../../../core/backend/mesh_backend.dart';
+import '../../../core/log.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../common/ui_helpers.dart';
+import '../../radio/radio_providers.dart';
 
 enum NewNodes { phone, ask, radio }
 
@@ -24,6 +27,29 @@ class NewNodesAsker extends ConsumerStatefulWidget {
 
 class _NewNodesAskerState extends ConsumerState<NewNodesAsker> {
   bool _asking = false;
+
+  /// Tried in this session of the radio; one that failed is tried in the next.
+  bool _hashesTried = false;
+
+  /// A new radio has 1 byte per hop, too few to tell repeaters apart.
+  Future<void> _widenHashes() async {
+    final config = ref.read(configProvider.notifier);
+    try {
+      final b = await ref.read(backendProvider(widget.deviceId).future);
+      final now = (await b.radioDetails())?.hashSize;
+      if (now == null) return;
+      if (now == 1) {
+        final done = (await b.configureRadio(hashSize: 2)).fields['hash_size'];
+        Log('new_radio').i('hash_size', {'applied': done?.applied, 'err': done?.error});
+        if (mounted) ref.invalidate(radioDetailsProvider(widget.deviceId));
+        // Refused: firmware before 1.14 has only 1 byte. Not asked again.
+        if (!(done?.applied ?? false) && done?.error != 'radio_rejected') return;
+      }
+      await config.hashesSeenTo(widget.deviceId);
+    } catch (e) {
+      Log('new_radio').i('hash_size_failed', {'err': e is ActionFailed ? e.code : e.runtimeType});
+    }
+  }
 
   Future<void> _ask() async {
     final config = ref.read(configProvider.notifier);
@@ -42,6 +68,17 @@ class _NewNodesAskerState extends ConsumerState<NewNodesAsker> {
         _asking = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(_ask());
+        });
+      }
+    }
+    if (ref.watch(deviceProvider(widget.deviceId).select((d) => d?.widerHashes ?? false))) {
+      final status = ref.watch(statusProvider(widget.deviceId)).value;
+      if (status?.link != LinkState.live) {
+        _hashesTried = false;
+      } else if (!_hashesTried && !(status?.syncing ?? false)) {
+        _hashesTried = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_widenHashes());
         });
       }
     }

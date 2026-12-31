@@ -92,6 +92,7 @@ void main() {
       }
     });
     final container = ProviderContainer(overrides: [
+      conversationsProvider.overrideWith((ref, id) => Stream.value(const [])),
       appDirProvider.overrideWith((ref) async => dir),
       secretStoreProvider.overrideWithValue(MemorySecretStore()),
       wrapperOffersProvider.overrideWith((ref) async => const <WrapperServer>[]),

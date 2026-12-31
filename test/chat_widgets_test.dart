@@ -225,6 +225,7 @@ void main() {
       // Composer state.
       expect(find.text('Connected'), findsOneWidget);
       expect(find.text('pl-maz'), findsOneWidget);
+      expect(find.text('Writing as Me Node'), findsOneWidget);
 
       await tester.tap(find.text('new one', findRichText: true));
       await tester.pumpAndSettle();

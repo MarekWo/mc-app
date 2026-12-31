@@ -125,12 +125,19 @@ class LinkLine extends StatelessWidget {
   };
 }
 
+/// Unread messages of a server or a radio that ask for attention: those its
+/// notification profiles let through (B17). Watching it opens its session, so
+/// the number is right without entering it.
+final attentionProvider = Provider.autoDispose.family<int, String>((ref, id) => ref.watch(conversationsProvider(id)
+    .select((l) => (l.value ?? const <ConversationSummary>[]).fold(0, (n, c) => n + c.attentionCount))));
+
 /// The name of a server or a radio, with a crossed-out bell when its alerts are
-/// off (B15).
+/// off (B15), and the number of unread ones.
 class StartTileTitle extends StatelessWidget {
-  const StartTileTitle(this.name, {super.key, required this.muted});
+  const StartTileTitle(this.name, {super.key, required this.muted, this.attention = 0});
   final String name;
   final bool muted;
+  final int attention;
 
   @override
   Widget build(BuildContext context) => Row(children: [
@@ -142,6 +149,15 @@ class StartTileTitle extends StatelessWidget {
                 size: 18,
                 color: Theme.of(context).colorScheme.outline,
                 semanticLabel: AppLocalizations.of(context).sourceMuted),
+          ),
+        if (attention > 0)
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Badge(
+              label: Text(attention > 999 ? '999+' : '$attention',
+                  semanticsLabel: AppLocalizations.of(context).unreadAlerts(attention)),
+              backgroundColor: muted ? Theme.of(context).colorScheme.outline : Theme.of(context).colorScheme.primary,
+            ),
           ),
       ]);
 }
@@ -167,7 +183,7 @@ class DeviceTile extends ConsumerWidget {
     void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return ListTile(
       leading: Icon(addressIcon(d.addresses.firstOrNull)),
-      title: StartTileTitle(d.name, muted: d.muted),
+      title: StartTileTitle(d.name, muted: d.muted, attention: ref.watch(attentionProvider(d.id))),
       subtitle: Align(
         alignment: AlignmentDirectional.centerStart,
         child: LinkLine(text: s.text, dot: s.dot, detail: s.detail),

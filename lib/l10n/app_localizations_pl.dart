@@ -306,6 +306,23 @@ class AppLocalizationsPl extends AppLocalizations {
   String get composerHint => 'Wiadomość';
 
   @override
+  String unreadAlerts(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n nieprzeczytanych powiadomień',
+      few: '$n nieprzeczytane powiadomienia',
+      one: '1 nieprzeczytane powiadomienie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String composerHintAs(String name) {
+    return 'Piszesz jako $name';
+  }
+
+  @override
   String get send => 'Wyślij';
 
   @override
@@ -4965,7 +4982,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get cleanupKeptOther => 'inny powód';
 
   @override
-  String get cleanupNone => 'Nie ma kontaktów do usunięcia.';
+  String get cleanupNone => 'Nie ma pasujących kontaktów.';
 
   @override
   String cleanupSelected(int n, int total) {
@@ -5906,19 +5923,105 @@ class AppLocalizationsPl extends AppLocalizations {
   String get searchRooms => 'Szukaj pokoi';
 
   @override
-  String get cleanupIntroRadio =>
-      'Przenosi kontakty z radia do telefonu. Żaden nie jest usuwany i każdy można wgrać do radia z powrotem.';
-
-  @override
   String get cleanupFiltersInfoRadio =>
-      'Bez filtrów widać wszystkie kontakty. Z filtrami kontakt musi pasować do wszystkich. W radiu zawsze zostają: kontakty chronione, ulubione, z wiadomościami i z własnymi zapisanymi ścieżkami, repeatery z zapisanych ścieżek i te, do których się logowałeś, oraz pokoje, do których jesteś zalogowany.';
+      'Bez filtrów widać wszystkie kontakty, żaden nie jest zaznaczony. Z filtrami kontakt musi pasować do wszystkich. Zawsze zostają na swoim miejscu: kontakty chronione, ulubione, z wiadomościami i z własnymi zapisanymi ścieżkami, repeatery z zapisanych ścieżek i te, do których się logowałeś, oraz pokoje, do których jesteś zalogowany. Zablokowane nigdy nie są usuwane.';
 
   @override
   String get cleanupNotHeardInfoRadio =>
       'Według tego, kiedy radio słyszało go ostatnio. Kontakt bez tej daty nigdy nie pasuje.';
 
   @override
-  String get cleanupNoneRadio => 'Nie ma kontaktów do przeniesienia.';
+  String get cleanupWhereManual =>
+      'Radio: kontakty zapisane w radiu. Można je przenieść do pamięci serwera albo usunąć całkiem. Pamięć: kontakty, które zna tylko serwer. Można je wgrać do radia albo zapomnieć. Oba: tylko usuwanie.';
+
+  @override
+  String get cleanupWhereRadio =>
+      'Radio: kontakty zapisane w radiu. Można je przenieść do telefonu albo usunąć całkiem. Telefon: kontakty, które zna tylko ten telefon. Można je wgrać do radia albo zapomnieć. Oba: tylko usuwanie.';
+
+  @override
+  String get cleanupScopePhone => 'Telefon';
+
+  @override
+  String cleanupMoveTickedCache(int n) {
+    return 'Przenieś zaznaczone do pamięci ($n)';
+  }
+
+  @override
+  String cleanupPushTicked(int n) {
+    return 'Wgraj zaznaczone do radia ($n)';
+  }
+
+  @override
+  String cleanupConfirmTitleCache(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Przenieść $n kontaktów do pamięci?',
+      few: 'Przenieść $n kontakty do pamięci?',
+      one: 'Przenieść 1 kontakt do pamięci?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cleanupConfirmTitlePush(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Wgrać $n kontaktów do radia?',
+      few: 'Wgrać $n kontakty do radia?',
+      one: 'Wgrać 1 kontakt do radia?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cleanupConfirmPush => 'Ignorowane przestaną być ignorowane.';
+
+  @override
+  String cleanupFreePlaces(int n) {
+    return 'Wolne miejsca w radiu: $n.';
+  }
+
+  @override
+  String cleanupNoRoom(int n, int free) {
+    return 'Za mało miejsca w radiu: wolne $free, zaznaczone $n.';
+  }
+
+  @override
+  String get cleanupPush => 'Wgraj';
+
+  @override
+  String get cleanupConfirmForgetRadio =>
+      'Znikną z radia, a ten telefon zapomni je, dopóki radio znowu ich nie usłyszy.';
+
+  @override
+  String get cleanupConfirmForgetPhone =>
+      'Ten telefon zapomni je, dopóki radio znowu ich nie usłyszy.';
+
+  @override
+  String cleanupDoneCache(int n) {
+    return 'Przeniesiono do pamięci: $n';
+  }
+
+  @override
+  String cleanupDonePush(int n) {
+    return 'Wgrano do radia: $n';
+  }
+
+  @override
+  String cleanupFailedPush(int n) {
+    return 'Niewgrane: $n';
+  }
+
+  @override
+  String cleanupProgressPush(int n, int total) {
+    return 'Wgrano $n z $total';
+  }
+
+  @override
+  String get cleanupMayLeavePush =>
+      'Możesz wyjść z tego ekranu, ale nie zamykaj aplikacji, dopóki to trwa.';
 
   @override
   String get cleanupMove => 'Przenieś';
